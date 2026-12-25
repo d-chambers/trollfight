@@ -1,0 +1,39 @@
+// The Standing Court. Design notes in docs/GDD.md section 10.
+import { terrain, overlay } from './finale_terrain.js';
+import { line, site, scene } from './helpers.js';
+
+const rime = { accessory: 'rime_bead' };
+const once = (id, when, ...effects) => ({ id, when, effects, once: true });
+const flag = (name) => ({ type: 'flag', flag: name });
+const say = (text) => ({ type: 'message', text });
+const king = (row) => ({ character: 'white_king', row, col: 0, leader: true });
+
+export const finale = {
+  id: 'finale', name: 'The Standing Court',
+  briefing: 'Get past the Keeper of the Hour and reach the King. He will not fall once. Bring everyone.',
+  width: 28, height: 18, terrain, overlay, theme: 'court', music: 'finale', startHour: 8,
+  sites: [site('court_door', 3, 9, 'player', { income: 400 }), site('standing_court', 24, 9, 'enemy', { income: 0 })],
+  enemies: [
+    { id: 'door_steady', name: 'The First Hundred', x: 12.5, y: 7.5, order: { type: 'guard', radius: 4 }, gold: 0, members: line(16, ['pale_guard', 0, 1], ['pale_guard', 0, 0], ['pale_guard', 0, 2], ['mourner', 2, 0], ['candlebearer', 2, 2]) },
+    { id: 'court_wagons', name: 'The Carts', x: 12.5, y: 11.5, order: { type: 'guard', radius: 4 }, gold: 0, members: line(16, ['candlebearer', 2, 2], ['bonewagon', 0, 0], ['bonewagon', 1, 0]) },
+    { id: 'pupils', name: 'Seven Pupils, by Height', x: 16.5, y: 11.5, order: { type: 'guard', radius: 3 }, when: flag('story_class_walks'), gold: 0, members: line(14, ['paleling', 0, 1], ['paleling', 0, 0], ['paleling', 0, 2], ['paleling', 1, 0], ['paleling', 1, 2]) },
+    { id: 'rush_drums', name: 'The Drums', x: 16.5, y: 7.5, order: { type: 'guard', radius: 3 }, when: flag('story_rush_refused'), gold: 0, members: line(15, ['drummer', 2, 1], ['stonefist', 0, 1], ['paradesman', 0, 0], ['paradesman', 0, 2], ['drummer', 2, 0]) },
+    { id: 'black_guard', name: 'Those Who Stayed', x: 19.5, y: 6.5, order: { type: 'hunt', target: 'nearest' }, when: { type: 'time', day: 1, hour: 18 }, tactic: 'leader', gold: 0, members: line(16, ['banneret', 0, 1], ['gravedancer', 0, 0], ['gravedancer', 0, 2], ['stormcaller', 2, 0, rime], ['hearthmother', 2, 2]) },
+    { id: 'prim_guard', name: 'The Hour', x: 18.5, y: 9.5, order: { type: 'guard', radius: 2 }, tactic: 'strong', gold: 500, members: line(17, ['prim', 1, 1], ['tollwarden', 0, 0], ['tollwarden', 0, 1], ['stormcaller', 2, 0, rime], ['drummer', 2, 1]) },
+    { id: 'king_first', name: 'The White King', x: 24.5, y: 9.5, order: { type: 'hold' }, boss: true, gold: 0, members: [king(0), { class: 'pale_guard', level: 18, row: 0, col: 2 }, { class: 'candlebearer', level: 18, row: 2, col: 2 }] },
+    { id: 'king_last', name: 'Osk Underspan', x: 24.5, y: 9.5, order: { type: 'hold' }, boss: true, tactic: 'best', when: { type: 'squadDefeated', squadId: 'king_first' }, gold: 0, members: [king(1), { class: 'pale_guard', level: 18, row: 0, col: 0 }, { class: 'pale_guard', level: 18, row: 0, col: 1 }, { class: 'pale_guard', level: 18, row: 0, col: 2 }] },
+  ],
+  events: [
+    once('prim_down', { type: 'squadDefeated', squadId: 'prim_guard' }, scene('finale_prim')),
+    once('boss', { type: 'squadNear', siteId: 'standing_court', radius: 3 }, scene('finale_king')),
+    once('king_rises', { type: 'squadDefeated', squadId: 'king_first' }, say('He goes down on one knee. Three of the front row step in front of him, and he gets up again.')),
+    once('drums_dusk', { type: 'time', day: 1, hour: 18 }, say('It is dark in the hall. Someone who was standing still has begun to walk.')),
+  ],
+  goals: [
+    { text: 'Get past the Keeper of the Hour', when: { type: 'squadDefeated', squadId: 'prim_guard' } },
+    { text: 'Defeat the White King', when: { type: 'squadDefeated', squadId: 'king_last' } },
+  ],
+  win: { type: 'squadDefeated', squadId: 'king_last' },
+  lose: { type: 'siteOwner', siteId: 'court_door', side: 'enemy' },
+  intro: 'finale_intro', outro: 'finale_outro', unlocks: [],
+};

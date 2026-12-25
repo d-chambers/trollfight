@@ -1,0 +1,160 @@
+// Shared numbers (Rules). Each path is explained in docs/GDD.md.
+export const rules = {
+  openingScene: 'opening',
+  departureScene: 'departure',
+  firstMap: 'map1',
+  ticksPerHour: 200, // ten seconds an hour, four minutes a day at normal speed
+  dawnHour: 6,
+  duskHour: 18,
+  startReputation: 50,
+  startGold: 1200,
+  maxLevel: 30,
+  maxDeployed: 8,
+  maxTurns: 40,
+  maxUnits: 40,
+  handLimit: 8,
+  cardsPerBattle: 1,
+  endings: [
+    { when: { type: 'flag', flag: 'story_end', is: 'hearth' }, ending: 'hearth', sceneId: 'ending_hearth' },
+    { when: { type: 'flag', flag: 'story_end', is: 'crown' }, ending: 'crown', sceneId: 'ending_crown' },
+    { when: { type: 'always' }, ending: 'ashes', sceneId: 'ending_ashes' },
+  ],
+
+  battle: {
+    rounds: 3,
+    orderSpread: 12,
+    damageScale: 1.35,
+    damageSpread: 0.1,
+    coveredDamage: 0.7,
+    coveredAccuracy: 15,
+    physicalHit: 0.6,
+    magicHit: 0.3,
+    minHit: 25,
+    maxHit: 98,
+    leaderlessDamage: 0.9,
+    leaderlessAccuracy: 5,
+    zealDamage: 1.1,
+    friendDamage: 1.2,
+    rageDamage: 1.25,
+    weakenDealt: 0.8,
+    weakenTaken: 1.15,
+    inspiredDamage: 1.2,
+    shieldedDamage: 0.8,
+    guardChance: 35,
+    guardDamage: 0.7,
+    leaderTacticAccuracy: 8,
+    critBase: 4,
+    critFrom: 20,
+    critPerDex: 0.15,
+    critKeen: 8,
+    critDamage: 1.5,
+    statusPerInt: 0.4,
+    steadyStatus: 0.5,
+    minStatus: 2,
+    maxStatus: 90,
+    wakeChance: 35,
+    poisonPercent: 6,
+    charmPower: 80,
+    healBelow: 90,
+    healFlatOne: 6,
+    healFlatMany: 2,
+    healScore: 0.75,
+    raisePercent: 35,
+    unquietPercent: 25,
+    cardPerLevel: 1,
+    cardStatusChance: 70,
+    swapRounds: 1,
+    statusRounds: { poison: 3, sleep: 3, stun: 3, charm: 3, weaken: 3, shielded: 2, inspired: 3 },
+    idleActions: { heal: 'plain_light', raise: 'candle_bolt', buff: 'idle_brick' },
+  },
+
+  // Baked into BattleUnit.stats before a fight.
+  prep: { alignment: 0.1, blood: 0.05, charismaPerPoint: 1 / 600, banner: 0.02, luckPerPoint: 0.2 },
+
+  unit: { rollSpread: 1, traitSpread: 6, charismaEveryLevels: 3 },
+
+  exp: { won: 30, lost: 18, killer: 60, felled: 30, perLevel: 0.2, minScale: 0.2, maxScale: 2, maxPerBattle: 200, catchUpGap: 3, catchUp: 100 },
+
+  // Changes to a unit after a battle.
+  conduct: {
+    undead: 1, // killer's alignment
+    dark: 1, // living, alignment up to darkMax
+    darkMax: 35,
+    living: -1,
+    light: -2, // living, alignment from lightMin
+    lightMin: 65,
+    maxAlignment: 3, // most a unit's alignment can move per battle
+    bullyLevels: 3, // felling something this far below
+    bullyAlignment: -1,
+    bullyCharisma: -1,
+    braveCharisma: 1,
+    leaderWin: 1,
+    leaderRetreat: -1,
+    freedCharisma: 1,
+    freedAlignment: 1,
+  },
+
+  reputation: {
+    fitGreat: 85,
+    fitGood: 65,
+    freedGreat: 2,
+    freedGood: 1,
+    freedPoor: -1,
+    lostSite: -2,
+    leaderFell: -2,
+    unpaid: -1,
+    lowPrice: { below: 30, percent: 20 },
+    highPrice: { from: 70, percent: -10 },
+  },
+
+  map: {
+    moveSpeed: { foot: 2.2, heavy: 1.8, forest: 2.2, water: 2, snow: 1.9, mountain: 2, air: 2.6 }, // tiles per hour on a road
+    stuckSpeed: 20, // percent, for a squad standing where it could not go
+    contactRadius: 0.75,
+    captureRadius: 0.4,
+    pushDistance: 3,
+    drawPushDistance: 1.5,
+    pushSpeed: 8,
+    winnerRest: 1, // hours before it can fight again
+    loserRest: 2,
+    siteDefence: { base: 20, town: 10, temple: 10, hidden: 0 },
+    healPerHour: { base: 8, town: 5, temple: 10, hidden: 0 }, // percent of maximum hp, standing still on an owned site
+    enemyHealPerHour: 3,
+    reformPercent: 60,
+    leaderReturnHour: 6,
+    leaderReturnPercent: 50,
+    huntRange: 14,
+    captureChase: 3,
+    fleeBelow: 35,
+    fleeUntil: 80,
+    restHours: 12,
+    spawnClear: 2,
+    reformRadius: 4,
+    guardSlack: 2,
+    woundedBelow: 50,
+  },
+
+  economy: {
+    payHour: 12,
+    upkeepPercent: 50,
+    unpaidDamage: 10,
+    reviveCostPerLevel: 25,
+    sellPercent: 50,
+    hireLevelBelow: 1,
+    hirePerLevel: 20,
+  },
+
+  // Stock in camp, by number of maps won.
+  campShop: [
+    ['old_cleaver', 'bridge_iron', 'yew_sling', 'ash_staff', 'good_ladle', 'knuckle_rags', 'oilskin', 'thick_shawl', 'pot_lid', 'soup_flask', 'honest_bread', 'bitter_root'],
+    ['old_cleaver', 'bridge_iron', 'yew_sling', 'ash_staff', 'good_ladle', 'knuckle_rags', 'oilskin', 'thick_shawl', 'pot_lid', 'ember_bead', 'rime_bead', 'sky_bead', 'clay_bead', 'lucky_penny', 'saddle_bells', 'soup_flask', 'second_helping', 'honest_bread', 'bitter_root', 'songbook'],
+    ['hill_axe', 'pier_hammer', 'thorn_bow', 'willow_staff', 'silver_ladle', 'iron_knuckles', 'quilted_coat', 'chain_apron', 'moss_robe', 'toll_shield', 'warm_scarf', 'hearth_charm', 'saddle_bells', 'soup_flask', 'second_helping', 'sharp_onion', 'honest_bread', 'bitter_root', 'songbook', 'grave_ribbon', 'old_banner'],
+    ['pier_maul', 'causeway_blade', 'moon_bow', 'star_staff', 'grandmothers_ladle', 'iron_knuckles', 'pier_plate', 'snow_cloak', 'moss_robe', 'gate_shield', 'warm_scarf', 'hearth_charm', 'iron_harness', 'soup_flask', 'second_helping', 'sharp_onion', 'honest_bread', 'bitter_root', 'songbook', 'grave_ribbon', 'old_banner'],
+  ],
+  campHire: [
+    ['bridgehand', 'slinger', 'mudcaller', 'souptender'],
+    ['bridgehand', 'slinger', 'mudcaller', 'souptender', 'mossback'],
+    ['bridgehand', 'slinger', 'mudcaller', 'souptender', 'tollwarden', 'ragemaw', 'mossback', 'cragling'],
+    ['tollwarden', 'thornbow', 'hedgewitch', 'souptender', 'cragling', 'gloomgriff', 'bridgewyrm'],
+  ],
+};
