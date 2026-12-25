@@ -35,7 +35,7 @@ export const map3 = {
         next: 'stop',
       },
       cart: {
-        effects: [{ type: 'reputation', amount: -6 }, { type: 'unit', scope: 'leader', change: { alignment: -4 } }],
+        effects: [{ type: 'reputation', amount: -10 }, { type: 'unit', scope: 'leader', change: { alignment: -4 } }],
         lines: [
           {
             speaker: 'hodd',
@@ -97,7 +97,7 @@ export const map3 = {
         next: 'stop',
       },
       dob_road: {
-        effects: [{ type: 'reputation', amount: -4 }, { type: 'unit', scope: 'leader', change: { alignment: -6 } }],
+        effects: [{ type: 'reputation', amount: -8 }, { type: 'unit', scope: 'leader', change: { alignment: -6 } }],
         lines: [
           {
             speaker: null,
@@ -545,13 +545,28 @@ export const map3 = {
           {
             id: 'read',
             text: "Read the list. Just until we're over the road.",
+            when: { type: 'hasCharacter', characterId: 'hodd', alive: true },
             effects: [
               { type: 'flag', flag: 'story_company_called', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
               { type: 'unit', scope: 'army', change: { revive: true, heal: 50 } },
               { type: 'flag', flag: 'story_ever_kept', value: true },
+              { type: 'reputation', amount: -5 },
             ],
             next: 'read',
+          },
+          {
+            id: 'read_hodd',
+            text: "Read the list. Just until we're over the road.",
+            effects: [
+              { type: 'flag', flag: 'story_company_called', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: 1 },
+              { type: 'unit', scope: 'army', change: { revive: true, heal: 50 } },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
+              { type: 'reputation', amount: -5 },
+            ],
+            next: 'read_hodd',
+            when: { type: 'not', of: { type: 'hasCharacter', characterId: 'hodd', alive: true } },
           },
           {
             id: 'carry',
@@ -588,6 +603,20 @@ export const map3 = {
               speaker: null,
               text: "There was a second helping put by for this. That's one of them up, the ordinary way. It's a start.",
             },
+          },
+        ],
+      },
+      read_hodd: {
+        background: 'causeway_called',
+        lines: [
+          {
+            speaker: null,
+            text: 'You read. One after another, all down the row, they say "Here." It is a very good sound. You find that you\'re smiling.',
+          },
+          {
+            speaker: 'hodd',
+            text: 'All present. That includes me. I do not remember arriving, so I have left that part blank.',
+            or: { speaker: null, text: 'Nobody is missing. Nobody says anything about it.' },
           },
         ],
       },
@@ -828,7 +857,7 @@ export const map3 = {
             effects: [
               { type: 'flag', flag: 'story_dob_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
-              { type: 'reputation', amount: 4 },
+              { type: 'reputation', amount: 7 },
               { type: 'unit', scope: 'leader', change: { alignment: 6 } },
               { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
@@ -918,6 +947,11 @@ export const map3 = {
               speaker: null,
               text: "Somebody does a card for tomorrow. It's The Turnip. They do another, and that's only a label.",
             },
+          },
+          {
+            speaker: 'mags',
+            text: "They've a whole wall of coats in there, with names in the collars. I'm only saying that I could be quick.",
+            or: null,
           },
         ],
         next: 'hub',
@@ -1018,7 +1052,7 @@ export const map3 = {
         lines: [
           {
             speaker: 'hodd',
-            text: 'I have brought them all. The four hundred from the bridge, and the hills, and the road. I have filled in the names where I could.',
+            text: 'I have brought all the open ones. The four hundred from the bridge, and the hills, and the road. I have filled in the names where I could.',
           },
           {
             speaker: 'hodd',
@@ -1117,7 +1151,7 @@ export const map3 = {
         ],
       },
       company: {
-        effects: [{ type: 'reputation', amount: -4 }],
+        effects: [{ type: 'reputation', amount: -9 }],
         lines: [
           {
             speaker: null,
@@ -1166,7 +1200,7 @@ export const map3 = {
               { type: 'flag', flag: 'story_night_watch', value: false },
               { type: 'flag', flag: 'story_watch_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
-              { type: 'reputation', amount: 1 },
+              { type: 'reputation', amount: 5 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_watch',
@@ -1174,16 +1208,44 @@ export const map3 = {
           {
             id: 'class',
             text: "Marrable's seven. (400)",
-            when: { type: 'all', of: [{ type: 'flag', flag: 'story_class_walks' }, { type: 'gold', min: 400 }] },
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_class_walks' },
+                { type: 'gold', min: 400 },
+                { type: 'not', of: { type: 'flag', flag: 'story_marrable_banished' } },
+              ],
+            },
             effects: [
               { type: 'gold', amount: -400 },
               { type: 'flag', flag: 'story_class_walks', value: false },
               { type: 'flag', flag: 'story_class_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
-              { type: 'reputation', amount: 2 },
+              { type: 'reputation', amount: 6 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_class',
+          },
+          {
+            id: 'class_north',
+            text: "Marrable's seven. (400)",
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_class_walks' },
+                { type: 'gold', min: 400 },
+                { type: 'flag', flag: 'story_marrable_banished' },
+              ],
+            },
+            effects: [
+              { type: 'gold', amount: -400 },
+              { type: 'flag', flag: 'story_class_walks', value: false },
+              { type: 'flag', flag: 'story_class_paid', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: -1 },
+              { type: 'reputation', amount: 6 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
+            ],
+            next: 'closed_class_north',
           },
           {
             id: 'harvest',
@@ -1194,7 +1256,7 @@ export const map3 = {
               { type: 'flag', flag: 'story_harvest_kept', value: false },
               { type: 'flag', flag: 'story_harvest_released', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
-              { type: 'reputation', amount: 4 },
+              { type: 'reputation', amount: 8 },
               { type: 'unit', scope: 'leader', change: { alignment: 2 } },
               { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
@@ -1208,7 +1270,7 @@ export const map3 = {
               { type: 'gold', amount: -1200 },
               { type: 'flag', flag: 'story_company_called', value: false },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
-              { type: 'reputation', amount: 3 },
+              { type: 'reputation', amount: 7 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_company',
@@ -1424,6 +1486,23 @@ export const map3 = {
           {
             speaker: 'hodd',
             text: 'I know now who reads the second copy. I have tried to write it badly. I find that I cannot.',
+          },
+        ],
+        next: 'hub2',
+      },
+      closed_class_north: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "I'll go. I know which road she took. I can catch them up. They don't hurry.",
+            or: {
+              speaker: null,
+              text: "Somebody goes up the north road after them. They aren't hard to catch up. They don't hurry.",
+            },
+          },
+          {
+            speaker: null,
+            text: "It's two nights, there and back, and the money goes on horses. Bo took two goes. Nobody says anything else about it until supper.",
           },
         ],
         next: 'hub2',

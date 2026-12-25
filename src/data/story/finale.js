@@ -51,6 +51,8 @@ export const finale = {
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
                 { type: 'hasCharacter', characterId: 'olm', alive: true },
                 { type: 'hasCharacter', characterId: 'rush', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'crew',
@@ -137,6 +139,12 @@ export const finale = {
           {
             speaker: 'rush',
             text: "That's Pim, on the end drum. He only knows the one tune. I never asked him if he liked it.",
+            or: null,
+          },
+          { speaker: 'sib', text: "I keep listening for one of mine. I don't know if I want to hear it.", or: null },
+          {
+            speaker: 'mags',
+            text: "I looked in some of their pockets. There's nothing there. There's nothing to give back.",
             or: null,
           },
         ],
@@ -429,6 +437,10 @@ export const finale = {
             when: { type: 'all', of: [{ type: 'flag', flag: 'side3_carry' }, { type: 'flag', flag: 'story_linnet_sent' }] },
             next: 'breath_linnet',
           },
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'side3_carry' }, { type: 'flag', flag: 'story_linnet_paid' }] },
+            next: 'breath_paid',
+          },
           { when: { type: 'flag', flag: 'side3_carry' }, next: 'breath' },
         ],
       },
@@ -449,6 +461,10 @@ export const finale = {
             when: { type: 'all', of: [{ type: 'flag', flag: 'side3_carry' }, { type: 'flag', flag: 'story_linnet_sent' }] },
             next: 'breath_linnet',
           },
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'side3_carry' }, { type: 'flag', flag: 'story_linnet_paid' }] },
+            next: 'breath_paid',
+          },
           { when: { type: 'flag', flag: 'side3_carry' }, next: 'breath' },
         ],
       },
@@ -459,6 +475,10 @@ export const finale = {
           {
             when: { type: 'all', of: [{ type: 'flag', flag: 'side3_carry' }, { type: 'flag', flag: 'story_linnet_sent' }] },
             next: 'breath_linnet',
+          },
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'side3_carry' }, { type: 'flag', flag: 'story_linnet_paid' }] },
+            next: 'breath_paid',
           },
           { when: { type: 'flag', flag: 'side3_carry' }, next: 'breath' },
         ],
@@ -1301,6 +1321,28 @@ export const finale = {
           },
           { speaker: 'white_king', text: 'Everybody was so happy. I was going to say something in the morning.' },
           { speaker: 'linnet', text: 'Yes. So was I.' },
+          { speaker: null, text: 'His thumb has not moved from its place.' },
+        ],
+        next: 'fight',
+      },
+      breath_paid: {
+        lines: [
+          {
+            speaker: null,
+            text: 'The rubbing from the quarry is put into his hand. He holds it a long way off, and then close to.',
+          },
+          { speaker: 'white_king', text: 'Five days. Yes. Orla always cut a good clear figure.' },
+          {
+            speaker: 'white_king',
+            text: 'I saw her breath, you know. It was so cold that night. You could see it from the far end of the line.',
+          },
+          { speaker: 'white_king', text: 'Everybody was so happy. I was going to say something in the morning.' },
+          {
+            speaker: 'white_king',
+            text: "She doesn't answer. I've read her twice, every hour, since the gate went. Where is she, please?",
+          },
+          { speaker: null, text: 'You tell him. It was snowing, and she was lying on her back, looking up at it.' },
+          { speaker: 'white_king', text: 'Was she warm enough?' },
           { speaker: null, text: 'His thumb has not moved from its place.' },
         ],
         next: 'fight',

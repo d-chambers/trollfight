@@ -23,6 +23,10 @@ const lib = (id, sight, welcome, plain, wary) => ({
   },
 });
 
+const beaten = (squadId) => ({ type: 'squadDefeated', squadId });
+/** A chain crew that is no longer at its post: beaten, or marched on the landing with the rest on the fifth evening. */
+const gone = (squadId) => ({ type: 'any', of: [beaten(squadId), { type: 'time', day: 5, hour: 19 }] });
+
 /** The rope of knots, seen in the chain house: when it is taken, or at the end by whoever went round it. */
 const rope = [
   told('A rope goes round and round the walls. It has a knot in it every few inches. A card is pinned to the end, in Dunnock\'s writing: "One each."'),
@@ -99,8 +103,14 @@ export const scenes = {
     start: 'open',
     nodes: {
       open: {
+        lines: [told('The sun is going.')],
+        branches: [{ when: { type: 'all', of: [beaten('night_walk'), beaten('night_ferry')] }, next: 'dark' }],
+        next: 'lamps',
+      },
+      dark: { lines: [told('Out on the lake nobody lights a lamp.')] },
+      lamps: {
         lines: [
-          told('The sun is going. Out on the lake somebody is lighting lamps, in a line, from underneath.'),
+          told('Out on the lake somebody is lighting lamps, in a line, from underneath.'),
           by('sib', "That's them. They only come up nights. They're home by six. They were always good about that.", 'They only come up at night, somebody says. They are always home by six.'),
           by('nettle', 'Then we get behind a wall till six. Or keep close, and let them come to us.', 'You can get behind a wall until six, or keep close, and let them come to you.'),
         ],
@@ -126,8 +136,18 @@ export const scenes = {
           { id: 'south', text: 'The south one, by Lantern Quay.', effects: [{ type: 'flag', flag: 'side1_chain', value: 'south' }], next: 'south' },
         ],
       },
-      north: { lines: [told('It goes down by Stilt Row with a noise like cutlery. The crew there look at the water, and at one another, and go home.')] },
-      south: { lines: [told('It goes down by Lantern Quay with a noise like cutlery. The crew there look at the water, and at one another, and go home.')] },
+      north: {
+        lines: [told('It goes down by Stilt Row with a noise like cutlery.')],
+        branches: [{ when: gone('north_crew'), next: 'nobody' }],
+        next: 'crew',
+      },
+      south: {
+        lines: [told('It goes down by Lantern Quay with a noise like cutlery.')],
+        branches: [{ when: gone('south_crew'), next: 'nobody' }],
+        next: 'crew',
+      },
+      crew: { lines: [told('The crew there look at the water, and at one another, and go home.')] },
+      nobody: { lines: [told('There is nobody left at that end to hear it. The road is open.')] },
     },
   },
   side1_mooring: {
@@ -168,7 +188,7 @@ export const scenes = {
       open: {
         lines: [
           told('An old troll with a lamp, and a white strip at his wrist. He sees the two pennies on your cord, and takes his hat off.'),
-          lull("You'll be from the reeve. You're late. She's never late. Have you got this winter's?"),
+          lull("You'll be from the reeve. You're early. She's never early. Have you got this winter's?"),
         ],
         choices: [
           { id: 'what', text: "This winter's what?", next: 'what' },
@@ -206,6 +226,7 @@ export const scenes = {
         lines: [
           lull("First frost, thirty years, she'd bring the letter down. The drowned, the ones left over. Name, whose child, where they went in."),
           lull("I'd walk it north, and he'd write back. And never a drum on Mudwick Span, while she was reeve. I never saw a kinder arrangement."),
+          lull("When the drums did come south, they stopped at the school. Two winters they waited there, for her. He'd given his word."),
           lull('He fretted about her. So many, every winter, and her alone with it.'),
         ],
         choices: [

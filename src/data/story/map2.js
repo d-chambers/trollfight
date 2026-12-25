@@ -49,7 +49,7 @@ export const map2 = {
         next: 'dob',
       },
       boy: {
-        effects: [{ type: 'reputation', amount: -3 }],
+        effects: [{ type: 'reputation', amount: -6 }],
         lines: [
           {
             speaker: null,
@@ -76,7 +76,7 @@ export const map2 = {
         branches: [{ when: { type: 'flag', flag: 'story_marrable_spared' }, next: 'letter_open' }],
       },
       letter_open: {
-        effects: [{ type: 'reputation', amount: -3 }],
+        effects: [{ type: 'reputation', amount: -6 }],
         lines: [
           {
             speaker: 'hodd',
@@ -90,7 +90,7 @@ export const map2 = {
         next: 'dob',
       },
       letter_road: {
-        effects: [{ type: 'reputation', amount: -3 }],
+        effects: [{ type: 'reputation', amount: -6 }],
         lines: [
           {
             speaker: 'nettle',
@@ -952,6 +952,7 @@ export const map2 = {
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
               { type: 'gold', amount: 600 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
+              { type: 'reputation', amount: -5 },
             ],
             next: 'keep',
           },
@@ -1090,6 +1091,7 @@ export const map2 = {
               { type: 'flag', flag: 'story_dob_called', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
+              { type: 'reputation', amount: -5 },
             ],
             next: 'call',
           },
@@ -1179,7 +1181,14 @@ export const map2 = {
         next: 'mump',
       },
       mump: {
-        lines: [{ speaker: null, text: "After a time somebody sees to the fire. It didn't need it." }],
+        lines: [
+          { speaker: null, text: "After a time somebody sees to the fire. It didn't need it." },
+          {
+            speaker: 'sib',
+            text: "I said mine over tonight, the way I do. I got to the F's, and I put him in.",
+            or: null,
+          },
+        ],
         branches: [
           {
             when: {
@@ -1492,7 +1501,7 @@ export const map2 = {
               { type: 'flag', flag: 'story_night_watch', value: false },
               { type: 'flag', flag: 'story_watch_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
-              { type: 'reputation', amount: 1 },
+              { type: 'reputation', amount: 5 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_watch',
@@ -1500,16 +1509,44 @@ export const map2 = {
           {
             id: 'class',
             text: "Marrable's seven. (400)",
-            when: { type: 'all', of: [{ type: 'flag', flag: 'story_class_walks' }, { type: 'gold', min: 400 }] },
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_class_walks' },
+                { type: 'gold', min: 400 },
+                { type: 'not', of: { type: 'flag', flag: 'story_marrable_banished' } },
+              ],
+            },
             effects: [
               { type: 'gold', amount: -400 },
               { type: 'flag', flag: 'story_class_walks', value: false },
               { type: 'flag', flag: 'story_class_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
-              { type: 'reputation', amount: 2 },
+              { type: 'reputation', amount: 6 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_class',
+          },
+          {
+            id: 'class_north',
+            text: "Marrable's seven. (400)",
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_class_walks' },
+                { type: 'gold', min: 400 },
+                { type: 'flag', flag: 'story_marrable_banished' },
+              ],
+            },
+            effects: [
+              { type: 'gold', amount: -400 },
+              { type: 'flag', flag: 'story_class_walks', value: false },
+              { type: 'flag', flag: 'story_class_paid', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: -1 },
+              { type: 'reputation', amount: 6 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
+            ],
+            next: 'closed_class_north',
           },
           { id: 'back', text: 'Leave them for tonight.', next: 'hub' },
         ],
@@ -1619,6 +1656,23 @@ export const map2 = {
           {
             speaker: 'hodd',
             text: 'Your letter has gone north. I have entered three hundred. I have not entered what it was for.',
+          },
+        ],
+        next: 'hub',
+      },
+      closed_class_north: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "I'll go. I know which road she took. I can catch them up. They don't hurry.",
+            or: {
+              speaker: null,
+              text: "Somebody goes up the north road after them. They aren't hard to catch up. They don't hurry.",
+            },
+          },
+          {
+            speaker: null,
+            text: "It's two nights, there and back, and the money goes on horses. Bo took two goes. Nobody says anything else about it until supper.",
           },
         ],
         next: 'hub',

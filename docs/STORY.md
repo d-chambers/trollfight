@@ -142,7 +142,7 @@ Ids are for map data. Flavour text is in `src/data/story/towns.js`.
 
 ## Branches
 
-Kindness goes wrong a step at a time. Each map offers a deal a sensible, struggling player would take. It pays at once and in full, and most of its price comes later, when somebody notices. No choice announces a loss when it is made, because that would mark the right answer.
+Kindness goes wrong a step at a time. Each map offers a deal a sensible, struggling player would take. It pays at once and in full. It costs 5 reputation when it is made, and most of its price comes later, when somebody notices. No choice announces its price beforehand, because that would mark the right answer. Paying a deal off gives back part of what it cost, never all.
 
 **`story_kept`** counts the "just until" deals still open, from 0 to 6. Every deal marked * below adds one. Closing it takes one away. Three or more closes `hearth`, turns Ottoline away, and makes the King, the finale and the `crown` ending speak of it as a habit. Two or more when the player meets Isk turns them away too.
 
@@ -150,15 +150,15 @@ Kindness goes wrong a step at a time. Each map offers a deal a sensible, struggl
 | --- | --- | --- | --- | --- |
 | Dunnock's last toll: say it, or wait | A moment longer | None | The King quotes it | None needed |
 | * The wounded boy (`map1_rout`): fetch Grumma, or do as he asks | 250 gold | Reputation -3 at `map2_intro` | He is hoeing beside his mother; the King; if helped, he is in the line in `hearth` | None |
-| * The night watch (`map1_night_watch`): eleven of the dead guard the base, or are paid up | Second Bell never comes | Reputation -2 in `camp1` | People go round by the ford; the King; the bridge in `ashes` | 200 gold, any camp |
-| * Marrable's class: pay them up, or leave them "just for now" | 400 gold | Reputation -3 at `map2_intro` | A letter; `pupils` squad in the finale; the King; `hearth` | 400 gold, `camp2` or `camp3` |
+| * The night watch (`map1_night_watch`): eleven of the dead guard the base, or are paid up | Second Bell never comes | Reputation -5 in `camp1` | People go round by the ford; the King; the bridge in `ashes` | 200 gold, any camp |
+| * Marrable's class: pay them up, or leave them "just for now" | 400 gold | Reputation -6 at `map2_intro` | A letter; `pupils` squad in the finale; the King; `hearth` | 400 gold, `camp2` or `camp3` |
 | Marrable: spare or banish | None | None | Rush listens if she is spared; `hearth` | None needed |
 | Rush: go to his father, take him, or send him home | A recruit | Refused, he drums at Halt | `rush_drums` squad; endings | None |
 | The seed corn (`map2_dry_cellar`): send it on, or sell it | 400 gold | Reputation -2 in `camp3` | Ottoline counts forty sacks | None |
-| * Harrow's harvest: release them, or "just until the crop is in" | 600 gold | Reputation -6 and alignment -4 at `map3_intro`. Released, a cart of bread comes instead: reputation +4 | Bread nobody will take; the King; `hearth`, `ashes` | 900 gold, `camp3` |
-| * Dob: say the toll, or say his name | Dob back, and 6 soup flasks | Isk leaves at once. Reputation -4 and alignment -6 at `map3_intro` | `camp3`, the King, `crown`. `hearth` needs him released | Free, `camp3` |
+| * Harrow's harvest: release them, or "just until the crop is in" | 600 gold | Reputation -10 and alignment -4 at `map3_intro`. Released, a cart of bread comes instead: reputation +4 | Bread nobody will take; the King; `hearth`, `ashes` | 900 gold, `camp3` |
+| * Dob: say the toll, or say his name | Dob back, and 6 soup flasks | Isk leaves at once. Reputation -8 and alignment -6 at `map3_intro` | `camp3`, the King, `crown`. `hearth` needs him released | Free, `camp3` |
 | The Frostpenny tray (`lib_frostpenny`): spend it, or carry it to the King | 700 gold | None | The King; who has pennies in `hearth` | None needed |
-| * The fallen (`map3_call`): read the list, or carry them to a temple | Every fallen troll stands at 50% | Reputation -4 in `camp3` | They never ask for seconds; the King | 1200 gold, `camp3` |
+| * The fallen (`map3_call`): read the list, or carry them to a temple | Every fallen troll stands at 50% | Reputation -9 in `camp3` | They never ask for seconds; the King | 1200 gold, `camp3` |
 | Linnet: pay her up, or ask her to come | The left aisle stands aside in the finale | She has to get up again | She tells the King; `hearth` | None needed |
 
 The kind answers give a little reputation at once (1 to 4).
@@ -227,12 +227,12 @@ Side maps set no `story_` flag and never touch `story_kept`. Their echoes in the
 
 - **Camp 2:** sit with Hodd (any `side1_rope`).
 - **Camp 3:** `letter` (`side1_letter`, 4 reputation lost), `carter` (`side2_sent`, 4 reputation lost), and what Hodd says about the second copy.
-- **`finale_king`:** `letters` or `letter`, `copies_burned` or `copies_sent`, `letters_burned`, and `breath` or `breath_linnet` (`side3_carry`): he saw Linnet's breath on the first night, and never said so.
+- **`finale_king`:** `letters` or `letter`, `copies_burned` or `copies_sent`, `letters_burned`, and `breath`, `breath_linnet` or `breath_paid` (`side3_carry`): he saw Linnet's breath on the first night, and never said so.
 - **Hearth:** the rope, the copies or the unlisted, Linnet's "I started it" (`side3_stone`), and Osk telling it himself (`side3_leave`).
 - **Crown:** a breath in the front row, a letter from the marsh, a box from the fair.
 - **Ashes:** the copies, and the empty place under the step.
 
-Sib and Mags are optional recruits, and have no lines after their own maps.
+Sib and Mags are optional recruits. When they are on their feet, each has one line in a later camp (Sib `camp2`, Mags `camp3`), one at `finale_intro`, one in `hearth` and one in `crown`.
 
 Seeds that read innocently without them: Hodd's second copy (`camp1`), Grumma's soup (`map3_first_camp`), the step, the mooring knot, and "Was it quick?"
 

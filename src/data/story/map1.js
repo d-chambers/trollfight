@@ -329,9 +329,25 @@ export const map1 = {
         lines: [
           {
             speaker: 'hodd',
-            text: 'I must object. There is nobody on our bridge. If they take it, we have lost, and I will have to write that down.',
-            or: { speaker: null, text: 'There is nobody guarding your own bridge. If they take it, you have lost.' },
+            text: 'I must object. We have no squad on our bridge. If they take it, we have lost, and I will have to write that down.',
+            or: { speaker: null, text: 'You have no squad on your own bridge. If they take it, you have lost.' },
           },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'story_night_watch' }, next: 'eleven' }],
+        next: 'send',
+      },
+      eleven: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'The eleven are there. They will not stop anybody. I asked them to, and they said "Here".',
+            or: { speaker: null, text: 'The eleven are standing on it, very straight. They will not stop anybody.' },
+          },
+        ],
+        next: 'send',
+      },
+      send: {
+        lines: [
           {
             speaker: 'nettle',
             text: "A squad sat inside having its tea doesn't count. Send one out to stand on the bridge, or call somebody back.",
@@ -589,6 +605,7 @@ export const map1 = {
               { type: 'flag', flag: 'story_courier_left', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
+              { type: 'reputation', amount: -5 },
             ],
             next: 'leave',
           },
@@ -607,6 +624,7 @@ export const map1 = {
       leave: {
         lines: [
           { speaker: null, text: 'You move him to the side of the road and put his hat straight. He thanks you.' },
+          { speaker: 'nettle', text: "He said thank you. I wish that he hadn't.", or: null },
           { speaker: null, text: 'You are a good way off before you realise you have been walking in step.' },
         ],
       },
@@ -664,6 +682,7 @@ export const map1 = {
               { type: 'flag', flag: 'story_night_watch', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
+              { type: 'reputation', amount: -5 },
             ],
             next: 'post',
           },
@@ -922,6 +941,7 @@ export const map1 = {
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
               { type: 'gold', amount: 400 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
+              { type: 'reputation', amount: -5 },
             ],
             next: 'leave',
           },
@@ -982,7 +1002,10 @@ export const map1 = {
           {
             speaker: 'hodd',
             text: 'There remains the marshal. She took six towns. There is a form for it.',
-            or: { speaker: null, text: 'There remains the marshal herself. She took six towns.' },
+            or: {
+              speaker: null,
+              text: 'There remains the marshal. She took six towns. Somebody says that there must be a form for it.',
+            },
           },
           {
             speaker: 'marrable',
@@ -1015,14 +1038,9 @@ export const map1 = {
         next: 'close',
       },
       banish: {
-        lines: [
-          { speaker: 'marrable', text: "Yes. That's fair. I'd have given the same." },
-          {
-            speaker: null,
-            text: 'She takes her chalk, puts it back, and takes the road north. After a mile she can be seen to be walking in step.',
-          },
-        ],
-        next: 'close',
+        lines: [{ speaker: 'marrable', text: "Yes. That's fair. I'd have given the same." }],
+        next: 'banish_alone',
+        branches: [{ when: { type: 'flag', flag: 'story_class_walks' }, next: 'banish_seven' }],
       },
       close: {
         lines: [
@@ -1044,6 +1062,24 @@ export const map1 = {
           },
         ],
       },
+      banish_alone: {
+        lines: [
+          {
+            speaker: null,
+            text: 'She takes her chalk, puts it back, and takes the road north. After a mile she can be seen to be walking in step.',
+          },
+        ],
+        next: 'close',
+      },
+      banish_seven: {
+        lines: [
+          {
+            speaker: null,
+            text: 'She takes her chalk, and goes to the back room, and says that they can bring their slates. They take the north road, in order of height.',
+          },
+        ],
+        next: 'close',
+      },
     },
   },
   camp1: {
@@ -1062,7 +1098,16 @@ export const map1 = {
           },
           { speaker: 'dob', text: "Twenty-six and a half. It's got leeks in, so it's nearly new." },
         ],
-        branches: [{ when: { type: 'not', of: { type: 'flag', flag: 'story_class_walks' } }, next: 'talk' }],
+        branches: [
+          { when: { type: 'not', of: { type: 'flag', flag: 'story_class_walks' } }, next: 'talk' },
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'flag', flag: 'story_class_walks' }, { type: 'flag', flag: 'story_marrable_banished' }],
+            },
+            next: 'walks_north',
+          },
+        ],
         next: 'walks',
       },
       walks: {
@@ -1206,7 +1251,7 @@ export const map1 = {
               { type: 'flag', flag: 'story_night_watch', value: false },
               { type: 'flag', flag: 'story_watch_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
-              { type: 'reputation', amount: 1 },
+              { type: 'reputation', amount: 5 },
               { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'relieved',
@@ -1309,7 +1354,7 @@ export const map1 = {
         branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'sleep_grumma' }],
       },
       watch: {
-        effects: [{ type: 'reputation', amount: -2 }],
+        effects: [{ type: 'reputation', amount: -5 }],
         lines: [
           {
             speaker: 'hodd',
@@ -1358,6 +1403,15 @@ export const map1 = {
             text: 'Grumma is still up when you lie down. She is saying something under her breath, slowly, like someone reading a list.',
           },
         ],
+      },
+      walks_north: {
+        lines: [
+          {
+            speaker: null,
+            text: "Far up the north road is one lantern, with seven small shapes behind it. It doesn't stop for the night.",
+          },
+        ],
+        next: 'talk',
       },
     },
   },

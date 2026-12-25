@@ -137,7 +137,7 @@ export const opening = {
           { speaker: 'nettle', text: "{leader}. We can't hold it. Not five of us and a pot." },
         ],
         choices: [
-          { id: 'go', text: 'Off the bridge. Take the pot, leave the rest.', next: 'go' },
+          { id: 'go', text: 'Off the bridge. Take the pot, leave the rest.', next: 'off' },
           {
             id: 'hold',
             text: 'Hold until the villagers are clear.',
@@ -164,6 +164,13 @@ export const opening = {
             text: 'You go down the bank and into the reeds. Behind you the drums cross the bridge without hurrying.',
           },
         ],
+      },
+      off: {
+        lines: [
+          { speaker: 'hodd', text: 'There are nineteen people still in those houses. I am only mentioning it.' },
+          { speaker: null, text: 'Nobody answers him. Dob goes back for the pot.' },
+        ],
+        next: 'go',
       },
     },
   },

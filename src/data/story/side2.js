@@ -173,7 +173,7 @@ export const scenes = {
   side2_boss: {
     id: 'side2_boss',
     start: 'open',
-    background: 'night_fair_broken',
+    background: 'paper_stall',
     music: 'boss',
     nodes: {
       open: {
@@ -223,7 +223,12 @@ export const scenes = {
         ],
         next: 'fight',
       },
-      fight: { lines: [say('verity', 'Mind the ink, everyone.')] },
+      fight: {
+        lines: [
+          say('verity', "My mother went in the Pier Years, and nobody had written her down. I've looked. Nobody is going to be left out by me."),
+          say('verity', 'Mind the ink, everyone.'),
+        ],
+      },
     },
   },
 
@@ -262,6 +267,7 @@ export const scenes = {
           say('hodd', 'The second copy is for the Bridge Office.'),
           say('verity', "There's been no Bridge Office since the Pier Years."),
           say('hodd', 'Reeve Dunnock gave me the address. On my first day.'),
+          say('verity', 'We wrote to every reeve, that year, on Bridge Office paper. Nobody ever asks who signs a form.'),
         ],
         next: 'hand_ask',
       },
@@ -288,7 +294,7 @@ export const scenes = {
           tell('Hodd holds the lamp. It takes hours. It is good paper, and he always pressed hard.'),
           say('verity', "That's Nan Tolley gone. I don't believe anybody else had her."),
           say('hodd', 'Daughter of Bess. Two pennies, and a ladder.'),
-          tell('Dob goes in last. He holds the lamp quite steady.'),
+          tell("Dob's page goes in last. Hodd holds the lamp quite steady."),
         ],
       },
       hand_send: {
@@ -309,7 +315,7 @@ export const scenes = {
           ),
           say('verity', "Is that him? Oh. I always hoped I'd meet him. I do my sevens like his."),
           say('verity', 'He puts "Bridge Office" on the bundles, bless him. There\'s been none since the Pier Years.'),
-          tell("The address is inside the cover. The writing is Reeve Dunnock's. The date is his first day."),
+          tell("The address is inside the cover, in Reeve Dunnock's writing. Pinned beside it is the printed notice that she copied it from."),
         ],
         next: 'book_ask',
       },
@@ -339,7 +345,7 @@ export const scenes = {
         lines: [
           tell('It takes hours. It is good paper, and he always pressed hard.'),
           say('verity', "That's Nan Tolley gone. I don't believe anybody else had her."),
-          tell('Dob goes in last. Somebody will have to tell Hodd, and he will want to know how many there were.'),
+          tell("Dob's page goes in last. Somebody will have to tell Hodd, and he will want to know how many there were."),
         ],
       },
       book_send: {
@@ -379,7 +385,7 @@ export const scenes = {
       sent: {
         lines: [
           tell('Hodd is writing up the day. He does the first copy, and then the second. The second takes him longer.'),
-          say('hodd', 'If somebody is going to read them aloud, they ought to be easy to read.'),
+          say('hodd', 'It is the same pen. I do not know why it should be slower.'),
         ],
         branches: [{ when: here('mags'), next: 'mags' }],
       },
@@ -462,6 +468,7 @@ export const liberations = {
     id: 'lib_odd_corner',
     start: 'open',
     background: 'night_fair',
+    music: 'dialogue',
     nodes: {
       open: {
         lines: [

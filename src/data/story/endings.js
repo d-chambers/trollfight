@@ -66,6 +66,8 @@ export const endings = {
               of: [
                 { type: 'hasCharacter', characterId: 'tansy', alive: true },
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'crew',
@@ -91,6 +93,8 @@ export const endings = {
               of: [
                 { type: 'hasCharacter', characterId: 'tansy', alive: true },
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'crew',
@@ -116,6 +120,8 @@ export const endings = {
               of: [
                 { type: 'hasCharacter', characterId: 'tansy', alive: true },
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'crew',
@@ -141,6 +147,8 @@ export const endings = {
               of: [
                 { type: 'hasCharacter', characterId: 'tansy', alive: true },
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'crew',
@@ -298,6 +306,8 @@ export const endings = {
               of: [
                 { type: 'hasCharacter', characterId: 'tansy', alive: true },
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'crew',
@@ -338,6 +348,8 @@ export const endings = {
               of: [
                 { type: 'hasCharacter', characterId: 'tansy', alive: true },
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'crew',
@@ -365,6 +377,8 @@ export const endings = {
               of: [
                 { type: 'hasCharacter', characterId: 'tansy', alive: true },
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'crew',
@@ -402,6 +416,16 @@ export const endings = {
           {
             speaker: 'tansy',
             text: "I've put the big one across the doorway. She keeps the draught off the queue. She thinks they've all come to see her.",
+            or: null,
+          },
+          {
+            speaker: 'sib',
+            text: "That's Corrie Fenn's mum, by the pillar. I've brought his hat. I'll just stand near her until she sees it.",
+            or: null,
+          },
+          {
+            speaker: 'mags',
+            text: "I've put it all back. Every button. There was a queue. Nobody's ever queued up for me before.",
             or: null,
           },
         ],
@@ -881,6 +905,8 @@ export const endings = {
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
                 { type: 'hasCharacter', characterId: 'olm', alive: true },
                 { type: 'hasCharacter', characterId: 'rush', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'leaving',
@@ -910,6 +936,8 @@ export const endings = {
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
                 { type: 'hasCharacter', characterId: 'olm', alive: true },
                 { type: 'hasCharacter', characterId: 'rush', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'leaving',
@@ -1011,6 +1039,8 @@ export const endings = {
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
                 { type: 'hasCharacter', characterId: 'olm', alive: true },
                 { type: 'hasCharacter', characterId: 'rush', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'leaving',
@@ -1049,6 +1079,8 @@ export const endings = {
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
                 { type: 'hasCharacter', characterId: 'olm', alive: true },
                 { type: 'hasCharacter', characterId: 'rush', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'leaving',
@@ -1075,6 +1107,16 @@ export const endings = {
             or: null,
           },
           { speaker: 'olm', text: 'Drums again. I go.', or: null },
+          {
+            speaker: 'sib',
+            text: "I've said mine every day for years. I never once asked them to answer.",
+            or: null,
+          },
+          {
+            speaker: 'mags',
+            text: "I took your cup. I thought that you'd come after it. I've put it back.",
+            or: null,
+          },
         ],
         next: 'winter',
         branches: [
@@ -1111,6 +1153,8 @@ export const endings = {
                 { type: 'hasCharacter', characterId: 'mump', alive: true },
                 { type: 'hasCharacter', characterId: 'olm', alive: true },
                 { type: 'hasCharacter', characterId: 'rush', alive: true },
+                { type: 'hasCharacter', characterId: 'sib', alive: true },
+                { type: 'hasCharacter', characterId: 'mags', alive: true },
               ],
             },
             next: 'leaving',
@@ -1353,8 +1397,58 @@ export const endings = {
             speaker: 'grumma',
             text: "Which one was he? They've all... I can't see which one's mine.",
             mood: 'grim',
-            or: { speaker: null, text: "Somewhere in the fourth row is Grumma's boy. You can't see which." },
+            or: { speaker: null, text: "One of them is Grumma's boy. You look for him, for her." },
           },
+          {
+            speaker: null,
+            text: "Fourth row, on the end. You were told. But they've gone down across one another, and you can't tell a fourth row from a third.",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'seven' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'pot',
+          },
+        ],
+        next: 'murrow',
+      },
+      seven: {
+        lines: [
+          {
+            speaker: null,
+            text: 'By the door seven of them have gone down in order of height. The smallest still has hold of his pencil.',
+          },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'pot',
+          },
+        ],
+        next: 'murrow',
+      },
+      pot: {
+        lines: [
+          { speaker: null, text: 'Dob was at your shoulder. "Just until tomorrow," you\'d said.' },
+          { speaker: null, text: "Then there's only the pot, and nobody catches it." },
+        ],
+        next: 'murrow',
+      },
+      murrow: {
+        lines: [
           {
             speaker: null,
             text: 'It takes one breath, all over Murrow. They lie down in the lanes and on the stairs. A woman in Pennywade was holding one by the hand.',
@@ -1362,6 +1456,37 @@ export const endings = {
           {
             speaker: null,
             text: 'The war is over. You have won it. Someone rings a bell in Oxbell, and then, after a bit, stops.',
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'side1_letter' }, next: 'twelve' },
+          { when: { type: 'flag', flag: 'side3_leave' }, next: 'stone' },
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'hasCharacter', characterId: 'hodd', alive: true }, next: 'after' },
+        ],
+        next: 'after_out',
+      },
+      twelve: {
+        background: 'white_road_fallen_alone',
+        lines: [
+          {
+            speaker: null,
+            text: "At the gate are the twelve from the lake, wet to the knees. You know these names. You've known them since the marsh.",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'side3_leave' }, next: 'stone' },
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'hasCharacter', characterId: 'hodd', alive: true }, next: 'after' },
+        ],
+        next: 'after_out',
+      },
+      stone: {
+        background: 'quarry_shed',
+        lines: [
+          {
+            speaker: null,
+            text: "Over the ridge there's a stone with its face to a wall, and a date on it. There's nobody left to keep it from.",
           },
         ],
         branches: [

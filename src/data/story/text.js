@@ -43,6 +43,9 @@ export const text = {
   siege_finale_speaker: 'pell',
   retreat: 'Your squad left. Nobody made a speech about it.',
 
+  // Towns may still be in enemy hands when a map is won, so the titles name only what has happened.
+  victory_title_map1: 'The school has fallen',
+  victory_title_map2: 'The Grange has fallen',
   victory_title_map3: 'The road is open',
   // Shown after "Remembered as:" in place of the reputation word.
   remembered_crown: 'still reading',

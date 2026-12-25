@@ -187,6 +187,7 @@ export const scenes = {
             speaker: null,
             text: 'There\'s a gap in the row. The stone after the gap is a small one. "WICK SEDGE. The third of January."',
           },
+          { speaker: 'grumma', text: "She's spelled him right. Go on, Orla.", or: null },
           { speaker: null, text: 'One stone stands apart from the others, with its face to the wall.' },
           { speaker: 'orla', text: 'It was the ninth of January. He\'d read out "Linnet Rook", and she\'d said "Here". You could hear him laughing from the ridge.' },
         ],
@@ -208,7 +209,7 @@ export const scenes = {
             text: 'I took her soup, that week. I thought it was only manners. The bowl came back empty.',
             or: {
               speaker: 'orla',
-              text: "Sedge sent her soup up, that week. Only manners, I expect. That's the bowl, on the shelf. It came back empty.",
+              text: "Sedge took her soup up, that week. Only manners, I expect. That's the bowl, on the shelf. It came back empty.",
             },
           },
           { speaker: null, text: 'The lamp needs trimming. Nobody trims it.' },
@@ -217,6 +218,7 @@ export const scenes = {
       },
       choose: {
         lines: [
+          { speaker: 'orla', text: "They'd put her down as lost. She came in by night, and got into the line, to be out of the wind. Nobody looks along there twice." },
           { speaker: 'orla', text: '"Look how happy he is," she said. "Don\'t you dare." So I never did.' },
           { speaker: 'orla', text: "I never said I'd stop anybody with a bit of paper and some charcoal." },
         ],
@@ -260,7 +262,7 @@ export const scenes = {
       linnet: {
         lines: [
           { speaker: null, text: 'Linnet Rook has been standing in the doorway. There is no telling for how long.' },
-          { speaker: 'linnet', text: 'That one is mine. It is good... It is good writing. Thank you.' },
+          { speaker: 'linnet', text: 'That one is mine. It has the right day on it. I asked them not to... I did ask.' },
         ],
         next: 'maul',
       },
