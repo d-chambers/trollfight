@@ -91,6 +91,33 @@ test('recruits come a level below the living army, and the dead leave room for t
   assert.equal(play.why(hire), null);
 });
 
+test('the fallen can be revived in camp, at a temple\'s price and health', () => {
+  const play = camp();
+  const { game } = play;
+  const unit = play.unit('thug');
+  const revive = { type: 'revive', unitId: unit.id };
+  const price = sim.reviveCost(play.content, game, unit.id);
+  assert.equal(play.why(revive), 'unit_alive');
+  assert.equal(play.why({ ...revive, unitId: 'nobody' }), 'not_found');
+  unit.hp = 0;
+  game.gold = price - 1;
+  assert.equal(play.why(revive), 'not_enough_gold');
+  game.gold = price;
+  assert.equal(play.why({ ...revive, siteId: 'shrine' }), 'not_at_site', 'a temple is on a map');
+  assert.equal(play.why({ ...revive, siteId: null }), null);
+  play.do(revive);
+  assert.equal(game.gold, 0);
+  assert.equal(unit.hp, Math.round(sim.unitStats(play.content, game, unit.id).hp * play.content.rules.economy.reviveHealth / 100));
+});
+
+test('on a map the fallen are revived at a place, never just anywhere', () => {
+  const play = march();
+  const unit = play.unit('thug');
+  unit.hp = 0;
+  play.game.gold = 1e5;
+  for (const at of [{}, { siteId: null }]) assert.equal(play.why({ type: 'revive', unitId: unit.id, ...at }), 'not_found');
+});
+
 test('a squad on its last legs cannot besiege a base', () => {
   const play = march((content) => void content.maps.field.enemies.push(foe('band', 7, 1, { order: { type: 'hold' } })));
   const unit = play.game.map.units[play.game.map.squads.band.members[0].unitId];

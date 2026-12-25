@@ -96,11 +96,18 @@ export function planHire(content, game, { classId, siteId }) {
 
 const canRevive = (site) => site.type === 'temple' || site.revives === true;
 
-export function planRevive(content, game, { unitId, siteId }) {
+/** Why nobody can be revived here, or null. In camp there is no site; on a map there must be one. */
+function whyNoRevival(content, game, siteId) {
+  if (!game.map) return siteId === null ? null : 'not_at_site';
+  return canRevive(siteDef(content, game.map.id, siteId)) && isBaseOrStoodOn(content, game, siteId) ? null : 'not_at_site';
+}
+
+export function planRevive(content, game, { unitId, siteId = null }) {
   const unit = game.units[unitId];
-  if (!unit || !game.map.sites[siteId]) return 'not_found';
+  if (!unit || (game.map && !game.map.sites[siteId])) return 'not_found';
   if (unit.hp > 0) return 'unit_alive';
-  if (!canRevive(siteDef(content, game.map.id, siteId)) || !isBaseOrStoodOn(content, game, siteId)) return 'not_at_site';
+  const problem = whyNoRevival(content, game, siteId);
+  if (problem) return problem;
   const cost = reviveCost(content, game, unitId);
   if (game.gold < cost) return 'not_enough_gold';
   return () => {

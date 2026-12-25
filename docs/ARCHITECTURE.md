@@ -182,7 +182,7 @@ All are `{ type, ...fields }`. `where` says in which activities they are legal; 
 | `stop` | `squadId` | march |
 | `recall` | `squadId` (must stand on an owned base) | march |
 | `useItem` | `itemId, unitId` | march, camp |
-| `revive` | `unitId, siteId` (temple) | march |
+| `revive` | `unitId, siteId` (temple; none or `null` in camp) | march, camp |
 | `buy`, `sell` | `itemId, count, siteId?` (site omitted in camp) | march, camp |
 | `hire` | `classId, siteId?` | march, camp |
 | `setTactic` | `squadId, tactic` | march, battle, camp |

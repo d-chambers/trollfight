@@ -27,7 +27,7 @@ export const COMMANDS = {
   stop: { where: ['march'], plan: planStop },
   recall: { where: ['march'], plan: planRecall },
   useItem: { where: ARMY, plan: planUseItem },
-  revive: { where: ['march'], plan: planRevive },
+  revive: { where: ['march', 'camp'], plan: planRevive },
   buy: { where: ARMY, plan: planBuy },
   sell: { where: ARMY, plan: planSell },
   hire: { where: ARMY, plan: planHire },
