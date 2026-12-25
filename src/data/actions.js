@@ -75,5 +75,9 @@ export const actions = {
   call_the_roll: { id: 'call_the_roll', name: 'Call the Roll', kind: 'raise', element: 'dark', power: 70, accuracy: 92, area: 'one', target: 'ally', anim: 'cast', fx: 'fx_raise', sfx: 'raise_dead' },
   plain_light: { id: 'plain_light', name: 'Plain Light', kind: 'magic', element: 'light', power: 60, accuracy: 92, area: 'one', target: 'enemy', anim: 'cast', fx: 'fx_light', sfx: 'hit_light' },
   candle_bolt: { id: 'candle_bolt', name: 'Candle Bolt', kind: 'magic', element: 'dark', power: 80, accuracy: 92, area: 'one', target: 'enemy', anim: 'cast', fx: 'fx_dark', sfx: 'hit_dark' },
+  stilt_kick: { id: 'stilt_kick', name: 'Stilt Kick', kind: 'melee', element: 'physical', power: 100, accuracy: 88, area: 'one', target: 'enemy', anim: 'attack', fx: 'fx_physical', sfx: 'melee_light' },
+  stand_over: { id: 'stand_over', name: 'Stand Over', kind: 'buff', element: 'earth', power: 0, accuracy: 92, area: 'all', target: 'ally', anim: 'cast', status: 'shielded', statusChance: 100, fx: 'fx_buff', sfx: 'buff' },
+  bell_swing: { id: 'bell_swing', name: 'Bell Swing', kind: 'melee', element: 'physical', power: 100, accuracy: 84, area: 'one', target: 'enemy', anim: 'attack', fx: 'fx_physical', sfx: 'melee_heavy' },
+  bedtime_bell: { id: 'bedtime_bell', name: 'Bedtime Bell', kind: 'status', element: 'dark', power: 30, accuracy: 92, area: 'all', target: 'enemy', anim: 'cast', status: 'sleep', statusChance: 35, fx: 'fx_status', sfx: 'debuff' },
   idle_brick: { id: 'idle_brick', name: 'Odd Brick', kind: 'ranged', element: 'physical', power: 60, accuracy: 84, area: 'one', target: 'enemy', anim: 'attack', fx: 'fx_physical', sfx: 'arrow' },
 };

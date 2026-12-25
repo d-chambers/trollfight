@@ -264,6 +264,7 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 | `beastkeeper` | 104/31/15/14/9/22/24 | 6/1.5/0.5/0.6/0.2/1.2/1.2 | forest | 35 | 150 | 55 | 48 |
 | `gravedancer` | 110/35/18/18/12/28/29 | 6.4/1.9/0.65/1/0.35/1.5/1.6 | forest | 80 | 800 | 26 | 42 |
 | `thornbow` | 86/27/13/14/10/31/32 | 5.2/1.5/0.5/0.7/0.25/1.7/1.7 | forest | 50 | 220 | 55 | 46 |
+| `stiltwader` | 92/29/14/16/12/30/26 | 5.5/1.5/0.5/0.7/0.3/1.6/1.4 | water | 40 | - | 52 | 46 |
 | `hedgewitch` | 74/16/7/32/20/20/20 | 4.8/0.8/0.35/2/0.65/1.3/1.1 | water | 45 | 180 | 42 | 42 |
 | `stormcaller` | 74/16/7/34/23/20/20 | 4.4/0.7/0.3/1.9/0.7/1/1 | foot | 80 | 800 | 48 | 44 |
 | `hearthmother` | 82/17/9/32/23/21/20 | 5/0.8/0.3/1.8/0.6/1.1/1.1 | foot | 70 | 700 | 68 | 56 |
@@ -289,6 +290,7 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 | `beastkeeper` | `goad` x2 / `long_whip` x1 / `long_whip` x1 | none | `beast_friend` |
 | `gravedancer` | `grave_step` x3 / `grave_step` x2 / `black_furrow` x1 | dark 30, light -20 | `keen`, `night_blood` |
 | `thornbow` | `sling_swat` x1 / `thorn_arrow` x2 / `thorn_arrow` x3 | none | `keen` |
+| `stiltwader` | `stilt_kick` x2 / `stand_over` x1 / `stand_over` x2 | none | none |
 | `hedgewitch` | `broom` x1 / `sharp_hex` x2 / `drowse_hex` x2 | dark 20 | none |
 | `stormcaller` | `staff_poke` x1 / `skybreak` x1 / `skybreak` x2 | none | `channel` |
 | `hearthmother` | `hearthlight` x1 / `great_soup` x2 / `table_for_all` x2 | light 40, dark 10 | `day_blood` |
@@ -312,6 +314,7 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 | `candlebearer` | 78/17/7/29/19/18/18 | 4.6/0.8/0.3/1.5/0.5/1/1 | snow | 45 | - | 35 | 50 |
 | `drummer` | 86/24/11/18/11/20/20 | 5.2/1.2/0.4/0.9/0.3/1/1 | snow | 35 | - | 35 | 45 |
 | `mourner` | 62/14/5/30/20/22/20 | 3.8/0.6/0.2/1.6/0.55/1.2/1.1 | snow | 45 | - | 10 | 20 |
+| `pale_bell` | 104/26/22/26/14/12/16 | 6.2/1.3/0.6/1.4/0.4/0.6/0.8 | snow | 45 | - | 25 | 40 |
 | `bonewagon` (2) | 215/37/24/4/1/9/14 | 14/1.8/0.65/0.2/0.1/0.5/0.8 | snow | 70 | - | 10 | 10 |
 | `paradesman` | 100/31/16/14/9/20/20 | 6.3/1.6/0.55/0.6/0.2/1/1 | foot | 25 | - | 40 | 45 |
 | `parade_marshal` | 150/35/23/24/17/23/24 | 9/1.7/0.6/1.2/0.4/1.1/1.2 | snow | 100 | - | 35 | 65 |
@@ -324,6 +327,7 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 | `candlebearer` | `taper` x1 / `candle_rite` x2 / `candle_rite` x2 | dark 30 | none |
 | `drummer` | `drumstick` x1 / `keep_step` x2 / `keep_step` x2 | none | none |
 | `mourner` | `cold_touch` x1 / `wail` x1 / `wail` x2 | physical 40, light -60, dark 60, frost 30 | `steady`, `night_blood` |
+| `pale_bell` | `bell_swing` x2 / `bedtime_bell` x1 / `bedtime_bell` x2 | light -40, fire -20, dark 40 | `steady` |
 | `bonewagon` | `trample` x2 / `trample` x1 / `bone_hail` x1 | light -35, fire -35, frost 30, dark 50 | `steady`, `night_blood` |
 | `paradesman` | `pike` x2 / `long_pike` x2 / `hurled_torch` x1 | none | `zeal` |
 | `parade_marshal` | `marshal_mace` x3 / `marshal_mace` x2 / `order_of_march` x2 | none | `banner`, `steadfast` |
@@ -409,6 +413,10 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 | `plain_light` | magic | light | 60 | 92 | one | - |
 | `candle_bolt` | magic | dark | 80 | 92 | one | - |
 | `idle_brick` | ranged | physical | 60 | 84 | one | - |
+| `stilt_kick` | melee | physical | 100 | 88 | one | - |
+| `stand_over` | buff | earth | 0 | 92 | all | shielded 100% |
+| `bell_swing` | melee | physical | 100 | 84 | one | - |
+| `bedtime_bell` | status | dark | 30 | 92 | all | sleep 35% |
 
 ### Promotions
 
@@ -423,6 +431,7 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 | `slinger` | `duskblade` | 4 | 0-45 | 0 | - |
 | `slinger` | `hedgewitch` | 4 | 0-55 | 0 | - |
 | `slinger` | `beastkeeper` | 4 | 30-100 | 40 | - |
+| `slinger` | `stiltwader` | 8 | 30-100 | 0 | `long_stilts` |
 | `mudcaller` | `stormcaller` | 9 | 0-100 | 40 | - |
 | `mudcaller` | `dollwright` | 6 | 20-100 | 0 | - |
 | `mudcaller` | `hedgewitch` | 4 | 0-55 | 0 | - |
@@ -671,6 +680,7 @@ Each unit has the slots its class lists, one item each. `kind` must be in `equip
 | `chalk_slate` | consumable | int +2, men +2 | 0 |
 | `grave_ribbon` | key | promotion item, used up | 600 |
 | `old_banner` | key | promotion item, used up | 700 |
+| `long_stilts` | key | promotion item, used up | 500 |
 
 Prices: 0 is a find that shops do not sell and will not buy. Tiers are roughly 120 (map 1), 380 (map 2) and 850 (map 3). Expected income leaves enough to equip about half the army at each tier, which is what the difficulty assumes.
 

@@ -167,8 +167,8 @@ export const rules = {
   campShop: [
     ['old_cleaver', 'bridge_iron', 'yew_sling', 'ash_staff', 'good_ladle', 'knuckle_rags', 'oilskin', 'thick_shawl', 'pot_lid', 'soup_flask', 'honest_bread', 'bitter_root'],
     ['old_cleaver', 'bridge_iron', 'yew_sling', 'ash_staff', 'good_ladle', 'knuckle_rags', 'oilskin', 'thick_shawl', 'pot_lid', 'ember_bead', 'rime_bead', 'sky_bead', 'clay_bead', 'lucky_penny', 'saddle_bells', 'soup_flask', 'second_helping', 'honest_bread', 'bitter_root', 'songbook'],
-    ['hill_axe', 'pier_hammer', 'thorn_bow', 'willow_staff', 'silver_ladle', 'iron_knuckles', 'quilted_coat', 'chain_apron', 'moss_robe', 'toll_shield', 'warm_scarf', 'hearth_charm', 'saddle_bells', 'soup_flask', 'second_helping', 'sharp_onion', 'honest_bread', 'bitter_root', 'songbook', 'grave_ribbon', 'old_banner'],
-    ['pier_maul', 'causeway_blade', 'moon_bow', 'star_staff', 'grandmothers_ladle', 'iron_knuckles', 'pier_plate', 'snow_cloak', 'moss_robe', 'gate_shield', 'warm_scarf', 'hearth_charm', 'iron_harness', 'soup_flask', 'second_helping', 'sharp_onion', 'honest_bread', 'bitter_root', 'songbook', 'grave_ribbon', 'old_banner'],
+    ['hill_axe', 'pier_hammer', 'thorn_bow', 'willow_staff', 'silver_ladle', 'iron_knuckles', 'quilted_coat', 'chain_apron', 'moss_robe', 'toll_shield', 'warm_scarf', 'hearth_charm', 'saddle_bells', 'soup_flask', 'second_helping', 'sharp_onion', 'honest_bread', 'bitter_root', 'songbook', 'grave_ribbon', 'old_banner', 'long_stilts'],
+    ['pier_maul', 'causeway_blade', 'moon_bow', 'star_staff', 'grandmothers_ladle', 'iron_knuckles', 'pier_plate', 'snow_cloak', 'moss_robe', 'gate_shield', 'warm_scarf', 'hearth_charm', 'iron_harness', 'soup_flask', 'second_helping', 'sharp_onion', 'honest_bread', 'bitter_root', 'songbook', 'grave_ribbon', 'old_banner', 'long_stilts'],
   ],
   campHire: [
     ['bridgehand', 'slinger', 'mudcaller', 'souptender'],

@@ -114,6 +114,26 @@ export const PARADE = {
     },
   },
   // Keening ghost: a veil with nobody's feet beneath it, and everybody's handkerchiefs.
+  // A church bell, whitewashed, with feet. It rings itself. Nobody has asked who is in there.
+  pale_bell: {
+    parade: true, style: 'fist', magic: 'light', tall: 0.7, build: { leg: 9, torso: 17, chest: 9, hip: 5, legR: 2.4, foot: 4, headX: 1, headY: 3, stance: 5 },
+    draw(S, j, p) {
+      const h = j.hip, swing = p.fall ? 0 : j.lean * 1.7 + p.sway * 0.05, ring = p.thrust || p.charge > 1;
+      legs(S, j, { skin: 'corpse', cloth: 'dark' });
+      S.at(h[0], h[1] + 2.4 - (p.thrust ? 2 : 0), swing, (s) => {
+        s.part('dark', (q) => q.ball(0, 0, 14, 2.6), { flat: 1 }); s.part('iron', (q) => q.ball(-swing * 13, 2.4, 2.4), { shade: false });
+        s.part('shroud', (q) => q.poly([[-15, -1], [-12, -5], [-10, -13], [-9.4, -22], [-6, -28], [0, -30], [6, -28], [9.4, -22], [10, -13], [12, -5], [15, -1], [8, 1], [-8, 1]], { bevel: 7, puff: 0.95 }));
+        s.part('brass', (q) => q.chain([[-14, -1.4, 1.7], [-7, 0.4, 1.7], [0, 0.9, 1.7], [7, 0.4, 1.7], [14, -1.4, 1.7]]), { shade: false }); s.line(-9, -23, 9, -23, 'brass', 4, { over: true }).line(-11, -7, 11, -7, 'brass', 3, { over: true }).line(-11, -8, 11, -8, 'brass', 5, { over: true });
+        s.line(-7, -22, -7.6, -11, 'shroud', 5, { over: true }).dots([[7, -5], [8, -4], [8, -3], [-9, -4]], 'teal', 4); // verdigris where the whitewash went
+        s.part('brass', (q) => q.chain([[-3.4, -29, 1.2], [-3, -34, 1.2], [3, -34, 1.2], [3.4, -29, 1.2]]), { shade: false });
+        // A crack at eye height, and somebody looking out.
+        s.part('dark', (q) => q.poly([[-3, -19], [7.6, -20], [8.4, -15.6], [-2, -14.4]], { bevel: 1 }), { flat: 1, shade: false }); s.line(-3, -15, -5, -11, 'dark', 1).line(-5, -11, -3.6, -9, 'dark', 1);
+        if (p.eyes) { s.part('wax', (q) => { q.ball(1, -17.2, 1.5, 1.3); q.ball(5.6, -17.6, 1.2, 1.2); }, { flat: 5, line: false, shade: false }); s.dots([[1.6, -17], [6, -17.4]], 'dark', 0); } else s.line(-0.4, -17, 2, -17, 'corpse', 3).line(5, -17.4, 6.4, -17.4, 'corpse', 3);
+        candle(s, -3, -34, 3, 1, lit(j)); candle(s, 3, -34, 2, 1, lit(j)); candle(s, 0, -35, 4, 1.2, lit(j));
+        if (ring) for (const k of [-1, 1]) for (const d of [0, 3]) s.line(k * (17 + d), -9 - d, k * (18.4 + d), -4, 'gold', 5, { soft: 1 });
+      });
+    },
+  },
   mourner: {
     parade: true, style: 'grasp', magic: 'frost', build: { leg: 16, torso: 10, chest: 4.6, hip: 3, headX: 1.6, headY: -5.4, head: 0.9, armR: 1.4, hand: 2.4, stance: 2, upper: 7, fore: 7 },
     draw(S, j, p) {

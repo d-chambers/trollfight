@@ -27,6 +27,7 @@ One idea each, taken from their trade and story, that nobody else has and that s
 | `ragemaw` | A jaw like a drawer left open, and the signpost they got lost at | |
 | `stonefist` | One hand never stopped growing | |
 | `slinger` | Ears as long as an arm; a net of river stones | the ears, bandaged or nested in |
+| `stiltwader` | The same ears, higher up: striped measuring stilts, and a heron that took the hat for a post | |
 | `duskblade` | The same ears bandaged down so they make no noise | |
 | `thornbow` | Stands so still that a bird has nested on them | |
 | `hedgewitch` | Wears a hedge clipped into a hen, and carries the shears | |
@@ -53,6 +54,7 @@ The Parade are kept a little too neat. What was somebody's is still there, press
 | `candlebearer` | Wears somebody's chandelier; the wax has made a cape |
 | `drummer` | A metronome for a hat, so that somebody keeps the drummer in time |
 | `mourner` | Every handkerchief she was ever lent, knotted corner to corner |
+| `pale_bell` | A whitewashed church bell with feet, and somebody looking out of the crack |
 | `bonewagon` | Its own dead for a team |
 | `paradesman` | A good coat on a pole, for whoever comes along next |
 | `parade_marshal` | A collar starched until it stands up without them |

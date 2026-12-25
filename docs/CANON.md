@@ -4,13 +4,13 @@ Every department uses these ids exactly. Display names may be improved by Narrat
 
 ## Player classes (id: display name, archetype)
 
-Small units: `bridgehand`: Bridgehand, basic fighter. `tollwarden`: Tollwarden, armoured knight who shields. `ragemaw`: Ragemaw, berserker. `stonefist`: Stonefist, unarmed brawler. `duskblade`: Duskblade, ranged-capable ninja type. `gravedancer`: Gravedancer, elite dark swordsman. `slinger`: Slinger, basic archer. `thornbow`: Thornbow, advanced archer. `hedgewitch`: Hedgewitch, status caster. `mudcaller`: Mudcaller, basic elemental mage. `stormcaller`: Stormcaller, advanced elemental mage. `souptender`: Souptender, healer. `hearthmother`: Hearthmother, advanced healer (title for any gender). `beastkeeper`: Beastkeeper, strengthens beasts. `banneret`: Banneret, high-charisma knight leader. `dollwright`: Dollwright, golem maker and acid caster. `hearthlord`: Hearthlord, the player leader's class.
+Small units: `bridgehand`: Bridgehand, basic fighter. `tollwarden`: Tollwarden, armoured knight who shields. `ragemaw`: Ragemaw, berserker. `stonefist`: Stonefist, unarmed brawler. `duskblade`: Duskblade, ranged-capable ninja type. `gravedancer`: Gravedancer, elite dark swordsman. `slinger`: Slinger, basic archer. `thornbow`: Thornbow, advanced archer. `stiltwader`: Stiltwader, shields the squad from up on stilts. `hedgewitch`: Hedgewitch, status caster. `mudcaller`: Mudcaller, basic elemental mage. `stormcaller`: Stormcaller, advanced elemental mage. `souptender`: Souptender, healer. `hearthmother`: Hearthmother, advanced healer (title for any gender). `beastkeeper`: Beastkeeper, strengthens beasts. `banneret`: Banneret, high-charisma knight leader. `dollwright`: Dollwright, golem maker and acid caster. `hearthlord`: Hearthlord, the player leader's class.
 
 Large units (two slots): `mossback`: Mossback, giant tortoise-boar. `bridgewyrm`: Bridgewyrm, dragon. `cragling`: Cragling, golem. `gloomgriff`: Gloomgriff, flying griffin type. `barrow_giant`: Barrow Giant, giant.
 
 ## Enemy classes
 
-`paleling`: Paleling, risen commoner. `pale_guard`: Pale Guard, risen knight. `candlebearer`: Candlebearer, Parade priest who raises the fallen. `drummer`: Drummer, keeps the march in step and buffs. `mourner`: Mourner, wailing ghost caster. `bonewagon`: Bonewagon, large undead construct. `paradesman`: Paradesman, living troll zealot fighter. `parade_marshal`: Parade Marshal, enemy commander. `white_king`: The White King, final boss. Paraders also use player classes with a pale palette.
+`paleling`: Paleling, risen commoner. `pale_guard`: Pale Guard, risen knight. `candlebearer`: Candlebearer, Parade priest who raises the fallen. `drummer`: Drummer, keeps the march in step and buffs. `mourner`: Mourner, wailing ghost caster. `bonewagon`: Bonewagon, large undead construct. `pale_bell`: Pale Bell, a walking bell that rings squads to sleep. `paradesman`: Paradesman, living troll zealot fighter. `parade_marshal`: Parade Marshal, enemy commander. `white_king`: The White King, final boss. Paraders also use player classes with a pale palette.
 
 ## Maps
 

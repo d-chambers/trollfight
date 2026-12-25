@@ -149,6 +149,33 @@ export const HEARTH = {
       arm(S, j, true, { skin, sleeve: 'dark', long: true, cuff: 'linen' });
     },
   },
+  // A slinger who got tired of wet ears, and now measures the river by standing in it. A heron took the hat for a post.
+  stiltwader: {
+    style: 'pole', tall: 1.4, token: 0.52, wick: [6, -6], build: { leg: 31, torso: 8, chest: 4.6, hip: 3.2, legR: 1.7, armR: 1.7, hand: 2.6, headX: 2.4, headY: -4.6, head: 0.9, stance: 7, upper: 6, fore: 6 },
+    draw(S, j, p, o = {}) {
+      const skin = o.skin || 'clay', c = j.chest, h = j.hip, held = p.charge > 0;
+      const stilt = (near) => {
+        const a = near ? j.nHip : j.fHip, f = near ? j.nf : j.ff, bias = near ? 0 : -0.18, m = [a[0] + (f[0] - a[0]) * 0.27, a[1] + (f[1] - a[1]) * 0.27], at = (t) => [m[0] + (f[0] - m[0]) * t, m[1] + (f[1] - m[1]) * t];
+        S.part('linen', (s) => s.limb(m[0] - 1.6, m[1] - 3, 0.8, ...f, 0.8), { bias }); for (const t of [0.3, 0.7]) S.part('russet', (s) => s.limb(...at(t), 0.85, ...at(t + 0.16), 0.85), { bias, shade: false });
+        S.part('indigo', (s) => s.limb(...a, 2.2, ...m, 2.5), { bias }); S.part(skin, (s) => s.limb(m[0] - 0.6, m[1] + 2.4, 1.5, m[0] + 3.4, m[1] + 2.6, 1.4), { bias });
+        S.part('wood', (s) => s.limb(f[0] - 0.6, f[1] - 0.8, 1, f[0] + 0.8, f[1] - 0.8, 1), { bias });
+      };
+      arm(S, j, false, { skin, sleeve: 'mustard', long: true }); stilt(false); stilt(true);
+      torso(S, j, 'mustard', { hem: 2 }); S.part('linen', (s) => s.limb(c[0] - 4, c[1] + 0.6, 1.4, c[0] + 4, c[1] + 1, 1.4), { shade: false }); belt(S, j, 'leather');
+      S.line(h[0] - 3, h[1], h[0] - 5 - p.sway * 1.5, h[1] + 13, 'linen', 4); S.part('iron', (s) => s.ball(h[0] - 5 - p.sway * 1.5, h[1] + 14, 1.8, 2.4), { shade: false });
+      head(S, j, { skin, nose: [4.8, 1, 1.9], ear: null, jaw: 3.6, ...o.head, under: (s) => longEar(s, skin, p.sway, true), over: o.hat || ((s) => {
+        longEar(s, skin, p.sway);
+        s.part('leather', (q) => q.limb(-7, -5, 1.1, 7, -5.6, 1.1)); s.part('wood', (q) => q.poly([[-6.6, -6], [-7.6, -9.4], [7, -10], [6, -6.2]], { bevel: 2 })); for (const [a, b, d, e] of [[-9, -8, -3, -7], [-4, -9, 4, -7.4], [3, -8.4, 9, -9.6]]) s.line(a, b, d, e, 'wood', 2, { over: true });
+        // The heron: neck folded, unless something happens.
+        const up = p.eyes ? 0 : 3; s.at(0, s.portrait ? -0.4 : 0, 0, () => { s.part('slate', (q) => { q.ball(-2, -11, 4.6, 2.8); q.poly([[-5, -12.6], [-11, -9.6], [-5, -9.4]], { bevel: 1 }); }); s.part('shroud', (q) => q.chain([[1.4, -12, 1.3], [3, -14 - up * 0.5, 1.1], [1.4, -16 - up, 1.5]]), { shade: false }); s.part('mustard', (q) => q.poly([[2.4, -17 - up], [7.6, -15.6 - up], [2.4, -15 - up]], { bevel: 0.6 }), { shade: false }); s.dot(1.6, -16.4 - up, 'dark', 0).line(-1, -17 - up, 1, -17 - up, 'dark', 1); }, s.portrait ? 0.6 : 1);
+      }) });
+      if (held) { // a tarpaulin for everybody underneath
+        const w = [0, 12, 21, 27][p.charge], y = c[1] - 21; S.part('mustard', (s) => s.poly([[c[0] - w, y + 5 + p.sway], [c[0] - w * 0.5, y - 1], [c[0], y - 3], [c[0] + w * 0.5, y - 1], [c[0] + w, y + 5 - p.sway], [c[0] + w * 0.5, y + 3], [c[0], y + 1.6], [c[0] - w * 0.5, y + 3]], { bevel: 1.8 }));
+        for (const k of [-0.5, 0, 0.5]) S.line(c[0] + w * k, y - 2, c[0] + w * k, y + 2, 'mustard', 1, { over: true });
+      } else if (!S.portrait) near(S, j, (s) => { s.part('linen', (q) => q.limb(0, 14, 1.1, 0, -18, 1.1), { shade: false }); for (const y of [-14, -7, 7]) s.part('russet', (q) => q.limb(0, y, 1, 0, y + 3, 1), { shade: false }); s.part('wood', (q) => q.limb(-2, -18.6, 1.1, 2.4, -18.6, 1.1), { shade: false }); });
+      arm(S, j, true, { skin, sleeve: 'mustard', long: true });
+    },
+  },
   // Scout: ears as long as an arm, for hearing who is on the other bank, and a net of river stones that outweighs the scout.
   slinger: {
     style: 'sling', build: { leg: 9.5, torso: 9, chest: 4.8, hip: 3.4, legR: 2.1, armR: 1.8, hand: 2.7, headX: 2.6, headY: -5.2, head: 0.95 }, wick: [0, -7],
