@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:,">
+<title>Trollfight jukebox</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 1.5rem; background: #1b1e1a; color: #e8e2cf; font: 15px/1.45 ui-monospace, monospace; }
+  main { max-width: 1080px; margin: auto; }
+  h1 { font-size: 1.3rem; margin: 0 0 .25rem; } h2 { font-size: 1rem; margin: 1.6rem 0 .5rem; color: #d9a441; }
+  .bar { position: sticky; top: 0; z-index: 1; background: #1b1e1a; padding: .75rem 0; display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; border-bottom: 1px solid #4a5044; }
+  button { background: #2c322a; color: inherit; border: 1px solid #59614f; border-radius: 4px; padding: .35rem .6rem; font: inherit; cursor: pointer; text-align: left; }
+  button:hover { background: #3a4236; } button:focus-visible, input:focus-visible { outline: 2px solid #d9a441; } button[aria-pressed=true] { background: #d9a441; color: #1b1e1a; }
+  #music { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .5rem; }
+  #music small { display: block; opacity: .8; } #sfx { display: flex; flex-wrap: wrap; gap: .4rem; }
+  #status { min-width: 24ch; } label { display: inline-flex; gap: .4rem; align-items: center; }
+</style>
+<main>
+  <h1>Trollfight jukebox</h1>
+  <p>Plays through the real game engine. Click a track to crossfade to it. Liberation returns to whatever it interrupted.</p>
+  <div class="bar">
+    <span id="status" role="status">Click anything to start</span>
+    <button id="stop">Stop</button>
+    <button id="end">Skip to loop end</button>
+    <label>Master <input type="range" id="master" min="0" max="1" step=".05" value=".8"></label>
+    <label>Music <input type="range" id="musicVolume" min="0" max="1" step=".05" value=".7"></label>
+    <label>Effects <input type="range" id="sfxVolume" min="0" max="1" step=".05" value=".8"></label>
+    <label><input type="checkbox" id="mute"> Mute</label>
+    <label><input type="checkbox" id="night"> Night (maps)</label>
+    <label>Drums (questionnaire) <input type="range" id="intensity" min="0" max="3" step="1" value="0"></label>
+  </div>
+  <h2>Music</h2><div id="music"></div>
+  <h2>Effects</h2><div id="sfx"></div>
+</main>
+<script type="module">
+  import * as audio from '../../src/audio/index.js';
+  import { TRACKS } from '../../src/audio/tracks.js';
+  import { flatTrack } from '../../src/audio/engine.js';
+  const $ = (id) => document.getElementById(id);
+  document.addEventListener('pointerdown', () => audio.initAudio(), { once: true });
+  document.addEventListener('keydown', () => audio.initAudio(), { once: true });
+  for (const [id, track] of Object.entries(TRACKS)) {
+    const b = document.createElement('button');
+    b.dataset.music = id;
+    const flat = flatTrack(id);
+    b.append(id, Object.assign(document.createElement('small'), { textContent: `${track.mood} ${Math.round(flat.loopEnd)} s` }));
+    b.onclick = () => audio.playMusic(id);
+    $('music').append(b);
+  }
+  for (const id of audio.SFX_IDS) {
+    const b = document.createElement('button');
+    b.dataset.sfx = id;
+    b.textContent = id;
+    // Dialogue voices are heard as a line of speech, not one blip.
+    b.onclick = async () => { for (let i = id.startsWith('blip') ? 12 : 1; i > 0; i--) { audio.playSfx(id); await new Promise((r) => setTimeout(r, 75)); } };
+    $('sfx').append(b);
+  }
+  $('stop').onclick = () => audio.stopMusic();
+  $('end').onclick = () => audio.seekMusic(-5);
+  const volumes = () => audio.setVolumes({ master: +$('master').value, music: +$('musicVolume').value, sfx: +$('sfxVolume').value });
+  for (const id of ['master', 'musicVolume', 'sfxVolume']) $(id).oninput = volumes;
+  $('mute').onchange = (e) => audio.setMuted(e.target.checked);
+  $('night').onchange = (e) => audio.setNight(e.target.checked);
+  $('intensity').oninput = (e) => audio.setIntensity(+e.target.value);
+  setInterval(() => {
+    const s = audio.audioStatus();
+    if (s.state === 'waiting') return;
+    $('status').textContent = s.music ? `${s.music} ${s.position.toFixed(0)} s, ${s.musicVoices} voices` : s.state;
+    for (const b of $('music').children) b.setAttribute('aria-pressed', b.dataset.music === s.music);
+  }, 200);
+</script>
+</html>
