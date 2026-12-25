@@ -12,3 +12,6 @@ function addMapRules(game) {
     [id, { captureTick: 0, lastFoe: null, losses: reformed ? 1 : 0, pursuing: null, ...squad }]);
   return { ...game, map: { setbacks: 0, ...map, sites: Object.fromEntries(sites), deployed: Object.fromEntries(deployed) } };
 }
+
+/** Version 2 to 3: a map knows how large the army was at its start. Nobody counted then, so it is the army of today. */
+export const toVersion3 = (game) => (game.map ? { ...game, map: { ...game.map, army: Object.keys(game.units).length } } : game);

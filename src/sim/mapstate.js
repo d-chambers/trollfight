@@ -46,6 +46,7 @@ export function startMap(content, game, mapId) {
     battle: null,
     contact: null,
     setbacks: 0,
+    army: Object.values(game.units).filter((unit) => unit.hp > 0).length,
   };
   emit(game, { type: 'mapStarted', mapId });
   if (def.intro) game.dialogueQueue.push({ sceneId: def.intro, squadId: null });
@@ -294,7 +295,7 @@ export function walkTo(content, game, squad, point, anywhere = false) {
 
 /** Finds a new way for a squad that lost whoever carried it over the ground ahead, or stops it where there is none. */
 export function reroute(content, game, squad) {
-  if (squad.state !== 'moving' || squad.path.length === 0) return;
+  if (squad.state !== 'moving' || squad.routed || squad.path.length === 0) return;
   const { move } = paceOf(content, game, squadOf(game, squad.id));
   if (isPassable(content, game.map.id, move, squad, squad.path) || walkTo(content, game, squad, squad.path.at(-1))) return;
   halt(squad);

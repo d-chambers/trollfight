@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { chance, createRng, pick, randomInt } from '../../src/core/rng.js';
 import * as sim from '../../src/sim/index.js';
 
-const TYPES = ['startMap', 'leaveMap', 'deploy', 'move', 'pursue', 'stop', 'recall', 'useItem', 'revive', 'buy', 'sell', 'hire', 'setTactic', 'playCard', 'retreat',
+const TYPES = ['startMap', 'leaveMap', 'deploy', 'move', 'pursue', 'stop', 'recall', 'useItem', 'revive', 'buy', 'sell', 'hire', 'setTactic', 'playCard', 'giveUpCard', 'retreat',
   'dialogueNext', 'dialogueChoose', 'answer', 'createSquad', 'disbandSquad', 'placeUnit', 'removeUnit', 'setLeader', 'renameSquad', 'renameUnit',
   'equip', 'promote', 'dismiss'];
 const JUNK = [undefined, null, '', 'nobody', -1, 1.5, NaN, {}, []];
@@ -46,6 +46,18 @@ export function checkState(content, game) {
   assert.ok(Object.values(game.units).filter((unit) => unit.hp > 0).length <= content.rules.maxUnits + 10);
   const { map } = game;
   if (!map) return;
+  if (map.battle) {
+    // However the battle before it ended, these two are here, alive, and free to fight.
+    const { input, fighters } = map.battle;
+    const sides = [['left', game.squads, game.units], ['right', map.squads, map.units]];
+    for (const [side, squads, units] of sides) {
+      const id = map.contact[side];
+      assert.notEqual(map.deployed[id].state, 'pushed');
+      assert.deepEqual(input[side].units.map((unit) => unit.id).toSorted(), squads[id].members.map((member) => member.unitId).filter((unitId) => units[unitId].hp > 0).toSorted());
+      for (const unit of input[side].units) assert.equal(units[unit.id].hp, unit.hp);
+    }
+    assert.equal(Object.keys(fighters).length, input.left.units.length + input.right.units.length);
+  }
   const terrain = Object.values(content.terrain);
   for (const squad of Object.values(map.deployed)) {
     assert.ok(squad.state !== 'pushed' || squad.path.length > 0, `${squad.id} is pushed to nowhere`);

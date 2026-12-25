@@ -57,7 +57,7 @@ export const map2 = {
     sortie('turnip_toll', 'hollowell', 2, 'The toll at Lesser Turnip has packed up its table and is walking to Hollowell.'),
     sortie('cider_giant', 'rootmarket', 3, 'Something large has left Cider End. It is going to Rootmarket.'),
     watch('sty_gate', 'Stygate'),
-    relief('map2_early', { left: 12, level: 7, classes: ['tollwarden', 'tollwarden', 'slinger', 'souptender'], money: 500 }),
+    relief('map2_early', { left: 45, level: 7, classes: ['tollwarden', 'tollwarden', 'slinger', 'souptender'], money: 500 }),
     relief('map2_late', { day: 7, level: 9, classes: ['tollwarden', 'stonefist', 'thornbow', 'souptender'], money: 700 }),
     ...lastMarch(['harrow_guard', 'grange_yard', 'fallow_steady'], 'sty_gate', 'Marshal Harrow', 11),
   ],

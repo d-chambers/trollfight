@@ -4,14 +4,30 @@ import { shuffled } from '../core/rng.js';
 import { applyEffects } from './script.js';
 import { emit } from './state.js';
 
-/** Draws one card into the hand and applies its immediate effect. */
+/**
+ * Draws one card into the hand and applies its immediate effect. The hand may grow past its limit this way:
+ * the player then chooses what to give up, and can play no card until that is done.
+ */
 export function drawCard(content, game, cause = {}) {
   if (game.deck.length === 0) {
     game.deck = shuffled(game.rng, Object.keys(content.cards).filter((id) => !game.cards.includes(id)));
   }
+  if (game.deck.length === 0) return; // Every card there is, is in the hand.
   const cardId = game.deck.shift();
-  if (game.cards.length < content.rules.handLimit) game.cards.push(cardId);
-  else game.deck.push(cardId);
+  game.cards.push(cardId);
   emit(game, { type: 'cardDrawn', cardId });
   applyEffects(content, game, content.cards[cardId].onDraw, cause);
+}
+
+export const isHandTooFull = (content, game) => game.cards.length > content.rules.handLimit;
+
+/** Puts a card of an overfull hand back under the deck. */
+export function planGiveUpCard(content, game, { cardId }) {
+  if (!content.cards[cardId]) return 'not_found';
+  if (!game.cards.includes(cardId)) return 'not_enough_items';
+  if (!isHandTooFull(content, game)) return 'no_effect';
+  return () => {
+    game.cards = game.cards.filter((id) => id !== cardId);
+    game.deck.push(cardId);
+  };
 }

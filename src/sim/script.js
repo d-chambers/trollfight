@@ -3,8 +3,8 @@
 import { decide } from './ai.js';
 import { drawCard } from './cards.js';
 import { distance } from './path.js';
-import { changeGold, changeItem, changeReputation, characterUnit, clockOf, emit, squadHolding } from './state.js';
-import { finishMap, removeSquad, revealSite, setOwner, siteCentre, spawnSquad } from './mapstate.js';
+import { changeGold, changeItem, changeReputation, characterUnit, clockOf, emit, livingOf, squadHolding } from './state.js';
+import { finishMap, removeSquad, reroute, revealSite, setOwner, siteCentre, spawnSquad, withdraw } from './mapstate.js';
 import { dismissUnit } from './squads.js';
 import { changeUnit, recruitCharacter, recruitClass } from './units.js';
 
@@ -52,7 +52,11 @@ export function test(content, game, condition) {
     }
     case 'playerDeployed':
       return Boolean(map) && Object.values(map.deployed).filter((squad) => squad.side === 'player').length >= condition.min;
-    case 'armyLiving': return Object.values(game.units).filter((unit) => unit.hp > 0).length <= condition.max;
+    case 'armyFallen': {
+      const army = Object.values(game.units);
+      return army.length > 0 && (100 * army.filter((unit) => unit.hp <= 0).length) / army.length >= condition.min;
+    }
+    case 'armyLeft': return Boolean(map) && (100 * Object.values(game.units).filter((unit) => unit.hp > 0).length) / map.army <= condition.max;
     case 'battlesFought': return game.stats.battles >= condition.min;
     // Tested as a battle is joined, before the first blow, so a scene can play before the fight.
     case 'inBattle': return Boolean(map?.battle) && (condition.squadId === undefined || map.contact.right === condition.squadId);
@@ -106,7 +110,13 @@ function applyEffect(content, game, effect, cause) {
     case 'recruitClass': recruitClass(content, game, effect.class, effect.level); break;
     case 'leave': {
       const unit = characterUnit(game, effect.characterId);
-      if (unit) dismissUnit(content, game, unit.id);
+      if (!unit) break;
+      const squad = map?.deployed[squadHolding(game, unit.id)?.id];
+      dismissUnit(content, game, unit.id);
+      if (!squad || !map.deployed[squad.id]) break;
+      // The others may have been left without anyone to carry them, or with nobody standing.
+      if (livingOf(game, game.squads[squad.id]).length > 0) reroute(content, game, squad);
+      else withdraw(content, game, squad.id);
       break;
     }
     case 'unit':

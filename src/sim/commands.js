@@ -2,6 +2,7 @@
 // so `check` and `issue` can never disagree.
 
 import { changeTactic, playCard, retreatFrom } from './battle.js';
+import { isHandTooFull, planGiveUpCard } from './cards.js';
 import { reportBattle } from './contact.js';
 import { planChoose, planNext } from './dialogue.js';
 import { halt, leaveMap, place, siteCentre, siteDef, startMap, walkTo, withdraw } from './mapstate.js';
@@ -32,6 +33,7 @@ export const COMMANDS = {
   hire: { where: ARMY, plan: planHire },
   setTactic: { where: ['march', 'battle', 'camp'], plan: planSetTactic },
   playCard: { where: ['battle'], plan: planPlayCard },
+  giveUpCard: { where: ['march', 'battle', 'camp'], plan: planGiveUpCard },
   retreat: { where: ['battle'], plan: planRetreat },
   dialogueNext: { where: ['dialogue'], plan: planNext },
   dialogueChoose: { where: ['dialogue'], plan: planChoose },
@@ -179,6 +181,7 @@ function planPlayCard(content, game, { cardId }) {
   if (!content.cards[cardId]) return 'not_found';
   if (game.map.battle.cardsPlayed.length >= content.rules.cardsPerBattle) return 'card_already_played';
   if (!game.cards.includes(cardId)) return 'not_enough_items';
+  if (isHandTooFull(content, game)) return 'hand_full';
   return () => {
     game.cards = game.cards.filter((id) => id !== cardId);
     inBattle(content, game, (battle) => playCard(content, battle, 'left', cardId));

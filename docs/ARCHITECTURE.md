@@ -187,6 +187,7 @@ All are `{ type, ...fields }`. `where` says in which activities they are legal; 
 | `hire` | `classId, siteId?` | march, camp |
 | `setTactic` | `squadId, tactic` | march, battle, camp |
 | `playCard` | `cardId` | battle |
+| `giveUpCard` | `cardId` (only while the hand is over the limit) | march, battle, camp |
 | `retreat` | | battle |
 | `dialogueNext` | | dialogue |
 | `dialogueChoose` | `choiceId` | dialogue |

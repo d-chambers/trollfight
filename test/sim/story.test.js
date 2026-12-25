@@ -102,12 +102,81 @@ test('effects change the army and the war chest', () => {
   assert.ok(holds(play.content, game, { type: 'flag', flag: 'x', is: 3 }));
 });
 
-test('drawing past the hand limit sends the card back under the deck', () => {
-  const play = camp();
-  for (let i = 0; i < 6; i++) effects(play, [{ type: 'drawCard' }]);
-  const { cards, deck } = play.game;
-  assert.equal(cards.length, 2);
-  assert.deepEqual([...cards, ...deck].toSorted(), ['fire', 'stop', 'turn']);
+test('a card too many stays until the player gives one up, and no card is played before', () => {
+  const play = march((content) => void content.maps.field.enemies.push(foe('band', 7, 1)));
+  play.game.cards = ['fire', 'turn'];
+  play.game.deck = ['stop'];
+  assert.equal(play.why({ type: 'giveUpCard', cardId: 'fire' }), 'no_effect');
+  effects(play, [{ type: 'drawCard' }, { type: 'drawCard' }]); // The second finds no card left anywhere.
+  assert.deepEqual([play.game.cards, play.game.deck], [['fire', 'turn', 'stop'], []]);
+  play.do({ type: 'deploy', squadId: play.own, siteId: 'home' });
+  play.drop(play.own, 7, 1.5);
+  assert.ok(play.until(() => play.game.map.battle), 'the game goes on');
+  assert.equal(play.why({ type: 'playCard', cardId: 'fire' }), 'hand_full');
+  const loaded = JSON.parse(JSON.stringify(play.game));
+  assert.deepEqual(sim.validateGame(play.content, loaded), []);
+  assert.deepEqual(loaded.cards, ['fire', 'turn', 'stop']);
+  assert.equal(play.why({ type: 'giveUpCard', cardId: 'other' }), 'not_found');
+  play.do({ type: 'giveUpCard', cardId: 'turn' });
+  assert.deepEqual([play.game.cards, play.game.deck], [['fire', 'stop'], ['turn']]);
+  assert.equal(play.why({ type: 'giveUpCard', cardId: 'turn' }), 'not_enough_items');
+  play.do({ type: 'playCard', cardId: 'fire' });
+});
+
+test('a squad whose carrier leaves in a scene goes round, or stops and says so; one left without the living goes home', () => {
+  const flying = (to) => {
+    const play = march((content) => {
+      content.classes.mage.move = 'air';
+      content.squads.own.members = [{ character: 'friend', row: 0, col: 1, leader: true }, { class: 'thug', level: 1, row: 0, col: 0 }];
+      content.squads.second.members[0] = { character: 'leader', row: 0, col: 1, leader: true };
+    });
+    play.do({ type: 'deploy', squadId: play.own, siteId: 'home' });
+    play.drop(play.own, 8.5, 3.5);
+    play.do({ type: 'move', squadId: play.own, to });
+    return play;
+  };
+  const gone = [{ type: 'leave', characterId: 'friend' }];
+  const round = flying({ x: 14.5, y: 5.5 });
+  assert.equal(round.squad(round.own).path.length > 0, true);
+  effects(round, gone);
+  assert.ok(round.until(() => round.squad(round.own).state === 'idle'));
+  assert.ok(Math.abs(round.squad(round.own).x - 14.5) < 0.1);
+  assert.equal(round.seen('routeLost').length, 0);
+  const stuck = flying({ x: 11.5, y: 3.5 });
+  effects(stuck, gone);
+  stuck.step();
+  assert.equal(stuck.squad(stuck.own).state, 'idle');
+  assert.deepEqual(stuck.seen('routeLost'), [{ type: 'routeLost', squadId: stuck.own }]);
+  const empty = flying({ x: 14.5, y: 5.5 });
+  empty.unit('thug').hp = 0;
+  const other = empty.game.squads[empty.own].members.map(({ unitId }) => empty.game.units[unitId]);
+  for (const unit of other) if (unit.character !== 'friend') unit.hp = 0;
+  effects(empty, gone);
+  assert.equal(empty.squad(empty.own), undefined);
+});
+
+test('armyFallen is the share of the army that lies dead, on a map or in camp', () => {
+  for (const play of [march(), camp()]) {
+    const units = Object.values(play.game.units);
+    const fallen = (min) => holds(play.content, play.game, { type: 'armyFallen', min });
+    assert.equal(fallen(1), false);
+    units.at(-1).hp = 0;
+    const share = 100 / units.length;
+    assert.deepEqual([fallen(share - 0.1), fallen(share + 0.1)], [true, false]);
+  }
+});
+
+test('armyLeft compares the living with those who set out on this map', () => {
+  const play = march();
+  const units = Object.values(play.game.units);
+  const left = (max) => holds(play.content, play.game, { type: 'armyLeft', max });
+  assert.equal(play.game.map.army, units.length);
+  assert.deepEqual([left(99), left(100)], [false, true]);
+  units.at(-1).hp = 0;
+  const share = (100 * (units.length - 1)) / units.length;
+  assert.deepEqual([left(share - 0.1), left(share + 0.1)], [false, true]);
+  const home = camp();
+  assert.equal(holds(home.content, home.game, { type: 'armyLeft', max: 100 }), false);
 });
 
 test('conditions combine, and those about a map are false in camp', () => {

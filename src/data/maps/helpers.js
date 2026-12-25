@@ -45,9 +45,9 @@ export const sortie = (squadId, siteId, day, text) => ({
     { type: 'order', squadId, order: { type: 'capture', sites: [siteId] } }, say(text)],
 });
 
-/** Help for a player who is losing: comes at once when few of the army are left standing, or on a set morning. */
+/** Help for a player who is losing: comes at once when no more than `left` percent of the army is alive, or on a set morning. */
 export const relief = (id, { left, day, level, classes, money }) => ({
-  id: `relief_${id}`, once: true, when: left ? { type: 'armyLiving', max: left } : at(day), effects: [
+  id: `relief_${id}`, once: true, when: left ? { type: 'armyLeft', max: left } : at(day), effects: [
     ...volunteers(level, classes), gold(money),
     say(`Word of your trouble has gone round. ${classes.length} volunteers are at the base, with ${money} gold from a whip-round. Make them a squad.`)],
 });

@@ -327,11 +327,12 @@
  *   | {type: 'inBattle', squadId?: Id}
  *   | {type: 'armyLiving', max: number}
  *   | {type: 'armyFallen', min: number}
+ *   | {type: 'armyLeft', max: number}
  *   | {type: 'enemyNear', siteId: Id, radius: number}} Condition
  * flag: `is` defaults to true. min and max are inclusive. time: at or after that day (from 1) and hour.
  * squadDefeated: wiped out or removed. squadNear: any player squad, or the one holding characterId.
  * battlesFought: finished battles in the campaign (game.stats.battles). inBattle: a battle is waiting for its next action, against that enemy squad if squadId is given.
- * enemyNear: any deployed enemy squad that is not routed. armyLiving: at most this many living trolls in the army. armyFallen: at least this percent of the army has fallen.
+ * enemyNear: any deployed enemy squad that is not routed. armyLiving: at most this many living trolls in the army. armyFallen: at least this percent of the army has fallen. armyLeft: living trolls are at most this percent of those living when the map began.
  * From siteOwner to leaderDead, and inBattle and enemyNear, are false when no map is active.
  */
 
@@ -506,6 +507,7 @@
  * @property {'running'|'won'|'lost'} status
  * @property {'boss_defeated'|'base_lost'|null} reason  why the map ended
  * @property {number} setbacks          reputation already lost to setbacks on this map, capped by rules.reputation.setbackLimit
+ * @property {number} army              living trolls when the map began
  * @property {Object<Id, SiteState>} sites
  * @property {Object<Id, Unit>} units   enemy and neutral units
  * @property {Object<Id, Squad>} squads enemy and neutral squads
@@ -663,7 +665,7 @@
  *   |'squad_full'|'squad_empty'|'too_many_deployed'|'cell_taken'|'bad_cell'|'needs_leader'|'cannot_lead'
  *   |'leader_required'|'unit_dead'|'unit_alive'|'unreachable'|'not_at_site'|'not_sold_here'|'not_enough_items'
  *   |'cannot_equip'|'requirements_not_met'|'no_effect'|'card_already_played'|'cannot_retreat'|'squad_busy'
- *   |'map_locked'|'bad_value'|'army_full'} ReasonCode
+ *   |'map_locked'|'bad_value'|'army_full'|'hand_full'} ReasonCode
  * leader_required: the player's own character and essential characters cannot be dismissed. army_full: rules.maxUnits reached. squad_busy: being pushed back.
  */
 

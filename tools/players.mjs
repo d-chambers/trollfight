@@ -362,6 +362,9 @@ function createPlayer(content, game, style, rng) {
     let nextThought = 0;
     for (;;) {
       const now = sim.activity(game);
+      // Nobody here is attached to a card: what no longer fits goes back.
+      const extra = game.cards[content.rules.handLimit];
+      if (extra && now !== 'dialogue' && attempt({ type: 'giveUpCard', cardId: extra })) continue;
       sim.drainEvents(game).forEach(note);
       if (now === 'dialogue') talk();
       else if (now === 'battle') fight();

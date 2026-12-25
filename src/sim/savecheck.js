@@ -105,6 +105,7 @@ function checkMap(content, game, say, number) {
   const def = content.maps[map.id];
   if (!def) return say(`unknown map '${map.id}'`);
   number('map.tick', map.tick, 0);
+  number('map.army', map.army, 1);
   if (!['running', 'won', 'lost'].includes(map.status)) say(`map status is '${map.status}'`);
   checkUnits(content, map.units, 'map.units', say, number);
   checkSquads(content, map.squads, map.units, 'map.squads', say);

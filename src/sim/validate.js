@@ -108,7 +108,8 @@ function createChecks(content, say) {
       case 'always': case 'reputation': case 'leaderAlignment': case 'gold': case 'time':
       case 'playerDeployed': case 'leaderDead': case 'battlesFought': return;
       case 'inBattle': return test.squadId === undefined ? undefined : needsSquad(where, test.squadId);
-      case 'armyLiving': return number(where, test.max);
+      case 'armyLeft': return number(where, test.max);
+      case 'armyFallen': return number(where, test.min);
       case 'all': case 'any': return test.of.forEach((part, index) => condition(`${where}.${test.type}[${index}]`, part, map));
       case 'not': return condition(`${where}.not`, test.of, map);
       case 'flag': return typeof test.flag === 'string' ? undefined : say(where, 'flag has no name');

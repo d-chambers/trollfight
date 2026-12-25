@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as sim from '../../src/sim/index.js';
 import { foe, march } from './fixture.js';
+import { checkState } from './random.js';
 
 const at = (x, y) => ({ x: x + 0.5, y: y + 0.5 });
 const gap = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
@@ -301,4 +302,47 @@ test('a squad whose flier fell takes the way round, or stops and says so', () =>
     return squad.state === 'idle';
   });
   assert.ok(gap(squad, to) < 0.1);
+});
+
+/** The player's squad beside two enemy squads, in battle with one; both would fight at once. */
+function between(change = () => {}) {
+  const play = facing(three, { x: 7, y: 1.5 }, (content) => {
+    content.maps.field.enemies.push(foe('next', 6, 1, three));
+    change(content);
+  });
+  play.squad('next').readyTick = 1e6;
+  assert.ok(play.until(() => play.game.map.battle));
+  play.squad('next').readyTick = 0;
+  play.squad(play.own).readyTick = 0;
+  play.squad(play.own).pursuing = 'next';
+  Object.assign(play.squad(play.own), { state: 'moving', path: [{ x: 6.5, y: 1.5 }] });
+  return play;
+}
+
+test('a second battle on the same tick starts from where the first one ended', () => {
+  const play = between();
+  settle(play, 'left', []);
+  assert.deepEqual([play.game.map.contact.left, play.game.map.contact.right], [play.own, 'next']);
+  const events = play.events.map((event) => event.type);
+  assert.ok(events.lastIndexOf('battleStarted') > events.lastIndexOf('battleEnded'), 'the first is over before the second begins');
+  checkState(play.content, play.game);
+  assert.equal(finish(play) !== undefined, true);
+});
+
+test('no second battle starts with a squad the first one drove off, wiped out, or with a map that is over', () => {
+  const lost = between();
+  settle(lost, 'right', []);
+  assert.equal(lost.game.map.battle, null);
+  assert.equal(lost.squad(lost.own).state, 'pushed');
+  const dead = between();
+  settle(dead, 'right', dead.game.map.squads.band && dead.game.squads[dead.own].members.map((member) => member.unitId));
+  assert.deepEqual([dead.game.map.battle, dead.squad(dead.own)], [null, undefined]);
+  const won = between((content) => void (content.maps.field.win = { type: 'battlesFought', min: 1 }));
+  settle(won, 'left', []);
+  assert.deepEqual([won.game.map.battle, won.game.map.status], [null, 'won']);
+  const removed = between((content) => void (content.maps.field.events = [
+    { id: 'gone', once: true, when: { type: 'battlesFought', min: 1 }, effects: [{ type: 'removeSquad', squadId: 'next' }] },
+  ]));
+  settle(removed, 'left', []);
+  assert.deepEqual([removed.game.map.battle, removed.squad('next')], [null, undefined]);
 });
