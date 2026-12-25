@@ -15,6 +15,8 @@ export function createApp(canvas, params) {
     /** Set by src/scenes/index.js. @type {ReturnType<import('./session.js').createSession>|null} */
     session: null,
     test: params.get('test') === '1',
+    /** The last click on a widget, to recognise the second half of a double click. @type {{ui: any, id: string, x: number, y: number, time: number}|null} */
+    lastClick: null,
     /** The game has stopped on an error. */
     broken: false,
     /** Seed for a new game: `&seed=` in test mode, otherwise random. */

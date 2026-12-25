@@ -303,7 +303,7 @@ Changes asked for during an update or input handler take effect immediately, and
 update(dt) { for (let n = clock.advance(dt); n > 0 && session.activity() === 'march'; n--) session.step(); }
 ```
 
-**Input.** Events in logical pixels, delivered once each to `onInput`: `down`, `up`, `move` with `{ x, y, button, shift }`, `wheel` with `{ x, y, dy }`, and `keydown`, `keyup` with `{ key, code, shift, ctrl, repeat }`. `button` is 0 left, 1 middle, 2 right. `cancel` means focus was lost: drop any drag. `input.x`, `input.y` and `input.isDown(code)` give current state. The browser context menu is off.
+**Input.** Events in logical pixels, delivered once each to `onInput`: `down`, `up`, `move` with `{ x, y, button, shift, time }`, `wheel` with `{ x, y, dy }`, and `keydown`, `keyup` with `{ key, code, shift, ctrl, repeat }`. `button` is 0 left, 1 middle, 2 right. `cancel` means focus was lost: drop any drag. `input.x`, `input.y` and `input.isDown(code)` give current state. The browser context menu is off.
 
 **Storage.** `localStorage`, JSON, keys `trollfight.save.<slot>` and `trollfight.settings`.
 

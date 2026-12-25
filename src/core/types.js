@@ -767,7 +767,7 @@
  */
 
 /**
- * @typedef {{type: 'down'|'up'|'move', x: number, y: number, button: number, shift: boolean}
+ * @typedef {{type: 'down'|'up'|'move', x: number, y: number, button: number, shift: boolean, time: number}
  *   | {type: 'wheel', x: number, y: number, dy: number}
  *   | {type: 'keydown'|'keyup', key: string, code: string, shift: boolean, ctrl: boolean, repeat: boolean}
  *   | {type: 'cancel'}} InputEvent

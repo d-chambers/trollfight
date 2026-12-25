@@ -257,6 +257,7 @@ export function mapScene(app) {
 
   return createScene(app, {
     name: 'map',
+    steady: true,
     fades: true,
     toasts: { x: VIEW.x + VIEW.w / 2, top: 30, highest: 26, shown: 3, hides: hidesName },
     enter() {

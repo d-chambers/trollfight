@@ -2,7 +2,7 @@
 import { getAnim, getPortrait, getSprite, lookOf } from '../art/index.js';
 import { drawFrame } from '../core/draw.js';
 import { bar, frameIn, outline, rect, well } from './paint.js';
-import { drawLine, lineHeight, textWidth } from './text.js';
+import { drawLine, lineHeight, textWidth, wrap } from './text.js';
 import { C, hpColor } from './theme.js';
 import { alignmentWord, ELEMENTS, signed, STATS, STATUSES } from './words.js';
 
@@ -166,9 +166,10 @@ function nameplate(ctx, unit, left, top, w, ch, max, leads) {
   // The crown gives way to a long name, and hangs below it.
   const below = leads && textWidth(name, 'small') > w - 14;
   const room = w - (leads && !below ? 14 : 6);
-  rect(ctx, left + 1, top + 1, w - 2, 10, leads ? '#7a4f14' : 'rgba(13,10,20,0.78)');
-  if (leads) leaderMark(ctx, left + 3, top + (below ? 13 : 4));
-  drawLine(ctx, name, left + (leads && !below ? 11 : 3), top + 2, { font: 'small', color: leads ? '#ffe9a8' : C.text, align: 'center', w: room });
+  const rows = wrap(name, 'small', room); // only a word of very wide letters needs a second
+  rect(ctx, left + 1, top + 1, w - 2, 1 + rows.length * 9, leads ? '#7a4f14' : 'rgba(13,10,20,0.78)');
+  if (leads) leaderMark(ctx, left + 3, top + (below ? 4 + rows.length * 9 : 4));
+  rows.forEach((row, i) => drawLine(ctx, row, left + (leads && !below ? 11 : 3), top + 2 + i * 9, { font: 'small', color: leads ? '#ffe9a8' : C.text, align: 'center', w: room }));
   rect(ctx, left + 1, top + ch - 17, w - 2, 10, 'rgba(13,10,20,0.78)');
   drawLine(ctx, `Lv${unit.level}`, left + 3, top + ch - 16, { font: 'small', color: C.dim });
   drawLine(ctx, unit.hp > 0 ? `${unit.hp}/${max}` : 'Fallen', left + w - 3, top + ch - 16, { font: 'small', color: unit.hp > 0 ? C.text : C.bad, align: 'right' });

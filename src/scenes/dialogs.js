@@ -172,7 +172,7 @@ export function saves(app, mode) {
         if (save?.ok) {
           const { leaderName, mapId, day, reputation } = save.meta;
           ui.text(ago(save.savedAt), box.x + 8, y + 6 + lineHeight(), { font: 'small', color: C.dim, w: 90 });
-          ui.text(leaderName, box.x + 104, y + 5, { w: 130 });
+          ui.text(leaderName, box.x + 104, y + 5, { w: 122 });
           ui.text(mapId ? `${app.content.maps[mapId]?.name ?? mapId}, day ${day}` : 'In camp', box.x + 104, y + 6 + lineHeight(), { font: 'small', color: C.dim, w: 150 });
           ui.icon('reputation', box.x + 230, y + 9, { size: 16, tip: `Reputation ${reputation}` });
           ui.text(String(reputation), box.x + 249, y + 12, { w: 26 });

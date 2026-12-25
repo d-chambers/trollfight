@@ -29,6 +29,8 @@ test('mouse and keys arrive as logical events', async () => {
   await page.keyboard.down('KeyW');
   const { events, held } = await page.evaluate(() => ({ events: window.probe.drain(), held: window.probe.isDown('KeyW') }));
   assert.deepEqual(events.map((event) => event.type), ['move', 'down', 'up', 'keydown']);
+  assert.ok(events[2].time >= events[1].time);
+  delete events[1].time;
   assert.deepEqual(events[1], { type: 'down', x: 200, y: 100, button: 2, shift: false });
   assert.equal(events[3].code, 'KeyW');
   assert.equal(held, true);

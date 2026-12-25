@@ -8,10 +8,12 @@ export const HEIGHT = 360;
  * covers a whole number of real ones even when the browser is zoomed.
  */
 export function computeLayout(windowWidth, windowHeight, ratio) {
-  const deviceWidth = windowWidth * ratio;
-  const deviceHeight = windowHeight * ratio;
+  // The browser rounds the window size down to whole CSS pixels, so when zoomed the real one can be a little larger.
+  const real = (size) => Math.ceil((size + 1) * ratio - 1e-6) - 1;
+  const deviceWidth = Math.max(windowWidth * ratio, real(windowWidth));
+  const deviceHeight = Math.max(windowHeight * ratio, real(windowHeight));
   const fit = Math.min(deviceWidth / WIDTH, deviceHeight / HEIGHT);
-  const scale = fit >= 1 ? Math.floor(fit) : fit;
+  const scale = fit >= 1 ? Math.floor(fit) : Math.min(windowWidth / WIDTH, windowHeight / HEIGHT) * ratio;
   return {
     scale: scale / ratio,
     left: Math.floor((deviceWidth - WIDTH * scale) / 2) / ratio,

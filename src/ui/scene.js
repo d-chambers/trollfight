@@ -13,6 +13,7 @@ const FADE = 0.25;
  * @param {(ui: ReturnType<typeof createUi>) => void} spec.build     the whole interface, rebuilt constantly
  * @param {(ctx: CanvasRenderingContext2D, ui: any) => void} [spec.under]  drawn first
  * @param {(ctx: CanvasRenderingContext2D, ui: any) => void} [spec.over]   drawn above the widgets
+ * @param {boolean} [spec.steady]       a double click that closed something above does nothing here
  * @param {boolean} [spec.opaque]       hides the scenes below
  * @param {boolean} [spec.fades]        comes in with a short fade, as opaque scenes always do
  * @param {string} [spec.music]
@@ -67,6 +68,7 @@ export function createScene(app, spec) {
       hidden = true;
     },
     onInput(event) {
+      if (spec.steady && ui.isStray(event)) return;
       if (spec.early?.(event, ui) || ui.handle(event)) return refresh();
       const back = (event.type === 'down' && event.button === 2) || (event.type === 'keydown' && event.code === 'Escape' && !event.repeat);
       if (back && spec.back) {

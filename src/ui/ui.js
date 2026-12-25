@@ -12,6 +12,7 @@ import { C } from './theme.js';
 
 const TIP_DELAY = 0.3;
 const DRAG_DISTANCE = 4;
+const DOUBLE_CLICK = 400; // ms
 
 /**
  * @typedef {Object} Hot
@@ -366,6 +367,16 @@ export function createUi(app, { toast = () => {} } = {}) {
       hoverFor += dt;
     },
 
+    /**
+     * Whether this press is the second of a double click whose first took away what it was on, such as a button that
+     * closed its window. Nobody meant it for what has come to light underneath.
+     */
+    isStray({ type, button, x, y, time: when }) {
+      const first = app.lastClick;
+      if (type !== 'down' || button !== 0 || !first) return false;
+      if (when - first.time > DOUBLE_CLICK || Math.hypot(x - first.x, y - first.y) > DRAG_DISTANCE) return false;
+      return first.ui !== ui || at(x, y, (item) => !item.passive)?.id !== first.id;
+    },
     /** Returns true when the event was used. @param {import('../core/types.js').InputEvent} event */
     handle(event) {
       switch (event.type) {
@@ -406,6 +417,7 @@ export function createUi(app, { toast = () => {} } = {}) {
             return false;
           }
           if (event.button !== 0) return false;
+          app.lastClick = null;
           const item = at(event.x, event.y, (i) => !i.passive);
           if (editing && item?.id !== editing.id) editing = null;
           if (!item) return Boolean(at(event.x, event.y));
@@ -437,7 +449,10 @@ export function createUi(app, { toast = () => {} } = {}) {
           const item = at(event.x, event.y, (i) => !i.passive);
           const same = item && item.id === press.id;
           press = null;
-          if (same) activate(item);
+          if (same) {
+            app.lastClick = { ui, id: item.id, x: event.x, y: event.y, time: event.time };
+            activate(item);
+          }
           return true;
         }
         case 'wheel': {
@@ -557,6 +572,7 @@ export function createUi(app, { toast = () => {} } = {}) {
 
   function typing(event) {
     const { value, onChange, max, onEnter } = editing;
+    if (event.code.endsWith('Enter') && !value.trim()) return true; // nothing to accept yet, so go on typing
     if (event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Escape' || event.code === 'Tab') {
       editing = null;
       if (event.code.endsWith('Enter')) onEnter?.();
