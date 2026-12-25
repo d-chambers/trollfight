@@ -17,8 +17,8 @@ const king = (row) => ({ character: 'white_king', row, col: 0, leader: true });
 
 const HALL = ['door_steady', 'court_wagons', 'pupils', 'rush_drums', 'prim_guard', 'left_aisle', 'right_aisle', 'black_guard', 'late_arrivals'];
 
-/** Once the hall has marched the King reads on: from noon the next day, two squads more every eight hours, each stronger. */
-const pages = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => ({ day: 10 + Math.floor((index + 1) / 3), hour: [12, 20, 4][index % 3], level: 21 + index }));
+/** Once the hall has marched the King reads on: from noon the next day, two squads more every six hours, each stronger. */
+const pages = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => ({ day: 10 + Math.floor((index + 2) / 4), hour: (12 + 6 * index) % 24, level: 21 + index }));
 const page = ({ day, hour, level }, index) => [
   { id: `page_${index}_steady`, name: 'The Next Page', x: 24.5, y: 9.5, order: { type: 'capture', sites: ['court_door'] }, when: all({ type: 'time', day, hour }, struck), gold: 0, members: line(level, ['banneret', 0, 1], ['pale_guard', 0, 0], ['gravedancer', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 1]) },
   { id: `page_${index}_drums`, name: 'The Same Page, Read Twice', x: 24.5, y: 9.5, order: { type: 'capture', sites: ['court_door'] }, when: all({ type: 'time', day, hour }, struck), tactic: 'weak', gold: 0, members: line(level, ['stonefist', 0, 1], ['tollwarden', 0, 0], ['stonefist', 0, 2], ['candlebearer', 2, 2], ['drummer', 2, 0]) },

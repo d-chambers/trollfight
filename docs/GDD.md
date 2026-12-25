@@ -485,7 +485,7 @@ Paths take the quickest route for the squad's type. A squad whose type changes o
 - On the first liberation: reputation by fit (section 2), cards by the same grade (towns only), then `onLiberate` effects. Later recaptures give the income back at the grade of the first liberation, but no new cards or scene. Losing a site costs reputation 2 each time, and taking it back returns that.
 - A temple works like a town: small income, faster healing, revival.
 - **Healing.** A squad standing still on an owned site heals `map.healPerHour` percent of maximum hp each hour, spread per tick: base 12, town 8, temple 15. Moving or standing elsewhere heals nothing. Undeployed units heal at the base rate. Everyone is at full hp in camp. Enemies heal `map.enemyHealPerHour` 5% standing still, but never once they have lost a battle, and commanders never.
-- **Revival.** At an owned temple that a player squad stands on, or at a site with `revives` (the Court Door): `economy.reviveCostPerLevel` 25 x level gold, back at `economy.reviveHealth` 50% hp, into the unit's old cell or the reserve. A Second Helping does the same anywhere. The dead stay on the army list until dismissed and use no slots in cost or movement. On victory the four essential companions are revived free.
+- **Revival.** At an owned temple that a player squad stands on, or at a site with `revives` (the Court Door): `economy.reviveCostPerLevel` 25 x level gold, back at `economy.reviveHealth` 50% hp, into the unit's old cell or the reserve. A Second Helping does the same anywhere, for 450 (405 in a welcomed army's shop), about what the dearest revivals cost. The dead stay on the army list until dismissed and use no slots in cost or movement. On victory the four essential companions are revived free.
 - **Shops** sell what `shop` lists, whenever a player squad stands on the owned site; the base and camp sell `campShop[mapsWon]`. Buying in camp and at base is always possible. Selling returns `economy.sellPercent` 50%.
 - **Hiring** costs `hireCost + economy.hirePerLevel (35) * (level - 1)`, which is always more than reviving a fallen troll of the same level; the level is `economy.hireLevelBelow` 1 under the rounded average level of the living army, at least 1. Only the living count towards the army limit of `maxUnits` 40.
 - Defence: a defending squad on a site takes `map.siteDefence` percent less damage (base 20, town and temple 10) in place of the terrain's, if higher.
@@ -519,7 +519,7 @@ A map is won when its commander's squad is defeated. It is lost when the player'
 - **Help.** `relief` puts four volunteers in the reserve with some gold when no more than 60% of those who were alive when the map began still are (`armyLeft`), or 80% with an enemy at the base. A second group comes at 50% (70%), after a night has passed. A player who is not losing gets neither. A share, because a count would give the help at once to anyone with a small army.
 - **Sorties.** Some garrisons do not sit for ever: from a set day, one marches to retake a named town the player has freed (`sortie`), with a message. They never go for the base, and leave their own town open.
 - **Pressure.** On `map2` and `map3` one squad is announced the evening before and leaves at 08:00 on day 5 to hunt the Hearthlord's own squad. The commander announces a day ahead that he is done waiting, then marches on the player's base at 08:00 with his escort (`lastMarch`): on day 12, 11 and 9 on the three main maps. The escort matters: a commander who comes alone is easier to beat at one's own gate than at his.
-- **The finale does not wait.** Holding the door used to win every time. Now, if Prim still stands, she gives the word: after a warning at 20:00 on day 8 the whole hall marches together at 20:00 on day 9, and from day 10 two squads more come every eight hours, each stronger than the last. Beat her before that, or the King once, and the hall stays where it is. Either way the King walks to the door at 20:00 on day 10. While the hall is out he is nearly alone, so a late assault is still open.
+- **The finale does not wait.** Holding the door used to win every time. Now, if Prim still stands, they give the word: after a hint on day 5 and a warning at 20:00 on day 8 the whole hall marches together at 20:00 on day 9, and from noon on day 10 two squads more come every six hours, each stronger than the last. Beat Prim before that, or the King once, and the hall stays where it is. Either way the King walks to the door at 20:00 on day 10. While the hall is out he is nearly alone, so a late assault is still open.
 
 Losing returns the player to the autosave taken at `startMap`, or any manual save. Nothing carries over from a lost map. Autosaves are also made on every dawn, so a bad day can be replayed.
 
@@ -661,7 +661,7 @@ Each unit has the slots its class lists, one item each. `kind` must be in `equip
 | `saddle_bells` | harness | str +3, vit +2 | 260 |
 | `iron_harness` | harness | str +6, vit +5, agi -1 | 700 |
 | `soup_flask` | consumable | heals 50% | 60 |
-| `second_helping` | consumable | revives; heals 50% | 300 |
+| `second_helping` | consumable | revives; heals 50% | 450 |
 | `sharp_onion` | consumable | exp +60 | 250 |
 | `honest_bread` | consumable | alignment +6 | 120 |
 | `bitter_root` | consumable | alignment -6 | 120 |
@@ -809,7 +809,7 @@ The Hearthlord fell 0.0 to 0.4 times per map. No starting type is more than 2 po
 
 The campaign figures above come from the prototype, before the map rules existed. The whole game is measured with bots:
 
-**Bot campaigns** (`tools/bot.mjs`, players version 1, 48 campaigns a style, seeds 9001 to 9048). No attempt stalled. The seeds were also used to settle the finale's last rule, so its figures may flatter it a little.
+**Bot campaigns** (`tools/bot.mjs`, players version 1, 48 campaigns a style, seeds 9001 to 9048). No attempt stalled. The seeds were also used to settle the finale's last rule, so its figures may flatter it a little. The new squads in the finale were later moved from 04:00 to noon on day 10: on 32 of the same seeds that gives 38 / 94 / 78%, and 72 / 100 / 91% within three.
 
 | Map | First attempt: naive / cautious / aggressive | Within three | Median minutes |
 | --- | --- | --- | --- |
@@ -820,7 +820,7 @@ The campaign figures above come from the prototype, before the map rules existed
 
 On other seeds the naive player won `map2` 81% of the time (32 campaigns), so single figures move by 10 points or more.
 
-**Waiting at the base** (`--sits`, 16 campaigns). At the Court Door it wins 19% of first attempts, and 44% with 12,000 more gold to prepare with; before the hall marched together, both were 100%. On the three main maps it still wins every time, on the day after the commander marches, but slowly and with little reputation. That is accepted.
+**Waiting at the base** (`--sits`). At the Court Door it wins 22% of first attempts with an ordinary army (32 campaigns); before the hall marched together it won every time. With 12,000 more gold to prepare with, an almost identical earlier version gave 44% (16 campaigns). On the three main maps it still wins every time, on the day after the commander marches, but slowly and with little reputation. That is accepted.
 
 Bots forget no rule and misread no map, so they are an upper bound for people.
 
