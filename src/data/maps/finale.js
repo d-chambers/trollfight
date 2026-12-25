@@ -14,10 +14,11 @@ const calm = not({ type: 'inBattle' });
 const once = (id, when, ...effects) => ({ id, when, effects, once: true });
 const flag = (name) => ({ type: 'flag', flag: name });
 const march = (squadId) => ({ type: 'order', squadId, order: { type: 'capture', sites: ['court_door'] } });
+const quarried = { type: 'mapWon', mapId: 'side3' };
 const say = (text) => ({ type: 'message', text });
 const king = (row) => ({ character: 'white_king', row, col: 0, leader: true });
 
-const HALL = ['door_steady', 'court_wagons', 'pupils', 'rush_drums', 'prim_guard', 'left_aisle', 'right_aisle', 'black_guard', 'late_arrivals'];
+const HALL = ['door_steady', 'court_wagons', 'pupils', 'rush_drums', 'quarry_gang', 'prim_guard', 'left_aisle', 'right_aisle', 'black_guard', 'late_arrivals'];
 
 /** Once the hall has marched the King reads on: from noon the next day, two squads more every six hours, each stronger. */
 const pages = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => ({ day: 10 + Math.floor((index + 2) / 4), hour: (12 + 6 * index) % 24, level: 21 + index }));
@@ -36,6 +37,8 @@ export const finale = {
     { id: 'court_wagons', name: 'The Carts', x: 12.5, y: 11.5, order: { type: 'guard', radius: 4 }, gold: 0, members: line(18, ['candlebearer', 2, 2], ['bonewagon', 0, 0], ['bonewagon', 1, 0]) },
     { id: 'pupils', name: 'Seven Pupils, by Height', x: 16.5, y: 11.5, order: { type: 'guard', radius: 3 }, when: flag('story_class_walks'), gold: 0, members: line(16, ['paleling', 0, 1], ['paleling', 0, 0], ['paleling', 0, 2], ['paleling', 1, 0], ['paleling', 1, 2]) },
     { id: 'rush_drums', name: 'The Drums', x: 16.5, y: 7.5, order: { type: 'guard', radius: 3 }, when: flag('story_rush_refused'), gold: 0, members: line(17, ['drummer', 2, 1], ['stonefist', 0, 1], ['paradesman', 0, 0], ['paradesman', 0, 2], ['drummer', 2, 0]) },
+    // Only for those who won the quarry, and come here stronger for it.
+    { id: 'quarry_gang', name: 'The Quarry Gang', x: 15.5, y: 9.5, order: { type: 'guard', radius: 3 }, when: quarried, gold: 0, members: line(17, ['stonefist', 0, 2], ['barrow_giant', 0, 0], ['stormcaller', 2, 0, rime], ['hearthmother', 2, 1]) },
     { id: 'black_guard', name: 'Those Who Stayed', x: 19.5, y: 6.5, order: { type: 'hunt', target: 'nearest' }, when: { type: 'time', day: 1, hour: 18 }, tactic: 'leader', gold: 0, members: line(18, ['banneret', 0, 1], ['gravedancer', 0, 0], ['gravedancer', 0, 2], ['stormcaller', 2, 0, rime], ['hearthmother', 2, 2]) },
     { id: 'prim_guard', name: 'The Hour', x: 18.5, y: 9.5, order: { type: 'guard', radius: 2 }, tactic: 'strong', gold: 500, members: line(19, ['prim', 1, 1], ['tollwarden', 0, 0], ['tollwarden', 0, 1], ['stormcaller', 2, 0, rime], ['drummer', 2, 1]) },
     { id: 'left_aisle', name: 'The Left Aisle', x: 21.5, y: 7.5, order: { type: 'guard', radius: 3 }, when: { type: 'not', of: flag('story_linnet_sent') }, gold: 0, members: line(18, ['tollwarden', 0, 1], ['pale_guard', 0, 0], ['tollwarden', 0, 2], ['hearthmother', 2, 1], ['thornbow', 2, 0]) },
@@ -46,6 +49,7 @@ export const finale = {
     ...pages.flatMap(page),
   ],
   events: [
+    once('gang_seen', quarried, say('The gang from the quarry got to Halt before you. They have been put in the middle of the hall, and asked to mind their boots.')),
     once('prim_down', { type: 'squadDefeated', squadId: 'prim_guard' }, scene('finale_prim')),
     once('boss', { type: 'inBattle', squadId: 'king_first' }, scene('finale_king')),
     once('king_rises', all(down('king_first'), not(down('king_last')), not(out), calm), scene('finale_rises')),
