@@ -440,7 +440,7 @@ export function createFlow(app, make) {
         const place = named.find((site) => session.game.map.sites[site.id].found);
         return void flow.whisper(told, 'info', place && siteAt(place.id), place && { siteId: place.id });
       }
-      flow.hushed.clear(); // told aloud now
+      for (const { id } of named) flow.hushed.delete(id); // told aloud now; other bases still count on their guard
       notice(told, 'info');
     },
   };

@@ -267,6 +267,32 @@ test('a base is not guarded by a squad that is leaving, and a guard that leaves 
   }
 });
 
+test('news about something else does not forget a base whose warning was only whispered', async () => {
+  const base = site('mudwick_span');
+  const game = calm(['soakham_watch']);
+  const own = placeSquad(game, base.x + 0.5, base.y + 0.5);
+  game.map.deployed[own].siteId = base.id;
+  put(game, 'soakham_watch', base.x + 6.5, base.y - 4.5);
+  game.events = [
+    { type: 'message', text: 'The Parade is close to Mudwick Span. If nobody stands there, it falls in six hours.' },
+    { type: 'message', text: 'The Seconds are looking for the reeve\'s squad, and nobody else.' },
+  ];
+  await play(game, async (p) => {
+    const { view } = await p.until(({ view: now }) => now?.notice, { frames: 2, what: 'the announcement' });
+    assert.match(view.notice, /The Seconds/);
+    assert.ok(view.whispers.some((text) => /is close to Mudwick Span/.test(text)), 'the guarded base is only whispered about');
+    await p.click('continue');
+    await p.click(`roster:${own}`);
+    await p.frames(40);
+    const { points } = (await p.look()).view;
+    await p.clickAt(points[own].x, points[own].y + 90);
+    assert.ok((await p.state()).map.deployed[own].path.length > 0, 'it leaves');
+    if ((await p.look()).view.paused) await p.press('Space');
+    const after = await p.until(({ view: now }) => now?.notice, { frames: 5, what: 'the warning' });
+    assert.match(after.view.notice, /Nobody stays at Mudwick Span/);
+  });
+});
+
 test('a wild beast on the move is a danger too, to the weak and after a battle', async () => {
   const beast = 'wild_mossback';
   const game = calm([beast]);
