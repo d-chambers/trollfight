@@ -70,12 +70,13 @@ test('a lost base ends the map, and it can be tried again', async () => {
 
 const lastDay = won('finale');
 /** From the won finale, through the last scene with one choice, to its ending. */
-async function endWith(choice) {
+async function endWith(choice, dealsKept = 0) {
   const game = structuredClone(lastDay);
   // Whatever the headless player did, this company could go either way.
   game.reputation = 90;
   game.units[game.leaderId].alignment = 60;
   game.flags.story_dob_paid = true;
+  game.flags.story_kept = dealsKept;
   delete game.flags.story_end;
   game.dialogue = { sceneId: 'finale_outro', nodeId: content.story.scenes.finale_outro.start, line: 0, background: 'standing_court', music: 'dialogue', squadId: null };
   const p = await begin(game);
@@ -97,6 +98,13 @@ for (const choice of ['hearth', 'crown', 'ashes']) {
     assert.deepEqual(await p.trouble(), []);
   });
 }
+
+test('three deals never paid back close the way to "hearth"', async () => {
+  const p = await endWith('hearth', 3);
+  await p.until(({ scene }) => scene === 'ending', { what: 'an ending' });
+  assert.notEqual((await p.state()).ending, 'hearth');
+  assert.deepEqual(await p.trouble(), []);
+});
 
 test('late in the campaign a unit takes up a better trade', async () => {
   const p = await begin(won('map3'));
