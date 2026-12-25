@@ -5,7 +5,7 @@ import * as lib from '../../src/art/library.js';
 import { ANIMS } from '../../src/art/rig.js';
 import { tileEdges } from '../../src/art/tiles.js';
 import { content } from '../../src/data/index.js';
-import { people } from '../../src/data/story/people.js';
+import { people } from '../../src/data/story/index.js';
 
 const palettes = ['hearth', 'parade'];
 const filled = (frame, what, least = 20) => {

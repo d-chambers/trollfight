@@ -1,5 +1,5 @@
 // Named people (CharacterDef). Names, titles and classes come from Narrative; the numbers are here.
-import { people } from './story/people.js';
+import { people } from './story/index.js';
 
 const numbers = {
   leader: { level: 3, alignment: 55, charisma: 58, luck: 50, stats: {}, canLead: true },

@@ -14,7 +14,7 @@ Large units (two slots): `mossback`: Mossback, giant tortoise-boar. `bridgewyrm`
 
 ## Maps
 
-`map1` Low Bridges: marsh and river crossings, the tutorial map. `map2` Turnip Hills: farmland, forest and hills, contested between the factions. `map3` The Long White Road: snowfields and causeways to the capital. `finale` The Standing Court: the final battles. Stretch: `side1`, `side2`.
+`map1` Low Bridges: marsh and river crossings, the tutorial map. `map2` Turnip Hills: farmland, forest and hills, contested between the factions. `map3` The Long White Road: snowfields and causeways to the capital. `finale` The Standing Court: the final battles. Optional journeys: `side1` after `map1`, `side2` after `map2`, `side3` after `map3`.
 
 ## Elements
 
