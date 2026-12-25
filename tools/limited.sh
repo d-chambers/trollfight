@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 locks="$(git rev-parse --path-format=absolute --git-common-dir)/../.scratch/locks"
 mkdir -p "$locks"
 systemctl --user set-property --runtime trollfight.slice MemoryMax=8G MemorySwapMax=0 CPUWeight=20 CPUQuota=600%
-slots="4 5 6 7 8 1 2 3"
+slots="4 5 6 7 8 9 10 11 12 1 2 3"
 [[ "$*" == *bot* || "$*" == *sim* ]] && slots="1 2 3"
 while true; do
   for slot in $slots; do
