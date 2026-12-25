@@ -340,8 +340,6 @@ test('a squad that loses its wings stops, says so, and is shown no more flying r
     Object.assign(unit.stats, { hp: unit.stats.hp + 400, dex: 200, agi: 200 });
     unit.hp += 400;
   }
-  // The enemy arrives only after the preview has been seen.
-  game.map.deployed.soakham_watch.x = 10.5;
   const water = { x: 15.5, y: 19.5 };
   await play({ game }, async (p) => {
     await quiet(p);
@@ -445,8 +443,28 @@ test('a lesson about something already done is left out', async () => {
 });
 
 test('a close fight points at the cards', async () => {
-  const game = calmMap([], { ticks: 300 });
-  beside(game);
+  /** Whether the sides are near each other for some turns of the last round. */
+  const comesClose = (start) => {
+    const game = structuredClone(start);
+    let turns = 0;
+    while (sim.activity(game) === 'march') sim.step(content, game);
+    while (sim.activity(game) === 'battle') {
+      const { round, damage } = game.map.battle;
+      if (round >= 2 && Math.abs(damage.left - damage.right) <= (damage.left + damage.right) * 0.1) turns++;
+      sim.step(content, game);
+    }
+    return turns >= 2;
+  };
+  let game;
+  for (let n = 1; n < 60 && !game; n++) {
+    const tried = calmMap([], { ticks: 300, seed: n % 6 });
+    beside(tried);
+    // Stronger enemies each time, until they are a match.
+    for (const { unitId } of tried.map.squads.soakham_watch.members) for (const stat of ['str', 'int', 'dex', 'hp']) tried.map.units[unitId].stats[stat] += n * 5;
+    for (const { unitId } of tried.map.squads.soakham_watch.members) tried.map.units[unitId].hp = tried.map.units[unitId].stats.hp;
+    if (comesClose(tried)) game = tried;
+  }
+  assert.ok(game, 'some fight is close');
   await play({ game }, async (p) => {
     await p.marchToBattle();
     let near = false;

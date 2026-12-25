@@ -578,10 +578,14 @@ export function mapScene(app) {
     ui.text(String(game.gold), 308, 6, { color: C.gold, w: 44 });
     ui.tip('gold', 290, 3, 62, 18, { title: `${game.gold} gold`, lines: [{ text: `At ${hhmm({ hour: economy.payHour })} towns pay ${income} and squads on the map cost ${upkeep}.` }, { text: net >= 0 ? `You gain ${net} a day.` : `You lose ${-net} a day.`, color: net >= 0 ? C.good : C.bad }] });
     if (flow.payday) {
-      const { text, net: gained } = flow.payday;
-      ui.paint((ctx) => {
-        rect(ctx, 288, 24, textWidth(text, 'small') + 12, 13, C.ink);
-        drawLine(ctx, text, 294, 26, { font: 'small', color: gained >= 0 ? C.good : C.bad });
+      const { text, told, net: gained } = flow.payday;
+      const w = textWidth(text, 'small') + 12;
+      ui.hot({
+        id: 'payday', x: 288, y: 24, w, h: 13, label: told, tip: told, focusable: false, sfx: null, onClick: () => open(app, logScene(app)),
+        draw(ctx) {
+          rect(ctx, 288, 24, w, 13, C.ink);
+          drawLine(ctx, text, 294, 26, { font: 'small', color: gained >= 0 ? C.good : C.bad });
+        },
       });
     }
     if (now.night) ui.button({ id: 'untilDawn', x: 404, y: 28, w: 100, h: 15, font: 'small', label: waiting ? 'Stop waiting' : 'Wait for morning', key: 'KeyN', active: waiting, disabled: notice ? 'Deal with the news first.' : false, tip: 'Let time run fast until dawn. It stops if anything happens.', onClick: () => { waiting = !waiting; clock.paused = !waiting; } });

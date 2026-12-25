@@ -196,8 +196,9 @@ export function createFlow(app, make) {
     },
     income({ amount, upkeep }) {
       const net = amount - upkeep;
-      flow.payday = { text: `+${amount} -${upkeep}`, net, left: 8 };
-      tell(`Towns paid ${amount} gold${upkeep ? `, squads cost ${upkeep}: ${signed(net)}` : ''}.`, net >= 0 ? 'gold' : 'bad', 'gold');
+      const told = `Towns paid ${amount} gold${upkeep ? `, squads cost ${upkeep}: ${signed(net)}` : ''}.`;
+      flow.payday = { text: `+${amount} -${upkeep}`, told, net, left: 8 };
+      flow.note(told, net >= 0 ? 'gold' : 'bad');
     },
     deployed({ squadId, side, x, y }) {
       if (side === 'player') {
