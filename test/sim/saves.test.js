@@ -169,4 +169,7 @@ test('a finale saved after its hall had marched, before builds kept a flag for t
 
   const before = load({ version, data: { ...old, map: { ...old.map, events: {} } } });
   assert.ok(!('finale_struck' in before.flags), 'only where the hall has marched');
+  assert.ok(!('finale_king_out' in game.flags), 'the King has not set out');
+  const out = load({ version, data: { ...old, map: { ...old.map, events: { ...old.map.events, king_walks: true } } } });
+  assert.equal(out.flags.finale_king_out, true);
 });

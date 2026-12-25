@@ -8,6 +8,8 @@ const down = (squadId) => ({ type: 'squadDefeated', squadId });
 const not = (of) => ({ type: 'not', of });
 /** Set when the hall marches. Prim keeps the hour: if they have been beaten by then, nobody gives the word. */
 const struck = { type: 'flag', flag: 'finale_struck' };
+/** Set when the King sets out for the door. */
+const out = { type: 'flag', flag: 'finale_king_out' };
 const calm = not({ type: 'inBattle' });
 const once = (id, when, ...effects) => ({ id, when, effects, once: true });
 const flag = (name) => ({ type: 'flag', flag: name });
@@ -46,7 +48,9 @@ export const finale = {
   events: [
     once('prim_down', { type: 'squadDefeated', squadId: 'prim_guard' }, scene('finale_prim')),
     once('boss', { type: 'inBattle', squadId: 'king_first' }, scene('finale_king')),
-    once('king_rises', all(down('king_first'), not(down('king_last')), calm), scene('finale_rises')),
+    once('king_rises', all(down('king_first'), not(down('king_last')), not(out), calm), scene('finale_rises')),
+    // Beaten on his way to us, he is carried back to his place, where he appears.
+    once('king_carried', all(down('king_first'), not(down('king_last')), out, calm), scene('finale_rises_far')),
     once('drums_dusk', { type: 'time', day: 1, hour: 18 }, say('It is dark in the hall. Someone who was standing still has begun to walk.')),
     watch('court_door', 'the Court Door'),
     ...relief('finale_early', { base: 'court_door', left: 60, level: 18, classes: ['tollwarden', 'tollwarden', 'thornbow', 'hearthmother'], money: 1000 }),
@@ -55,7 +59,7 @@ export const finale = {
     once('king_warning', all({ type: 'time', day: 8, hour: 20 }, not(struck), not(down('prim_guard')), not(down('king_first')), calm), scene('finale_warning')),
     once('hall_empties', all({ type: 'time', day: 9, hour: 20 }, not(down('prim_guard')), not(down('king_first'))), ...HALL.map(march), { type: 'flag', flag: 'finale_struck', value: true }, say('The reading has stopped. All down the hall the rows have turned round to face the door. They are coming together, and the King is alone with his book.')),
     once('king_alone', all({ type: 'time', day: 9, hour: 20 }, down('prim_guard'), not(struck), not(down('king_first')), calm), scene('finale_alone')),
-    once('king_walks', all({ type: 'time', day: 10, hour: 20 }, not(down('king_first'))), march('king_first'), say('The King is walking to the Court Door, reading.')),
+    once('king_walks', all({ type: 'time', day: 10, hour: 20 }, not(down('king_first'))), march('king_first'), { type: 'flag', flag: 'finale_king_out', value: true }, say('The King is walking to the Court Door, reading.')),
     once('king_walks_seen', all({ type: 'time', day: 10, hour: 20 }, not(down('king_first')), calm), scene('finale_walks')),
     ...pages.map(({ day, hour }, index) => once(`page_${index + 1}`, all({ type: 'time', day, hour }, struck),
       say(index === 0 ? 'The King has begun again. Every name he reads gets up, a little stronger than the last. It will not stop while he can read.' : 'Down the hall, another page turns.'))),

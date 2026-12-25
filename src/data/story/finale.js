@@ -179,9 +179,14 @@ export const finale = {
             text: "What time is it? No. I know what time it is. He's six minutes late. He's never been late.",
             mood: 'alarmed',
           },
-          { speaker: null, text: "You realise that you can't hear anyone reading." },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_kind_to_prim' }, next: 'kind' }],
+        branches: [
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'finale_struck' }, { type: 'time', day: 10, hour: 12 }] },
+            next: 'reading',
+          },
+        ],
+        next: 'quiet',
       },
       kind: {
         lines: [
@@ -190,6 +195,14 @@ export const finale = {
             text: "You asked when I last slept. I've been trying to remember. I think that it was a Thursday.",
           },
         ],
+      },
+      quiet: {
+        lines: [{ speaker: null, text: "You realise that you can't hear anyone reading." }],
+        branches: [{ when: { type: 'flag', flag: 'story_kind_to_prim' }, next: 'kind' }],
+      },
+      reading: {
+        lines: [{ speaker: null, text: "From up the hall you can hear him, reading. He hasn't noticed the time." }],
+        branches: [{ when: { type: 'flag', flag: 'story_kind_to_prim' }, next: 'kind' }],
       },
     },
   },
@@ -1153,6 +1166,30 @@ export const finale = {
           },
           { speaker: 'white_king', text: "I can't stop here. I'm so sorry. I'll have to come past you." },
           { speaker: null, text: 'He has set off down the hall, toward the Court Door.' },
+        ],
+      },
+    },
+  },
+  finale_rises_far: {
+    id: 'finale_rises_far',
+    start: 'open',
+    background: 'court_king',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'He goes down on one knee. Three of the front row pick him up, very gently, and carry him back up the hall, to the step where he started.',
+          },
+          {
+            speaker: 'white_king',
+            text: "Tam Ashby. No, I'd done Tam. I'm so sorry, everyone. I've lost my place. I'll have to begin again.",
+          },
+          {
+            speaker: null,
+            text: 'He finds the top of the page with his thumb. Then he gets up, and sets off for the Court Door.',
+          },
         ],
       },
     },

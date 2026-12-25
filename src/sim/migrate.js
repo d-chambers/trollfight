@@ -28,8 +28,9 @@ export function toVersion4(game) {
   return { ...game, stats: { drawn: 99, ...game.stats }, map: game.map && { ...game.map, sites } };
 }
 
-/** Version 4 to 5: the finale keeps a flag for its hall having marched. Before, only the event told. */
+/** Version 4 to 5: the finale keeps flags for its hall having marched and the King having set out. Before, only the events told. */
 export function toVersion5(game) {
-  const hasMarched = game.map?.id === 'finale' && game.map.events.hall_empties === true;
-  return hasMarched ? { ...game, flags: { ...game.flags, finale_struck: true } } : game;
+  if (game.map?.id !== 'finale') return game;
+  const { hall_empties: hasMarched, king_walks: isOut } = game.map.events;
+  return { ...game, flags: { ...game.flags, ...(hasMarched && { finale_struck: true }), ...(isOut && { finale_king_out: true }) } };
 }
