@@ -61,7 +61,7 @@ export const side3 = {
     once('foreman_seen', gangAt(3, 8), say('The foreman has left the floor with a giant. Neither of them needs the road. Beaten off, they go back down to rest.')),
     sortie('yard_haulers', 'wedge_row', 4, 'The Haulers have left Sledge Yard. They want Wedge Row back.'),
     once('stones_read', all(bothStones, not(down('cutters_own')), calm), ...others.map((squadId) => ({ type: 'removeSquad', squadId })),
-      say('Both stones have been read, and the whole quarry has heard. The foreman, the pickets and all the rest have packed up and gone on to Halt. Only the cutter is left, on the floor. Walk a squad down to her. Nobody will stop you.')),
+      say('Both stones have been read, and the whole quarry has heard. Everyone who was still standing has packed up and gone on to Halt, all but the cutter and her own, on the floor. Walk a squad down to her. Nobody will stop you.')),
     once('boss', { type: 'inBattle', squadId: 'cutters_own' }, scene('side3_boss')),
     once('yield', all(bothStones, { type: 'squadNear', siteId: 'quarry_floor', radius: 2 }, not(down('cutters_own')), calm),
       { type: 'flag', flag: 'side3_yielded', value: true }, scene('side3_yield')),
