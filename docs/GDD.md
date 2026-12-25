@@ -486,7 +486,7 @@ Paths take the quickest route for the squad's type. A squad whose type changes o
 - **Healing.** A squad standing still on an owned site heals `map.healPerHour` percent of maximum hp each hour, spread per tick: base 12, town 8, temple 15. Moving or standing elsewhere heals nothing. Undeployed units heal at the base rate. Everyone is at full hp in camp.
 - **Revival.** At an owned temple that a player squad stands on: `economy.reviveCostPerLevel` 25 x level gold, back at 50% hp, into the unit's old cell or the reserve. A Second Helping does the same anywhere. The dead stay on the army list until dismissed and use no slots in cost or movement. On victory the four essential companions are revived free.
 - **Shops** sell what `shop` lists, whenever a player squad stands on the owned site; the base and camp sell `campShop[mapsWon]`. Buying in camp and at base is always possible. Selling returns `economy.sellPercent` 50%.
-- **Hiring** costs `hireCost + economy.hirePerLevel (20) * (level - 1)`; the level is `economy.hireLevelBelow` 1 under the rounded average level of the living army, at least 1. Only the living count towards the army limit of `maxUnits` 40.
+- **Hiring** costs `hireCost + economy.hirePerLevel (35) * (level - 1)`, which is always more than reviving a fallen troll of the same level; the level is `economy.hireLevelBelow` 1 under the rounded average level of the living army, at least 1. Only the living count towards the army limit of `maxUnits` 40.
 - Defence: a defending squad on a site takes `map.siteDefence` percent less damage (base 20, town and temple 10) in place of the terrain's, if higher.
 
 ### Contact
@@ -518,7 +518,7 @@ A map is won when its commander's squad is defeated. It is lost when the player'
 **A map that goes badly resolves itself**, with every step announced (`src/data/maps/helpers.js`):
 
 - **Warning.** `watch` shows a message each time an enemy squad comes within 8 tiles of the player's base. Then there are 6 hours of siege. Every main map's briefing says to leave a squad at home, and why.
-- **Help.** `relief` puts four volunteers in the reserve with some gold: once when few of the army are left alive (`armyLiving`: 10, 12, 20 and 22 on the four maps), and once on the morning of day 7 (day 4 in the finale).
+- **Help.** `relief` puts four volunteers in the reserve with some gold: once when no more than 45% of those who were alive when the map began still are (`armyLeft`), and once on the morning of day 7 (day 4 in the finale). A share, because a count would give the help at once to anyone with a small army.
 - **Sorties.** Some garrisons do not sit for ever: from a set day, one marches to retake a named town the player has freed (`sortie`), with a message. They never go for the base, and leave their own town open.
 - **Pressure.** The commander announces a day ahead that he is done waiting, then marches on the player's base at 08:00 with his escort (`lastMarch`): on day 12, 11 and 9 on the three main maps. In the finale the hall empties on day 7, and the King follows on day 10 after a warning on day 9; his second form always makes for the door. One side then loses. The escort matters: a commander who comes alone is easier to beat at one's own gate than at his, and waiting at home would be the best plan.
 
@@ -554,7 +554,7 @@ Enemies heal `map.enemyHealPerHour` 5% an hour standing still, on a site or off 
 
 Freeing a town for the first time draws two cards, one or none, by how well the liberator suits it (`reputation.fitCards`, section 2). Temples draw none. The 22 cards are shuffled into `deck`; a draw is uniform among the cards left, so each is equally likely: 1 in 22 for the first draw. Any given card has turned up with chance n/22 after n draws: 27% after `map1` (6 towns), 55% after `map2`, 82% after all three. Of the 22, seven do damage, seven cause a status, five change stats, and one each heals, reverses rows or ends the battle, so a first draw is a damage card 32% of the time.
 
-The drawing effect happens at once to the squad that freed the town (`squad`) or as written. The card then joins the hand. With `handLimit` 8 cards held, the effect still happens but the card goes to the back of the deck. A played card leaves the hand and is available again when the deck runs out and is reshuffled from everything not in hand.
+The drawing effect happens at once to the squad that freed the town (`squad`) or as written. The card then joins the hand. With `handLimit` 8 cards held, a drawn card still joins the hand, and the player must give one up (`giveUpCard`) before playing any card in battle. A played card leaves the hand and is available again when the deck runs out and is reshuffled from everything not in hand.
 
 One card can be played per battle (`cardsPerBattle` 1), at any point before the end, between two turns. It does not use a unit's action.
 
@@ -697,7 +697,7 @@ Towns hint at these in their flavour text or liberation scenes where Narrative c
 
 ### Recruits
 
-Generic hires come at the Hearthlord's level minus 1 from camp and from towns with a `hire` list. Neutral squads are beaten to win them over: when the last one falls and reputation is high enough, one joins at its level, unhurt, for no gold. If the army is full (`maxUnits`), recruits of any kind still join; only hiring is blocked.
+Generic hires come one level under the average of the living army from camp and from towns with a `hire` list. Neutral squads are beaten to win them over: when the last one falls and reputation is high enough, one joins at its level, unhurt, for no gold. If the army is full (`maxUnits`), recruits of any kind still join; only hiring is blocked.
 
 | Recruit | Class, level | Map and condition |
 | --- | --- | --- |
@@ -705,10 +705,10 @@ Generic hires come at the Hearthlord's level minus 1 from camp and from towns wi
 | wild mossback | mossback 3 | `map1`, defeat it at (9, 27), reputation 40+ |
 | `rush` | stonefist 8 | `map2`, free Hollowell, per scene: reputation 45+ or Marrable spared |
 | `mump` | dollwright 8 | `map2`, free Rootmarket, 300 gold (half at reputation 60) |
-| `isk` | gravedancer 9 | `map2`, find Sexton's Rest, reputation 40+ |
+| `isk` | gravedancer 9 | `map2`, find Sexton's Rest, reputation 40+, fewer than two deals open |
 | wild gloomgriff | gloomgriff 8 | `map2`, defeat it at (44, 6), reputation 50+ |
 | a stray | ragemaw 6 | `map2`, defeat the strays at (7, 30), reputation 45+ |
-| `ottoline` | banneret 12 | `map3`, free Coldkettle, with cuff, ledger or reputation 55 |
+| `ottoline` | banneret 12 | `map3`, free Coldkettle, with cuff, ledger or reputation 55, and fewer than three deals open |
 | `olm` | barrow giant 13 | `map3`, find the barrow, by choice |
 | wild bridgewyrm | bridgewyrm 13 | `map3`, defeat it at (57, 5), reputation 50+ |
 
@@ -746,7 +746,7 @@ Enemy line-ups, orders and times are in `src/data/maps/`. A reinforcement appear
 
 | Ending | Needs | Choice |
 | --- | --- | --- |
-| `hearth` | reputation 60 or more, Hearthlord's alignment 35 or more, Dob not still walking (`story_dob_called` without `story_dob_paid`) | ask them to help you read |
+| `hearth` | reputation 60 or more, Hearthlord's alignment 35 or more, Dob not still walking (`story_dob_called` without `story_dob_paid`), and `story_kept` 2 or less | ask them to help you read |
 | `crown` | always offered; with reputation 29 or less, `hearth` can never be | read the next name |
 | `ashes` | always offered, and the fallback | tear the roll |
 
@@ -760,6 +760,8 @@ Enemy line-ups, orders and times are in `src/data/maps/`. A reinforcement appear
 | Brutal | 14 freed badly: -14 | +9 | 5: -10 | 4: -6 | about -14 | 15 |
 
 Alignment 35 is a low bar for the Hearthlord, who starts at 46 to 60: it takes a dozen or more living trolls felled personally, and few undead, to go under it. Each freed town adds 1. A player who sees it coming can buy Honest Bread (+6).
+
+**Deals.** Six tempting choices pay at once and cost reputation or alignment later, when somebody notices. `story_kept` counts those still open; three or more close `hearth`. Most can be closed for gold in camp (Hodd's receipts). The list and prices are in `docs/STORY.md`, "Branches". Two map squads depend on them: `second_bell` never comes after the night watch deal, and `left_aisle` stands aside if Linnet was sent.
 
 **Knowing where you stand.** The HUD word and colour (section 2) show reputation at all times; the leader's profile shows alignment on a bar with a mark at 35. At each camp one line states the direction in plain words: at 60 or more "People come out to meet you", 30 to 59 "People watch from the windows", under 30 "People have stopped coming out". No screen names an ending.
 

@@ -153,7 +153,7 @@ export const rules = {
     hireLevelBelow: 1, // under the average level of the living army
     fitIncome: { great: 130, good: 100, poor: 60 }, // percent, by how well the liberator suited the town
     fitHire: { great: 50, good: 100, poor: 150 },
-    hirePerLevel: 20,
+    hirePerLevel: 35, // a recruit costs more than reviving a fallen troll of the same level
   },
 
   // Stock in camp, by number of maps won.
