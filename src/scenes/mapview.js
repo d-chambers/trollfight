@@ -60,8 +60,9 @@ export function createGround(content, def) {
     terrainAt(x, y) {
       const char = over(Math.floor(x), Math.floor(y));
       if (char === '=') return content.terrain.bridge;
-      if (char === '#') return content.terrain.road;
-      return byChar[at(Math.floor(x), Math.floor(y))] ?? null;
+      const ground = byChar[at(Math.floor(x), Math.floor(y))] ?? null;
+      // A road is quicker, but whoever stands on it still has the cover beside it.
+      return char === '#' ? { ...content.terrain.road, defence: ground.defence, beneath: ground.name } : ground;
     },
     /** The whole map shrunk to fit a box. */
     shrunk(w, h) {

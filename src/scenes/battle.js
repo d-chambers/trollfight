@@ -6,9 +6,10 @@ import { act } from './army.js';
 import { BAD_STATUS, createField } from './battlefield.js';
 import { battleResult } from './battleresult.js';
 import { menu } from './dialogs.js';
+import { giveUpScene } from './hand.js';
 import { drawCard } from './newgame.js';
 import { dim, outline, rect, windowFrame } from '../ui/paint.js';
-import { createScene } from '../ui/scene.js';
+import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { drawLine } from '../ui/text.js';
 import { C, SIDE } from '../ui/theme.js';
@@ -23,6 +24,7 @@ export function battleScene(app) {
   let intro = 0;
   let paused = false;
   let hand = null; // the card being read, while choosing one
+  let wanted = false; // the cards have been asked for, and come once this turn has played out
   let score = { left: 0, right: 0 };
   let tally = {};
   let result = null;
@@ -81,11 +83,19 @@ export function battleScene(app) {
     field.settle(result.result.hp);
     showScore();
     hand = null;
+    wanted = false;
     age = 0;
     playMusic(def().music);
     if (result.result.winner === 'left') playSfx(SFX.won);
   }
+  /** Everything decided so far has been seen, so a card finds things as they look. */
+  function showCards() {
+    wanted = false;
+    if (ask.tooManyCards()) open(app, giveUpScene(app, { onClose: () => { if (!ask.tooManyCards()) hand = session.game.cards[0]; } }));
+    else hand = session.game.cards[0];
+  }
   function skip() {
+    paused = false; // or the result would wait too
     while (fighting()) advance();
     field.settle(flow.battle.ended?.result.hp ?? Object.fromEntries(Object.entries(session.game.map.battle.fighters).map(([id, fighter]) => [id, fighter.hp])));
     showScore();
@@ -117,6 +127,7 @@ export function battleScene(app) {
     back() {
       if (result) leave();
       else if (hand !== null) hand = null;
+      else if (wanted) wanted = false;
       else menu(app);
     },
     resync() {
@@ -131,13 +142,14 @@ export function battleScene(app) {
         intro = Math.min(1, intro + dt * 2.5);
         return;
       }
-      if (paused || hand !== null) return;
+      if (hand !== null || (paused && !wanted)) return;
       field.update(dt * settings.battleSpeed * SPEED);
       if (field.busy) return;
       showScore();
       if (flow.battle.ended) finish();
-      else if (fighting()) advance();
-      else flow.sync();
+      else if (!fighting()) flow.sync();
+      else if (wanted) showCards();
+      else advance();
     },
     under(ctx, ui) {
       drawFrame(ctx, getBackground(content.terrain[input.terrain].backdrop), 0, 0);
@@ -164,8 +176,13 @@ export function battleScene(app) {
     over(ctx) {
       if (result && age <= 0.3) dim(ctx, age * 2);
     },
-    view: () => ({ score, paused, hand, result: result?.result ?? null, busy: field?.busy ?? false, speed: settings.battleSpeed, round: live()?.round ?? null, fighters: Object.keys(field?.units ?? {}) }),
+    view: () => ({ score, paused, hand, wanted, close: isClose(), result: result?.result ?? null, busy: field?.busy ?? false, speed: settings.battleSpeed, round: live()?.round ?? null, fighters: Object.keys(field?.units ?? {}) }),
   });
+
+  /** Neither side is far ahead, and it will soon be over. */
+  function isClose() {
+    return live()?.round >= 2 && Math.abs(score.left - score.right) <= (score.left + score.right) * 0.15;
+  }
 
   /** Two curtains part. */
   function curtain(ctx) {
@@ -244,9 +261,10 @@ export function battleScene(app) {
       },
     }));
     const { cards } = game;
-    const noCard = cards.length ? why(session.check({ type: 'playCard', cardId: cards[0] })) : 'You hold no cards. Freeing a town for the first time gives you one.';
-    const total = score.left + score.right;
-    if (!over && !noCard && battle.round >= 2 && Math.abs(score.left - score.right) <= total * 0.15) {
+    const card = cards.length ? session.check({ type: 'playCard', cardId: cards[0] }) : null;
+    // With too many in hand, the button leads to giving some up.
+    const noCard = card ? card.reason !== 'hand_full' && why(card) : 'You hold no cards. Freeing a town for the first time gives you one.';
+    if (!over && !noCard && isClose()) {
       ui.paint((ctx) => {
         if (Math.floor(ui.time * 3) % 2) outline(ctx, 268, y + 4, 90, 32, C.gold);
         rect(ctx, 226, y - 17, 174, 14, C.ink);
@@ -254,12 +272,14 @@ export function battleScene(app) {
       });
       ui.text('It is close. A card could decide it.', 230, y - 14, { font: 'small', color: C.gold, w: 166, align: 'center' });
     }
-    ui.button({ id: 'cards', x: 270, y: y + 6, w: 86, h: 28, label: `Tarot ${cards.length}`, icon: 'cards', key: 'KeyC', showKey: false, disabled: over || noCard, tip: 'Play one card per battle. The fight waits while you choose.', onClick: () => { hand = cards[0]; } });
+    ui.button({ id: 'cards', x: 270, y: y + 6, w: 86, h: 28, label: wanted ? 'Tarot...' : `Tarot ${cards.length}`, icon: 'cards', key: 'KeyC', showKey: false, active: wanted, disabled: over || noCard, tip: wanted ? 'The cards come out when this turn is over.' : ask.tooManyCards() ? 'You hold too many cards. Give one up, and then you can play one.' : 'Play one card per battle. They come out once the turn is over, and the fight waits while you choose.', onClick: () => { wanted = !wanted; } });
     const stay = over || (!input.left.canRetreat ? 'There is no way out of this fight.' : why(session.check({ type: 'retreat' })) && 'You can retreat once the first round is over.');
     ui.button({
       id: 'retreat', x: 359, y: y + 6, w: 86, h: 28, label: 'Retreat', icon: 'retreat', key: 'KeyX', showKey: false, style: 'danger', disabled: stay, tip: 'Leave the field. It counts as a loss, but whoever still stands lives.',
       onClick() {
-        if (act(app, { type: 'retreat' })) collect();
+        if (!act(app, { type: 'retreat' })) return;
+        paused = false;
+        collect();
       },
     });
     ui.button({ id: 'pause', x: 456, y: y + 6, w: 26, h: 28, icon: paused ? 'play' : 'pause', key: 'Space', showKey: false, active: paused, style: 'plain', tip: paused ? 'Go on' : 'Pause', onClick: () => { paused = !paused; } });

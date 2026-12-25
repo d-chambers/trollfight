@@ -4,6 +4,7 @@ import { playMusic, playSfx, setNight } from '../audio/index.js';
 import { createClock } from '../core/clock.js';
 import { act, armyScene } from './army.js';
 import { help, menu } from './dialogs.js';
+import { giveUpScene } from './hand.js';
 import { createGround, darkness, drawGlow, drawSky, drawChase, drawPath, drawSite, drawSiteName, drawSquad, TILE, VIEW } from './mapview.js';
 import { deployScene, liberationScene, logScene, reviveScene, scoutScene } from './mapwindows.js';
 import { siegeBanner, siegeNotice } from './siege.js';
@@ -37,6 +38,7 @@ export function mapScene(app) {
   let notice = null;
   let pan = null;
   let waiting = false; // running fast until dawn
+  let offered = 0; // how many cards there were when the player was last asked to give some up
   const edge = { seen: false, since: 0 };
   let route = { key: '', found: null };
   const fan = new Map(); // how far each token is drawn from its place, and who shares it
@@ -119,7 +121,12 @@ export function mapScene(app) {
   function setSpeed(speed) {
     clock.speed = speed;
     clock.paused = false;
+    waiting = false;
     notice = null;
+  }
+  function chooseCards() {
+    offered = session.game.cards.length;
+    open(app, giveUpScene(app));
   }
   const deploy = (from = bases()[0]?.id) => open(app, deployScene(app, from));
 
@@ -209,6 +216,11 @@ export function mapScene(app) {
       const focus = playerSquads()[0] ?? (bases()[0] && centre(bases()[0]));
       if (focus) look(focus, true);
     },
+    covered() {
+      // Whatever has come up may change what the player wants, and the button may be let go up there.
+      waiting = false;
+      pan = null;
+    },
     uncovered(result) {
       if (!result?.quiet) playMusic(def.music);
       if (result?.deployed && mine(result.deployed)) select(result.deployed, true);
@@ -257,7 +269,11 @@ export function mapScene(app) {
       moveCamera(dt, ui);
       spread(dt);
       tellNight();
-      if (!notice && present()) return;
+      if (!notice && present()) {
+        waiting = false;
+        return;
+      }
+      if (!notice && ask.tooManyCards() && offered !== session.game.cards.length) return chooseCards();
       if (flow.payday && (flow.payday.left -= dt) <= 0) flow.payday = null;
       if (clock.paused || !ask.clock().night) waiting = false;
       for (let n = clock.advance(waiting ? (dt * WAIT_SPEED) / clock.speed : dt); n > 0 && session.activity() === 'march'; n--) {
@@ -297,6 +313,7 @@ export function mapScene(app) {
       selected, site, paused: clock.paused, speed: clock.speed, notice: notice ? notice.text || notice.type : null, sieges: ask.sieges(), camera: { x: cam.x, y: cam.y },
       // Where things are on screen, for tests that click the ground.
       points: state() ? Object.fromEntries([...visibleSites().map((entry) => [entry.id, toScreen(centre(entry))]), ...Object.values(state().deployed).map((entry) => [entry.id, tokenAt(entry)])]) : {},
+      preview: route.found?.hours ?? null, payday: flow.payday?.text ?? null,
       tip: tip().text, log: flow.log.slice(-8).map((entry) => entry.text),
     }),
   });
@@ -361,13 +378,14 @@ export function mapScene(app) {
   /** The route to whatever is under the mouse, for the selected squad. */
   function preview(ui) {
     const { x, y } = ui.mouse;
-    const blocked = app.scenes.top?.name !== 'map' || !selected || !mine(selected) || !inView(x, y) || pan?.moved || notice || y > PANEL.y && x < PANEL.x + PANEL.w;
+    const blocked = app.scenes.top?.name !== 'map' || !selected || !mine(selected) || !inView(x, y) || pan?.moved || notice || !ui.isFree({ x, y, w: 1, h: 1 });
     if (blocked) return null;
     const over = siteUnder(x, y);
     const foe = over ? undefined : foeUnder(x, y);
     const point = over ? centre(over) : foe ? { x: foe.x, y: foe.y } : toMap(x, y);
     const from = state().deployed[selected];
-    const key = `${selected}:${Math.floor(point.x)}:${Math.floor(point.y)}:${Math.floor(from.x)}:${Math.floor(from.y)}`;
+    const { move, speed } = ask.squad(selected); // these change when somebody falls
+    const key = `${selected}:${Math.floor(point.x)}:${Math.floor(point.y)}:${Math.floor(from.x)}:${Math.floor(from.y)}:${move}:${speed}`;
     if (route.key !== key) route = { key, found: ask.path(selected, point) };
     return { point, over, foe, found: route.found };
   }
@@ -430,7 +448,7 @@ export function mapScene(app) {
     if (!terrain) return '';
     const speed = terrain.speed[move];
     const pace = !speed ? 'no way through' : speed === 100 ? 'full speed' : `${speed}% speed`;
-    return `${terrain.name}: ${pace} ${MOVES[move].toLowerCase()}${terrain.defence ? `, defence +${terrain.defence}%` : ''}`;
+    return `${terrain.name}: ${pace} ${MOVES[move].toLowerCase()}${terrain.defence ? `, ${terrain.beneath ? `${terrain.beneath.toLowerCase()} ` : ''}defence +${terrain.defence}%` : ''}`;
   }
 
   /** With nothing chosen, a line in the corner of the map names the ground. */
@@ -439,7 +457,7 @@ export function mapScene(app) {
     if (selected || site || notice || !inView(x, y) || app.scenes.top?.name !== 'map') return;
     const text = groundLine(toMap(x, y), 'foot');
     const w = textWidth(text, 'small') + 10;
-    const top = VIEW.y + (ask.clock().night ? 22 : 3);
+    const top = VIEW.y + 3 + (ask.clock().night ? 19 : 0) + (ask.tooManyCards() ? 19 : 0);
     const left = VIEW.x + VIEW.w - w - 3;
     rect(ctx, left, top, w, 13, 'rgba(13,10,20,0.8)');
     drawLine(ctx, text, left + 5, top + 2, { font: 'small', color: C.text });
@@ -567,6 +585,7 @@ export function mapScene(app) {
       });
     }
     if (now.night) ui.button({ id: 'untilDawn', x: 404, y: 28, w: 100, h: 15, font: 'small', label: waiting ? 'Stop waiting' : 'Wait for morning', key: 'KeyN', active: waiting, disabled: notice ? 'Deal with the news first.' : false, tip: 'Let time run fast until dawn. It stops if anything happens.', onClick: () => { waiting = !waiting; clock.paused = !waiting; } });
+    if (ask.tooManyCards()) ui.button({ id: 'tooManyCards', x: 390, y: now.night ? 46 : 28, w: 114, h: 15, font: 'small', label: `Too many cards: ${session.game.cards.length}`, disabled: notice ? 'Deal with the news first.' : false, tip: 'You can play none until you give some up.', onClick: chooseCards });
     ui.icon('reputation', 354, 4);
     ui.text(reputationWord(game.reputation), 372, 6, { w: 92, color: game.reputation >= 60 ? C.gold : game.reputation < 30 ? C.bad : C.text });
     ui.tip('reputation', 354, 3, 110, 18, { title: `Reputation ${Math.round(game.reputation)} of 100`, text: content.story.text.tip_reputation });
@@ -825,9 +844,13 @@ export function mapScene(app) {
     if (!text) return;
     const w = 280;
     const h = blockHeight(text, 'small', w - 26) + 7;
-    ui.paint((ctx) => {
-      rect(ctx, 4, 28, w, h, 'rgba(13,10,20,0.82)');
-      rect(ctx, 4, 28, 2, h, C.gold);
+    // It takes the clicks, so that none reaches what it covers.
+    ui.hot({
+      id: 'hint', x: 4, y: 28, w, h, label: '', focusable: false, sfx: null,
+      draw(ctx) {
+        rect(ctx, 4, 28, w, h, 'rgba(13,10,20,0.82)');
+        rect(ctx, 4, 28, 2, h, C.gold);
+      },
     });
     ui.block(text, 12, 32, w - 26, { font: 'small' });
     ui.button({ id: 'hideTips', x: w - 9, y: 29, w: 12, h: 12, label: 'x', font: 'small', style: 'plain', tip: 'Hide hints. You can bring them back in Options.', onClick: () => { settings.tips = false; app.storage.saveSettings(settings); } });

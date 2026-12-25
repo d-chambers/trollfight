@@ -116,14 +116,14 @@ export function questionnaireScene(app) {
 
   function reading(ui) {
     ui.paint((ctx) => {
-      windowFrame(ctx, 150, 12, 340, 240, { alpha: 0.97 });
-      drawPortrait(ctx, 'leader', 164, 26, 66);
-      drawLine(ctx, session.game.leaderName, 242, 26, { w: 234, color: C.text });
-      drawLine(ctx, outcome.name, 242, 40, { font: 'title', color: C.gold, w: 238 });
+      windowFrame(ctx, 150, 4, 340, bottom + 22, { alpha: 0.97 });
+      drawPortrait(ctx, 'leader', 164, 18, 66);
+      drawLine(ctx, session.game.leaderName, 242, 18, { w: 234, color: C.text });
+      drawLine(ctx, outcome.name, 242, 32, { font: 'title', color: C.gold, w: 238 });
     });
-    ui.block(outcome.description, 242, 66, 236, { font: 'small', color: C.dim, lines: 4 });
-    ui.rule(164, 106, 312);
-    ui.text('What you start with', 164, 112, { color: C.gold });
+    ui.block(outcome.description, 242, 58, 236, { font: 'small', color: C.dim, lines: 4 });
+    ui.rule(164, 98, 312);
+    ui.text('What you start with', 164, 104, { color: C.gold });
     const squads = outcome.squads.map((id) => content.squads[id]);
     const members = squads.reduce((sum, squad) => sum + squad.members.length, 0);
     const lines = [
@@ -132,12 +132,12 @@ export function questionnaireScene(app) {
       Object.keys(outcome.items).length && `Supplies: ${Object.entries(outcome.items).map(([id, n]) => `${content.items[id].name}${n > 1 ? ` x${n}` : ''}`).join(', ')}`,
       `Alignment ${outcome.alignment}, charisma ${outcome.charisma}`,
     ].filter(Boolean);
-    let y = 128;
+    let y = 120;
     for (const row of lines) y += ui.block(row, 164, y, 312, { font: 'small', lines: 2 }) + 3;
     y += 2;
-    y += rowActions(ui, content, 164, y, 312, outcome.rows) + 2;
-    ui.button({ id: 'again', x: 164, y: 226, w: 130, h: 20, label: 'Change answers', onClick: () => go('question', first()) });
-    ui.button({ id: 'begin', x: 346, y: 226, w: 130, h: 20, label: 'Begin', style: 'primary', key: 'Enter', onClick: begin });
+    const bottom = y + rowActions(ui, content, 164, y, 312, outcome.rows) + 3;
+    ui.button({ id: 'again', x: 164, y: bottom, w: 130, h: 20, label: 'Change answers', onClick: () => go('question', first()) });
+    ui.button({ id: 'begin', x: 346, y: bottom, w: 130, h: 20, label: 'Begin', style: 'primary', key: 'Enter', onClick: begin });
   }
 
   return createScene(app, {

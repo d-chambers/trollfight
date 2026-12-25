@@ -164,6 +164,7 @@ export function createField(app, input, fighters) {
             effects.push({ id: 'fx_raise', unit, age: 0 });
             hear('raise_dead', { pan });
           } else if (event.type === 'skip') {
+            unit.actionsLeft = Math.max(0, unit.actionsLeft - 1); // a turn lost is a turn spent
             float(unit, STATUSES[event.reason]?.[0] ?? 'Waits', C.dim);
           } else if (event.type === 'moved') {
             const from = { x: unit.x, y: unit.y };

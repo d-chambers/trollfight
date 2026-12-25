@@ -19,8 +19,7 @@ const battle = async () => (await p.state()).map.battle;
 
 test('no key reaches what is hidden behind the tarot window', async () => {
   await p.until(({ view }) => view.round === 2, { frames: 3, what: 'the second round' });
-  await p.press('KeyC');
-  assert.notEqual((await p.look()).view.hand, null);
+  await p.openCards();
   const before = await battle();
   for (const key of ['KeyX', 'KeyS', 'KeyW', 'KeyR', 'KeyE', 'Space', 'Digit4']) await p.press(key);
   const now = await battle();

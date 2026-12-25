@@ -44,12 +44,15 @@ test('a lost base ends the map, and it can be tried again', async () => {
   const p = await begin(gameInCamp(3));
   await p.click('march');
   await p.story();
-  const lost = await p.page.evaluate(() => {
+  const lost = await p.page.evaluate(async () => {
+    const { content: data } = await import('/src/data/index.js');
     // Nobody defends the bridge; somebody comes for it in the end.
     for (let i = 0; i < 60; i++) {
       const { matched, activity } = window.__game.fastForward({ until: 'defeat', maxSteps: 40000 });
       if (matched) return true;
-      if (activity === 'dialogue') window.__game.issue({ type: 'dialogueNext' });
+      if (activity !== 'dialogue' || window.__game.issue({ type: 'dialogueNext' }).ok) continue;
+      const { sceneId, nodeId } = window.__game.state.dialogue;
+      data.story.scenes[sceneId].nodes[nodeId].choices.some(({ id }) => window.__game.issue({ type: 'dialogueChoose', choiceId: id }).ok);
     }
     return false;
   });

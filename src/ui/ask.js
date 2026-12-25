@@ -27,6 +27,8 @@ export function createAsk(app) {
       const { economy, reputation } = app.content.rules;
       return { grade, income: Math.round((def.income * economy.fitIncome[grade]) / 100), cards: def.type === 'town' ? reputation.fitCards[grade] : null };
     },
+    /** How many cards must be given up before any can be played. */
+    tooManyCards: () => Math.max(0, game().cards.length - app.content.rules.handLimit),
     /** Hours until a beaten squad can take a town again; 0 when it can. */
     beatenFor: (squad) => Math.max(0, (squad.captureTick - game().map.tick) / app.content.rules.ticksPerHour),
     /** The player's bases with enemies at the gate, and how long each has. */

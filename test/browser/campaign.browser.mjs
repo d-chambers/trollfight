@@ -38,10 +38,10 @@ test('a battle takes orders: speed, pause, tactic, a card, and says why retreat 
   await p.click('tactic:weak');
   assert.equal((await p.state()).map.battle.tactics.left, 'weak');
   const { cards } = await p.state();
-  await p.click('cards');
+  await p.openCards();
   await p.press('Escape');
   assert.equal((await p.state()).cards.length, cards.length, 'looking costs nothing');
-  await p.click('cards');
+  await p.openCards();
   await p.click('playCard');
   assert.equal((await p.state()).cards.length, cards.length - 1);
   await p.click('pause');

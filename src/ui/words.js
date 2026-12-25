@@ -25,6 +25,7 @@ export const REASONS = {
   cannot_equip: 'This unit cannot use that.',
   requirements_not_met: 'The requirements are not met yet.',
   no_effect: 'That would do nothing.',
+  hand_full: 'You hold too many cards. Give one up first.',
   card_already_played: 'You have already played a card in this battle.',
   cannot_retreat: 'There is no way to retreat from this battle.',
   squad_busy: 'This squad is falling back. Wait until it stops.',

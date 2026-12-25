@@ -192,7 +192,8 @@ export async function startPlayer({ query = '&seed=7', viewport, settings, game:
         else if (scene === 'battle') await player.fight();
         else if (scene === 'liberation') {
           await player.takeCard();
-        } else if (scene === 'map' && targets.some((t) => t.id === 'continue')) await player.click('continue');
+        } else if (scene === 'giveUp') await player.click('later');
+        else if (scene === 'map' && targets.some((t) => t.id === 'continue')) await player.click('continue');
         else if (scene === 'map' && view.paused) await player.click('pause');
         await player.frames(frames);
       }
@@ -204,12 +205,18 @@ export async function startPlayer({ query = '&seed=7', viewport, settings, game:
       await player.marchTo('battle');
       await player.until(({ scene, targets }) => scene === 'battle' && targets.some((t) => t.id === 'cards'), { frames: 2, what: 'the controls' });
     },
+    /** Ask for the cards in a battle. They come once what has been decided has been seen. */
+    async openCards() {
+      await player.press('KeyC');
+      return player.until(({ view, scene }) => scene !== 'battle' || view.hand !== null, { frames: 1, what: 'the cards' });
+    },
     /** At a freed town: turn every card there is, and go on. */
     async takeCard() {
       while ((await player.look()).scene === 'liberation') {
         if ((await player.look()).targets.some((t) => t.id === 'draw')) await player.click('draw');
         await player.until(({ targets }) => targets.some((t) => t.id === 'continue'), { what: 'the card to turn' });
         await player.click('continue');
+        await player.frames(2);
       }
     },
     /** Watch a battle to its result, then carry on. */

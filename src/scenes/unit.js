@@ -191,7 +191,7 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
     ui.list({
       id: 'promotions', x: 394, y: 58, w: 236, h: 292, rowH: 88, count: paths.length,
       row(i, x, y, w) {
-        const { classId, ok } = paths[i];
+        const { classId, ok, reasons } = paths[i];
         const next = content.classes[classId];
         const needs = cls.promotions.find((p) => p.to === classId);
         ui.paint((ctx) => {
@@ -214,6 +214,7 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
           if (needs.charisma) checks.push([u.charisma >= needs.charisma, `Charisma ${needs.charisma}`, `now ${Math.round(u.charisma)}`]);
           if (needs.item) checks.push([Boolean(session.game.items[needs.item]), content.items[needs.item].name, session.game.items[needs.item] ? 'used up' : 'none']);
         } else checks.push([true, 'Go back to an old trade', '']);
+        if (reasons.includes('dead') && checks.length < 4) checks.push([false, 'On their feet', 'fallen']);
         checks.forEach(([met, label, now], j) => {
           const top = y + 8 + lineHeight() + j * 11;
           ui.paint((ctx) => mark(ctx, x + 62, top + 1, met));
@@ -221,7 +222,7 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
           ui.text(now, x + w - 50, top, { font: 'small', color: C.faint, w: 46, align: 'right' });
         });
         ui.text(['F', 'M', 'B'].map((letter, row) => `${letter}: ${content.actions[next.rows[row].action].name}, ${next.rows[row].count === 1 ? '1 turn' : `${next.rows[row].count} turns`}`)[0], x + 5, y + 72, { font: 'small', color: C.faint, w: 130, tip: { title: 'Rows', lines: next.rows.map((entry, row) => ({ text: `${['Front', 'Middle', 'Back'][row]}: ${actionTip(content, entry).title}` })) } });
-        const refused = ok ? why(session.check({ type: 'promote', unitId: id, classId })) : 'The crossed requirements are not met yet.';
+        const refused = why(session.check({ type: 'promote', unitId: id, classId }));
         ui.button({ id: `promote:${classId}`, x: x + w - 84, y: y + 67, w: 80, h: 17, label: 'Promote', style: 'primary', disabled: refused, onClick: () => act(app, { type: 'promote', unitId: id, classId }) });
       },
     });

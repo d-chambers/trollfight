@@ -140,7 +140,7 @@ export function liberationScene(app, cue) {
       ui.rule(x, y - 3, w);
       const last = at + 1 >= cards.length;
       if (last) outcomeLines(app, cue.events).forEach(([text, color], i) => ui.text(text, x + (i % 2) * (w / 2), y + 2 + Math.floor(i / 2) * 12, { font: 'small', color, w: w / 2 - 4 }));
-      ui.button({ id: 'continue', x: 220, y: 308, w: 200, h: 22, label: last ? 'Onward' : 'And another card', style: 'primary', key: ['Enter', 'Space'], onClick: close });
+      ui.button({ id: 'continue', x: 220, y: 308, w: 200, h: 22, label: !last ? 'And another card' : ask.tooManyCards() ? 'Too many cards: choose' : 'Onward', style: 'primary', key: ['Enter', 'Space'], onClick: close });
     },
     view: () => ({ siteId: cue.siteId, cardId, turned }),
   });
