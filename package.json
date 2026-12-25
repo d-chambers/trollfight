@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.js",
-    "test": "node --test \"test/**/*.test.js\"",
+    "test": "nice -n 15 node --test --test-concurrency=3 \"test/**/*.test.js\"",
     "test:browser": "tools/limited.sh node --test \"test/browser/*.browser.mjs\""
   },
   "devDependencies": {
