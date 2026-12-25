@@ -1,0 +1,204 @@
+# Story
+
+Owner: Narrative Director. Ids here are stable; the script in `src/data/story/` uses them exactly. Where a rule needs numbers (reputation, alignment), both scales are assumed to run 0 to 100 with a neutral start at 50.
+
+## The one-page version
+
+When a troll dies, somebody who loved them puts two pennies on the table and says "You're paid up. Cross over." This is called the last toll. It is said once, and it cannot be taken back. A troll nobody pays up for has not finished.
+
+Thirty-one years ago Osk Underspan broke the chains that held trolls under other people's bridges. The winter after he won, eleven hundred and four free trolls starved. The ground was too hard to dig, so the dead were stood in a line in the snow to wait for the thaw. Osk walked the line every night and read their names. One night, somebody answered.
+
+He never said the last toll again. He is the White King, and he is still reading.
+
+The player starts the game by saying the last toll for their predecessor. They end it holding the roll of names, and decide what to do with it.
+
+## The rules of the dead
+
+These stay fixed, so the ending is earned rather than explained.
+
+1. A troll whose last toll is unsaid gets up when the Parade's drums come near.
+2. The steady (the Paraders' polite word for the walking dead) do not eat, sleep, sicken or grieve. They are not cruel and they are not in pain.
+3. They keep nothing new. First they lose songs, then the names of things, then what they were walking toward. They stop asking for anything.
+4. They must keep moving or be called by name. A steady who stops and is not called lies down.
+5. The last toll releases them. Anyone who knew them can say it. It works on a stranger only if someone tells you the name.
+6. The power was never in Osk. It is in anyone who will not say it. This is why killing him is not enough, and why the player can take his place.
+
+## The land
+
+**Murrow** is one long slope. Water runs down it from the snow, through the Turnip Hills, into the marshes of the Low Bridges, and off the edge of anybody's interest. Trolls live along the water because that is where the bridges are.
+
+- **The Low Bridges** (`map1`): marsh, reeds, forty-one bridges and an argument about a forty-second. Everything is damp, including the bread.
+- **The Turnip Hills** (`map2`): red clay, hedges, beech woods. The hills feed the whole country and mention it often.
+- **The Long White Road** (`map3`): a straight causeway through snowfields, built by the Parade to march on. There are no inns on it.
+- **Halt** (`finale`): the capital, named by the King. Its hall is the Standing Court. It has no chairs.
+
+## A short history
+
+- **The Pier Years.** Two centuries. The Causeway Barons, human bridge-owners, chained trolls beneath their spans as living supports. A troll born there took the surname Underspan.
+- **The Breaking**, thirty-three years ago. Osk Underspan slipped a pier chain, went back for the next troll, and kept going back. Every night he called the roll to be sure he had everyone. It took two years. The Barons left and burned the granaries on the way.
+- **The Free Winter**, thirty-one years ago. More trolls died free in four months than in both years of war. The songs say Osk died of it too. Those who knew better let the songs stand.
+- **The Quiet.** Three decades of ordinary troll life: bridges, soup, lawsuits. A pale column was sometimes seen in the far north. People preferred not to discuss it.
+- **The Parade.** Two years ago it came south. It does not burn towns. It walks through, drums going, and in the morning fewer people live there and more people are walking.
+
+## The Hearthfolk
+
+Trolls who want an ordinary life, including the end of it. They keep bridges, take tolls, feed whoever turns up, and hold grudges over generations because a grudge is a way of remembering someone. They have no king and no headquarters. They have a **reeve**: whoever last said the toll for the previous reeve.
+
+**Their case.** A life you can lose is the only kind that has anything in it. Grief is what you owe for having been fed. The steady are safe because there is nobody there to hurt.
+
+**What is wrong with them.** They are quarrelsome, provincial and bad at planning. They did let people starve. Several have used "that's the way of things" to avoid carrying a sack uphill.
+
+**Sayings.** "Paid up." "Mind the step." "Have you eaten?" (which means sorry, hello, and I was worried).
+
+## The Paraders
+
+Living trolls who walk with the King. They wear undyed cloth and one strip of white at the left wrist, where a pier chain used to go.
+
+**Their case.** They have stood at a small grave. No child has starved in a Parade town in two years. There are no orphans, because nobody is gone. If someone offered to give your sister back tonight, a bit quiet, able to hold your hand, what argument would you make to her about the turning of the seasons?
+
+**What is wrong with them.** They need everyone to agree. One unwalked town is a town where someone may die, so they cannot leave it alone. And the steady do go quiet, then quieter. Paraders notice this. They do not say it to one another.
+
+**Sayings.** "Walk easy." "Nobody left behind." "The steady" for the dead, "the settled" for the paid-up, said with pity.
+
+Write every Parader as someone the player might have been with a worse winter. They never cackle. They offer you a coat.
+
+## The White King
+
+**Osk Underspan** (`white_king`), he/him. Pier-born, one wrist thinner than the other. A gentle, exact man with a clerk's memory. He knew everyone's name and their mother's name, and that was the whole of his leadership.
+
+He is not mad and has not forgotten himself. He has not slept in thirty-one years, because the eleven hundred and four in the Standing Court are stood still, and must be called every hour. Once, he coughed during the name of Perrin Slate, and Perrin Slate lay down. He has not coughed since.
+
+He sent the Parade south because he heard people were still dying there.
+
+**What he wants from the player:** someone to take the next hour. He would never say so. The player should work it out one line before he does.
+
+### How the player learns it
+
+| Stage | Where | What the player learns | How |
+| --- | --- | --- | --- |
+| 0 | Opening | The last toll works. Unpaid dead get up. The King is said to be a foreign thing from the north. | Dunnock's wake |
+| 1 | `map1` | He is a troll. Paraders sing pier songs. An old chain cuff bears his mark, a tally of five. | The Toll House Under; Marshal Marrable: "He cut my chain." |
+| 2 | Camp 1 | Grumma knows whose mark it is, and changes the subject to onions. | `camp1` |
+| 3 | `map2` | The mark belongs to Osk Underspan, whom every child learns a song about. The song's last verse is a lie. | The sexton's ledger, or Marshal Harrow |
+| 4 | Camp 2 | How it starts: a name, called because you could not stand not to. The player may do it themselves. | Dob |
+| 5 | `map3` | The Free Winter, the line in the snow, the first answer. Grumma's son Wick is in that line. | Ottoline, Linnet Rook, Grumma |
+| 6 | `finale` | He cannot stop. He wants to be relieved. | The King |
+
+## Cast
+
+Speech habits are load-bearing: a line should be attributable with the name covered.
+
+### The player
+
+`leader`. The new reeve, they/them, named by the player (`{leader}` in text). Their class is Hearthlord. They speak only through choices, which are short and plain. *Visual:* a broad troll in a patched oilskin with the reeve's ladle at the belt and Dunnock's two pennies on a cord.
+
+### Hearthfolk companions
+
+| Id | Name | Class, pronouns | Role and personality | Speech | Visual |
+| --- | --- | --- | --- | --- | --- |
+| `grumma` | Grumma Sedge | `souptender`, she/her | Company cook, about seventy, unflappable. Marched with Osk and has hidden it for thirty-one years. Her son Wick is in the first line. | Statements. Feeds people instead of answering. Never says "dead". | Small, wide, moss-grey hair in a knot with a wooden spoon through it; apron with burn marks. |
+| `hodd` | Hodd Causey | `tollwarden`, he/him | Bridge officer. Charges every traveller, including invaders. Believes that a thing written down has been treated fairly. | Regulations, exact sums, no contractions. Never knowingly funny. | Tall, square, slate-blue skin; bridge-iron armour, receipt book chained to the breastplate. |
+| `nettle` | Nettle Crake | `slinger`, she/her | Scout, nineteen, first to argue and first across. Her brother Rush joined the Parade last autumn. | Fast, interrupts, asks the question everybody is avoiding. | Lean, bark-brown, one torn ear; sling as a headband, too many pockets. |
+| `pell` | Pell Oddment | `hedgewitch`, they/them | Card reader and hoarder. Several of their tarot cards are replacements drawn on turnip labels. Frightened most of the time and present all of the time. | Qualifies everything. Prices things. Honest when it is inconvenient. | Thin, greenish, big spectacles; coat hung with keys, spoons and one door handle. |
+
+`dob`, Dob Fennel, he/him, about twenty: the pot-carrier. Not a squad unit. Cheerful, and collecting the names of soups. He dies in `map2`. *Visual:* round-faced, freckled moss, an enormous pot on his back like a shell.
+
+`dunnock`, Reeve Dunnock, she/her: seen once, on her own kitchen table.
+
+### Recruits
+
+| Id | Name | Class | Where and condition | Personality and speech | Visual |
+| --- | --- | --- | --- | --- | --- |
+| `tansy` | Tansy Mire, she/her | `beastkeeper` | `map1`, liberate Eelmarket. Always willing. | Talks to people the way she talks to cattle, calmly and with one hand on them. Trusts a troll by how they stand near an animal. | Big shoulders, reed hat, a mossback calf asleep on her boots. |
+| `isk` | Isk Sexton, they/them | `gravedancer` | `map2`, find Sexton's Rest. **Refuses below reputation 40.** If refused, comes to camp 2 on their own if Dob is paid up and reputation has reached 40. Leaves at camp 2 if Dob was called, and returns at camp 3 if he is then let go. | Out of work, professionally offended by the Parade. Precise and courteous. Measures people by eye. | Long, charcoal skin, a black coat brushed clean; spade ground to a sword edge. |
+| `mump` | Mump Tarrow, he/him | `dollwright` | `map2`, liberate Rootmarket and pay his bill (300), or half at reputation 60. Any reputation. Asks again at camp 2. | Sells to both sides and says so. Finds conviction embarrassing. Is kind only when he thinks it looks like business. | Round, ochre, waxed moustache, clay to the elbows, a doll the size of a hand on his shoulder. |
+| `rush` | Rush Crake, he/him | `stonefist` | `map2`, meet him at Hollowell. Defects at reputation 45 or more, **or** if Marrable was spared. Parader drummer. | Nettle's older brother. Careful sentences, as if carrying something full. Joined because their father was dying. | Nettle's face, better fed; white wrist strip, drumsticks in belt, knuckles bandaged. |
+| `ottoline` | Ottoline Kerb, she/her | `banneret` | `map3`, liberate Coldkettle. Needs the old tally cuff, the sexton's ledger, or reputation 55. | Osk's quartermaster in the Breaking. Drily furious for three decades. Speaks in inventories. | Iron-haired, one arm, faded red war-banner worn as a shawl. |
+| `olm` | Olm, he/him | `barrow_giant` | `map3`, find Olm's Barrow. Joins if the player says to let the drums pass quietly, not if they try to order him. | Asleep since before the Pier Years. The drums woke him. Wants them stopped. Three to five words at a time. | Hill-sized, turf hair with a small tree in it, stone teeth, a nightcap made from a sail. |
+
+### Parade commanders
+
+| Id | Name | Map | Who they are | Speech | Visual |
+| --- | --- | --- | --- | --- | --- |
+| `marrable` | Marshal Ebba Marrable, she/her, living | `map1` | Schoolteacher of the Widewater. Seven of her pupils went through the ice two winters ago. They walk behind her in order of height. She taught Nettle and Rush to read. | Patient, complete sentences, praises effort. | Neat, silver-green, chalk-dusted cloak, white slate slung like a shield. |
+| `harrow` | Marshal Jonas Harrow, he/him, living | `map2` | Farmer. The steady pick his fields day and night and he feeds three valleys with them. Has never lost an argument about yields. | Quantities. Answers a moral question with a number. | Huge, red-clay skin, straw cape, pale-iron pitchfork. |
+| `linnet` | Marshal Linnet Rook, she/her, steady | `map3` | Osk's second in the Breaking, and the first to answer the roll. She guards the road because he asks her to, every morning. She has started to lose nouns. | Short, exact, with gaps where a word is gone. | Slight, frost-white, old red war coat bleached pink, holes where medals were. |
+| `prim` | Prim, Keeper of the Hour, they/them, living | `finale` | Stands beside the King and touches his sleeve when it is time. Loves him, and is helping to destroy him. | Whispers. Always knows what time it is. | Narrow, wax-pale, white livery, an hourglass on a chain. |
+| `white_king` | The White King, Osk Underspan, he/him, living | `finale` | See above. | Quiet and courteous. Uses everyone's full name. Breaks off to say a name from the roll. | Very tall, chalk-white, crown of broken chain links, the roll wound round one arm like a bandage. |
+
+Bit parts with portraits if there is room, otherwise the generic `townsfolk`, `parader` and `steady` heads: `wick` (Wick Sedge, Grumma's son, nine, steady).
+
+## Places
+
+Ids are for map data. Flavour text is in `src/data/story/towns.js`.
+
+**`map1`, base Mudwick Span, enemy base Widewater School.** Towns: Soakham, Pennywade, Eelmarket, Crook Ferry, Nether Tilt, Upper Ditch. Temples: the Drowned Bell, Chapel of the Second Helping. Hidden: the Toll House Under (the tally cuff), Grudge Island.
+
+**`map2`, base Stygate, enemy base Harrow Grange.** Towns: Hollowell, Rootmarket, Great Turnip, Lesser Turnip, Cider End, Fallow Cross. Temples: Shrine of the Good Spade, the Stooped Oak. Hidden: Sexton's Rest (Isk and the ledger), the Dry Cellar.
+
+**`map3`, base Last Chimney, enemy base Halt Gate.** Towns: Coldkettle, Mile Nine, Candle Row, Oxbell, Frostpenny, Sledgewright. Temples: House of Folded Hands, the Warm Stone. Hidden: Olm's Barrow, the First Camp (where the line stood).
+
+**`finale`.** The Standing Court.
+
+## Branches
+
+Reputation drifts with play. These choices set flags, and most are remembered aloud by somebody later.
+
+| Choice | Where | Flags | What it does |
+| --- | --- | --- | --- |
+| Say Dunnock's last toll, or wait | Opening | `dunnock_paid` / `hesitated` | The King quotes it back at the end. |
+| Marrable's class | `map1` aftermath | `class_paid` / `class_walks` | Paying the seven raises reputation. Leaving them is kind to her and shows them again in the finale. |
+| Marrable herself | `map1` aftermath | `marrable_spared` / `marrable_banished` | Spared: Rush will hear Nettle out, and Marrable helps read in `hearth`. |
+| Rush | `map2` | `rush_joined` / `rush_refused` | Recruit. Refused, he is drumming at Halt. |
+| Harrow's harvest | `map2` aftermath | `harvest_kept` / `harvest_released` | Keep the steady picking and be paid well, or let them go and have a lean winter. The sensible choice is the King's choice. |
+| Dob | Camp 2 | `dob_paid` / `dob_called` | Say the toll, or read his name again. If called, he answers. Isk leaves. Dob carries the pot and no longer asks what is in it. |
+| Dob again | Camp 3, only if called | `dob_paid` / `dob_kept` | A second chance to let him go. |
+| Linnet | `map3` aftermath | `linnet_paid` / `linnet_sent` | Pay her up, or ask her to carry a message to Osk first. Sent, she stands with the player before the King. |
+| The roll | `finale` | `end_hearth` / `end_crown` / `end_ashes` | See below. |
+
+### Endings
+
+After the King falls to one knee, the roll is on the floor and the next hour is due.
+
+- **`hearth`**, "Ask them to help you read." Needs reputation 60 or more, leader alignment 35 or more, and Dob not still walking. Otherwise the player can still ask, and sees why nobody can help before choosing again. The people the player freed come up the road. It takes three days to read everyone out. The last name is Osk's.
+- **`crown`**, "Read the next name. Just this hour." Always offered. Below reputation 30 it is the only option other than breaking the roll, and nobody is in the hall to object. Years later a small company with a soup pot crosses a bridge toward the player.
+- **`ashes`**, "Tear the roll." Always offered. The drums stop everywhere at once. The steady lie down in fields, doorways and rivers, and nobody got to say anything. The war is won. The Hearthfolk and Paraders cannot look at each other, and the bridges stand empty.
+
+The player should be able to defend each choice at the moment they make it.
+
+All story flags carry the prefix `story_` in data (`story_dob_paid`). The ending is a string flag: `story_end` is `hearth`, `crown` or `ashes`.
+
+## Wiring
+
+Scenes hold their own recruits, reputation, alignment and gold effects. Maps only need to start them.
+
+| Scene | Start it when |
+| --- | --- |
+| `opening`, `departure` | `rules.openingScene`, `rules.departureScene`. `departure` queues `departure_bridge` and `departure_dawn` itself. |
+| `<map>_intro`, `<map>_outro` | The map's `intro` and `outro`, for all four maps. |
+| `camp1`, `camp2`, `camp3` | `camp` of `map1`, `map2`, `map3` |
+| `<map>_boss`, `finale_king` | Once, player squad near the commander's site (radius about 3), before contact |
+| `lib_<site id>` | `onLiberate` of each town and temple that has one (every one except the four recruit towns) |
+| `map1_tansy`, `map2_rush`, `map2_mump`, `map3_ottoline` | `onLiberate` of `eelmarket`, `hollowell`, `rootmarket`, `coldkettle` |
+| `map1_toll_house`, `map1_grudge_island`, `map2_isk`, `map2_dry_cellar`, `map3_olm`, `map3_first_camp` | `onReveal` of `toll_house_under` (add 300 gold), `grudge_island` (add a card), `sextons_rest`, `dry_cellar` (add gold and an item), `olms_barrow`, `first_camp` |
+| `map1_rout` | One small living-Parader squad on `map1` is defeated |
+| `map2_dob` | `map2`, day 2, at dusk. If the map is won first, `camp2` covers it. |
+| `finale_prim` | Prim's squad is defeated |
+| `ending_hearth`, `ending_crown`, `ending_ashes` | `rules.endings`, on `story_end`, with `ashes` as the last always-matching entry. Each queues its own last scene. |
+| `tut_deploy`, `tut_move`, `tut_liberate`, `tut_card`, `tut_battle`, `tut_result`, `tut_formation`, `tut_night`, `tut_income`, `tut_temple`, `tut_shop`, `tut_enemy_near` | `map1` only, one at a time. See `src/data/story/map1.js`. |
+
+Site names and flavour are `places[<site id>]`, and names, titles and pronouns are `people[<character id>]`, both exported from `src/data/story/index.js`. `parader`, `townsfolk`, `dob` and `dunnock` are dialogue-only.
+
+Named characters who fall in battle are laid out, not dead: they can be revived at a temple and turn up in camp hurt. Dob is the only companion the story kills. The four companions should not be dismissable.
+
+## Stretch maps
+
+If they are built: `side1`, **the Forty-Second Bridge**, two Hearthfolk villages at war over a bridge neither has finished; `side2`, **the Orchard of Coats**, a Parade town where everything is genuinely fine, and the player must decide whether to free people who have asked them not to.
+
+## Style rules
+
+- A text box is 3 lines of 50 characters. One idea per box.
+- Jokes come from what a character cares about. Hodd is serious about receipts.
+- After a loss, leave the next box plain.
+- No prophecy, chosen one, ancient evil or "darkness". Nobody explains the theme.
+- Instructions are spoken by the person whose job it is: Hodd on tolls and money, Nettle on movement, Pell on cards, Grumma on healing and rest.

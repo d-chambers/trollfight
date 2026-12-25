@@ -1,0 +1,930 @@
+// Map 1, the Low Bridges: briefing, tutorial, events, Marshal Marrable, first camp.
+export const map1 = {
+  map1_intro: {
+    id: 'map1_intro',
+    start: 'open',
+    background: 'camp_marsh',
+    music: 'map1',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'The Low Bridges. Six towns, two temples, and a base at each end. This end is ours.',
+          },
+          {
+            speaker: 'nettle',
+            text: "That end's the Widewater School. They've got a marshal in there now. I learned to read in that building.",
+          },
+          {
+            speaker: 'hodd',
+            text: 'Every town we free pays its toll to us each day. Every squad we send out costs us bread each day. I recommend the first exceed the second.',
+          },
+          {
+            speaker: 'grumma',
+            text: "And don't march off and leave the bridge empty behind you. They took it once while we stood on it.",
+          },
+          {
+            speaker: 'nettle',
+            text: 'So. Send some of us out, take the towns, take the school. If the marshal goes down, the rest of them lose the beat.',
+          },
+        ],
+        choices: [
+          { id: 'how', text: 'How do we win?', next: 'win' },
+          { id: 'marshal', text: 'Who is the marshal?', next: 'marshal' },
+          { id: 'go', text: "Let's get on with it.", next: 'go' },
+        ],
+      },
+      win: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "Beat the marshal at the school. That's it. The towns get us money and room to breathe on the way.",
+          },
+          {
+            speaker: 'hodd',
+            text: 'And we lose if you fall, {leader}, or if they take our bridge. I would take either one personally.',
+          },
+        ],
+        choices: [
+          { id: 'marshal', text: 'Who is the marshal?', next: 'marshal' },
+          { id: 'go', text: "Let's get on with it.", next: 'go' },
+        ],
+      },
+      marshal: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: 'Somebody who writes things down. They posted a timetable for the drowning of Nether Tilt. Not drowning. Walking. You know what I mean.',
+          },
+          { speaker: 'grumma', text: 'Find out when you get there. Eat first.' },
+        ],
+        choices: [{ id: 'go', text: "Let's get on with it.", next: 'go' }],
+      },
+      go: { lines: [{ speaker: 'grumma', text: 'Off you go, then. Mind the step.' }] },
+    },
+  },
+  tut_deploy: {
+    id: 'tut_deploy',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: 'Squads sit at the base until you send them out. Pick our bridge, pick a squad, and out they go.',
+          },
+          {
+            speaker: 'hodd',
+            text: 'Marching out costs coin, and so does staying out. A large squad is not a cheap squad.',
+          },
+          { speaker: 'nettle', text: 'Send two. One to take towns, one to stand here and look unfriendly.' },
+        ],
+      },
+    },
+  },
+  tut_move: {
+    id: 'tut_move',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "Now pick the squad and show it where to go. Soakham's nearest. It's the one that's mostly roof.",
+          },
+          {
+            speaker: 'nettle',
+            text: "Roads are quick. Reeds are slow. The river's very slow, unless you can fly, and I've checked, none of us can.",
+          },
+          {
+            speaker: 'nettle',
+            text: 'Stop the clock whenever you want to think. I never do, but people say it helps.',
+          },
+        ],
+      },
+    },
+  },
+  tut_liberate: {
+    id: 'tut_liberate',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'Soakham is ours, in the sense that it is theirs again. It will pay its toll daily while we hold it.',
+          },
+          {
+            speaker: 'grumma',
+            text: "They watch who comes through the gate, mind. Send someone gentle and they'll be glad of it. Send a brute and they'll wonder what's changed.",
+          },
+          { speaker: 'hodd', text: 'That opinion of us is called reputation. I keep a column for it.' },
+        ],
+      },
+    },
+  },
+  tut_card: {
+    id: 'tut_card',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'pell',
+            text: "People give you a card when you've done them a good turn. It's custom. I don't know where they get them. Some of them are mine.",
+          },
+          {
+            speaker: 'pell',
+            text: "It does something the moment you draw it. Then you keep it, and you can play it once, in a fight. Once. They're not washable.",
+          },
+        ],
+      },
+    },
+  },
+  tut_battle: {
+    id: 'tut_battle',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "When squads meet they fight it out by themselves. You don't get to shout at everyone. You do get to say who we go for.",
+          },
+          {
+            speaker: 'nettle',
+            text: 'Strongest, weakest, whoever we hurt best, or their leader. Knock out a leader and the rest are just a crowd in a field.',
+          },
+          {
+            speaker: 'pell',
+            text: "And you've got the cards. And you can leave. I'd like us all to remember that you can leave.",
+          },
+        ],
+      },
+    },
+  },
+  tut_result: {
+    id: 'tut_result',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'The squad that did more harm won, and the other was pushed back. I realise that is a bleak sort of sum. It is the one used.',
+          },
+          {
+            speaker: 'grumma',
+            text: "Look at who's hurt before you send them on. A town or a temple will see to them if they stop a while.",
+          },
+        ],
+      },
+    },
+  },
+  tut_formation: {
+    id: 'tut_formation',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'The front row strikes most and is struck most. Put iron there. Me, for example.',
+          },
+          {
+            speaker: 'pell',
+            text: 'And I go at the back. Where I am not hit. I can do my work perfectly well from behind Hodd.',
+          },
+          {
+            speaker: 'nettle',
+            text: "Everybody does something different depending on the row. If someone's useless, try moving them before you shout at them.",
+          },
+        ],
+      },
+    },
+  },
+  tut_night: {
+    id: 'tut_night',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "Sun's going. The dead ones hit harder in the dark, and most of us don't. Get people into a town, or keep them close.",
+            mood: 'alarmed',
+          },
+          {
+            speaker: 'pell',
+            text: "Some of us are all right at night. I'm just saying, if there are people who like that sort of thing, now would be the time for them.",
+          },
+        ],
+      },
+    },
+  },
+  tut_income: {
+    id: 'tut_income',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'Midday. Tolls in, wages out. If the second number is larger, call somebody home.',
+          },
+        ],
+      },
+    },
+  },
+  tut_temple: {
+    id: 'tut_temple',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'grumma',
+            text: "A temple'll mend a squad faster than a town will, and it can bring back someone who's been laid out, if you've the coin.",
+          },
+          { speaker: 'grumma', text: "Only if nobody's said the toll for them. So we don't say it till we're sure." },
+        ],
+      },
+    },
+  },
+  tut_shop: {
+    id: 'tut_shop',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'This town will sell to us, and there are trolls here looking for work. Buy before the hard fight, not after it.',
+          },
+        ],
+      },
+    },
+  },
+  tut_enemy_near: {
+    id: 'tut_enemy_near',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "Something's making for our bridge. You can meet it on the road or let it come and hit us here. I'd meet it on the road.",
+          },
+        ],
+      },
+    },
+  },
+  map1_tansy: {
+    id: 'map1_tansy',
+    start: 'open',
+    background: 'marsh_road',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Eelmarket. The stalls are up and nobody is behind them. In the square a mossback the size of a hay barn is eating one.',
+          },
+          {
+            speaker: 'tansy',
+            text: "Don't run. She doesn't mind you, she minds running. Put your hand out flat. Lower. There.",
+          },
+          {
+            speaker: 'tansy',
+            text: "The pale ones walked straight past her for a week. Didn't look once. She took it hard. She's used to being looked at.",
+          },
+          { speaker: 'nettle', text: 'And you stayed? By yourself?' },
+          { speaker: 'tansy', text: "I wasn't by myself." },
+        ],
+        choices: [
+          {
+            id: 'join',
+            text: 'We could use you both.',
+            effects: [
+              { type: 'flag', flag: 'story_tansy_joined', value: true },
+              { type: 'recruit', characterId: 'tansy' },
+              { type: 'reputation', amount: 1 },
+            ],
+            next: 'join',
+          },
+          {
+            id: 'stay',
+            text: 'Eelmarket needs you more.',
+            effects: [{ type: 'reputation', amount: 2 }],
+            next: 'stay',
+          },
+        ],
+      },
+      join: {
+        lines: [
+          {
+            speaker: 'tansy',
+            text: "I'll need to be near the big animals. They go better if somebody's told them what it's about.",
+          },
+          {
+            speaker: null,
+            text: "She tells the mossback what it's about. It takes a while. The mossback appears to have questions.",
+          },
+        ],
+      },
+      stay: {
+        lines: [
+          {
+            speaker: 'tansy',
+            text: "Does it? I sell reeds. No. If you get that school back there'll be a town here to need me. I'm coming.",
+          },
+        ],
+        next: 'joined',
+      },
+      joined: {
+        effects: [{ type: 'recruit', characterId: 'tansy' }, { type: 'flag', flag: 'story_tansy_joined', value: true }],
+        lines: [{ speaker: 'tansy', text: "Besides, she's eaten the only stall that owed me money." }],
+      },
+    },
+  },
+  map1_toll_house: {
+    id: 'map1_toll_house',
+    start: 'open',
+    background: 'toll_house_under',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: "Under the old toll house a stair goes down to the waterline. There are rings in the piers, at the height of a troll's wrists.",
+          },
+          {
+            speaker: 'hodd',
+            text: 'Pier chains. My grandfather was attached to one of these. He spoke well of the view.',
+          },
+          {
+            speaker: null,
+            text: 'Every cuff is broken the same way, clean through the pin. On the last one somebody has scratched a mark. Four strokes and a fifth across.',
+          },
+          {
+            speaker: 'nettle',
+            text: "That's on their banners. That's the White King's mark. What's it doing down here?",
+          },
+          { speaker: 'grumma', text: 'Five strokes. Somebody counting. Put it back.', mood: 'grim' },
+        ],
+        choices: [
+          {
+            id: 'keep',
+            text: 'Take the cuff.',
+            effects: [{ type: 'flag', flag: 'story_tally_cuff', value: true }],
+            next: 'keep',
+          },
+          { id: 'back', text: 'Put it back.', effects: [{ type: 'reputation', amount: 1 }], next: 'back' },
+        ],
+      },
+      keep: {
+        lines: [
+          { speaker: 'grumma', text: "Suit yourself. It's heavy, is all." },
+          { speaker: 'pell', text: "It's worth about fourpence. I'm only saying what it's worth." },
+        ],
+        next: 'end',
+      },
+      back: {
+        lines: [{ speaker: null, text: 'You hang it on its ring. Grumma straightens it, the way you would a picture.' }],
+        next: 'end',
+      },
+      end: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Behind the last pier is a strongbox the Barons forgot, or were too hurried to remember.',
+          },
+          { speaker: 'hodd', text: 'Three hundred. I will enter it as arrears.' },
+        ],
+      },
+    },
+  },
+  map1_grudge_island: {
+    id: 'map1_grudge_island',
+    start: 'open',
+    background: 'marsh_road',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Grudge Island is one hut and one very old troll, who has not spoken to Crook Ferry for fifty-one years and is not about to start with you.',
+          },
+          {
+            speaker: 'townsfolk',
+            text: "The dead lot came by. Told me I'd be with everyone I ever knew. I said, that's why I moved.",
+          },
+          {
+            speaker: 'townsfolk',
+            text: "Take this. I was saving it to throw at my brother, but I hear he's walking now. Doesn't seem fair on him.",
+          },
+          { speaker: null, text: 'You are given a card, slightly dented.' },
+        ],
+      },
+    },
+  },
+  map1_rout: {
+    id: 'map1_rout',
+    start: 'open',
+    background: 'marsh_road',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Among the fallen is a living one, a boy with a white strip at his wrist and a hole in his side. He is trying to be polite about it.',
+          },
+          {
+            speaker: 'parader',
+            text: "Could you leave me where the drums'll find me? Only my mum's walking. She'll look round for me.",
+          },
+        ],
+        choices: [
+          {
+            id: 'grumma',
+            text: 'Fetch Grumma.',
+            effects: [
+              { type: 'reputation', amount: 3 },
+              { type: 'unit', scope: 'leader', change: { alignment: 2 } },
+              { type: 'flag', flag: 'story_helped_courier', value: true },
+            ],
+            next: 'grumma',
+          },
+          {
+            id: 'leave',
+            text: "Leave him where they'll find him.",
+            effects: [{ type: 'unit', scope: 'leader', change: { alignment: -2 } }],
+            next: 'leave',
+          },
+        ],
+      },
+      grumma: {
+        lines: [
+          { speaker: 'grumma', text: "Hold still. It's a small hole. I've seen worse on a sieve." },
+          {
+            speaker: 'grumma',
+            text: "You can go and find your mum when you can walk. The ordinary way. She'll like that better, if there's any of her in there to like it.",
+          },
+        ],
+      },
+      leave: {
+        lines: [
+          { speaker: null, text: 'You move him to the side of the road and put his hat straight. He thanks you.' },
+          { speaker: null, text: 'You are a good way off before you realise you have been walking in step.' },
+        ],
+      },
+    },
+  },
+  map1_boss: {
+    id: 'map1_boss',
+    start: 'open',
+    background: 'schoolhouse',
+    music: 'boss',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'The Widewater School. Somebody has been keeping the stove in. A troll in a chalky cloak finishes the sentence she is writing before she turns.',
+          },
+          { speaker: 'marrable', text: "Nettle Crake. You've stopped slouching. Good." },
+          { speaker: 'nettle', text: 'Miss Marrable?', mood: 'alarmed' },
+          { speaker: 'marrable', text: 'Do come in, all of you. Boots by the door. We were just doing the rivers.' },
+          {
+            speaker: null,
+            text: 'Seven children stand along the wall in order of height. They are not doing the rivers. They are not doing anything.',
+          },
+          {
+            speaker: 'nettle',
+            text: "That's Tilly Marsh's class. They went through the ice. I went to the... we all went.",
+          },
+          {
+            speaker: 'marrable',
+            text: "Two winters ago. I'd told them it would hold. I had measured it, you see. In one place.",
+          },
+          {
+            speaker: 'marrable',
+            text: 'And then he came down the road, and called them, and they came out of the ground and stood in a line. Without being asked twice.',
+          },
+          {
+            speaker: 'marrable',
+            text: "I can't lose one of them again. Could you? I'd be grateful for an honest answer.",
+          },
+        ],
+        choices: [
+          {
+            id: 'honest',
+            text: "No. I don't suppose I could.",
+            effects: [
+              { type: 'unit', scope: 'leader', change: { alignment: 1 } },
+              { type: 'flag', flag: 'story_told_marrable_no', value: true },
+            ],
+            next: 'honest',
+          },
+          {
+            id: 'ask',
+            text: 'Do they ever ask you anything?',
+            effects: [{ type: 'flag', flag: 'story_asked_marrable', value: true }],
+            next: 'ask',
+          },
+          { id: 'stand', text: 'Stand aside, Miss Marrable.', next: 'stand' },
+        ],
+      },
+      honest: {
+        lines: [
+          { speaker: 'marrable', text: 'Thank you. Most people start by telling me about the seasons.' },
+          { speaker: 'marrable', text: "Then you'll see I can't let you past the door." },
+        ],
+        next: 'fight',
+      },
+      ask: {
+        lines: [
+          { speaker: null, text: 'It is quiet for a while. The stove ticks.' },
+          {
+            speaker: 'marrable',
+            text: "They used to ask why the marsh doesn't run out of water. Every spring. I had a very good answer.",
+          },
+          { speaker: 'marrable', text: "No. They don't. Please don't say anything else like that." },
+        ],
+        next: 'fight',
+      },
+      stand: { lines: [{ speaker: 'marrable', text: "You're in a classroom. We say please." }], next: 'fight' },
+      fight: {
+        lines: [
+          {
+            speaker: 'marrable',
+            text: "He cut my chain with his own hands, when I was six. There's a mark on the cuff. Whatever you've been told he is, he's ours.",
+          },
+          { speaker: 'marrable', text: 'Children, slates down. Stay behind me.' },
+        ],
+      },
+    },
+  },
+  map1_outro: {
+    id: 'map1_outro',
+    start: 'open',
+    background: 'schoolhouse',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Her slate is in two pieces. She is sitting on a chair made for someone aged seven, counting heads.',
+          },
+          { speaker: 'marrable', text: 'Five, six, seven. All here. Good.' },
+          {
+            speaker: 'marrable',
+            text: "The drums have stopped. They'll stand a while without them. Then they'll want to lie down. I've seen it.",
+          },
+          {
+            speaker: 'marrable',
+            text: "I know what you do. I know the words. If you mean to do it, please don't make me choose the order.",
+          },
+        ],
+        choices: [
+          {
+            id: 'pay',
+            text: 'Say it for them, one by one.',
+            effects: [
+              { type: 'flag', flag: 'story_class_paid', value: true },
+              { type: 'reputation', amount: 5 },
+              { type: 'unit', scope: 'leader', change: { alignment: 3 } },
+            ],
+            next: 'pay',
+          },
+          {
+            id: 'together',
+            text: 'Ask her to say it with you.',
+            when: {
+              type: 'any',
+              of: [{ type: 'flag', flag: 'story_asked_marrable' }, { type: 'flag', flag: 'story_told_marrable_no' }],
+            },
+            effects: [
+              { type: 'flag', flag: 'story_class_paid', value: true },
+              { type: 'reputation', amount: 7 },
+              { type: 'unit', scope: 'leader', change: { alignment: 4 } },
+            ],
+            next: 'together',
+          },
+          {
+            id: 'leave',
+            text: 'Leave them with her.',
+            effects: [{ type: 'flag', flag: 'story_class_walks', value: true }, { type: 'reputation', amount: -3 }],
+            next: 'leave',
+          },
+        ],
+      },
+      pay: {
+        lines: [
+          { speaker: null, text: 'You ask her for the names. She gives them to you spelled out.' },
+          {
+            speaker: null,
+            text: "Tilly Marsh. Corben Reed. June Weir. Mop Dyer. Harl Dyer. Ansel Pyke. You're paid up. Cross over.",
+          },
+          { speaker: null, text: 'The smallest is called Bo. Bo is holding a pencil. It takes you two goes.' },
+        ],
+        next: 'after',
+      },
+      together: {
+        lines: [
+          { speaker: 'marrable', text: "I'm not sure I... Yes. Yes, it ought to be me. It should be done properly." },
+          {
+            speaker: null,
+            text: 'She does it as a register. Each name, and a pause where the answer used to go. Then the words.',
+          },
+          {
+            speaker: null,
+            text: 'At the last one she stops and says that Bo was doing very well with his letters. You say you can see that. She says the words.',
+          },
+        ],
+        next: 'after',
+      },
+      leave: {
+        lines: [
+          { speaker: 'marrable', text: "Thank you. Oh, thank you. We'll keep to the back room. You won't hear us." },
+          { speaker: null, text: 'That is true. You stand in the yard for a time and do not hear them.' },
+          {
+            speaker: 'nettle',
+            text: "Bo was my cousin's. I'm not going to say anything. I'm just telling you whose he was.",
+          },
+        ],
+        next: 'after',
+      },
+      after: {
+        lines: [
+          { speaker: 'hodd', text: 'There remains the marshal. She took six towns. There is a form for it.' },
+          {
+            speaker: 'marrable',
+            text: "I expect there is. I'd only point out that I've nowhere to be. What does a teacher do on a Tuesday, then?",
+          },
+        ],
+        choices: [
+          {
+            id: 'spare',
+            text: 'Open the school. People will come back.',
+            effects: [{ type: 'flag', flag: 'story_marrable_spared', value: true }, { type: 'reputation', amount: 3 }],
+            next: 'spare',
+          },
+          {
+            id: 'banish',
+            text: "Leave the marsh, and don't come back.",
+            effects: [
+              { type: 'flag', flag: 'story_marrable_banished', value: true },
+              { type: 'unit', scope: 'leader', change: { alignment: -1 } },
+            ],
+            next: 'banish',
+          },
+        ],
+      },
+      spare: {
+        lines: [
+          { speaker: 'marrable', text: "They'll be behind. Everyone will be so behind." },
+          { speaker: null, text: 'She looks at the board for a while, then wipes it, and writes up the date.' },
+        ],
+        next: 'close',
+      },
+      banish: {
+        lines: [
+          { speaker: 'marrable', text: "Yes. That's fair. I'd have given the same." },
+          {
+            speaker: null,
+            text: 'She takes her chalk, puts it back, and takes the road north. After a mile she can be seen to be walking in step.',
+          },
+        ],
+        next: 'close',
+      },
+      close: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: 'Rush was in that class. My brother. Not then, before. He was good at the rivers.',
+          },
+          {
+            speaker: 'nettle',
+            text: "He went with the Parade in autumn. I've been waiting for a good time to mention it, and there hasn't been one.",
+          },
+        ],
+      },
+    },
+  },
+  camp1: {
+    id: 'camp1',
+    start: 'open',
+    background: 'camp_marsh',
+    music: 'camp',
+    nodes: {
+      open: {
+        lines: [
+          { speaker: null, text: 'That night the marsh is loud with frogs. Nobody had noticed they were gone.' },
+          { speaker: 'grumma', text: 'Onion. Before anybody asks.' },
+          { speaker: 'dob', text: "Twenty-six and a half. It's got leeks in, so it's nearly new." },
+        ],
+        branches: [{ when: { type: 'not', of: { type: 'flag', flag: 'story_class_walks' } }, next: 'talk' }],
+        next: 'walks',
+      },
+      walks: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Across the water the school has one window lit. Seven small shapes go past it, and back, and past it.',
+          },
+        ],
+        next: 'talk',
+      },
+      talk: {
+        lines: [{ speaker: 'pell', text: "She said he was one of ours. The King. I'd assumed he was a sort of weather." }],
+        branches: [{ when: { type: 'flag', flag: 'story_tally_cuff' }, next: 'cuff' }],
+        next: 'mark',
+      },
+      cuff: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "And there's this. Same mark as the banners, and it's older than any of us. Grumma, you know what it is. You've been peeling that onion for an hour.",
+          },
+        ],
+        next: 'grumma',
+      },
+      mark: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "And his mark was in the toll-house piers all along, everyone in the marsh has seen it. Grumma? You've been peeling that onion for an hour.",
+          },
+        ],
+        next: 'grumma',
+      },
+      grumma: {
+        lines: [
+          { speaker: 'grumma', text: "It's a tally. Each night, when it got dark. He used to count us." },
+          { speaker: 'nettle', text: 'Us?' },
+          { speaker: 'grumma', text: 'Pass me that pan.' },
+        ],
+        next: 'hub',
+      },
+      hub: {
+        lines: [{ speaker: null, text: 'The fire burns down. There is time to sit with someone before you sleep.' }],
+        choices: [
+          {
+            id: 'hodd',
+            text: 'Sit with Hodd.',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'hodd', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp1_hodd' } },
+              ],
+            },
+            effects: [{ type: 'flag', flag: 'story_camp1_hodd', value: true }],
+            next: 'hodd',
+          },
+          {
+            id: 'nettle',
+            text: 'Sit with Nettle.',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp1_nettle' } },
+              ],
+            },
+            effects: [{ type: 'flag', flag: 'story_camp1_nettle', value: true }],
+            next: 'nettle',
+          },
+          {
+            id: 'pell',
+            text: 'Sit with Pell.',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'pell', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp1_pell' } },
+              ],
+            },
+            effects: [{ type: 'flag', flag: 'story_camp1_pell', value: true }],
+            next: 'pell',
+          },
+          {
+            id: 'tansy',
+            text: 'Sit with Tansy.',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp1_tansy' } },
+              ],
+            },
+            effects: [{ type: 'flag', flag: 'story_camp1_tansy', value: true }],
+            next: 'tansy',
+          },
+          { id: 'sleep', text: 'Get some sleep.', next: 'sleep' },
+        ],
+      },
+      hodd: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Hodd is writing receipts by firelight. There is one for each of the Parade that crossed at Mudwick, with the amount left blank.',
+          },
+          {
+            speaker: 'hodd',
+            text: 'They crossed. They did not pay. I am not angry with them. It is only that it is still open.',
+          },
+        ],
+        choices: [
+          {
+            id: 'names',
+            text: 'Do you know their names?',
+            effects: [{ type: 'reputation', amount: 1 }],
+            next: 'hodd_names',
+          },
+          { id: 'burn', text: 'You could let it go.', next: 'hodd_go' },
+        ],
+      },
+      hodd_names: {
+        lines: [{ speaker: 'hodd', text: 'Most of them. I took their tolls for eleven years. You get to know a hand.' }],
+        next: 'hub',
+      },
+      hodd_go: { lines: [{ speaker: 'hodd', text: 'I could. Then it would be as though nobody had crossed.' }], next: 'hub' },
+      nettle: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: 'Dad had the lung. Rush sat up with him every night. I went out scouting every night. We both knew which one of us was being useful.',
+          },
+          {
+            speaker: 'nettle',
+            text: 'Then the Parade came by and Dad got up and walked out with them. Coughing stopped and everything. And Rush went after.',
+          },
+        ],
+        choices: [
+          { id: 'right', text: 'Would you have gone?', next: 'nettle_right' },
+          {
+            id: 'back',
+            text: "We'll find him.",
+            effects: [{ type: 'flag', flag: 'story_promised_nettle', value: true }],
+            next: 'nettle_back',
+          },
+        ],
+      },
+      nettle_right: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "I was on the roof when they left. I had a clear shot at the drummer. I've thought about that more than I'd like.",
+          },
+        ],
+        next: 'hub',
+      },
+      nettle_back: {
+        lines: [{ speaker: 'nettle', text: "Don't say it unless you mean it. No, all right. You've said it now." }],
+        next: 'hub',
+      },
+      pell: {
+        lines: [
+          {
+            speaker: 'pell',
+            text: 'This is Temperance. I lost the real one down a well. So I drew a new one, on a turnip label. You can still see where it says Best Mashed.',
+          },
+          {
+            speaker: 'pell',
+            text: "It works the same. I find that worrying. Either the cards don't matter or the turnip does.",
+          },
+        ],
+        next: 'hub',
+      },
+      tansy: {
+        lines: [
+          {
+            speaker: 'tansy',
+            text: "She's off her food, the big one. It's the smell. Snow, coming off those pale folk. In a marsh, in warm weather.",
+          },
+          {
+            speaker: 'tansy',
+            text: "Animals don't hold with it. A cow'll stand by a dead calf for a day. Then she'll walk away and eat. I used to think that was hard of her.",
+          },
+        ],
+        next: 'hub',
+      },
+      sleep: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Grumma is still up when you lie down. She is saying something under her breath, slowly, like someone reading a list.',
+          },
+        ],
+      },
+    },
+  },
+};

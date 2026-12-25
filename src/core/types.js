@@ -177,6 +177,7 @@
  * @property {number} [luck]
  * @property {Partial<Stats>} [stats]   added to the class's stats
  * @property {boolean} [canLead]        overrides the class
+ * @property {boolean} [essential]     cannot be dismissed
  * @property {Object<Slot, Id>} [equip]
  * @property {string} [palette]
  */
@@ -318,10 +319,15 @@
  *   | {type: 'squadDefeated', squadId: Id}
  *   | {type: 'squadNear', siteId: Id, radius: number, characterId?: Id}
  *   | {type: 'playerDeployed', min: number}
- *   | {type: 'leaderDead'}} Condition
+ *   | {type: 'leaderDead'}
+ *   | {type: 'battlesFought', min: number}
+ *   | {type: 'inBattle'}
+ *   | {type: 'enemyNear', siteId: Id, radius: number}} Condition
  * flag: `is` defaults to true. min and max are inclusive. time: at or after that day (from 1) and hour.
  * squadDefeated: wiped out or removed. squadNear: any player squad, or the one holding characterId.
- * The last seven kinds (from siteOwner) are false when no map is active.
+ * battlesFought: finished battles in the campaign (game.stats.battles). inBattle: a battle is waiting for its next action.
+ * enemyNear: any deployed enemy squad that is not routed.
+ * From siteOwner to leaderDead, and inBattle and enemyNear, are false when no map is active.
  */
 
 /**
