@@ -2,7 +2,7 @@
 export const text = {
   name_prompt: "I need a name for the top of the page. Yours. I do know it. It's custom.",
   name_speaker: 'pell',
-  reading_result: "Hm. Well, that's you. I don't do them over, before you ask.",
+  reading_result: "Hm. Well, that's you. You can change your answers, if you like. People do. It's generally still them.",
   reading_result_speaker: 'pell',
 
   // One-line reminders for the HUD.

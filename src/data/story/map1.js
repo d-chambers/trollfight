@@ -14,7 +14,7 @@ export const map1 = {
           },
           {
             speaker: 'nettle',
-            text: "That end's the Widewater School. They've got a marshal in there now. I learned to read in that building.",
+            text: "That end's the Widewater School. Due east, as far as you can go. There's a marshal in it now. I learned to read in that building.",
           },
           {
             speaker: 'hodd',
@@ -39,7 +39,11 @@ export const map1 = {
         lines: [
           {
             speaker: 'nettle',
-            text: "Beat the marshal at the school. That's it. The towns get us money and room to breathe on the way.",
+            text: "Beat the marshal at the Widewater School, out at the east end. That's it. That's the whole war, down here.",
+          },
+          {
+            speaker: 'hodd',
+            text: 'Holding towns is not required. I would still hold four. They pay for our bread, and hurt squads can rest in them.',
           },
           {
             speaker: 'hodd',
@@ -61,7 +65,16 @@ export const map1 = {
         ],
         choices: [{ id: 'go', text: "Let's get on with it.", next: 'go' }],
       },
-      go: { lines: [{ speaker: 'grumma', text: 'Off you go, then. Mind the step.' }] },
+      go: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Nettle points, straight along the road from the bridge: over one river, over the next, and there, on stilts, a roof with a bell on it.',
+          },
+          { speaker: 'nettle', text: "That's the school. Keep the sun behind you after dinner and you can't miss it." },
+          { speaker: 'grumma', text: 'Off you go, then. Mind the step.' },
+        ],
+      },
     },
   },
   tut_deploy: {
@@ -171,10 +184,14 @@ export const map1 = {
       open: {
         lines: [
           {
+            speaker: 'grumma',
+            text: "The dead ones get up again after, dear. So long as one of their squad's left standing, the ones we felled come back.",
+          },
+          { speaker: 'pell', text: "So fell every one, or finish them with fire, or a good strong light. Then they stay down. I've checked. From behind Hodd." },
+          {
             speaker: 'hodd',
             text: 'The squad that did more harm won, and the other was pushed back. I realise that is a bleak sort of sum. It is the one used.',
           },
-          { speaker: 'pell', text: "Some of theirs get up again afterwards. Fire keeps them down, or a good strong light. I find it best not to watch." },
           {
             speaker: 'grumma',
             text: "Look at who's hurt before you send them on. A town or a temple will see to them if they stop a while.",
@@ -311,6 +328,7 @@ export const map1 = {
             effects: [
               { type: 'flag', flag: 'story_tansy_joined', value: true },
               { type: 'recruit', characterId: 'tansy' },
+              { type: 'recruitClass', class: 'mossback', level: 3 },
               { type: 'reputation', amount: 1 },
             ],
             next: 'join',
@@ -331,7 +349,7 @@ export const map1 = {
           },
           {
             speaker: null,
-            text: "She tells the mossback what it's about. It takes a while. The mossback appears to have questions.",
+            text: "She tells the mossback what it's about. The mossback appears to have questions. Then she falls in behind you, and the road moves slightly.",
           },
         ],
       },
@@ -345,7 +363,11 @@ export const map1 = {
         next: 'joined',
       },
       joined: {
-        effects: [{ type: 'recruit', characterId: 'tansy' }, { type: 'flag', flag: 'story_tansy_joined', value: true }],
+        effects: [
+          { type: 'recruit', characterId: 'tansy' },
+          { type: 'recruitClass', class: 'mossback', level: 3 },
+          { type: 'flag', flag: 'story_tansy_joined', value: true },
+        ],
         lines: [{ speaker: 'tansy', text: "Besides, she's eaten the only stall that owed me money." }],
       },
     },
