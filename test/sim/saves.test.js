@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { content } from '../../src/data/index.js';
 import * as sim from '../../src/sim/index.js';
 import { place } from '../../src/sim/mapstate.js';
+import { applyEffects } from '../../src/sim/script.js';
 import { checkState } from './random.js';
 
 const folder = new URL('./saves/', import.meta.url);
@@ -144,4 +145,28 @@ test('scenes that are gone are passed over, and a sound save is left as it is', 
   const before = JSON.stringify(sound);
   sim.repairDialogue(content, sound);
   assert.equal(JSON.stringify(sound), before);
+});
+
+test('a finale saved after its hall had marched, before builds kept a flag for that, goes on as one where it has', () => {
+  const { version, saves } = JSON.parse(readFileSync(new URL('4b58c08.json', folder), 'utf8'));
+  const { data } = saves.find((save) => save.when === 'camp');
+  // As that build left it: half an hour before the first page, the hall fallen at the door.
+  const { ticksPerHour } = content.rules;
+  const old = load({ version, data: { ...data, mapsOpen: ['finale'] } });
+  sim.issue(content, old, { type: 'startMap', mapId: 'finale' });
+  Object.assign(old, { dialogue: null, dialogueQueue: [] });
+  old.map.tick = (9 * 24 + 11.5 - content.maps.finale.startHour) * ticksPerHour;
+  old.map.events = Object.fromEntries(['hall_empties', 'glass', 'drums_dusk'].map((id) => [id, true]));
+  for (const id of Object.keys(old.map.deployed)) if (!['king_first', 'prim_guard'].includes(id)) delete old.map.deployed[id];
+
+  const game = load({ version, data: old });
+  assert.deepEqual(sim.validateGame(content, game), []);
+  for (let i = 0; i < ticksPerHour; i++) sim.step(content, game);
+  assert.ok(game.map.spawned.includes('page_0_steady'), 'the King reads on');
+  applyEffects(content, game, [{ type: 'removeSquad', squadId: 'prim_guard' }]);
+  for (let i = 0; i < ticksPerHour; i++) sim.step(content, game);
+  assert.ok(!game.map.events.king_alone, 'nobody says that the hall stayed put');
+
+  const before = load({ version, data: { ...old, map: { ...old.map, events: {} } } });
+  assert.ok(!('finale_struck' in before.flags), 'only where the hall has marched');
 });

@@ -27,3 +27,9 @@ export function toVersion4(game) {
   const sites = game.map && Object.fromEntries(Object.entries(game.map.sites).map(([id, site]) => [id, { retaken: 0, ...site }]));
   return { ...game, stats: { drawn: 99, ...game.stats }, map: game.map && { ...game.map, sites } };
 }
+
+/** Version 4 to 5: the finale keeps a flag for its hall having marched. Before, only the event told. */
+export function toVersion5(game) {
+  const hasMarched = game.map?.id === 'finale' && game.map.events.hall_empties === true;
+  return hasMarched ? { ...game, flags: { ...game.flags, finale_struck: true } } : game;
+}
