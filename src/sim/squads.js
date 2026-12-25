@@ -146,7 +146,7 @@ export function planPlace(content, game, { unitId, squadId, row, col }) {
   if (from === to) {
     placed.push(...moved);
   } else {
-    if (gone.has(to.leaderId)) return 'needs_leader';
+    if (gone.has(to.leaderId)) return 'leader_in_the_way';
     if (from) {
       left = from.members.filter((member) => member.unitId !== unitId).concat(moved);
       if (from.leaderId === unitId && left.length > 0) return 'needs_leader';

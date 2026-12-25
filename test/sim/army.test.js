@@ -65,7 +65,7 @@ test('squads keep to the grid, five slots and a leader', () => {
   const mage = play.unit('mage').id;
   const place = (unitId, row, col) => ({ type: 'placeUnit', unitId, squadId: play.own, row, col });
   assert.equal(play.why(place(mage, 3, 0)), 'bad_cell');
-  assert.equal(play.why(place(mage, 0, 1)), 'needs_leader', 'the leader cannot be pushed out');
+  assert.equal(play.why(place(mage, 0, 1)), 'leader_in_the_way', 'the leader cannot be pushed out');
   assert.equal(play.why({ type: 'removeUnit', unitId: play.game.leaderId }), 'needs_leader');
   assert.equal(play.why({ type: 'removeUnit', unitId: mage }), 'no_effect');
   const giants = [0, 1].map(() => {

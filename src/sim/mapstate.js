@@ -23,6 +23,7 @@ export const tileCentre = ({ x, y }) => ({
 
 export function startMap(content, game, mapId) {
   const def = content.maps[mapId];
+  game.mapsOpen = game.mapsOpen.filter((id) => content.maps[id].opens?.before !== mapId);
   game.map = {
     id: mapId,
     tick: 0,
@@ -54,6 +55,27 @@ export function startMap(content, game, mapId) {
   spawnReady(content, game);
 }
 
+/**
+ * Opens the optional maps whose time it is: from winning the map `after` until the map `before` starts. They come behind
+ * the main map, which is thus always the first of those open.
+ */
+export function openSideMaps(content, game) {
+  const { map, mapsWon, mapsOpen } = game;
+  for (const { id, opens } of Object.values(content.maps)) {
+    if (!opens || mapsWon.includes(id) || mapsOpen.includes(id) || map?.id === opens.before) continue;
+    if (mapsWon.includes(opens.after) && mapsOpen.includes(opens.before)) mapsOpen.push(id);
+  }
+}
+
+/**
+ * Turns the start of an optional map back into the camp it was started from, with the map still open. Give it a copy of
+ * the game as it was right after `startMap`: what happened on the map since is thereby undone.
+ */
+export function backToCamp(content, game) {
+  if (!content.maps[game.map.id].opens || game.map.tick > 0) throw new Error('Only the start of an optional map leads back to camp');
+  Object.assign(game, { map: null, dialogue: null, dialogueQueue: [], events: [] });
+}
+
 /** @param {'won'|'lost'} status */
 export function finishMap(content, game, status) {
   const { map } = game;
@@ -70,6 +92,7 @@ export function finishMap(content, game, status) {
   for (const id of def.unlocks) {
     if (!game.mapsOpen.includes(id) && !game.mapsWon.includes(id)) game.mapsOpen.push(id);
   }
+  openSideMaps(content, game);
   emit(game, { type: 'mapWon', mapId: map.id, reason: map.reason });
   applyEffects(content, game, def.onWin, { from: { cause: 'map_won' } });
   const { catchUpGap, catchUp } = content.rules.exp;
@@ -80,7 +103,7 @@ export function finishMap(content, game, status) {
   if (def.outro) game.dialogueQueue.push({ sceneId: def.outro, squadId: null });
 }
 
-/** From a won map to camp, or to an ending after the last one. */
+/** From a won map to camp, or to an ending after the last main one. */
 export function leaveMap(content, game) {
   const def = content.maps[game.map.id];
   game.map = null;
@@ -89,7 +112,7 @@ export function leaveMap(content, game) {
     if (unit.hp <= 0 && essential) revive(content, game, unit, 100);
     if (unit.hp > 0) unit.hp = maxHp(content, unit);
   }
-  if (def.unlocks.length > 0) {
+  if (def.unlocks.length > 0 || def.opens) {
     if (def.camp) game.dialogueQueue.push({ sceneId: def.camp, squadId: null });
     return;
   }

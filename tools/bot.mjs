@@ -3,6 +3,7 @@
 //   tools/limited.sh node tools/bot.mjs                      24 campaigns a style, to the end of the game
 //   --seeds 40 --from 100      how many campaigns a style, and the first seed
 //   --maps map2                stop after this map
+//   --side                     also play the optional maps, as those named by --maps and --sits always are
 //   --styles naive             any of cautious, aggressive, naive, separated by commas
 //   --sits map2                on this map the player only waits at the base; the campaign ends there
 //   --gift 12000               more gold for the player who waits, to prepare with
@@ -33,11 +34,15 @@ async function main() {
     jobs: { type: 'string', default: String(Math.min(6, availableParallelism())) },
     set: { type: 'string', default: '' },
     enemies: { type: 'string', default: '0' },
+    side: { type: 'boolean', default: false },
     use: { type: 'boolean', default: false },
     json: { type: 'boolean', default: false },
   } });
+  const lastMap = values.sits || values.maps.split(',').at(-1);
+  if (!content.maps[lastMap]) throw new Error(`There is no map ${lastMap}`);
+  const side = values.side || Boolean(content.maps[lastMap].opens);
   const tasks = values.styles.split(',').flatMap((styleName) => Array.from({ length: Number(values.seeds) }, (_, index) =>
-    ({ seed: Number(values.from) + index, styleName, lastMap: values.sits || values.maps.split(',').at(-1), sitsOn: values.sits, gift: Number(values.gift), tries: Number(values.tries) })));
+    ({ seed: Number(values.from) + index, styleName, lastMap, side, sitsOn: values.sits, gift: Number(values.gift), tries: Number(values.tries) })));
   const records = await share(tasks, Number(values.jobs), values);
   if (values.json) return console.log(JSON.stringify(records));
   if (values.set || values.enemies !== '0') console.log(`On trial: ${values.set || 'the rules as they are'}, enemy levels ${values.enemies}.`);

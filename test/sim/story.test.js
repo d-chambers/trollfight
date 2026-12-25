@@ -179,6 +179,31 @@ test('armyLeft compares the living with those who set out on this map', () => {
   assert.equal(holds(home.content, home.game, { type: 'armyLeft', max: 100 }), false);
 });
 
+test('sending trolls home is no loss, however many, and does not make up for one', () => {
+  const play = march();
+  const left = (max) => holds(play.content, play.game, { type: 'armyLeft', max });
+  play.game.gold = 1e5;
+  const plain = () => Object.values(play.game.units).filter((unit) => !unit.character && unit.hp > 0);
+  const dismiss = (unit) => {
+    if (Object.values(play.game.squads).some((squad) => squad.members.some((member) => member.unitId === unit.id))) play.do({ type: 'removeUnit', unitId: unit.id });
+    play.do({ type: 'dismiss', unitId: unit.id });
+  };
+  const before = play.game.map.army;
+  play.do({ type: 'hire', classId: 'thug' });
+  dismiss(plain().at(-1));
+  assert.equal(play.game.map.army, before, 'hired and sent home again');
+  dismiss(plain()[0]);
+  assert.ok(!left(99));
+  assert.equal(play.game.map.army, before - 1);
+  plain()[0].hp = 0;
+  const share = (100 * (before - 2)) / (before - 1);
+  assert.ok(left(share + 0.1) && !left(share - 0.1));
+  dismiss(plain()[0]);
+  assert.ok(left(share + 0.1) && !left(share - 0.1), 'as many as before are lost');
+  dismiss(Object.values(play.game.units).find((unit) => unit.hp <= 0));
+  assert.ok(left(share + 0.1) && !left(share - 0.1), 'also when the fallen are let go');
+});
+
 test('conditions combine, and those about a map are false in camp', () => {
   const play = camp();
   const is = (condition) => holds(play.content, play.game, condition);

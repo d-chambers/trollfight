@@ -244,6 +244,8 @@
  * @property {Id} [outro]               dialogue scene on victory
  * @property {Id} [camp]                dialogue scene on reaching camp afterwards
  * @property {Id[]} unlocks             maps opened by winning; empty on the last map
+ * @property {{after: Id, before: Id}} [opens]  an optional map: open in camp from winning `after` until `before` starts; its `unlocks` is empty
+ * @property {{when: Condition, music: Id}[]} [musicWhen]  other music while a condition holds; the first match wins
  * @property {{day: number, reputation: number}[]} [deadlines]  reputation change on passing each day
  */
 
@@ -259,6 +261,7 @@
  * @property {number} [income]          gold per day to its owner
  * @property {number} [alignment]       the town's leaning, compared with its liberator's
  * @property {boolean} [hiddenUntilFound]  not shown until revealed; always true for type 'hidden'
+ * @property {Id} [look]                 draws the site as `site_<look>_<owner>` instead of by its type
  * @property {number} [searchRadius]    tiles within which a player squad reveals it; missing: only an effect can
  * @property {Effect[]} [onReveal]      once
  * @property {Effect[]} [onLiberate]    first time the player takes it
@@ -674,7 +677,7 @@
  *   |'squad_full'|'squad_empty'|'too_many_deployed'|'cell_taken'|'bad_cell'|'needs_leader'|'cannot_lead'
  *   |'leader_required'|'unit_dead'|'unit_alive'|'unreachable'|'not_at_site'|'not_sold_here'|'not_enough_items'
  *   |'cannot_equip'|'requirements_not_met'|'no_effect'|'card_already_played'|'cannot_retreat'|'squad_busy'
- *   |'map_locked'|'bad_value'|'army_full'|'hand_full'} ReasonCode
+ *   |'map_locked'|'bad_value'|'army_full'|'hand_full'|'leader_in_the_way'} ReasonCode
  * leader_required: the player's own character and essential characters cannot be dismissed. army_full: rules.maxUnits reached. squad_busy: being pushed back.
  */
 

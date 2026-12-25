@@ -83,7 +83,11 @@ test('recruits come a level below the living army, and the dead leave room for t
   play.content.rules.maxUnits = units.length;
   const hire = { type: 'hire', classId: sim.trade(play.content, play.game).hires[0].classId };
   assert.equal(play.why(hire), 'army_full');
-  units.find((unit) => unit.id !== play.game.leaderId).hp = 0;
+  const fallen = units.find((unit) => unit.character === null || unit.character === undefined);
+  fallen.hp = 0;
+  assert.equal(play.why(hire), 'army_full', 'the fallen keep their places');
+  play.do({ type: 'removeUnit', unitId: fallen.id });
+  play.do({ type: 'dismiss', unitId: fallen.id });
   assert.equal(play.why(hire), null);
 });
 

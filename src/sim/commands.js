@@ -11,7 +11,7 @@ import { planAnswer } from './newgame.js';
 import { distance, findPath, pathCost } from './path.js';
 import { planBuy, planHire, planRevive, planSell, planUseItem } from './shop.js';
 import { costOf, dismissUnit, paceOf, planCreateSquad, planDisband, planPlace, planRemove, planSetLeader, squadInfo } from './squads.js';
-import { changeGold, changeItem, emit, squadHolding } from './state.js';
+import { changeGold, changeItem, emit, livingArmy, squadHolding } from './state.js';
 import { clampHp, fits, promote, promotions, TACTICS } from './units.js';
 
 const MAX_NAME = 20;
@@ -256,5 +256,11 @@ function planDismiss(content, game, { unitId }) {
   if (squadIsOut(game, unitId)) return 'squad_deployed';
   const squad = squadHolding(game, unitId);
   if (squad?.leaderId === unitId && squad.members.length > 1) return 'needs_leader';
-  return () => dismissUnit(content, game, unitId);
+  return () => {
+    const { map } = game;
+    const living = livingArmy(game).length;
+    // Sending trolls home is no loss, so the share of the army still alive stays as it was. Hired ones beyond it do not count.
+    if (map && unit.hp > 0 && living <= map.army) map.army = Math.max(1, (map.army * (living - 1)) / living);
+    dismissUnit(content, game, unitId);
+  };
 }

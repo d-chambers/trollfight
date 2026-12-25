@@ -5,7 +5,8 @@ import { isBaseOrStoodOn, siteDef } from './mapstate.js';
 import { changeGold, changeItem, livingArmy } from './state.js';
 import { recruitClass, revive, wouldChange } from './units.js';
 
-const forCamp = (list, game) => list[Math.min(game.mapsWon.length, list.length - 1)];
+/** What the camp offers grows with every main map won. Optional ones do not count. */
+const forCamp = (content, list, game) => list[Math.min(game.mapsWon.filter((id) => !content.maps[id].opens).length, list.length - 1)];
 
 /** Shops charge the feared more and the welcome less. */
 function buyPrice(content, game, itemId) {
@@ -26,8 +27,8 @@ export function trade(content, game, siteId) {
   const { rules } = content;
   const site = siteId === undefined ? undefined : siteDef(content, game.map.id, siteId);
   const isCamp = !site || site.type === 'base';
-  const items = isCamp ? forCamp(rules.campShop, game) : site.shop ?? [];
-  const hires = isCamp ? forCamp(rules.campHire, game) : site.hire ?? [];
+  const items = isCamp ? forCamp(content, rules.campShop, game) : site.shop ?? [];
+  const hires = isCamp ? forCamp(content, rules.campHire, game) : site.hire ?? [];
   // Recruits come a little below the army they join.
   const living = livingArmy(game);
   const average = living.reduce((sum, unit) => sum + unit.level, 0) / Math.max(1, living.length);
@@ -84,7 +85,8 @@ export function planHire(content, game, { classId, siteId }) {
   if (problem) return problem;
   const offer = trade(content, game, siteId).hires.find((entry) => entry.classId === classId);
   if (!offer) return 'not_sold_here';
-  if (livingArmy(game).length >= content.rules.maxUnits) return 'army_full';
+  // The fallen keep their places, or reviving them would take the army over its limit.
+  if (Object.keys(game.units).length >= content.rules.maxUnits) return 'army_full';
   if (game.gold < offer.cost) return 'not_enough_gold';
   return () => {
     changeGold(game, -offer.cost);

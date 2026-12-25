@@ -15,6 +15,7 @@ export const REASONS = {
   bad_cell: 'A large unit needs two free cells side by side.',
   needs_leader: 'A squad needs a living leader.',
   cannot_lead: 'This unit cannot lead a squad.',
+  leader_in_the_way: "The squad's leader stands there. Move the leader first.",
   leader_required: 'The company cannot march without you.',
   unit_dead: 'This unit has fallen, and can do nothing until somebody brings them back.',
   unit_alive: 'This unit is alive.',

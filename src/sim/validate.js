@@ -336,7 +336,26 @@ function checkGrid(content, map, say) {
   return sound;
 }
 
+/** An optional map lies between two main ones, and leads nowhere but back to camp. */
+function checkOpens(content, { id, opens, unlocks, intro }, { say, needs }) {
+  const where = `maps.${id}`;
+  const { after, before } = opens;
+  needs('maps', `${where}.opens.after`, after);
+  needs('maps', `${where}.opens.before`, before);
+  const main = content.maps[after];
+  if (main?.opens) say(`${where}.opens.after`, 'is an optional map itself');
+  if (main && content.maps[before] && !main.unlocks.includes(before)) say(`${where}.opens`, `${after} does not unlock ${before}`);
+  if (unlocks.length > 0) say(`${where}.unlocks`, 'must be empty on an optional map');
+  if (Object.values(content.maps).some((map) => map.unlocks.includes(id))) say(where, 'is optional, so no map may unlock it');
+  if (content.rules.firstMap === id) say(where, 'is optional, so it cannot be the first map');
+  // Whoever gives the map up goes back to its start, where the first node has been entered already.
+  const scene = content.story.scenes[intro];
+  const first = scene?.nodes[scene.start];
+  if (first && (first.effects?.length || canBeSilent(first))) say(`${where}.intro`, 'must begin with a line that is always spoken, and without effects');
+}
+
 function checkMaps(content, { say, needs, needsScene, oneOf, number, condition, effects, enemySquad }) {
+  const reliefs = new Set();
   for (const map of Object.values(content.maps)) {
     const where = `maps.${map.id}`;
     if (!checkGrid(content, map, say)) continue; // Paths cannot be checked on a broken grid.
@@ -374,6 +393,9 @@ function checkMaps(content, { say, needs, needsScene, oneOf, number, condition, 
     }
     for (const event of map.events) {
       unique(`event ${event.id}`);
+      // Its flags outlast the map, so a second one of the same name would come unasked, or not at all.
+      if (event.id.startsWith('relief_') && reliefs.has(event.id)) say(where, `repeats ${event.id} of another map`);
+      if (event.id.startsWith('relief_')) reliefs.add(event.id);
       condition(`${where}.events.${event.id}.when`, event.when, map);
       effects(`${where}.events.${event.id}.effects`, event.effects, map);
       const ordered = event.effects.filter((effect) => effect.type === 'order').map((effect) => effect.squadId);
@@ -387,6 +409,7 @@ function checkMaps(content, { say, needs, needsScene, oneOf, number, condition, 
     effects(`${where}.onWin`, map.onWin, map);
     for (const key of ['intro', 'outro', 'camp']) if (map[key]) needsScene(`${where}.${key}`, map[key]);
     map.unlocks.forEach((next) => needs('maps', `${where}.unlocks`, next));
+    if (map.opens) checkOpens(content, map, { say, needs });
   }
 }
 

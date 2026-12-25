@@ -11,9 +11,10 @@ import { test } from './script.js';
 
 export { createBattle, resolveBattle, stepBattle } from './battle.js';
 export { previewPath } from './commands.js';
-export { dialogueView, repairDialogue } from './dialogue.js';
-export { fitFor, siteIncome } from './mapstate.js';
+export { dialogueView } from './dialogue.js';
+export { backToCamp, fitFor, siteIncome } from './mapstate.js';
 export { upkeep } from './march.js';
+export { repairSave } from './migrate.js';
 export { startingLeader } from './newgame.js';
 export { reviveCost, sellPrice, trade } from './shop.js';
 export { squadInfo } from './squads.js';

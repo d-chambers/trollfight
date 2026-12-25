@@ -12,7 +12,7 @@ export function createSaving(app, begin) {
   const { content, session, storage, toasts } = app;
   /** A scene rewritten since the save was made starts again; the rest is only looked at. */
   function validate(data) {
-    sim.repairDialogue(content, data);
+    sim.repairSave(content, data);
     return sim.validateGame(content, data);
   }
   const options = { version: sim.SAVE_VERSION, migrations: sim.migrations, validate };
@@ -149,6 +149,15 @@ export function createSaving(app, begin) {
     retry() {
       const { mapStart } = session;
       play(structuredClone(mapStart), mapStart);
+      autosave();
+    },
+    /** Whether this is an optional journey that can be given up. */
+    canTurnBack: () => Boolean(session.game?.map && content.maps[session.game.map.id].opens && session.mapStart),
+    /** Back to camp, as if the company had never set out. */
+    turnBack() {
+      const game = structuredClone(session.mapStart);
+      sim.backToCamp(content, game);
+      play(game);
       autosave();
     },
   };

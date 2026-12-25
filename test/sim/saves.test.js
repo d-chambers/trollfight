@@ -125,7 +125,7 @@ const talking = (dialogue, dialogueQueue = []) => {
 test('a save made in a part of a scene that has since been rewritten plays the scene again', () => {
   const game = talking({ sceneId: 'ending_hearth', nodeId: 'rush2' });
   assert.notDeepEqual(sim.validateGame(content, game), []);
-  sim.repairDialogue(content, game);
+  sim.repairSave(content, game);
   assert.deepEqual(sim.validateGame(content, game), []);
   assert.deepEqual([game.dialogue.sceneId, game.dialogue.nodeId], ['ending_hearth', content.story.scenes.ending_hearth.start]);
   playOn(game, 200);
@@ -135,15 +135,15 @@ test('a save made in a part of a scene that has since been rewritten plays the s
 test('scenes that are gone are passed over, and a sound save is left as it is', () => {
   const [{ id: next, start }] = Object.values(content.story.scenes);
   const game = talking({ sceneId: 'cut', nodeId: 'a' }, [{ sceneId: 'cut_too', squadId: null }, { sceneId: next, squadId: null }]);
-  sim.repairDialogue(content, game);
+  sim.repairSave(content, game);
   assert.deepEqual(sim.validateGame(content, game), []);
   assert.deepEqual([game.dialogue.sceneId, game.dialogueQueue], [next, []]);
   const alone = talking({ sceneId: 'cut', nodeId: 'a' });
-  sim.repairDialogue(content, alone);
+  sim.repairSave(content, alone);
   assert.equal(sim.activity(alone), 'camp');
   const sound = talking({ sceneId: next, nodeId: start });
   const before = JSON.stringify(sound);
-  sim.repairDialogue(content, sound);
+  sim.repairSave(content, sound);
   assert.equal(JSON.stringify(sound), before);
 });
 
@@ -172,4 +172,31 @@ test('a finale saved after its hall had marched, before builds kept a flag for t
   assert.ok(!('finale_king_out' in game.flags), 'the King has not set out');
   const out = load({ version, data: { ...old, map: { ...old.map, events: { ...old.map.events, king_walks: true } } } });
   assert.equal(out.flags.finale_king_out, true);
+});
+
+test('a King who had risen in his hall before builds kept a flag for the road does not rise again', () => {
+  const { version, saves } = JSON.parse(readFileSync(new URL('4b58c08.json', folder), 'utf8'));
+  const { data } = saves.find((save) => save.when === 'camp');
+  const old = load({ version, data: { ...data, mapsOpen: ['finale'] } });
+  sim.issue(content, old, { type: 'startMap', mapId: 'finale' });
+  Object.assign(old, { dialogue: null, dialogueQueue: [] });
+  old.map.events = { king_walks: true, king_walks_seen: true, king_rises: true };
+  old.map.defeated.push('king_first');
+  delete old.map.deployed.king_first;
+  const scenes = (saved) => {
+    const game = load(saved);
+    sim.repairSave(content, game);
+    assert.deepEqual(sim.validateGame(content, game), []);
+    sim.drainEvents(game);
+    playOnQuietly(game);
+    return game.events.filter((event) => event.type === 'dialogueStarted').map((event) => event.sceneId);
+  };
+  const playOnQuietly = (game) => {
+    for (let i = 0; i < 20; i++) if (!sim.step(content, game)) sim.issue(content, game, { type: 'dialogueNext' });
+  };
+  assert.ok(!scenes({ version, data: old }).includes('finale_rises_far'), 'from before version 5');
+  const five = sim.migrations[4](old);
+  assert.ok(!scenes({ version: 5, data: five }).includes('finale_rises_far'), 'and saved again by the build that first wrote version 5');
+  const unrisen = { ...five, map: { ...five.map, events: { king_walks: true, king_walks_seen: true } } };
+  assert.ok(scenes({ version: 5, data: unrisen }).includes('finale_rises_far'), 'one who has not risen yet does');
 });

@@ -117,7 +117,7 @@ export function drawSite(ctx, def, state, x, y, { selected, night, time }) {
       }
     }
   }
-  const frame = getIcon(`site_${def.type}_${state.owner}${night ? '_night' : ''}`);
+  const frame = getIcon(`site_${def.look ?? def.type}_${state.owner}${night ? '_night' : ''}`);
   ctx.drawImage(frame.image, frame.sx, frame.sy, frame.w, frame.h, Math.round(x - frame.w / 2), Math.round(y + 10 - frame.h), frame.w, frame.h);
   sideMark(ctx, state.owner, x + 13, y - 24 + (Math.floor(time * 3 + def.x) % 2));
 }

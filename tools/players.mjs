@@ -394,22 +394,24 @@ const averageLevel = (game) => {
 
 /**
  * Plays a campaign up to `lastMap`. Returns one record per attempt at a map, and the final state.
+ * With `side`, every optional map is played too when it opens. One that is not won in `tries` attempts is passed over.
  * On the map `sitsOn` the player only waits at the base, with `gift` more gold to prepare with.
  */
-export function playCampaign(content, { seed, styleName, lastMap, sitsOn, gift = 0, tries = 3, maxDays = 30 }) {
+export function playCampaign(content, { seed, styleName, lastMap, sitsOn, gift = 0, tries = 3, maxDays = 30, side = false }) {
   let rng = createRng(seed * 7919 + 13);
   const answers = content.story.questionnaire.map((question) => pick(rng, question.answers).id);
   let game = sim.createGame(content, { seed, leaderName: 'Bot', answers });
   const records = [];
+  const passed = new Set();
   for (;;) {
-    const sits = game.mapsOpen[0] === sitsOn;
+    const mapId = (side && game.mapsOpen.find((id) => content.maps[id].opens && !passed.has(id))) || game.mapsOpen[0];
+    const sits = mapId === sitsOn;
     const style = sits ? SITTER : STYLES[styleName];
     let player = createPlayer(content, game, style, rng);
     while (sim.activity(game) === 'dialogue') player.talk();
     if (sim.activity(game) !== 'camp') return { records, game };
     if (sits) game.gold += gift;
     player.prepare();
-    const [mapId] = game.mapsOpen;
     const saved = structuredClone(game);
     let outcome;
     for (let attempt = 1; attempt <= tries && outcome !== 'victory'; attempt++) {
@@ -437,7 +439,12 @@ export function playCampaign(content, { seed, styleName, lastMap, sitsOn, gift =
         leaderLevel: game.units[game.leaderId].level, army: Object.keys(game.units).length, use: player.tally.use,
       });
     }
-    if (outcome !== 'victory' || mapId === lastMap) return { records, game };
+    if (mapId === lastMap || (outcome !== 'victory' && !content.maps[mapId].opens)) return { records, game };
+    if (outcome !== 'victory') {
+      game = saved;
+      passed.add(mapId);
+      continue;
+    }
     player.must({ type: 'leaveMap' });
   }
 }

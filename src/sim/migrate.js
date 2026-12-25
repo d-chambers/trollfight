@@ -1,5 +1,7 @@
 // Brings saves of older builds up to date. Each function takes the data of one version and returns that of the next.
 
+import { repairDialogue } from './dialogue.js';
+import { openSideMaps } from './mapstate.js';
 import { livingArmy } from './state.js';
 
 /** Version 1 to 2: sieges, setbacks, defeats and pursuit. Later builds of version 1 had some of these fields already. */
@@ -33,4 +35,15 @@ export function toVersion5(game) {
   if (game.map?.id !== 'finale') return game;
   const { hall_empties: hasMarched, king_walks: isOut } = game.map.events;
   return { ...game, flags: { ...game.flags, ...(hasMarched && { finale_struck: true }), ...(isOut && { finale_king_out: true }) } };
+}
+
+/**
+ * Fits a loaded save to the content as it is now, whatever its version: its scenes may have been rewritten, and optional
+ * maps may have been added where it stands.
+ */
+export function repairSave(content, game) {
+  // The King rises once, in his hall or on the road. Before version 5 only the hall was recorded.
+  if (game.map?.events.king_rises) game.map.events.king_carried = true;
+  openSideMaps(content, game);
+  repairDialogue(content, game);
 }
