@@ -11,6 +11,7 @@ import { drawBlock, drawLine } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { plural } from '../ui/words.js';
 import { menu } from './dialogs.js';
+import { drawNameRemark, spareCard } from './secrets.js';
 
 const DEFAULT_NAME = 'Bramble';
 
@@ -67,6 +68,7 @@ export function naming(app) {
       ui.input({ id: 'name', x: 204, y: 112, w: 232, value: name, label: 'Name', max: 14, onChange: (v) => { name = v; }, onEnter: start });
       ui.button({ id: 'suggest', x: 204, y: 148, w: 112, h: 20, label: DEFAULT_NAME, tip: 'Use this name.', onClick: () => { name = DEFAULT_NAME; } });
       ui.button({ id: 'named', x: 324, y: 148, w: 112, h: 20, label: 'That is me', style: 'primary', disabled: name.trim() ? false : 'Type a name first, or use the one offered.', key: ['Enter', 'NumpadEnter'], onClick: start });
+      ui.paint((ctx) => drawNameRemark(ctx, name));
     },
     view: () => ({ name }),
   });
@@ -82,6 +84,7 @@ export function questionnaireScene(app) {
   let answers = [];
   let outcome = null;
   let turned = 0;
+  const spare = spareCard();
 
   function show() {
     if (phase === 'question') speech.say({ text: questionnaire[step].text, speaker: 'pell', side: 'left', key: `q${step}` }, 'kitchen_night');
@@ -154,6 +157,7 @@ export function questionnaireScene(app) {
       if (session.activity() === 'questionnaire') show();
     },
     back,
+    early: (event, ui) => spare.early(event, ui, phase === 'question' ? step : null),
     update(dt) {
       if (session.activity() !== 'questionnaire') return flow.advance();
       speech.update(dt);
@@ -167,7 +171,7 @@ export function questionnaireScene(app) {
       ui.button({ id: 'back', x: 6, y: 6, w: 68, h: 16, label: phase === 'question' && step <= first() ? 'Menu' : 'Back', style: 'plain', font: 'small', onClick: back });
       if (phase === 'reading') return reading(ui);
       const question = questionnaire[step];
-      ui.paint((ctx) => drawCard(ctx, content.cards[question.card], 512, 62 + Math.round((1 - turned) * 40), turned));
+      ui.paint((ctx) => spare.draw(ctx, ui.time) || drawCard(ctx, content.cards[question.card], 512, 62 + Math.round((1 - turned) * 40), turned));
       ui.text(`Card ${step + 1} of ${questionnaire.length}`, 506, 48, { font: 'small', color: C.gold, w: 116, align: 'center', shadow: true });
       if (speech.done && speech.lastPage) choiceList(ui, question.answers, answer);
     },

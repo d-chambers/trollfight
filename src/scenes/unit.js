@@ -1,6 +1,7 @@
 // Everything about one unit: what it does in each row, what it carries, what it can become.
 import { drawBackdrop, header, act } from './army.js';
 import { askName } from './dialogs.js';
+import { prodding } from './secrets.js';
 import { icon, outline, rect } from '../ui/paint.js';
 import { actionTip, alignmentGauge, drawPortrait, drawUnit, fallenMark, hpBar, rowActions, statBlock } from '../ui/parts.js';
 import { createScene } from '../ui/scene.js';
@@ -27,6 +28,7 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
   const { session, ask, content } = app;
   let id = unitId;
   let slot = null;
+  const prods = prodding();
 
   const all = () => Object.values(session.game.units);
   const unit = () => session.game.units[id];
@@ -43,7 +45,9 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
       if (slot) slot = null;
       else app.scenes.pop();
     },
+    early: (event, ui) => prods.early(event, ui, unit()),
     under: drawBackdrop,
+    over: (ctx, ui) => prods.draw(ctx, ui.time, unit()),
     build(ui) {
       const u = unit();
       const cls = content.classes[u.class];

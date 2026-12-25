@@ -9,6 +9,7 @@ import { giveUpScene } from './hand.js';
 import { createGround, darkness, drawGlow, drawSky, drawChase, drawPath, drawSite, drawSiteName, siteNameSpot, drawSquad, TILE, VIEW } from './mapview.js';
 import { deployScene, liberationScene, logScene, reviveScene, scoutScene } from './mapwindows.js';
 import { createWatch, NEAR_BASE } from './watch.js';
+import { wayside } from './secrets.js';
 import { siegeBanner, siegeNotice } from './siege.js';
 import { shopScene } from './shop.js';
 import { frameIn, outline, rect, windowFrame } from '../ui/paint.js';
@@ -34,6 +35,7 @@ export function mapScene(app) {
   const ground = createGround(content, def);
   const clock = createClock();
   const watch = createWatch(app);
+  const sign = wayside(def);
   clock.speed = settings.mapSpeed;
   clock.paused = true;
 
@@ -408,6 +410,7 @@ export function mapScene(app) {
     if (over) return pickSite(over.id);
     selected = null;
     site = null;
+    sign.click(toMap(x, y));
   }
 
   // ---------------------------------------------------------------- the ground
@@ -478,6 +481,7 @@ export function mapScene(app) {
     ctx.clip();
     rect(ctx, VIEW.x, VIEW.y, VIEW.w, VIEW.h, C.ink);
     ctx.drawImage(ground.layer(Math.floor(time * 3)), VIEW.x - Math.round(cam.x), VIEW.y - Math.round(cam.y));
+    sign.draw(ctx, toScreen);
 
     const sites = visibleSites().map((entry) => ({ entry, at: toScreen(centre(entry)) }));
     const now = ask.clock();
@@ -534,6 +538,7 @@ export function mapScene(app) {
   function drawGround(ctx, ui) {
     const { x, y } = ui.mouse;
     if (selected || site || notice || !inView(x, y) || app.scenes.top?.name !== 'map') return;
+    if (sign.tell(ctx, toMap(x, y), toScreen, VIEW)) return;
     const text = groundLine(toMap(x, y), 'foot');
     const w = textWidth(text, 'small') + 10;
     const top = VIEW.y + 3 + (ask.clock().night ? 19 : 0) + (ask.tooManyCards() ? 19 : 0);

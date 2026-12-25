@@ -7,6 +7,7 @@ import { C } from '../ui/theme.js';
 import { credits } from './endings.js';
 import { confirm, options, saves } from './dialogs.js';
 import { naming } from './newgame.js';
+import { titleSecrets } from './secrets.js';
 
 function snow(ctx, time) {
   for (let i = 0; i < 70; i++) {
@@ -27,11 +28,13 @@ export function titleScene(app) {
     any = storage.list().length > 0;
   }
   look();
+  const secrets = titleSecrets();
   return createScene(app, {
     name: 'title',
     opaque: true,
     music: 'title',
     uncovered: look,
+    late: secrets.late,
     under(ctx, ui) {
       drawFrame(ctx, getBackground('title'), 0, 0);
       snow(ctx, ui.time);
@@ -50,6 +53,7 @@ export function titleScene(app) {
       rect(ctx, 320 - w / 2, 92, w, 1, C.edgeLit);
       rect(ctx, 320 - w / 2, 110, w, 1, C.edgeLit);
       drawLine(ctx, text, 320, 95, { color: C.text, align: 'center' });
+      secrets.draw(ctx, ui.time);
     },
     build(ui) {
       const begin = () => open(app, naming(app));
