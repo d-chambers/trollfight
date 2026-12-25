@@ -73,7 +73,7 @@ export const rules = {
 
   unit: { rollSpread: 1, traitSpread: 6, charismaEveryLevels: 3 },
 
-  exp: { won: 40, lost: 25, killer: 70, felled: 40, perLevel: 0.2, minScale: 0.1, maxScale: 2, maxPerBattle: 200, catchUpGap: 3, catchUp: 200, bench: 0.25 },
+  exp: { won: 24, lost: 12, killer: 44, felled: 24, perLevel: 0.2, minScale: 0.1, maxScale: 2, maxPerBattle: 200, catchUpGap: 3, catchUp: 200, bench: 0.2 },
 
   // Changes to a unit after a battle.
   conduct: {
@@ -151,7 +151,7 @@ export const rules = {
     reviveCostPerLevel: 25,
     sellPercent: 50,
     hireLevelBelow: 1, // under the average level of the living army
-    fitIncome: { great: 150, good: 100, poor: 50 }, // percent, by how well the liberator suited the town
+    fitIncome: { great: 130, good: 100, poor: 60 }, // percent, by how well the liberator suited the town
     fitHire: { great: 50, good: 100, poor: 150 },
     hirePerLevel: 20,
   },

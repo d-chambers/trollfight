@@ -44,13 +44,13 @@ A generic unit of class C at level L has `stat = round(base + growth * (L - 1))`
 
 Each unit alive at the end gets, rounded to an integer and capped at 200:
 
-`(won ? 40 : 25) * m(averageEnemyLevel) + sum over each enemy felled (killer ? 70 : 40) * m(enemyLevel)`, with `m(level) = clamp(1 + 0.2 * (level - unitLevel), 0.1, 2)`
+`(won ? 24 : 12) * m(averageEnemyLevel) + sum over each enemy felled (killer ? 44 : 24) * m(enemyLevel)`, with `m(level) = clamp(1 + 0.2 * (level - unitLevel), 0.1, 2)`
 
 Both parts shrink as a unit outgrows its enemies: at 5 levels above them a win is worth a tenth, and 5 levels below, double. One squad that fights everything soon stops gaining, while late arrivals catch up quickly.
 
-A draw counts as lost. An enemy raised and felled again counts once. Fallen units get nothing. Damage by cards has no killer, so everyone gets the 40 share. Enemies get nothing.
+A draw counts as lost. An enemy raised and felled again counts once. Fallen units get nothing. Damage by cards has no killer, so everyone gets the 24 share. Enemies get nothing.
 
-**The bench learns too.** Every living player unit that was not in the battle gets `exp.bench` 0.25 of the rounded average gained by those who were, times `m(averageEnemyLevel)` for its own level. Reserves and second squads stay within reach of the first; a unit far above the enemy gains almost nothing.
+**The bench learns too.** Every living player unit that was not in the battle gets `exp.bench` 0.2 of the rounded average gained by those who were, times `m(averageEnemyLevel)` for its own level. Reserves and second squads stay within reach of the first; a unit far above the enemy gains almost nothing.
 
 ### Alignment and charisma
 
@@ -114,9 +114,9 @@ One number, 0 to 100, starting at 50.
 
 | Grade | Fit | Reputation | Income there | Cards from a town | Hiring there |
 | --- | --- | --- | --- | --- | --- |
-| great | 85 or more | +2 | 150% | 2 | half price |
+| great | 85 or more | +2 | 130% | 2 | half price |
 | good | 65 to below 85 | +1 | 100% | 1 | normal |
-| poor | below 65 | -1 | 50% | none | 150% |
+| poor | below 65 | -1 | 60% | none | 150% |
 
 The numbers are `economy.fitIncome`, `reputation.fitCards` and `economy.fitHire`.
 
@@ -518,9 +518,9 @@ A map is won when its commander's squad is defeated. It is lost when the player'
 **A map that goes badly resolves itself**, with every step announced (`src/data/maps/helpers.js`):
 
 - **Warning.** `watch` shows a message each time an enemy squad comes within 8 tiles of the player's base. Then there are 6 hours of siege. Every main map's briefing says to leave a squad at home, and why.
-- **Help.** `relief` puts four volunteers in the reserve with some gold: once when few of the army are left alive (`armyLiving`: 10, 12, 14 and 14 on the four maps), and once on the morning of day 7 (day 5 in the finale).
+- **Help.** `relief` puts four volunteers in the reserve with some gold: once when few of the army are left alive (`armyLiving`: 10, 12, 20 and 22 on the four maps), and once on the morning of day 7 (day 4 in the finale).
 - **Sorties.** Some garrisons do not sit for ever: from a set day, one marches to retake a named town the player has freed (`sortie`), with a message. They never go for the base, and leave their own town open.
-- **Pressure.** On day 11 at 08:00 the commander announces that he is done waiting (`lastMarch`). On day 12 at 08:00 he leaves his base and marches on the player's. In the finale the hall empties on day 7, and the King follows on day 10 after a warning on day 9; his second form always makes for the door. One side then loses. This is the last resort for a stalemate. It must stay late, because beating the commander at one's own gate is easier than storming his.
+- **Pressure.** The commander announces a day ahead that he is done waiting, then marches on the player's base at 08:00 with his escort (`lastMarch`): on day 12, 11 and 9 on the three main maps. In the finale the hall empties on day 7, and the King follows on day 10 after a warning on day 9; his second form always makes for the door. One side then loses. The escort matters: a commander who comes alone is easier to beat at one's own gate than at his, and waiting at home would be the best plan.
 
 Losing returns the player to the autosave taken at `startMap`, or any manual save. Nothing carries over from a lost map. Autosaves are also made on every dawn, so a bad day can be replayed.
 
@@ -721,22 +721,22 @@ Coordinates are tiles from the top left. All sites are joined by road, so every 
 | | `map1` | `map2` | `map3` | `finale` |
 | --- | --- | --- | --- | --- |
 | Size | 48 x 32 | 56 x 36 | 64 x 32 | 28 x 18 |
-| Enemy squads (from start / later) | 7 / 2 | 9 / 4 | 11 / 4 | 4 / 2 to 4 |
-| Enemy levels, commander | 1-4, 5 | 6-10, 11 | 12-16, 17 | 14-18, 18 |
+| Enemy squads (from start / later) | 8 / 3 | 10 / 6 | 11 / 7 | 6 / 3 to 5 |
+| Enemy levels, commander | 2-5, 6 | 8-12, 13 | 12-17, 18 | 16-20, 20 |
 | Full daily income | 640 | 1100 | 1710 | 400 |
-| Gold from squads, on winning | 870, 1000 | 2550, 1800 | 5300, 2500 | 500, - |
-| Expected player level, start to end | 2 to 6 | 6 to 10-11 | 10-11 to 16 | 16 to 18 |
-| Battles expected | 25 | 37 | 45 | 18 |
-| Intended time at mixed speed | 15-20 min | 20-25 min | 20-25 min | 10 min |
+| Gold from squads, on winning | 1100, 1000 | 3080, 1800 | 6320, 2500 | 500, - |
+| Expected player level, start to end | 2 to 6 | 6 to 11 | 11 to 16 | 16 to 19 |
+| Battles expected | 29 | 53 | 60 | 38 |
+| Intended time at mixed speed | 10-15 min | 20-27 min | 25-30 min | 10-15 min |
 | Player's squads | 4 | 5-6 | 6-8 | 6-8 |
 
-**`map1`, the Low Bridges.** Two rivers cut the map in three; bridges at rows 9-10 (north), 17 (middle, first river) and 21-26 (south). Mudwick Span is far west, the school far east. Teaches, in order: deploying and paying, moving, a first fight that cannot be lost by a sensible squad (three level 1 palelings by daylight at Soakham), liberation and cards, formation, noon wages, night, temples, elements (the beads at Crook Ferry before the pale guard at Nether Tilt). At 14:00 on day 1 the Collectors come west to retake towns: the reason for keeping someone home. At 10:00 on day 2 a second squad follows. Living Paraders and risen come in separate squads here so each can be read. The commander's squad holds the school and does nothing else, so the player attacks when ready. Difficulty target: a first-time player wins about 75% of first attempts.
+**`map1`, the Low Bridges.** Two rivers cut the map in three; bridges at rows 9-10 (north), 17 (middle, first river) and 21-26 (south). Mudwick Span is far west, the school far east. Teaches, in order: deploying and paying, moving, a first fight that cannot be lost by a sensible squad (three level 1 palelings by daylight at Soakham), liberation and cards, formation, noon wages, night, temples, elements (the beads at Crook Ferry before the pale guard at Nether Tilt). At 14:00 on day 1 the Collectors come west to retake towns: the reason for keeping someone home. At 10:00 on day 2 a second squad follows, and at 16:00 a third by the south road. Living Paraders and risen come in separate squads here so each can be read. The commander's squad holds the school behind the Yard Line, and stays until day 12, so the player attacks when ready. Difficulty target: a first-time player wins about 80% of first attempts.
 
-**`map2`, the Turnip Hills.** Three roads: north by Hollowell and Lesser Turnip (forest), centre over the hills by Great Turnip, south by Rootmarket and Cider End. Towns lean differently: Fallow Cross (35) and Great Turnip (40) half like the Parade and are best freed by a grey leader; Lesser Turnip (70) wants a kind one. Living enemies use player classes and mirror the player's own tricks. Teaches: choosing who frees what, counters to large units, defending against hunters who go for leaders (keep a shield beside the leader), and fighting on two fronts, since First Wagon goes south at 08:00 on day 2 and the Wrestling Club north at 08:00 on day 3. The Night Choir hunts from 20:00 on day 1 and is much weaker if held off until morning. Target: 55% of first attempts won by a first-time player.
+**`map2`, the Turnip Hills.** Three roads: north by Hollowell and Lesser Turnip (forest), centre over the hills by Great Turnip, south by Rootmarket and Cider End. Towns lean differently: Fallow Cross (35) and Great Turnip (40) half like the Parade and are best freed by a grey leader; Lesser Turnip (70) wants a kind one. Living enemies use player classes and mirror the player's own tricks. Teaches: choosing who frees what, counters to large units, defending against hunters who go for leaders (keep a shield beside the leader), and fighting on two fronts, since attacks come in pairs by different roads: First Wagon and its escort at 08:00 on day 2, the Wrestling Club and its seconds at 08:00 on day 3. The Night Choir hunts from 20:00 on day 1 and is much weaker if held off until morning. Target: 60% of first attempts won by a first-time player.
 
-**`map3`, the Long White Road.** One fast causeway from end to end, held at Mile Nine, the Warm Stone and the second river by the strongest defensive squads, with slower town roads north and south that go round them. Snow halves the pace of everyone but the Parade. Teaches nothing new; tests all of it with advanced classes, storm and frost strikes on all targets, and enemies that hunt the reeve. Frost resistance is on sale before and during it. Target: 45% of first attempts by a first-time player.
+**`map3`, the Long White Road.** One fast causeway from end to end, held at Mile Nine, the Warm Stone and the second river by the strongest defensive squads, with slower town roads north and south that go round them. Snow halves the pace of everyone but the Parade. Teaches nothing new; tests all of it with advanced classes, storm and frost strikes on all targets, and enemies that hunt the reeve. Pairs leave Halt Gate at 08:00 on days 2 and 4, and two hunters come together in the dark at 20:00 on day 2. Frost resistance is on sale before and during it. Target: 45% of first attempts by a first-time player.
 
-**`finale`, the Standing Court.** One door, one hall, no towns, 400 gold a day. Two guarding squads at the door, Prim in the middle, the King at the end. After 18:00 those who stayed begin to hunt, so an early push is rewarded. Earlier choices add squads: the pupils if they were left walking, the drums if Rush was refused. The King fights twice, each time with about 640 hp that he keeps between battles. First he stands in front: `pale_sceptre` hits a row three times. Beaten, he gets up behind three pale guards and casts `long_winter`, frost on everyone, three times. His squad does not heal, so squads can take turns: the prototype needed about seven battles for both forms, taking turns between squads. He is never affected by status or rows being turned. Light and fire help, frost does almost nothing. Target: 45% of first attempts by a first-time player.
+**`finale`, the Standing Court.** One door, one hall, no towns, 400 gold a day. Two guarding squads at the door, Prim in the middle, one squad in each aisle, the King at the end. A last squad marches on the door at 06:00 on day 2. After 18:00 those who stayed begin to hunt, so an early push is rewarded. Earlier choices add squads: the pupils if they were left walking, the drums if Rush was refused. The King fights twice, each time with about 640 hp that he keeps between battles. First he stands in front: `pale_sceptre` hits a row three times. Beaten, he gets up behind three pale guards and casts `long_winter`, frost on everyone, three times. His squad does not heal, so squads can take turns: the prototype needed about seven battles for both forms, taking turns between squads. He is never affected by status or rows being turned. Light and fire help, frost does almost nothing. Target: 45% of first attempts by a first-time player.
 
 Enemy line-ups, orders and times are in `src/data/maps/`. A reinforcement appears at its listed point, a base or a site of its own; if a player squad is within 2 tiles, it waits until none is.
 
@@ -806,7 +806,22 @@ A seeded prototype of section 3 with the class and action tables of section 4 (`
 
 The Hearthlord fell 0.0 to 0.4 times per map. No starting type is more than 2 points from another.
 
-**Not tested:** everything on the real map (movement, economy, AI, reputation totals, time to finish), first-attempt win rates, equipment beyond a flat bonus, pushback into terrain.
+The campaign figures above come from the prototype, before the map rules existed. The whole game is measured with bots:
+
+**Bot campaigns** (`tools/bot.mjs`, players version 1, live data, 60 campaigns a style on seeds that were not used for tuning). No attempt stalled, and none lasted more than 12 days.
+
+| Map | First attempt: naive / cautious / aggressive | Within three | Median minutes |
+| --- | --- | --- | --- |
+| `map1` | 100 / 100 / 100% | 100 / 100 / 100% | 11 / 12 / 9 |
+| `map2` | 70 / 93 / 93% | 93 / 100 / 100% | 27 / 25 / 22 |
+| `map3` | 54 / 92 / 95% | 88 / 100 / 100% | 29 / 28 / 26 |
+| `finale` | 59 / 93 / 75% | 90 / 100 / 97% | 16 / 13 / 11 |
+
+Bots forget no rule and misread no map, so they are an upper bound for people.
+
+**What makes the game hard.** Enemy levels alone do nothing: experience grows with them and the army catches up. Lower experience alone, or more squads alone, hardly shows either (16 campaigns a style each). Lower experience, squads that arrive in pairs and moderately higher levels do it together. Help given to everyone makes the game easier for those who do not need it, so `relief` is tied to losses.
+
+**Not tested:** cruel or grey play through the story choices, and so how often each ending is reached; equipment beyond a flat bonus.
 
 ### Targets for `tools/` batches
 
@@ -817,6 +832,6 @@ Use `resolveBattle`, at least 300 seeded battles a pairing, half by day.
 3. One level is worth 55-65%, three levels no more than 82%.
 4. Rows exchanged: under 15%.
 5. Average battle 14 to 24 actions. Fewer than 10% end with a side wiped out at level 5.
-6. In bot campaigns (`tools/bot.mjs`, 40 or more seeds a style), maps won at the first attempt: `naive`, standing for a first-time player, about 75 / 55 / 45 / 45% on `map1` / `map2` / `map3` / finale, and at least 90% within three attempts; `cautious` and `aggressive`, standing for a competent player, about 90 / 80 / 70 / 65%. Main maps take 15 to 25 real minutes. No attempt may stall. Leader types within 5 points.
+6. In bot campaigns (`tools/bot.mjs`, 40 or more seeds a style), maps won at the first attempt: `naive`, standing for a first-time player, about 80 / 60 / 50 / 45% on `map1` / `map2` / `map3` / finale, and at least 90% within three attempts; `cautious` and `aggressive`, standing for a competent player, about 95 / 85 / 75 / 65%. Main maps take 15 to 25 real minutes. No attempt may stall. Leader types within 5 points.
 7. Of 10,000 random answer sheets, each leader type between 20% and 30%.
 8. No bot policy that uses a single squad for everything wins `map3` more often than a policy that spreads battles. If it does, lower `exp.maxScale` or raise the cost of resting before touching class numbers.

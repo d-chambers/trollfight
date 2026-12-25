@@ -52,8 +52,10 @@ export const relief = (id, { left, day, level, classes, money }) => ({
     say(`Word of your trouble has gone round. ${classes.length} volunteers are at the base, with ${money} gold from a whip-round. Make them a squad.`)],
 });
 
-/** The commander loses patience and marches on the player's base, so a stalemate ends one way or the other. */
-export const lastMarch = (squadId, siteId, name, day) => [
-  { id: 'march_warning', once: true, when: at(day - 1, 8), effects: [say(`${name} is done waiting, and marches on your base tomorrow at eight.`)] },
-  { id: 'march', once: true, when: at(day, 8), effects: [{ type: 'order', squadId, order: { type: 'capture', sites: [siteId] } }, say(`${name} has left the gates, and is coming for your base.`)] },
+/** The commander loses patience and marches on the player's base with his escort, so a stalemate ends one way or the other. */
+export const lastMarch = (squadIds, siteId, name, day) => [
+  { id: 'march_warning', once: true, when: at(day - 1, 8), effects: [say(`${name} is done waiting, and marches on your base tomorrow at eight, with everyone at the gates.`)] },
+  { id: 'march', once: true, when: at(day, 8), effects: [
+    ...squadIds.map((squadId) => ({ type: 'order', squadId, order: { type: 'capture', sites: [siteId] } })),
+    say(`${name} has left the gates, and is coming for your base.`)] },
 ];
