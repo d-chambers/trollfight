@@ -13,9 +13,6 @@ const LEVIES = {
   pennywade: [11, 22, ['paradesman', 0, 1], ['paradesman', 0, 0], ['mourner', 2, 1], ['slinger', 2, 2]],
   eelmarket: [20, 8, ['bridgehand', 0, 1], ['paleling', 0, 0], ['pale_guard', 0, 2], ['slinger', 2, 1]],
   crook_ferry: [22, 19, ['paradesman', 0, 1], ['paradesman', 0, 0], ['mourner', 2, 1], ['slinger', 2, 2]],
-  nether_tilt: [32, 25, ['bridgehand', 0, 1], ['paleling', 0, 0], ['pale_guard', 0, 2], ['slinger', 2, 1]],
-  upper_ditch: [33, 9, ['paradesman', 0, 1], ['paradesman', 0, 0], ['mourner', 2, 1], ['slinger', 2, 2]],
-  second_helping: [36, 18, ['bridgehand', 0, 1], ['paleling', 0, 0], ['pale_guard', 0, 2], ['slinger', 2, 1]],
 };
 
 export const map1 = {

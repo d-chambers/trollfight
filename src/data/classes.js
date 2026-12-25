@@ -147,7 +147,7 @@ export const classes = {
     slots: ['weapon', 'armor', 'accessory'],
     equipKinds: { weapon: ['blade'], armor: ['cloth', 'light', 'heavy'], accessory: ['charm'] },
     abilities: ['keen', 'night_blood'],
-    alignment: 26, charisma: 42, cost: 80,
+    alignment: 26, charisma: 42, cost: 80, hireCost: 800,
     promotions: [],
   },
   thornbow: {
@@ -192,7 +192,7 @@ export const classes = {
     slots: ['weapon', 'armor', 'accessory'],
     equipKinds: { weapon: ['staff'], armor: ['cloth'], accessory: ['charm'] },
     abilities: ['channel'],
-    alignment: 48, charisma: 44, cost: 80,
+    alignment: 48, charisma: 44, cost: 80, hireCost: 800,
     promotions: [],
   },
   hearthmother: {
@@ -207,7 +207,7 @@ export const classes = {
     slots: ['weapon', 'armor', 'accessory'],
     equipKinds: { weapon: ['ladle'], armor: ['cloth'], accessory: ['charm'] },
     abilities: ['day_blood'],
-    alignment: 68, charisma: 56, cost: 70,
+    alignment: 68, charisma: 56, cost: 70, hireCost: 700,
     promotions: [],
   },
   banneret: {
@@ -222,7 +222,7 @@ export const classes = {
     slots: ['weapon', 'armor', 'shield', 'accessory'],
     equipKinds: { weapon: ['hammer', 'blade'], armor: ['cloth', 'light', 'heavy'], shield: ['shield'], accessory: ['charm'] },
     abilities: ['shield_allies', 'banner', 'day_blood'],
-    alignment: 65, charisma: 62, cost: 90,
+    alignment: 65, charisma: 62, cost: 90, hireCost: 900,
     promotions: [],
   },
   dollwright: {

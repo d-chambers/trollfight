@@ -2,6 +2,7 @@
 
 import { chance, pick, randomInt } from '../core/rng.js';
 import { changeItem, clamp, emit, isNight, clockOf, nextUnitId, squadHolding, squadOf, unitOf, characterUnit } from './state.js';
+import { blowElement } from './battle.js';
 import { rally } from './mapstate.js';
 
 export const STATS = ['hp', 'str', 'vit', 'int', 'men', 'agi', 'dex'];
@@ -107,8 +108,33 @@ export function finalStats(content, unit, light, leader) {
 }
 
 /** @returns {import('../core/types.js').UnitStats} */
-export function unitStats(content, game, unitId) {
-  const unit = unitOf(game, unitId);
+export const unitStats = (content, game, unitId) => statsOf(content, game, unitOf(game, unitId));
+
+/** What wearing an item would change for a unit, or null when it cannot wear it. */
+export function equipEffect(content, game, unitId, itemId) {
+  const unit = game.units[unitId];
+  const item = content.items[itemId];
+  if (!unit || !item || !fits(content, unit, item.slot, item)) return null;
+  const dressed = { ...unit, equip: { ...unit.equip, [item.slot]: itemId } };
+  const [now, then] = [unit, dressed].map((one) => ({
+    ...statsOf(content, game, one), elements: rowsOf(content, game, one).map((row) => rowElement(content, one, row.action)),
+  }));
+  const changes = (before, after, keys) => Object.fromEntries(keys
+    .map((key) => [key, (after[key] ?? 0) - (before[key] ?? 0)]).filter(([, change]) => change !== 0));
+  const stats = changes(now, then, STATS);
+  const resist = changes(now.resist, then.resist, [...new Set([...Object.keys(now.resist), ...Object.keys(then.resist)])]);
+  const elements = now.elements.flatMap((from, row) => (from === then.elements[row] ? [] : [{ row, from, to: then.elements[row] }]));
+  return { stats, resist, elements, useful: elements.length > 0 || [stats, resist].some((part) => Object.keys(part).length > 0) };
+}
+
+/** The element of a unit's blows in one row. A healer or drummer attacks with something else when there is nobody to help. */
+function rowElement(content, unit, actionId) {
+  const idle = content.rules.battle.idleActions[content.actions[actionId].kind];
+  return blowElement(elementOf(content, unit), content.actions[idle ?? actionId], content.classes[unit.class].abilities.includes('channel'));
+}
+
+function statsOf(content, game, unit) {
+  const unitId = unit.id;
   const squad = squadHolding(game, unitId)
     ?? Object.values(game.map?.squads ?? {}).find((entry) => entry.members.some((member) => member.unitId === unitId));
   const light = game.map ? (clockOf(content, game).night ? -1 : 1) : 0;

@@ -92,16 +92,18 @@ export function planHire(content, game, { classId, siteId }) {
   };
 }
 
+const canRevive = (site) => site.type === 'temple' || site.revives === true;
+
 export function planRevive(content, game, { unitId, siteId }) {
   const unit = game.units[unitId];
   if (!unit || !game.map.sites[siteId]) return 'not_found';
   if (unit.hp > 0) return 'unit_alive';
-  if (siteDef(content, game.map.id, siteId).type !== 'temple' || !isBaseOrStoodOn(content, game, siteId)) return 'not_at_site';
+  if (!canRevive(siteDef(content, game.map.id, siteId)) || !isBaseOrStoodOn(content, game, siteId)) return 'not_at_site';
   const cost = reviveCost(content, game, unitId);
   if (game.gold < cost) return 'not_enough_gold';
   return () => {
     changeGold(game, -cost);
-    revive(content, game, unit, 50);
+    revive(content, game, unit, content.rules.economy.reviveHealth);
   };
 }
 

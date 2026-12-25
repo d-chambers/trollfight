@@ -13,6 +13,8 @@ export const rules = {
   maxTurns: 40,
   maxUnits: 40,
   handLimit: 8,
+  // The first draws of a campaign come from the cards that do no harm.
+  firstCards: { count: 4, from: ['fool', 'magician', 'priestess', 'empress', 'emperor', 'hierophant', 'lovers', 'chariot', 'strength', 'hermit', 'justice', 'star', 'sun', 'world'] },
   cardsPerBattle: 1,
   endings: [
     { when: { type: 'flag', flag: 'story_end', is: 'hearth' }, ending: 'hearth', sceneId: 'ending_hearth' },
@@ -115,7 +117,7 @@ export const rules = {
     stuckSpeed: 20, // percent, for a squad standing where it could not go
     contactRadius: 0.75,
     captureRadius: 0.4,
-    recoverHours: 0.25,
+    recoverHours: 0.5,
     captureRest: 3,
     blockRadius: 0.6,
     crowdPenalty: 10,
@@ -128,6 +130,8 @@ export const rules = {
     healPerHour: { base: 12, town: 8, temple: 15, hidden: 0 }, // percent of maximum hp, the player's squads standing still on an owned site
     enemyHealPerHour: 5, // anywhere; commanders never heal
     breakAfter: 2, // lost battles after which an enemy squad is finished
+    holdHours: 3, // an enemy must stand unopposed in a freed town for so long to take it back
+    retakeLimit: 1, // times a freed town can be taken back; after that it stays free
     settleHours: 2, // before a site can change hands again
     briefHours: 6, // a site held for less costs no reputation to lose
     reformPercent: 60,
@@ -149,8 +153,11 @@ export const rules = {
     upkeepPercent: 50,
     unpaidDamage: 10,
     reviveCostPerLevel: 25,
+    reviveHealth: 50, // percent of full health after a revival at a temple
     sellPercent: 50,
     hireLevelBelow: 1, // under the average level of the living army
+    fadeDay: 6, // from this day of a map on, sites pay only fadePercent
+    fadePercent: 50,
     fitIncome: { great: 130, good: 100, poor: 60 }, // percent, by how well the liberator suited the town
     fitHire: { great: 50, good: 100, poor: 150 },
     hirePerLevel: 35, // a recruit costs more than reviving a fallen troll of the same level
@@ -167,6 +174,6 @@ export const rules = {
     ['bridgehand', 'slinger', 'mudcaller', 'souptender'],
     ['bridgehand', 'slinger', 'mudcaller', 'souptender', 'mossback'],
     ['bridgehand', 'slinger', 'mudcaller', 'souptender', 'tollwarden', 'ragemaw', 'mossback', 'cragling'],
-    ['tollwarden', 'thornbow', 'hedgewitch', 'souptender', 'cragling', 'gloomgriff', 'bridgewyrm'],
+    ['tollwarden', 'thornbow', 'hedgewitch', 'souptender', 'cragling', 'gloomgriff', 'bridgewyrm', 'banneret', 'gravedancer', 'stormcaller', 'hearthmother'],
   ],
 };

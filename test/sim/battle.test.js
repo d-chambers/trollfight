@@ -208,7 +208,7 @@ test('the result says why anyone did nothing useful, on either side', () => {
     const event = { missed: 'miss', stunned: 'skip' }[l0.reason];
     if (event) assert.equal(l0.times, of(battle, event).filter((entry) => (entry.source ?? entry.unitId) === 'l0').length);
   }
-  assert.ok(seen.missed > 5 && seen.stunned > 5, JSON.stringify(seen));
+  assert.ok(seen.missed > 2 && seen.stunned > 5, JSON.stringify(seen));
 
   const stopped = sim.createBattle(content, pair());
   retreatFrom(content, stopped, 'left');

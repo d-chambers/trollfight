@@ -1,6 +1,6 @@
 // What enemy and neutral squads decide to do. Rules: docs/GDD.md section 6.
 
-import { halt, isBoss, nearestSite, siteCentre, tileCentre, walkTo } from './mapstate.js';
+import { halt, isBoss, isFreeForGood, nearestSite, siteCentre, tileCentre, walkTo } from './mapstate.js';
 import { distance } from './path.js';
 import { membersOf, squadOf } from './state.js';
 import { maxHp } from './units.js';
@@ -99,7 +99,7 @@ function capture(content, game, squad) {
   const target = nearby(content, game, squad);
   if (target) return go(content, game, squad, target);
   const { sites } = squad.order;
-  const wanted = sites.findIndex((id) => game.map.sites[id].owner !== squad.side);
+  const wanted = sites.findIndex((id) => game.map.sites[id].owner !== squad.side && !isFreeForGood(content, game, id));
   squad.orderStep = wanted === -1 ? sites.length - 1 : wanted;
   go(content, game, squad, siteCentre(content, game.map.id, sites[squad.orderStep]));
 }

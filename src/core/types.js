@@ -63,6 +63,7 @@
  * @property {number} maxDeployed      player squads on a map at once
  * @property {number} maxTurns         combat actions before a battle is called on damage
  * @property {Object} battle, prep, unit, exp, conduct, reputation, map, economy  numbers for each system; see src/data/rules.js and docs/GDD.md
+ * @property {{count: number, from: Id[]}} firstCards  the first cards of a game are drawn from this list
  * @property {Object[]} campShop       stock sold in camp
  * @property {Object[]} campHire       classes for hire in camp
  * @property {{when: Condition, ending: Id, sceneId: Id}[]} endings  first match wins; the last must always match
@@ -263,6 +264,7 @@
  * @property {Effect[]} [onLiberate]    first time the player takes it
  * @property {Id[]} [shop]              item ids sold
  * @property {Id[]} [hire]              class ids offered
+ * @property {boolean} [revives]        the fallen can be revived here, as at a temple
  */
 
 /**
@@ -523,8 +525,8 @@
 
 /**
  * @typedef {{owner: Side, found: boolean, liberated: boolean, siegeTick: number|null, lost: number,
- *   changedTick: number|null, fit: 'great'|'good'|'poor'|null}} SiteState
- * liberated: the player has taken it at least once. siegeTick: when enemies began taking the player's base, or null.
+ *   changedTick: number|null, fit: 'great'|'good'|'poor'|null, retaken: number}} SiteState
+ * liberated: the player has taken it at least once. siegeTick: when enemies began taking the player's base, or null. retaken: times the enemy took it back after the player freed it.
  * lost: times the player has lost it. changedTick: when it last changed hands. fit: how well the liberators suited it.
  */
 
@@ -632,6 +634,7 @@
  * @property {Object<Id, number>} hp    final hp of every unit
  * @property {Object<Id, Id[]>} kills   killer to victims
  * @property {number} rounds
+ * @property {Object<Id, {reason: 'fell'|'asleep'|'stunned'|'charmed'|'missed'|'immune'|'cut_short', times: number}>} idle  why each unit that did nothing useful did not
  */
 
 /**

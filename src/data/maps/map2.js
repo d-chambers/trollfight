@@ -11,9 +11,6 @@ const LEVIES = {
   rootmarket: [14, 24, ['stonefist', 0, 1], ['paradesman', 0, 0], ['candlebearer', 2, 2], ['drummer', 2, 0]],
   great_turnip: [25, 18, ['tollwarden', 0, 1], ['pale_guard', 0, 0], ['pale_guard', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 2]],
   lesser_turnip: [28, 8, ['stonefist', 0, 1], ['paradesman', 0, 0], ['candlebearer', 2, 2], ['drummer', 2, 0]],
-  cider_end: [30, 30, ['tollwarden', 0, 1], ['pale_guard', 0, 0], ['pale_guard', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 2]],
-  fallow_cross: [41, 21, ['stonefist', 0, 1], ['paradesman', 0, 0], ['candlebearer', 2, 2], ['drummer', 2, 0]],
-  stooped_oak: [39, 10, ['tollwarden', 0, 1], ['pale_guard', 0, 0], ['pale_guard', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 2]],
 };
 
 export const map2 = {

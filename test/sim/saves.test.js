@@ -99,6 +99,13 @@ test('the army of a map in progress counts the living only, so an old save gets 
   assert.deepEqual(sim.validateGame(content, lost), [], 'with nobody standing the save is still good');
 });
 
+test('an old campaign is past its first cards, and none of its towns has been retaken', () => {
+  const { version, saves } = JSON.parse(readFileSync(new URL('b5cfa3b.json', folder), 'utf8'));
+  const game = load({ version, data: saves.find((save) => save.when === 'march').data });
+  assert.ok(game.stats.drawn >= content.rules.firstCards.count);
+  assert.ok(Object.values(game.map.sites).every((site) => site.retaken === 0));
+});
+
 test('a leader renamed in the second build is known by the new name', () => {
   const { version, saves } = JSON.parse(readFileSync(new URL('d572441.json', folder), 'utf8'));
   for (const { data } of saves) {

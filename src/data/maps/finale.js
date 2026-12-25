@@ -22,7 +22,7 @@ export const finale = {
   id: 'finale', name: 'The Standing Court',
   briefing: 'Get past the Keeper of the Hour and reach the King. He will not fall once. Bring everyone.',
   width: 28, height: 18, terrain, overlay, theme: 'court', music: 'finale', startHour: 8,
-  sites: [site('court_door', 3, 9, 'player', { income: 400 }), site('standing_court', 24, 9, 'enemy', { income: 0 })],
+  sites: [site('court_door', 3, 9, 'player', { income: 400, revives: true }), site('standing_court', 24, 9, 'enemy', { income: 0 })],
   enemies: [
     { id: 'door_steady', name: 'The First Hundred', x: 12.5, y: 7.5, order: { type: 'guard', radius: 4 }, gold: 0, members: line(18, ['pale_guard', 0, 1], ['pale_guard', 0, 0], ['pale_guard', 0, 2], ['mourner', 2, 0], ['candlebearer', 2, 2]) },
     { id: 'court_wagons', name: 'The Carts', x: 12.5, y: 11.5, order: { type: 'guard', radius: 4 }, gold: 0, members: line(18, ['candlebearer', 2, 2], ['bonewagon', 0, 0], ['bonewagon', 1, 0]) },

@@ -74,18 +74,18 @@ export const baseTaken = (id, siteId, squadId) => ({
 });
 
 /**
- * A squad from every town still in the Parade's hands joins the commander's march, so waiting at home is not a plan.
- * `towns` maps each town to its place and the bodies it sends.
+ * The nearest towns the Parade still holds send a squad on the day the commander marches, and another the day after, so
+ * waiting at home is not a plan. Whoever has freed them meets nobody. `towns` maps each to its place and the bodies it sends.
  */
-export const levies = (towns, siteId, day, level) => Object.entries(towns).map(([townId, [x, y, ...bodies]]) => ({
-  id: `levy_${townId}`, name: 'The Town Column', x: x + 0.5, y: y + 0.5, order: { type: 'capture', sites: [siteId] }, gold: 0,
-  when: { type: 'all', of: [at(day, 8), { type: 'siteOwner', siteId: townId, side: 'enemy' }] }, members: line(level, ...bodies),
-}));
+export const levies = (towns, siteId, day, level) => Object.entries(towns).flatMap(([townId, [x, y, ...bodies]]) => [0, 1].map((later) => ({
+  id: `levy_${townId}_${later}`, name: 'The Town Column', x: x + 0.5, y: y + 0.5, order: { type: 'capture', sites: [siteId] }, gold: 0,
+  when: { type: 'all', of: [at(day + later, 8), { type: 'siteOwner', siteId: townId, side: 'enemy' }] }, members: line(level, ...bodies),
+})));
 
 /** The commander loses patience and marches on the player's base with his escort, so a stalemate ends one way or the other. */
 export const lastMarch = (squadIds, siteId, name, day) => [
-  { id: 'march_warning', once: true, when: at(day - 1, 8), effects: [say(`${name} is done waiting, and marches on your base tomorrow at eight, with everyone at the gates and a squad from every town the Parade still holds.`)] },
+  { id: 'march_warning', once: true, when: at(day - 1, 8), effects: [say(`${name} is done waiting, and marches on your base tomorrow at eight, with everyone at the gates and people from every town near you that the Parade still holds.`)] },
   { id: 'march', once: true, when: at(day, 8), effects: [
     ...squadIds.map((squadId) => ({ type: 'order', squadId, order: { type: 'capture', sites: [siteId] } })),
-    say(`${name} has left the gates, and is coming for your base. The towns the Parade holds are emptying too.`)] },
+    say(`${name} has left the gates, and is coming for your base. The towns the Parade still holds near you are emptying too.`)] },
 ];

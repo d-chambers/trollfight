@@ -15,10 +15,6 @@ const LEVIES = {
   mile_nine: [19, 17, ['stonefist', 0, 1], ['tollwarden', 0, 0], ['stonefist', 0, 2], ['candlebearer', 2, 2], ['drummer', 2, 0]],
   candle_row: [31, 9, ['banneret', 0, 1], ['pale_guard', 0, 0], ['gravedancer', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 2]],
   oxbell: [33, 24, ['stonefist', 0, 1], ['tollwarden', 0, 0], ['stonefist', 0, 2], ['candlebearer', 2, 2], ['drummer', 2, 0]],
-  frostpenny: [48, 8, ['banneret', 0, 1], ['pale_guard', 0, 0], ['gravedancer', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 2]],
-  sledgewright: [49, 24, ['stonefist', 0, 1], ['tollwarden', 0, 0], ['stonefist', 0, 2], ['candlebearer', 2, 2], ['drummer', 2, 0]],
-  folded_hands: [21, 8, ['banneret', 0, 1], ['pale_guard', 0, 0], ['gravedancer', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 2]],
-  warm_stone: [38, 15, ['stonefist', 0, 1], ['tollwarden', 0, 0], ['stonefist', 0, 2], ['candlebearer', 2, 2], ['drummer', 2, 0]],
 };
 
 export const map3 = {

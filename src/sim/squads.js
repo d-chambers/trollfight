@@ -181,13 +181,13 @@ export function heirOf(content, game, squad) {
     .sort((a, b) => b.charisma - a.charisma || b.level - a.level || (a.id < b.id ? -1 : 1))[0];
 }
 
-/** Makes sure a leader who is standing leads a squad. False when nobody is left who could. The fallen one is remembered. */
-export function takeOver(content, game, squad, side) {
+/** Makes sure a leader who is standing leads one of the player's squads. False when nobody is left who could. The fallen one is remembered. */
+export function takeOver(content, game, squad) {
   if (unitOf(game, squad.leaderId).hp > 0) return true;
   const heir = heirOf(content, game, squad);
   if (!heir) return false;
   squad.formerLeaderId ??= squad.leaderId;
-  lead(game, squad, side, heir.id);
+  lead(game, squad, heir.id);
   return true;
 }
 
@@ -195,16 +195,16 @@ export function takeOver(content, game, squad, side) {
 export function regainLead(content, game, squad, unit) {
   if (squad.formerLeaderId === unit.id) {
     delete squad.formerLeaderId;
-    lead(game, squad, 'player', unit.id);
+    lead(game, squad, unit.id);
     return true;
   }
-  return unitOf(game, squad.leaderId).hp <= 0 && takeOver(content, game, squad, 'player');
+  return unitOf(game, squad.leaderId).hp <= 0 && takeOver(content, game, squad);
 }
 
-function lead(game, squad, side, unitId) {
+function lead(game, squad, unitId) {
   const formerId = squad.leaderId;
   squad.leaderId = unitId;
-  emit(game, { type: 'leaderChanged', squadId: squad.id, side, unitId, formerId });
+  emit(game, { type: 'leaderChanged', squadId: squad.id, side: 'player', unitId, formerId });
 }
 
 /** Takes a unit out of the army for good, wherever it is. Its equipment stays. */

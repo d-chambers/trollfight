@@ -3,7 +3,7 @@
 import { distance, findPath, isPassable, travelTime } from './path.js';
 import { applyEffects, test } from './script.js';
 import { paceOf, regainLead, takeOver } from './squads.js';
-import { changeGold, changeItem, changeReputation, clamp, emit, livingArmy, nextUnitId, shiftReputation, squadOf, unitOf } from './state.js';
+import { clockOf, changeGold, changeItem, changeReputation, clamp, emit, livingArmy, nextUnitId, shiftReputation, squadOf, unitOf } from './state.js';
 import { gainExp, makeUnit, maxHp, revive } from './units.js';
 
 export const siteDef = (content, mapId, siteId) => content.maps[mapId].sites.find((site) => site.id === siteId);
@@ -33,6 +33,7 @@ export function startMap(content, game, mapId) {
       found: site.type !== 'hidden' && !site.hiddenUntilFound,
       liberated: site.owner === 'player',
       siegeTick: null,
+      retaken: 0,
       changedTick: null,
       lost: 0,
       fit: null,
@@ -205,7 +206,7 @@ export function defeat(content, game, squadId, reason) {
 /** Takes a player squad off the map, back to the army, with a living leader if it has one. */
 export function withdraw(content, game, squadId) {
   delete game.map.deployed[squadId];
-  takeOver(content, game, game.squads[squadId], 'player');
+  takeOver(content, game, game.squads[squadId]);
 }
 
 // ---------------------------------------------------------------- sites
@@ -254,9 +255,15 @@ export function fitFor(content, game, squadId, siteId) {
 }
 
 /** Gold a site pays each day in the player's hands. */
+/** True for a town that was lost once and freed again: the enemy leaves it alone. */
+export const isFreeForGood = (content, game, siteId) =>
+  siteDef(content, game.map.id, siteId).type !== 'base' && game.map.sites[siteId].retaken >= content.rules.map.retakeLimit;
+
 export function siteIncome(content, game, siteId) {
   const { fit } = game.map.sites[siteId];
-  return Math.round(((siteDef(content, game.map.id, siteId).income ?? 0) * content.rules.economy.fitIncome[fit ?? 'good']) / 100);
+  const { fitIncome, fadeDay, fadePercent } = content.rules.economy;
+  const share = clockOf(content, game).day >= fadeDay ? fadePercent / 100 : 1; // Nobody can give for ever.
+  return Math.round(((siteDef(content, game.map.id, siteId).income ?? 0) * fitIncome[fit ?? 'good'] * share) / 100);
 }
 
 function liberate(content, game, def, squadId) {

@@ -205,6 +205,11 @@ test('the validator accepts the test world and names each broken reference', () 
     [(content) => void (content.story.scenes.opening.nodes.b = { lines: line('x') }), /opening\.b: cannot be reached/],
     [(content) => void content.maps.field.onWin.push({ type: 'flag', flag: 'x' }), /flag has no value/],
     [(content) => void content.maps.field.onWin.push({ type: 'explode' }), /unknown effect 'explode'/],
+    [(content) => {
+      content.maps.field.enemies.push(foe('walkers', 7, 1));
+      content.maps.field.events.push({ id: 'news', once: true, when: { type: 'time', day: 2 },
+        effects: [{ type: 'order', squadId: 'walkers', order: { type: 'hold' } }, { type: 'message', text: 'They have left.' }] });
+    }, /events\.news: may tell of a squad that is gone/],
     [(content) => void content.rules.endings.pop(), /last must always match/],
     [(content) => void (content.squads.own.members[1].col = 1), /share a cell/],
     [(content) => void delete content.cards, /content\.cards is missing/],

@@ -45,7 +45,7 @@ function problemsIn(content, game) {
   const { scenes } = content.story;
   if (game.dialogue && !scenes[game.dialogue.sceneId]?.nodes[game.dialogue.nodeId]) say('dialogue is at an unknown node');
   for (const { sceneId } of game.dialogueQueue) if (!scenes[sceneId]) say(`unknown scene '${sceneId}'`);
-  for (const key of ['battles', 'won', 'kills', 'losses', 'liberated', 'days']) number(`stats.${key}`, game.stats[key], 0);
+  for (const key of ['battles', 'won', 'kills', 'losses', 'liberated', 'days', 'drawn']) number(`stats.${key}`, game.stats[key], 0);
   if (game.map !== null) checkMap(content, game, say, number);
   return problems;
 }

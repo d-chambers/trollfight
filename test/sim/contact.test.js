@@ -97,7 +97,7 @@ test('the player hears when a squad pushed back takes orders again', () => {
 });
 
 test('a beaten squad cannot take a town for three hours', () => {
-  const play = facing({ order: { type: 'capture', sites: ['shrine'] } }, at(8, 6));
+  const play = facing({ order: { type: 'capture', sites: ['shrine'] } }, at(8, 6), (content) => void (content.rules.map.holdHours = 0));
   play.squad('band').captureTick = play.game.map.tick + 600;
   play.drop('band', 4.5, 0.5);
   play.squad('band').order = { type: 'hold' };
@@ -275,23 +275,12 @@ test('after a win with a fallen leader the best of the others takes over, and th
   checkState(play.content, play.game);
 });
 
-test('after a defeat with a fallen leader the squad falls back like any other, and so does the enemy', () => {
+test('after a defeat with a fallen leader the squad falls back like any other', () => {
   const { play, chief } = trio();
   settle(play, 'right', [chief]);
   assert.deepEqual([play.squad(play.own).routed, play.squad(play.own).state], [false, 'pushed']);
   assert.ok(play.until(() => play.squad(play.own).state === 'idle'));
   assert.equal(play.why({ type: 'move', squadId: play.own, to: at(3, 3) }), null);
-
-  const theirs = trio().play;
-  const { leaderId } = theirs.game.map.squads.band;
-  settle(theirs, 'left', [leaderId]);
-  const band = theirs.squad('band');
-  assert.deepEqual([band.routed, band.state, band.losses], [false, 'pushed', 1]);
-  assert.notEqual(theirs.game.map.squads.band.leaderId, leaderId);
-
-  const winners = trio().play;
-  settle(winners, 'right', [winners.game.map.squads.band.leaderId]);
-  assert.deepEqual([winners.squad('band').routed, winners.squad('band').losses], [false, 0], 'a won battle is no defeat');
 });
 
 test('a leader raised in the same battle still leads', () => {
@@ -345,6 +334,20 @@ test('only a squad with nobody left who can lead goes home, and reviving anyone 
   settle(alone.play, 'left', [alone.chief, alone.pal]);
   assert.ok(alone.play.until(() => !alone.play.squad(alone.play.own)));
   assert.deepEqual(alone.play.seen('recalled'), [{ type: 'recalled', squadId: alone.play.own, reason: 'no_leader' }]);
+});
+
+test('an enemy squad follows nobody but its leader: without him it goes home and counts one defeat, even after a win', () => {
+  for (const winner of ['left', 'right']) {
+    const { play } = trio();
+    const { leaderId } = play.game.map.squads.band;
+    settle(play, winner, [leaderId]);
+    assert.deepEqual([play.squad('band').routed, play.squad('band').losses], [true, 1]);
+    assert.deepEqual([play.game.map.squads.band.leaderId, newLeader(play)], [leaderId, []]);
+  }
+  const { play } = trio();
+  const { leaderId } = play.game.map.squads.band;
+  settle(play, 'right', [leaderId], [leaderId]);
+  assert.deepEqual([play.squad('band').routed, play.squad('band').losses], [false, 0], 'raised in time');
 });
 
 test('whoever leaves the map says why, and so does the battle that did it', () => {
@@ -476,4 +479,50 @@ test('checking a move or a pursuit tells the way and the hours, as the preview d
   play.do({ type: 'move', squadId: play.own, to: at(6, 5), append: true });
   assert.ok(play.until(() => play.squad(play.own).state === 'idle'));
   assert.ok(Math.abs((play.game.map.tick - start) / 200 - longer.hours) < 0.1);
+});
+
+/** `band` alone in the player's town, which it wants. */
+function raided(change = () => {}) {
+  const play = facing({ order: { type: 'capture', sites: ['town'] } }, at(1, 3), change);
+  play.squad(play.own).readyTick = 1e9;
+  Object.assign(play.game.map.sites.town, { owner: 'player', liberated: true });
+  play.drop('band', 4.5, 6.5);
+  return play;
+}
+
+test('a freed town holds out for some hours, and one that was lost and freed again stays free', () => {
+  const play = raided((content) => Object.assign(content.rules.map, { holdHours: 3, retakeLimit: 1 }));
+  const { town } = play.game.map.sites;
+  play.hours(2.5);
+  assert.deepEqual(play.seen('siege'), [{ type: 'siege', siteId: 'town', squadId: 'band', losesMap: false }]);
+  assert.equal(town.owner, 'player');
+  play.hours(0.6);
+  assert.deepEqual([town.owner, town.retaken], ['enemy', 1]);
+  Object.assign(town, { owner: 'player' });
+  play.hours(10);
+  assert.deepEqual([town.owner, town.retaken, play.seen('siege').length], ['player', 1, 1]);
+});
+
+test('somebody who comes in time saves a town, and the hours start again', () => {
+  const play = raided((content) => Object.assign(content.rules.map, { holdHours: 3, retakeLimit: 1 }));
+  play.hours(2);
+  play.drop(play.own, 4.8, 6.5);
+  play.hours(0.1);
+  assert.equal(play.game.map.sites.town.siegeTick, null);
+  play.drop(play.own, 1.5, 3.5);
+  play.hours(2.5);
+  assert.equal(play.game.map.sites.town.owner, 'player');
+});
+
+test('a beaten enemy squad does not heal', () => {
+  const play = facing({ order: { type: 'hold' } }, at(1, 3));
+  const [{ unitId }] = play.game.map.squads.band.members;
+  const unit = play.game.map.units[unitId];
+  unit.hp = 40;
+  play.hours(2);
+  assert.ok(unit.hp > 40);
+  const { hp } = unit;
+  play.squad('band').losses = 1;
+  play.hours(2);
+  assert.equal(unit.hp, hp);
 });

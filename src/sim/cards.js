@@ -13,7 +13,11 @@ export function drawCard(content, game, cause = {}) {
     game.deck = shuffled(game.rng, Object.keys(content.cards).filter((id) => !game.cards.includes(id)));
   }
   if (game.deck.length === 0) return; // Every card there is, is in the hand.
-  const cardId = game.deck.shift();
+  // The first cards of a campaign are kind ones.
+  const { count, from } = content.rules.firstCards;
+  const kind = game.stats.drawn < count ? game.deck.findIndex((id) => from.includes(id)) : 0;
+  const [cardId] = game.deck.splice(Math.max(0, kind), 1);
+  game.stats.drawn++;
   game.cards.push(cardId);
   emit(game, { type: 'cardDrawn', cardId });
   applyEffects(content, game, content.cards[cardId].onDraw, { ...cause, from: { cause: 'card', cardId } });

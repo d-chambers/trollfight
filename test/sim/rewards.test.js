@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { content as real } from '../../src/data/index.js';
 import * as sim from '../../src/sim/index.js';
+import { applyEffects } from '../../src/sim/script.js';
 import { camp, foe, march } from './fixture.js';
 
 /** The first squad on its way to free the town, its leader suiting the townsfolk by `alignment` alone. */
@@ -129,6 +130,7 @@ test('every card of the deck does something visible when a town is freed', () =>
     for (const unit of Object.values(game.units)) Object.assign(unit, { alignment: 50, charisma: 50, luck: 50, hp: Math.ceil(unit.hp / 2) });
     game.units[game.squads[squadId].leaderId].alignment = town.alignment;
     game.cards = [];
+    game.stats.drawn = 99; // past the kind ones
     game.deck = [cardId, ...Object.keys(content.cards).filter((id) => id !== cardId)];
     Object.assign(game.map.deployed[squadId], { x: town.x + 0.5, y: town.y + 0.5, siteId: town.id });
     for (const id of Object.keys(game.map.deployed)) if (id !== squadId) delete game.map.deployed[id];
@@ -140,4 +142,61 @@ test('every card of the deck does something visible when a town is freed', () =>
     const blank = { ...real, cards: { ...real.cards, [cardId]: { ...real.cards[cardId], onDraw: [] } } };
     assert.notDeepEqual(after(real, cardId), after(blank, cardId), cardId);
   }
+});
+
+test('from the fade day on, sites pay less', () => {
+  const play = march((content) => Object.assign(content.rules.economy, { fadeDay: 2, fadePercent: 50 }));
+  const income = () => sim.upkeep(play.content, play.game).income;
+  assert.equal(income(), 100);
+  play.hours(24);
+  assert.equal(income(), 50);
+});
+
+test('the first cards of a campaign are kind ones, and then the deck decides', () => {
+  const play = march((content) => void (content.rules.firstCards.count = 1));
+  const { game } = play;
+  const cards = Object.keys(play.content.cards);
+  const kind = cards.slice(-2);
+  play.content.rules.firstCards.from = kind;
+  game.deck = [...cards];
+  const draw = () => {
+    applyEffects(play.content, game, [{ type: 'drawCard' }]);
+    return game.cards.at(-1);
+  };
+  game.cards = [];
+  assert.deepEqual([draw(), draw(), draw()], [kind[0], cards[0], kind[1]]);
+  assert.equal(new Set([...game.cards, ...game.deck]).size, cards.length);
+  Object.assign(game, { cards: [], deck: [cards[0]] });
+  game.stats.drawn = 0;
+  assert.equal(draw(), cards[0], 'with no kind card left, any will do');
+});
+
+test('the fallen come back at a temple, or wherever else a site says so', () => {
+  const play = march((content) => void (content.maps.field.sites[0].revives = true));
+  const { id } = play.unit('pal');
+  play.unit('pal').hp = 0;
+  assert.equal(play.why({ type: 'revive', unitId: id, siteId: 'home' }), null);
+  play.content.maps.field.sites[0].revives = false;
+  assert.equal(play.why({ type: 'revive', unitId: id, siteId: 'home' }), 'not_at_site');
+});
+
+test('what an item would change for a unit, down to the element of each row', () => {
+  const play = camp((content) => {
+    content.classes.mage.abilities = ['channel'];
+    Object.assign(content.classes.mage, { slots: ['accessory'], equipKinds: { accessory: ['charm'] } });
+    content.classes.thug.equipKinds = { ...content.classes.thug.equipKinds, accessory: ['charm'] };
+    content.items.bead = { id: 'bead', name: 'Bead', type: 'equipment', slot: 'accessory', kind: 'charm', stats: {}, element: 'frost', price: 1 };
+    content.items.cloak = { id: 'cloak', name: 'Cloak', type: 'equipment', slot: 'accessory', kind: 'charm', stats: { agi: -1 }, resist: { fire: 20 }, price: 1 };
+  });
+  const effect = (kind, itemId) => sim.equipEffect(play.content, play.game, play.unit(kind).id, itemId);
+  const before = JSON.stringify(play.game);
+  const all = [0, 1, 2].map((row) => ({ row, from: 'fire', to: 'frost' }));
+  assert.deepEqual(effect('mage', 'bead'), { stats: {}, resist: {}, elements: all, useful: true });
+  assert.deepEqual(effect('thug', 'bead'), { stats: {}, resist: {}, elements: [], useful: false });
+  assert.deepEqual(effect('thug', 'cloak'), { stats: { agi: -1 }, resist: { fire: 20 }, elements: [], useful: true });
+  assert.equal(effect('mage', 'blade'), null);
+  assert.equal(effect('mage', 'soup'), null);
+  assert.equal(JSON.stringify(play.game), before);
+  play.unit('mage').equip.accessory = 'bead';
+  assert.equal(effect('mage', 'bead').useful, false, 'worn already');
 });

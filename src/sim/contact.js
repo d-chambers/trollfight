@@ -86,9 +86,11 @@ export function concludeBattle(content, game) {
   const exp = reward(content, game, battle);
   if (result.dead.includes(game.leaderId)) setback(content, game, content.rules.reputation.leaderFell, { cause: 'leader_fell' });
 
-  // Somebody takes over from a fallen leader at once. A squad with nobody left who could goes home.
+  // The player's trolls can follow anybody: somebody takes over from a fallen leader at once, and only a squad with nobody left
+  // who could goes home. The enemy follows one voice, and goes home without it.
   for (const squad of [own, foe]) {
-    if (takeOver(content, game, squadOf(game, squad.id), squad.side)) continue;
+    const group = squadOf(game, squad.id);
+    if (squad.side === 'player' ? takeOver(content, game, group) : unitOf(game, group.leaderId).hp > 0) continue;
     Object.assign(squad, { routed: true, pursuing: null, restingSince: null });
   }
   push(content, game, own, foe, battle.result.winner);
@@ -127,7 +129,7 @@ function push(content, game, own, foe, winner) {
     const beaten = winner !== side && winner !== 'draw';
     squad.lastFoe = other.id;
     squad.readyTick = game.map.tick + rules.recoverHours * ticksPerHour;
-    if (beaten || squad.routed) squad.losses++; // Losing everybody who could lead is a defeat too, whatever the score.
+    if (beaten || squad.routed) squad.losses++; // Being left without a leader is a defeat too, whatever the score.
     if (beaten) {
       squad.captureTick = game.map.tick + rules.captureRest * ticksPerHour;
     }

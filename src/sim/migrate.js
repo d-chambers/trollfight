@@ -21,3 +21,9 @@ export function toVersion3(game) {
   const map = game.map && { ...game.map, army: Math.max(1, livingArmy(game).length) };
   return { ...game, leaderName, map };
 }
+
+/** Version 3 to 4: how often each site was taken back, and how many cards were drawn. A running game is past its first cards. */
+export function toVersion4(game) {
+  const sites = game.map && Object.fromEntries(Object.entries(game.map.sites).map(([id, site]) => [id, { retaken: 0, ...site }]));
+  return { ...game, stats: { drawn: 99, ...game.stats }, map: game.map && { ...game.map, sites } };
+}

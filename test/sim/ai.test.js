@@ -79,7 +79,7 @@ test('a battered squad falls back to a site of its own, heals, and goes out agai
   assert.ok(play.until(() => play.squad('band').y < 2.5, 4000));
 });
 
-test('an enemy squad with nobody left to lead it runs to its base, reforms once, and stands guard there', () => {
+test('an enemy squad without its leader runs to its base, reforms once, and stands guard there', () => {
   const extra = { members: [
     { class: 'thug', level: 1, row: 0, col: 1, leader: true }, { class: 'giant', level: 1, row: 2, col: 1 },
   ] };

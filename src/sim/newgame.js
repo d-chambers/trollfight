@@ -56,7 +56,7 @@ export function newGame(content, { seed, leaderName, answers }) {
     dialogue: null,
     dialogueQueue: [],
     ending: null,
-    stats: { battles: 0, won: 0, kills: 0, losses: 0, liberated: 0, days: 0 },
+    stats: { battles: 0, won: 0, kills: 0, losses: 0, liberated: 0, days: 0, drawn: 0 },
     events: [],
   };
   if (answers) {

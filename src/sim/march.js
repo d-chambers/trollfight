@@ -2,7 +2,7 @@
 
 import { decide, healthOf } from './ai.js';
 import { areOpposed, concludeBattle, meet } from './contact.js';
-import { arriveHome, finishMap, halt, hasStronghold, isBoss, noteSite, sendHome, setOwner, siteDef, spawnReady, siteIncome, walkTo } from './mapstate.js';
+import { arriveHome, finishMap, halt, hasStronghold, isBoss, isFreeForGood, noteSite, sendHome, setOwner, siteDef, spawnReady, siteIncome, walkTo } from './mapstate.js';
 import { distance, speedAt } from './path.js';
 import { applyEffects, test } from './script.js';
 import { costOf, paceOf } from './squads.js';
@@ -112,7 +112,7 @@ function heal(content, game) {
     if (squad.state !== 'idle' || squad.routed) continue;
     let percent = 0;
     // What is done to a commander stays done.
-    if (squad.side !== 'player') percent = isBoss(content, game, squad.id) ? 0 : enemyPercent;
+    if (squad.side !== 'player') percent = isBoss(content, game, squad.id) || squad.losses > 0 ? 0 : enemyPercent;
     else if (squad.siteId && map.sites[squad.siteId].owner === 'player') percent = healPerHour[siteDef(content, map.id, squad.siteId).type];
     if (percent > 0) for (const unit of units) mend(unit, percent);
   }
@@ -215,18 +215,22 @@ function takeSites(content, game) {
     if (site.type === 'hidden') continue;
     const centre = { x: site.x + 0.5, y: site.y + 0.5 };
     if (squads.some((other) => other.side === owner && isPresent(other) && distance(other, centre) <= content.rules.map.contactRadius)) continue;
-    // The player's base does not fall at once: there are siegeHours to get somebody there.
-    if (site.type === 'base' && owner === 'player') {
-      // A siege takes fit troops, unless the commander leads it himself.
-      if (!isBoss(content, game, squad.id) && healthOf(content, game, squad.id) < content.rules.map.siegeHealth) continue;
+    const rules = content.rules.map;
+    // What the player holds does not fall at once: there are some hours to get somebody there.
+    if (owner === 'player') {
       const state = map.sites[squad.siteId];
+      const isBase = site.type === 'base';
+      if (isFreeForGood(content, game, squad.siteId)) continue;
+      // The siege of a base takes fit troops, unless the commander leads it himself.
+      if (isBase && !isBoss(content, game, squad.id) && healthOf(content, game, squad.id) < rules.siegeHealth) continue;
       besieged.add(squad.siteId);
       if (state.siegeTick === null) {
         state.siegeTick = map.tick;
         emit(game, { type: 'siege', siteId: squad.siteId, squadId: squad.id, losesMap: wouldLose(content, game, squad.siteId) });
       }
-      if (map.tick - state.siegeTick < content.rules.map.siegeHours * content.rules.ticksPerHour) continue;
-    } else if (changedTick !== null && map.tick - changedTick < content.rules.map.settleHours * content.rules.ticksPerHour) {
+      if (map.tick - state.siegeTick < (isBase ? rules.siegeHours : rules.holdHours) * content.rules.ticksPerHour) continue;
+      if (!isBase) state.retaken++;
+    } else if (changedTick !== null && map.tick - changedTick < rules.settleHours * content.rules.ticksPerHour) {
       continue; // It has only just changed hands.
     }
     setOwner(content, game, squad.siteId, squad.side, squad.id);

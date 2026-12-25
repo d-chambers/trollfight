@@ -94,9 +94,10 @@ const rules = {
     pushDistance: 3, drawPushDistance: 1.5, pushSpeed: 8, recoverHours: 0.25, captureRest: 3, blockRadius: 0.6, crowdPenalty: 10, breakAfter: 2, settleHours: 2, briefHours: 6,
     siteDefence: { base: 20, town: 10, temple: 10, hidden: 0 }, healPerHour: { base: 8, town: 5, temple: 10, hidden: 0 }, enemyHealPerHour: 5, siegeHealth: 40,
     reformPercent: 60, leaderReturnHour: 6, leaderReturnPercent: 50, huntRange: 14, captureChase: 3, fleeBelow: 35, fleeUntil: 80,
-    restHours: 12, spawnClear: 2, reformRadius: 4, guardSlack: 2, woundedBelow: 50, siegeHours: 2,
+    restHours: 12, spawnClear: 2, reformRadius: 4, guardSlack: 2, woundedBelow: 50, siegeHours: 2, holdHours: 2, retakeLimit: 9,
   },
-  economy: { payHour: 12, upkeepPercent: 50, unpaidDamage: 10, reviveCostPerLevel: 25, sellPercent: 50, hireLevelBelow: 1, hirePerLevel: 20, fitIncome: { great: 150, good: 100, poor: 50 }, fitHire: { great: 50, good: 100, poor: 150 } },
+  firstCards: { count: 0, from: [] },
+  economy: { reviveHealth: 50, fadeDay: 99, fadePercent: 50, payHour: 12, upkeepPercent: 50, unpaidDamage: 10, reviveCostPerLevel: 25, sellPercent: 50, hireLevelBelow: 1, hirePerLevel: 20, fitIncome: { great: 150, good: 100, poor: 50 }, fitHire: { great: 50, good: 100, poor: 150 } },
   campShop: [['blade', 'soup', 'feast'], ['blade']],
   campHire: [['thug'], ['thug', 'giant']],
 };

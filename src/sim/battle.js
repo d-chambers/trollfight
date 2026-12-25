@@ -149,7 +149,7 @@ function estimate(content, battle, view, source, target, action) {
   const physical = PHYSICAL.includes(action.kind);
   const raw = (attackStat(source, action.kind) * action.power) / 100;
   const guard = statOf(target, physical ? 'vit' : 'men');
-  const element = elementOf(source, action, physical);
+  const element = blowElement(source.unit.element, action, source.can('channel'));
   let damage = raw <= 0 ? 0 : (rules.damageScale * raw * raw) / (raw + guard);
   damage *= 1 - (target.unit.resist[element] ?? 0) / 100;
   if (target.side !== battle.input.attacker) damage *= 1 - (battle.input.defence ?? content.terrain[battle.input.terrain].defence) / 100;
@@ -179,10 +179,9 @@ function estimate(content, battle, view, source, target, action) {
 }
 
 /** A weapon's element replaces plain physical damage, and the element of a channeller's magic. */
-function elementOf(source, action, physical) {
-  const own = source.unit.element;
+export function blowElement(own, action, channels) {
   if (own === 'physical') return action.element;
-  return (physical ? action.element === 'physical' : source.can('channel')) ? own : action.element;
+  return (PHYSICAL.includes(action.kind) ? action.element === 'physical' : channels) ? own : action.element;
 }
 
 function inArea(target, team, area, column) {
