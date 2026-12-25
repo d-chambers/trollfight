@@ -12,7 +12,11 @@ export const map3 = {
             speaker: null,
             text: 'Last Chimney is well named. After it there is only the road, dead straight, and snow on either side as far as anybody has bothered to look.',
           },
-          { speaker: 'hodd', text: 'There is no toll on this road. There is nobody to pay it to.' },
+          {
+            speaker: 'hodd',
+            text: 'There is no toll on this road. There is nobody to pay it to.',
+            or: { speaker: null, text: "There's no toll on this road. There is nobody to pay it to." },
+          },
         ],
         branches: [
           { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'cart' },
@@ -28,7 +32,7 @@ export const map3 = {
             next: 'dob_road',
           },
         ],
-        next: 'tells',
+        next: 'stop',
       },
       cart: {
         effects: [{ type: 'reputation', amount: -6 }, { type: 'unit', scope: 'leader', change: { alignment: -4 } }],
@@ -36,10 +40,18 @@ export const map3 = {
           {
             speaker: 'hodd',
             text: "Harrow's carts are on time. They have come all night, every night. We have more bread than we can eat.",
+            or: {
+              speaker: null,
+              text: "Harrow's carts are on time. They have come all night, every night. There is more bread than the company can eat.",
+            },
           },
           {
             speaker: 'nettle',
             text: 'I tried to give some away at the last town. They said it was very good of us, and shut the door.',
+            or: {
+              speaker: null,
+              text: 'Somebody tried to give some away at the last town. They said it was very good of you, and shut the door.',
+            },
           },
         ],
         branches: [
@@ -55,7 +67,7 @@ export const map3 = {
             next: 'dob_road',
           },
         ],
-        next: 'tells',
+        next: 'stop',
       },
       loaves: {
         effects: [{ type: 'reputation', amount: 4 }],
@@ -64,7 +76,11 @@ export const map3 = {
             speaker: null,
             text: 'A cart has caught up with you from the hills, two days late and short of a wheel. The loaves are all different sizes.',
           },
-          { speaker: 'hodd', text: 'There is a note. "Picked by hand. Sorry about the shape."' },
+          {
+            speaker: 'hodd',
+            text: 'There is a note. "Picked by hand. Sorry about the shape."',
+            or: { speaker: null, text: 'There is a note. "Picked by hand. Sorry about the shape."' },
+          },
         ],
         branches: [
           {
@@ -78,7 +94,7 @@ export const map3 = {
             next: 'dob_road',
           },
         ],
-        next: 'tells',
+        next: 'stop',
       },
       dob_road: {
         effects: [{ type: 'reputation', amount: -4 }, { type: 'unit', scope: 'leader', change: { alignment: -6 } }],
@@ -88,22 +104,42 @@ export const map3 = {
             text: "Dob walks at the back with the pot. He hasn't asked how far it is. The ones who were walking behind him have moved up. They say it's warmer.",
           },
         ],
-        next: 'tells',
+        next: 'stop',
       },
       tells: {
         lines: [
           { speaker: 'grumma', text: "Stop here a minute. Before you all get cold and won't listen." },
           {
             speaker: 'grumma',
-            text: 'I marched with him. Osk. Two years, pier to pier, and I cooked for the lot. I should have said so in the marsh.',
+            text: 'I marched with Osk. Two years, and I cooked for the lot. We won. Then it was winter, and nobody had planted anything.',
           },
-          { speaker: 'nettle', text: 'You let us think he was a stranger.' },
-          { speaker: 'grumma', text: "He is, now. Or I hoped so. It's easier to march against a stranger." },
+          {
+            speaker: 'grumma',
+            text: 'We lost eleven hundred and four, in one camp, up this road. The ground was like iron. So we stood them up in a line, to wait for the thaw.',
+          },
+          {
+            speaker: 'grumma',
+            text: 'He read their names out every night, so nobody would be forgotten. And one night, one of them said "Here."',
+          },
+          { speaker: 'nettle', text: 'And he never stopped.', or: { speaker: null, text: 'He has never stopped.' } },
+          { speaker: 'grumma', text: "He's never dared. My Wick's in that line. He was nine." },
         ],
         choices: [
-          { id: 'ask', text: 'What was he like?', next: 'ask' },
-          { id: 'wick', text: "Why didn't you stop him?", next: 'wick' },
-          { id: 'go', text: 'Tell us while we walk.', next: 'go' },
+          {
+            id: 'ask',
+            text: 'What was he like?',
+            when: { type: 'not', of: { type: 'flag', flag: 'story_osk_like' } },
+            effects: [{ type: 'flag', flag: 'story_osk_like', value: true }],
+            next: 'ask',
+          },
+          {
+            id: 'wick',
+            text: "Why didn't you stop him?",
+            when: { type: 'not', of: { type: 'flag', flag: 'story_osk_wick' } },
+            effects: [{ type: 'flag', flag: 'story_osk_wick', value: true }],
+            next: 'wick',
+          },
+          { id: 'go', text: "We'd better get on.", next: 'go' },
         ],
       },
       ask: {
@@ -113,37 +149,90 @@ export const map3 = {
             text: "He knew everybody's name. That's all it was. You'd be up to your neck in a river, with the Barons shooting, and he'd ask how your knee was.",
           },
         ],
-        next: 'go',
+        choices: [
+          {
+            id: 'wick',
+            text: "Why didn't you stop him?",
+            when: { type: 'not', of: { type: 'flag', flag: 'story_osk_wick' } },
+            effects: [{ type: 'flag', flag: 'story_osk_wick', value: true }],
+            next: 'wick',
+          },
+          { id: 'go', text: "We'd better get on.", next: 'go' },
+        ],
       },
       wick: {
         lines: [
           {
             speaker: 'grumma',
-            text: 'Because my Wick was in that line. Nine years old. And Osk called his name one night, and Wick said "Here."',
+            text: 'You try it. Osk called his name, and Wick said "Here." I\'d have burned down the world to hear it.',
           },
-          {
-            speaker: 'grumma',
-            text: "I'd have burned down the world to hear it. And I did hear it, every night for a week. He never said anything else.",
-          },
+          { speaker: 'grumma', text: 'And I did hear it, every night for a week. He never said anything else.' },
           {
             speaker: 'grumma',
             text: "So I put my coat on and walked south. I left him standing there. I've made a great deal of soup since.",
           },
         ],
-        next: 'go',
+        choices: [
+          {
+            id: 'ask',
+            text: 'What was he like?',
+            when: { type: 'not', of: { type: 'flag', flag: 'story_osk_like' } },
+            effects: [{ type: 'flag', flag: 'story_osk_like', value: true }],
+            next: 'ask',
+          },
+          { id: 'go', text: "We'd better get on.", next: 'go' },
+        ],
       },
       go: {
         lines: [
           {
             speaker: 'nettle',
             text: "Halt's at the far end. The gate's held by a marshal called Rook. Beat Rook, and we're at his door.",
+            or: {
+              speaker: 'hodd',
+              text: 'Halt is at the far end. The gate is held by a marshal called Rook. Beat Rook, and we are at his door.',
+              or: {
+                speaker: null,
+                text: "Halt is at the far end, and the gate's held by a marshal called Rook. Beat Rook, and you're at his door.",
+              },
+            },
           },
           {
             speaker: 'hodd',
             text: 'Snow is slow and the nights are long. Hold the towns along the causeway, and do not let the column stretch.',
+            or: {
+              speaker: null,
+              text: "Snow is slow, and the nights are long. Hold the towns along the causeway, and don't let the column stretch.",
+            },
           },
-          { speaker: 'grumma', text: "Eat something hot whenever there's a roof. That's not advice." },
+          { speaker: 'grumma', text: "Eat something hot whenever there's a roof. That's not advice.", or: null },
         ],
+      },
+      stop: {
+        lines: [{ speaker: null, text: 'At the second milestone the company stops, to tie the baggage down.' }],
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'tells' }],
+        next: 'page',
+      },
+      page: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Grumma isn\'t here, but she has left a page for you, folded into the soup list. It\'s headed "In case".',
+          },
+          {
+            speaker: null,
+            text: '"I marched with Osk. We won, and then it was winter. We lost 1,104 in one camp. The ground was iron, so we stood them up until the thaw."',
+          },
+          {
+            speaker: null,
+            text: '"He read out the names each night, so they\'d not be forgotten. One night one of them said Here. He\'s never dared to stop."',
+          },
+          {
+            speaker: null,
+            text: '"My Wick is in that line. He was nine. If I\'m not up there with you, somebody say it for him. Keep warm. G."',
+          },
+        ],
+        next: 'go',
       },
     },
   },
@@ -160,40 +249,9 @@ export const map3 = {
             text: "Coldkettle. An iron-haired troll with one arm is waiting at the gate, and she doesn't look at you. She looks at your baggage.",
           },
           { speaker: 'ottoline', text: 'Eleven spoons. For this many trolls. Who runs this?' },
-          { speaker: 'grumma', text: 'Hello, Otty.' },
-          { speaker: 'ottoline', text: 'Sedge. You owe me a kettle.' },
-          {
-            speaker: 'ottoline',
-            text: 'Quartermaster Kerb. I supplied Osk Underspan for two years with nothing, and he freed a country with it.',
-          },
-          { speaker: 'ottoline', text: "So. Do you know who you're fighting, or are you just walking uphill?" },
         ],
-        branches: [
-          {
-            when: {
-              type: 'any',
-              of: [
-                { type: 'flag', flag: 'story_kept', is: 3 },
-                { type: 'flag', flag: 'story_kept', is: 4 },
-                { type: 'flag', flag: 'story_kept', is: 5 },
-                { type: 'flag', flag: 'story_kept', is: 6 },
-              ],
-            },
-            next: 'seen',
-          },
-          {
-            when: {
-              type: 'any',
-              of: [
-                { type: 'flag', flag: 'story_tally_cuff' },
-                { type: 'flag', flag: 'story_ledger' },
-                { type: 'reputation', min: 55 },
-              ],
-            },
-            next: 'knows',
-          },
-        ],
-        next: 'unknown',
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'otty' }],
+        next: 'quarter',
       },
       knows: {
         lines: [
@@ -221,11 +279,8 @@ export const map3 = {
         ],
       },
       join: {
-        lines: [
-          { speaker: 'ottoline', text: "Glad. Glad doesn't get boots. Show me the accounts." },
-          { speaker: 'hodd', text: 'They are up to date.' },
-          { speaker: 'ottoline', text: "Are they, now. What's your name, son?" },
-        ],
+        lines: [{ speaker: 'ottoline', text: "Glad. Glad doesn't get boots. Show me the accounts." }],
+        branches: [{ when: { type: 'hasCharacter', characterId: 'hodd', alive: true }, next: 'accounts' }],
       },
       rest: {
         lines: [
@@ -261,6 +316,51 @@ export const map3 = {
           { speaker: 'ottoline', text: "Go on up. He'll be so pleased with you. I'm stopping here." },
         ],
       },
+      otty: {
+        lines: [{ speaker: 'grumma', text: 'Hello, Otty.' }, { speaker: 'ottoline', text: 'Sedge. You owe me a kettle.' }],
+        next: 'quarter',
+      },
+      quarter: {
+        lines: [
+          {
+            speaker: 'ottoline',
+            text: 'Quartermaster Kerb. I supplied Osk Underspan for two years with nothing, and he freed a country with it.',
+          },
+          { speaker: 'ottoline', text: "So. Do you know who you're fighting, or are you just walking uphill?" },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'seen',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_tally_cuff' },
+                { type: 'flag', flag: 'story_ledger' },
+                { type: 'reputation', min: 55 },
+              ],
+            },
+            next: 'knows',
+          },
+        ],
+        next: 'unknown',
+      },
+      accounts: {
+        lines: [
+          { speaker: 'hodd', text: 'They are up to date.' },
+          { speaker: 'ottoline', text: "Are they, now. What's your name, son?" },
+        ],
+      },
     },
   },
   map3_first_camp: {
@@ -278,16 +378,41 @@ export const map3 = {
           },
           {
             speaker: 'grumma',
-            text: 'The ground was like iron. We broke every spade we had. So we stood them up, out of the wind, to wait for the thaw. Eleven hundred and four.',
+            text: "This is it. This is where we stood them. Close together, look, for the wind. I'd forgotten how close.",
+            or: {
+              speaker: null,
+              text: 'It is the line. Eleven hundred and four, stood close together, out of the wind.',
+            },
           },
           {
             speaker: 'grumma',
-            text: 'He walked along it every night and read them out. Only so nobody would be forgotten. It was a good thing to do.',
+            text: "He walked along it every night and read them out. It was a good thing to do. I'd still say so.",
+            or: null,
           },
           {
             speaker: 'grumma',
             text: 'Linnet Rook was here. One night he said "Linnet Rook", and she said "Here", and he sat down in the snow and laughed until he was sick.',
+            or: {
+              speaker: null,
+              text: "There's a board at one end, with the names cut in order. The first with a tick beside it is Linnet Rook.",
+            },
           },
+        ],
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'smaller' }],
+        next: 'board',
+      },
+      words: {
+        lines: [
+          {
+            speaker: 'grumma',
+            text: 'Eleven hundred and four, and nobody ever did. I could have, for mine. I had a whole week.',
+          },
+        ],
+        next: 'stay',
+      },
+      stay: { lines: [{ speaker: null, text: "The snow comes down and doesn't fill them." }] },
+      smaller: {
+        lines: [
           { speaker: null, text: 'The hollows go on. She stops at one that is smaller than the others.' },
           { speaker: 'grumma', text: 'Wick was here. Between Rook and Slate.' },
         ],
@@ -301,16 +426,22 @@ export const map3 = {
           { id: 'words', text: 'Nobody ever said the words?', next: 'words' },
         ],
       },
-      words: {
+      board: {
         lines: [
           {
-            speaker: 'grumma',
-            text: 'Eleven hundred and four, and nobody ever did. I could have, for mine. I had a whole week.',
+            speaker: null,
+            text: 'The hollows go on. One is smaller than the others. By the board, that would be Wick Sedge, between Rook and Slate.',
           },
         ],
-        next: 'stay',
+        choices: [
+          {
+            id: 'stay',
+            text: 'Stand there a while.',
+            effects: [{ type: 'reputation', amount: 1 }, { type: 'unit', scope: 'leader', change: { alignment: 2 } }],
+            next: 'stay',
+          },
+        ],
       },
-      stay: { lines: [{ speaker: null, text: "The snow comes down and doesn't fill them." }] },
     },
   },
   map3_olm: {
@@ -326,7 +457,17 @@ export const map3 = {
             text: 'What you took for a hill has a tree growing out of it and, on closer inspection, a nightcap. It opens one eye, about the size of a cartwheel.',
           },
           { speaker: 'olm', text: 'Drums.' },
-          { speaker: 'pell', text: "Everybody be very polite. I'd put it at nine tons.", mood: 'alarmed' },
+          {
+            speaker: 'pell',
+            text: "Everybody be very polite. I'd put it at nine tons.",
+            mood: 'alarmed',
+            or: {
+              speaker: 'nettle',
+              text: 'Everybody be very polite.',
+              mood: 'alarmed',
+              or: { speaker: null, text: 'It must weigh nine tons. Everybody has become very polite.' },
+            },
+          },
           { speaker: 'olm', text: 'Four hundred nights. Drums.' },
         ],
         choices: [
@@ -365,27 +506,34 @@ export const map3 = {
   map3_call: {
     id: 'map3_call',
     start: 'open',
-    background: 'white_road',
+    background: 'causeway_row',
     music: 'dialogue',
     nodes: {
       open: {
         lines: [
           {
             speaker: null,
-            text: "The causeway, after dark. The ones who've been laid out are lying in the lee of a cart, in a row, under every blanket you have.",
+            text: "Snow, so thick you can't see both sides of the causeway. The ones who've been laid out are in the lee of a cart, under every blanket.",
           },
           {
             speaker: 'pell',
             text: "I've got the list of them. I'm not suggesting anything. It's a list. All anybody would have to do is read it out.",
+            or: {
+              speaker: 'hodd',
+              text: 'I have the list of them. I suggest nothing. It is a list. All that anybody would have to do is read it out.',
+              or: { speaker: null, text: "There's a list of them. All that anybody would have to do is read it out." },
+            },
           },
           {
             speaker: 'grumma',
             text: "They'd get up. I'll say that for it. You'd have your army back by breakfast.",
             mood: 'grim',
+            or: { speaker: null, text: "They'd get up. You'd have your army back by breakfast." },
           },
           {
             speaker: 'nettle',
             text: "And if we lose up here, he walks down to Mudwick. So I don't know. Don't look at me. I don't know.",
+            or: { speaker: null, text: 'And if you lose up here, he walks down to Mudwick.' },
           },
         ],
         choices: [
@@ -408,12 +556,17 @@ export const map3 = {
         ],
       },
       read: {
+        background: 'causeway_called',
         lines: [
           {
             speaker: null,
             text: 'You read. One after another, all down the row, they say "Here." It is a very good sound. You find that you\'re smiling.',
           },
-          { speaker: 'hodd', text: 'All present. I have never once been able to write that.' },
+          {
+            speaker: 'hodd',
+            text: 'All present. I have never once been able to write that.',
+            or: { speaker: null, text: "All present. It isn't often that anyone can write that." },
+          },
         ],
       },
       carry: {
@@ -425,6 +578,10 @@ export const map3 = {
           {
             speaker: 'grumma',
             text: "I'd one of these put by. That's one of them up, the ordinary way. It's a start.",
+            or: {
+              speaker: null,
+              text: "There was a second helping put by for this. That's one of them up, the ordinary way. It's a start.",
+            },
           },
         ],
       },
@@ -433,29 +590,13 @@ export const map3 = {
   map3_boss: {
     id: 'map3_boss',
     start: 'open',
-    background: 'halt_gate',
+    background: 'white_road',
     music: 'boss',
     nodes: {
       open: {
-        lines: [
-          {
-            speaker: null,
-            text: 'The gate at Halt stands open. A slight figure in a coat that used to be red is standing in the middle of it. She salutes, half a beat late.',
-          },
-          { speaker: 'linnet', text: 'Osk asks you to go back. He asks nicely. He always does.' },
-          { speaker: 'grumma', text: "Hello, Linnet. It's Grumma. I used to do the cooking." },
-          {
-            speaker: 'linnet',
-            text: 'Sedge. Two sugars. You had a boy. He was small. He had a thing for his hands. For the cold.',
-          },
-          { speaker: 'grumma', text: 'Mittens.' },
-          { speaker: 'linnet', text: 'Mittens. Thank you. I had that one last week.' },
-        ],
-        choices: [
-          { id: 'tired', text: 'How long have you held this gate?', next: 'tired' },
-          { id: 'orders', text: "You don't have to follow him.", next: 'orders' },
-          { id: 'fight', text: 'Stand down, Marshal.', next: 'fight' },
-        ],
+        lines: [{ speaker: null, text: 'The drums stop. Somebody up ahead has held up a hand.' }],
+        branches: [{ when: { type: 'not', of: { type: 'squadNear', siteId: 'halt_gate', radius: 3 } }, next: 'road' }],
+        next: 'gate',
       },
       tired: {
         lines: [
@@ -482,20 +623,116 @@ export const map3 = {
       fight: {
         lines: [{ speaker: 'linnet', text: 'Now I have to do this well. I am sorry. I only know how to do it well.' }],
       },
+      gate: {
+        background: 'halt_gate',
+        lines: [
+          {
+            speaker: null,
+            text: 'The gate at Halt stands open. A slight figure in a coat that used to be red is standing in the middle of it. She salutes, half a beat late.',
+          },
+        ],
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'cook' }],
+        next: 'soup',
+      },
+      road: {
+        background: 'rook_road',
+        lines: [
+          {
+            speaker: null,
+            text: 'A slight figure in a coat that used to be red is standing in the middle of the road, with snow on both shoulders. She salutes, half a beat late.',
+          },
+        ],
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'cook' }],
+        next: 'soup',
+      },
+      cook: {
+        lines: [
+          { speaker: 'grumma', text: "Hello, Linnet. It's Grumma. I used to do the cooking." },
+          {
+            speaker: 'linnet',
+            text: 'Sedge. Two sugars. You had a boy. He was small. He had a thing for his hands. For the cold.',
+          },
+          { speaker: 'grumma', text: 'Mittens.' },
+          { speaker: 'linnet', text: 'Mittens. Thank you. I had that one last week.' },
+        ],
+        next: 'asks',
+      },
+      soup: {
+        lines: [
+          {
+            speaker: 'linnet',
+            text: "You have Sedge's soup. I can smell it. Two sugars. She had a boy. He was small. He had a thing for his hands. For the cold.",
+          },
+          { speaker: null, text: 'You say, "Mittens."' },
+          { speaker: 'linnet', text: 'Mittens. Thank you. I had that one last week.' },
+        ],
+        next: 'asks',
+      },
+      asks: {
+        lines: [{ speaker: 'linnet', text: 'Osk asks you to go back. He asks nicely. He always does.' }],
+        choices: [
+          { id: 'tired', text: 'How long have you been doing this?', next: 'tired' },
+          { id: 'orders', text: "You don't have to follow him.", next: 'orders' },
+          { id: 'fight', text: 'Stand down, Marshal.', next: 'fight' },
+        ],
+      },
     },
   },
   map3_outro: {
     id: 'map3_outro',
     start: 'open',
-    background: 'halt_gate',
+    background: 'rook_kneeling',
     music: 'dialogue',
     nodes: {
       open: {
         lines: [
           {
             speaker: null,
-            text: 'She is on her knees in the snow, and then she is sitting, and then she is lying on her back looking at it come down.',
+            text: 'She is on her knees in the snow. Then she is sitting.',
           },
+        ],
+        next: 'lying',
+      },
+      pay: { lines: [{ speaker: 'linnet', text: "That's it. That was the word." }], next: 'coat' },
+      coat: {
+        background: 'rook_coat',
+        lines: [
+          { speaker: null, text: 'The snow settles on her coat, and for the first time in a long while it stays.' },
+          {
+            speaker: 'grumma',
+            text: 'She was the first one who ever answered him. Thirty-one years, and nobody thought to ask her if she was tired.',
+            or: {
+              speaker: null,
+              text: 'She was the first who ever answered him. She had been standing up for thirty-one years.',
+            },
+          },
+        ],
+        next: 'close',
+      },
+      send: {
+        lines: [
+          { speaker: 'linnet', text: 'Tell him what?' },
+          {
+            speaker: 'grumma',
+            text: 'That you mind.',
+            or: { speaker: 'hodd', text: 'That you mind.', or: { speaker: null, text: 'You say, "That you mind."' } },
+          },
+        ],
+        next: 'stand',
+      },
+      close: {
+        background: 'halt_town',
+        lines: [
+          {
+            speaker: null,
+            text: 'Past the gate at Halt is a town with no smoke. All the doors are open. Somewhere ahead a voice, tired and quite pleasant, is reading out a list.',
+          },
+        ],
+      },
+      lying: {
+        background: 'rook_snow',
+        lines: [
+          { speaker: null, text: 'Then she is lying on her back, watching the snow come down.' },
           { speaker: 'linnet', text: "I'm not supposed to like this. Lying down." },
           { speaker: 'linnet', text: "He'll call me at the hour. I'll have to get up. Unless somebody..." },
           {
@@ -522,19 +759,9 @@ export const map3 = {
           },
         ],
       },
-      pay: { lines: [{ speaker: 'linnet', text: "That's it. That was the word." }], next: 'coat' },
-      coat: {
-        background: 'halt_gate_open',
+      stand: {
+        background: 'rook_up',
         lines: [
-          { speaker: null, text: 'The snow settles on her coat, and for the first time in a long while it stays.' },
-          { speaker: 'grumma', text: "First one to answer. It's right she's the first to go." },
-        ],
-        next: 'close',
-      },
-      send: {
-        lines: [
-          { speaker: 'linnet', text: 'Tell him what?' },
-          { speaker: 'grumma', text: 'That you mind.' },
           {
             speaker: null,
             text: 'It takes her a long time to stand up. Nobody helps, because she puts out a hand to say not to.',
@@ -546,14 +773,6 @@ export const map3 = {
           },
         ],
         next: 'close',
-      },
-      close: {
-        lines: [
-          {
-            speaker: null,
-            text: 'Beyond the gate is a town with no smoke. All the doors are open. Somewhere ahead a voice, tired and quite pleasant, is reading out a list.',
-          },
-        ],
       },
     },
   },
@@ -595,6 +814,10 @@ export const map3 = {
           {
             speaker: 'grumma',
             text: "I tried him on the beetroot. He said it was very nice. He says it's all very nice.",
+            or: {
+              speaker: null,
+              text: "Somebody tried him on the beetroot. He said it was very nice. He says it's all very nice.",
+            },
           },
           { speaker: null, text: 'His list is in your pocket. The last entry says "28, w. DUMPLING," underlined.' },
         ],
@@ -612,7 +835,7 @@ export const map3 = {
           },
           {
             id: 'keep',
-            text: "Just until Halt. We'll need the flasks.",
+            text: "Just until tomorrow. We'll need the flasks.",
             effects: [{ type: 'flag', flag: 'story_dob_kept', value: true }, { type: 'item', itemId: 'soup_flask', count: 4 }],
             next: 'dob_keep',
           },
@@ -631,7 +854,15 @@ export const map3 = {
         background: 'camp_snow',
         lines: [
           { speaker: null, text: "Then there's only the pot, and you catch it." },
-          { speaker: 'nettle', text: "Good. No, I'm not all right. But good." },
+          {
+            speaker: 'nettle',
+            text: "Good. No, I'm not all right. But good.",
+            or: {
+              speaker: 'hodd',
+              text: 'Good. I am not all right. But good.',
+              or: { speaker: null, text: "Nobody round the fire is all right. But it's good." },
+            },
+          },
         ],
         branches: [{ when: { type: 'flag', flag: 'story_isk_left' }, next: 'isk_back' }],
         next: 'plans',
@@ -649,7 +880,15 @@ export const map3 = {
       },
       dob_keep: {
         lines: [
-          { speaker: 'nettle', text: 'That\'s what Harrow said. "Until it\'s in."' },
+          {
+            speaker: 'nettle',
+            text: 'That\'s what Harrow said. "Until it\'s in."',
+            or: {
+              speaker: 'hodd',
+              text: 'Harrow said that. "Until it\'s in."',
+              or: { speaker: null, text: 'That is what Harrow said. "Until it\'s in."' },
+            },
+          },
           {
             speaker: null,
             text: 'Dob waits a moment longer, in case there is anything else, and goes back to the edge of the light.',
@@ -661,7 +900,11 @@ export const map3 = {
         lines: [
           {
             speaker: 'pell',
-            text: "I did us a card for tomorrow. It was the Fool. I did another and it was a label that just says Turnips. So it's open, is what I'd say.",
+            text: "I did us a card for tomorrow. It was The Turnip. I did another, and that was only a label. So it's open, is what I'd say.",
+            or: {
+              speaker: null,
+              text: "Somebody does a card for tomorrow. It's The Turnip. They do another, and that's only a label.",
+            },
           },
         ],
         next: 'hub',
@@ -672,7 +915,13 @@ export const map3 = {
           {
             id: 'grumma',
             text: 'Sit with Grumma.',
-            when: { type: 'not', of: { type: 'flag', flag: 'story_camp3_grumma' } },
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'grumma', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp3_grumma' } },
+              ],
+            },
             effects: [{ type: 'flag', flag: 'story_camp3_grumma', value: true }],
             next: 'grumma',
           },
@@ -750,7 +999,7 @@ export const map3 = {
           { speaker: 'grumma', text: "He'll ask how many you've lost. Tell him the truth. He'll know it anyway." },
           { speaker: 'grumma', text: "And if I go quiet at the S's, just give me a minute." },
         ],
-        next: 'hub',
+        next: 'hub2',
       },
       hodd: {
         lines: [
@@ -763,7 +1012,7 @@ export const map3 = {
             text: 'The amount is still blank. I have come to think it is not two pennies. I do not know what it is. I would like to be told.',
           },
         ],
-        next: 'hub',
+        next: 'hub2',
       },
       nettle: {
         lines: [
@@ -772,15 +1021,26 @@ export const map3 = {
             text: "After this I'm going to fix that back door. I've had it with that door. That's my whole plan. Don't laugh.",
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_rush_joined' }, next: 'nettle_rush' }],
-        next: 'hub',
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_rush_joined' },
+                { type: 'hasCharacter', characterId: 'rush', alive: true },
+              ],
+            },
+            next: 'nettle_rush',
+          },
+        ],
+        next: 'hub2',
       },
       nettle_rush: {
         lines: [
           { speaker: 'rush', text: "I'll hold it straight." },
           { speaker: 'nettle', text: "You'll hold it crooked, and I'll shout at you." },
         ],
-        next: 'hub',
+        next: 'hub2',
       },
       ottoline: {
         lines: [
@@ -796,7 +1056,7 @@ export const map3 = {
             when: { type: 'flag', flag: 'story_dry_cellar' },
             next: 'otty_sacks',
           },
-          { id: 'quiet', text: 'Say nothing.', next: 'hub' },
+          { id: 'quiet', text: 'Say nothing.', next: 'hub2' },
         ],
       },
       otty_sacks: {
@@ -806,7 +1066,7 @@ export const map3 = {
       },
       olm: {
         lines: [{ speaker: 'olm', text: 'After. I sleep. Someone tell me who won.' }, { speaker: 'olm', text: 'Not soon.' }],
-        next: 'hub',
+        next: 'hub2',
       },
       sleep: {
         lines: [
@@ -846,7 +1106,11 @@ export const map3 = {
             speaker: null,
             text: "The ones you called back on the road are sitting together. They pass the bowls along when they're asked to.",
           },
-          { speaker: 'grumma', text: "Not one of them's come up for seconds." },
+          {
+            speaker: 'grumma',
+            text: "Not one of them's come up for seconds.",
+            or: { speaker: null, text: 'Not one of them has come up for seconds.' },
+          },
         ],
         branches: [
           {
@@ -867,6 +1131,10 @@ export const map3 = {
           {
             speaker: 'hodd',
             text: 'These are still open. Each of them can be closed. It takes money, and somebody has to walk there and say it.',
+            or: {
+              speaker: null,
+              text: 'These receipts are still open. Each of them can be closed. It takes money, and somebody has to walk there and say it.',
+            },
           },
         ],
         choices: [
@@ -922,34 +1190,39 @@ export const map3 = {
             ],
             next: 'closed_company',
           },
-          { id: 'back', text: 'Leave them for tonight.', next: 'hub' },
+          { id: 'back', text: 'Leave them for tonight.', next: 'hub2' },
         ],
       },
       closed_watch: {
         lines: [
           {
             speaker: null,
-            text: 'Hodd sends three living trolls to the bridge, with wages, and a list. Eleven receipts come back with the next carter.',
+            text: 'Three living trolls go to the bridge, with wages, and a list. Eleven receipts come back with the next carter.',
           },
           {
             speaker: 'hodd',
             text: 'Mrs. Pilcher asked if the scarf could go with him. There is no rule against it.',
+            or: { speaker: null, text: "Mrs. Pilcher asked if the scarf could go with him. There's no rule against it." },
           },
         ],
-        next: 'hub',
+        next: 'hub2',
       },
       closed_class: {
         lines: [
           {
             speaker: 'nettle',
             text: "I'll go. I ran home from that school every day for six years. I can run back.",
+            or: {
+              speaker: null,
+              text: 'Somebody offers to go before you have to ask. They were in that school themselves.',
+            },
           },
           {
             speaker: null,
-            text: "She takes the money for horses, and is gone two nights. She says that Bo took two goes. She doesn't say anything else until supper.",
+            text: "It's two nights, there and back, and the money goes on horses. Bo took two goes. Nobody says anything else about it until supper.",
           },
         ],
-        next: 'hub',
+        next: 'hub2',
       },
       closed_harvest: {
         lines: [
@@ -958,7 +1231,7 @@ export const map3 = {
             text: 'The answer comes up by the bread cart. They got two thirds of it in. Harrow held the lantern while the names were read, and then he took his hat off.',
           },
         ],
-        next: 'hub',
+        next: 'hub2',
       },
       closed_company: {
         lines: [
@@ -966,16 +1239,20 @@ export const map3 = {
             speaker: null,
             text: 'Two healers come over from the Folded Hands. You sit with each of the called ones, and ask them something, and wait. It takes all night.',
           },
-          { speaker: 'grumma', text: "That one's come back for seconds. Look at that. He says it wants salt." },
+          {
+            speaker: 'grumma',
+            text: "That one's come back for seconds. Look at that. He says it wants salt.",
+            or: { speaker: null, text: 'One of them has come back for seconds. He says that it wants salt.' },
+          },
         ],
-        next: 'hub',
+        next: 'hub2',
       },
       sacks_sent: {
         lines: [
           { speaker: null, text: 'You tell her that they went to Hollowell, for spring.' },
           { speaker: 'ottoline', text: 'Forty. Well, then. I could always count.' },
         ],
-        next: 'hub',
+        next: 'hub2',
       },
       sacks_sold: {
         effects: [{ type: 'reputation', amount: -2 }],
@@ -986,7 +1263,7 @@ export const map3 = {
             text: "You tell her. She says it's a fair price. She doesn't say anything else that evening.",
           },
         ],
-        next: 'hub',
+        next: 'hub2',
       },
       otty_late: {
         effects: [
@@ -1002,6 +1279,312 @@ export const map3 = {
           {
             speaker: 'ottoline',
             text: "I heard you'd been paying up. It's all down the road. So I've walked. Don't thank me, show me the accounts.",
+          },
+        ],
+      },
+      hub2: {
+        lines: [{ speaker: null, text: "There's still some fire left." }],
+        choices: [
+          {
+            id: 'grumma',
+            text: 'Sit with Grumma.',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'grumma', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp3_grumma' } },
+              ],
+            },
+            effects: [{ type: 'flag', flag: 'story_camp3_grumma', value: true }],
+            next: 'grumma',
+          },
+          {
+            id: 'hodd',
+            text: 'Sit with Hodd.',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'hodd', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp3_hodd' } },
+              ],
+            },
+            effects: [{ type: 'flag', flag: 'story_camp3_hodd', value: true }],
+            next: 'hodd',
+          },
+          {
+            id: 'nettle',
+            text: 'Sit with Nettle.',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp3_nettle' } },
+              ],
+            },
+            effects: [{ type: 'flag', flag: 'story_camp3_nettle', value: true }],
+            next: 'nettle',
+          },
+          {
+            id: 'ottoline',
+            text: 'Sit with Ottoline.',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp3_otty' } },
+              ],
+            },
+            effects: [{ type: 'flag', flag: 'story_camp3_otty', value: true }],
+            next: 'ottoline',
+          },
+          {
+            id: 'olm',
+            text: 'Sit with Olm.',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp3_olm' } },
+              ],
+            },
+            effects: [{ type: 'flag', flag: 'story_camp3_olm', value: true }],
+            next: 'olm',
+          },
+          {
+            id: 'accounts',
+            text: "Go over Hodd's open receipts.",
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_night_watch' },
+                { type: 'flag', flag: 'story_class_walks' },
+                { type: 'flag', flag: 'story_harvest_kept' },
+                { type: 'flag', flag: 'story_company_called' },
+              ],
+            },
+            next: 'accounts',
+          },
+          { id: 'sleep', text: 'Put the fire out.', next: 'sleep' },
+        ],
+      },
+    },
+  },
+  map3_letter: {
+    id: 'map3_letter',
+    start: 'open',
+    background: 'camp_road',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'A carter has come up from the marsh with the post. It\'s one letter, and it is addressed to "The Reeve, Up There".',
+          },
+          {
+            speaker: null,
+            text: '"Somebody has gone over on the step again. We would have it mended, only it\'s always been yours to see to."',
+          },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'story_night_watch' }, next: 'watch' }],
+        next: 'lamp',
+      },
+      watch: {
+        lines: [
+          {
+            speaker: null,
+            text: '"It\'s very quiet on the bridge. You said just until the school fell. We don\'t like to ask, but did you say until when?"',
+          },
+        ],
+        next: 'end',
+      },
+      lamp: {
+        lines: [
+          {
+            speaker: null,
+            text: '"We\'ve kept your lamp lit. There isn\'t a rota. People just seem to be passing with a match."',
+          },
+        ],
+        next: 'end',
+      },
+      end: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "That step was loose when I was six. I'd only worry if they fixed it.",
+            or: {
+              speaker: 'hodd',
+              text: 'I have been over on that step. I did not think it worth recording.',
+              or: { speaker: null, text: 'You read it twice, and put it inside your coat.' },
+            },
+          },
+        ],
+      },
+    },
+  },
+  map3_drummer: {
+    id: 'map3_drummer',
+    start: 'open',
+    background: 'milestone_drummer',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: "There is a drummer sitting on a milestone, with no drum. He's living. He has his hands under his arms.",
+          },
+          {
+            speaker: 'parader',
+            text: "I've stopped. I just stopped. The marshal saw me go. She looked the other way. She had to think which way that was.",
+          },
+          { speaker: 'parader', text: "Only I can't feel my hands. Does this road go to Crook Ferry?" },
+        ],
+        choices: [
+          {
+            id: 'gloves',
+            text: 'Give him gloves, and the fare home. (60)',
+            when: { type: 'gold', min: 60 },
+            effects: [{ type: 'gold', amount: -60 }, { type: 'reputation', amount: 1 }],
+            next: 'gloves',
+          },
+          { id: 'point', text: 'Tell him which town has a fire lit.', next: 'point' },
+        ],
+      },
+      gloves: {
+        lines: [
+          { speaker: 'parader', text: "That's very... I'll pay it back. Where do I send it?" },
+          {
+            speaker: 'hodd',
+            text: 'Mudwick Span. It is two pennies to cross. The rest you may owe us.',
+            or: { speaker: null, text: "You tell him Mudwick Span, and that it's two pennies to cross." },
+          },
+        ],
+      },
+      point: {
+        background: 'white_road',
+        lines: [
+          {
+            speaker: null,
+            text: 'He thanks you, and goes off that way, tapping his leg as he walks. After a bit he notices, and makes himself stop.',
+          },
+        ],
+      },
+    },
+  },
+  map3_reading: {
+    id: 'map3_reading',
+    start: 'open',
+    background: 'camp_road',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'The wind has gone round to the north. If you stand away from the fire, you can hear him.',
+          },
+          {
+            speaker: null,
+            text: '"...Perrin Slate. Hester Slate. Odd Smallwood..." After each there\'s a pause, about as long as one word.',
+          },
+          {
+            speaker: 'pell',
+            text: "He sounds nice. I wasn't ready for that.",
+            or: {
+              speaker: 'nettle',
+              text: "He sounds nice. Nobody told me he'd sound nice.",
+              or: { speaker: null, text: 'He sounds nice. Nobody had warned you of that.' },
+            },
+          },
+        ],
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' }],
+        next: 'end',
+      },
+      grumma: {
+        lines: [
+          {
+            speaker: 'grumma',
+            text: "That's the first line. That's the ones we stood up in the snow. He starts every hour with them.",
+          },
+          {
+            speaker: null,
+            text: "She has stopped stirring. After a while the voice gets to the end of the S's, and she starts again.",
+          },
+        ],
+      },
+      end: {
+        lines: [
+          {
+            speaker: null,
+            text: "That will be the first line, the ones who were stood up in the snow. One of the names is Wick Sedge. You listen until you've heard it.",
+          },
+        ],
+      },
+    },
+  },
+  map3_mittens: {
+    id: 'map3_mittens',
+    start: 'open',
+    background: 'mittens_post',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: "There's a marker post at the side of the road, and on top of it a pair of child's mittens. They're quite dry, with new snow all round.",
+          },
+          {
+            speaker: 'hodd',
+            text: 'There has been something at every mile. A spoon. A hat. I have been entering them as lost property.',
+            or: null,
+          },
+          {
+            speaker: null,
+            text: 'One set of boot prints comes down from Halt as far as the post, and stops, and goes back. Somebody has been doing it for some time.',
+          },
+        ],
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' }],
+        next: 'end',
+      },
+      grumma: {
+        lines: [
+          {
+            speaker: 'grumma',
+            text: "That's my knitting. I made those for Wick. She'll be trying to remember what they're called, poor Linnet. Leave them where they are.",
+          },
+        ],
+      },
+      end: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Inside one of them is a name tape, "W. Sedge", in Grumma\'s stitching. You leave them where they are.',
+          },
+        ],
+      },
+    },
+  },
+  map3_base_taken: {
+    id: 'map3_base_taken',
+    start: 'open',
+    background: 'halt_town',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Nobody stops you at Halt. In the gateway there are two marks worn in the stone, side by side, where somebody has stood for thirty-one years.',
+          },
+          {
+            speaker: 'hodd',
+            text: 'She has gone down the causeway to look for us. We appear to have passed.',
+            or: {
+              speaker: null,
+              text: "The marshal has gone down the causeway to look for you. You'll have to go back and meet her.",
+            },
           },
         ],
       },

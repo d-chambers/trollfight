@@ -5,7 +5,7 @@ import { characterUnit, emit } from './state.js';
 
 const nodeOf = (content, dialogue) => content.story.scenes[dialogue.sceneId].nodes[dialogue.nodeId];
 
-const causeOf = ({ squadId }) => (squadId ? { squadId } : {});
+const causeOf = ({ squadId }) => ({ ...(squadId && { squadId }), from: { cause: 'talk' } });
 
 /** What is said in a line's place: `or` takes over from a speaker who is not alive in the army. Null when nobody speaks. */
 function spokenBy(game, line) {

@@ -81,7 +81,7 @@ He sent the Parade south because he heard people were still dying there.
 | 2 | Camp 1 | Grumma knows whose mark it is, and changes the subject to onions. | `camp1` |
 | 3 | `map2` | The mark belongs to Osk Underspan, whom every child learns a song about. The song's last verse is a lie. | The sexton's ledger, or Marshal Harrow |
 | 4 | Camp 2 | How it starts: a name, called because you could not stand not to. The player may do it themselves. | Dob |
-| 5 | `map3` | The Free Winter, the line in the snow, the first answer. Grumma's son Wick is in that line. | Ottoline, Linnet Rook, Grumma |
+| 5 | `map3` | The Free Winter, the line in the snow, the first answer. Grumma's son Wick is in that line. | Grumma, on the main path in `map3_intro`; more in `map3_reading`, `map3_mittens`, The First Camp |
 | 6 | `finale` | He cannot stop. He wants to be relieved. | The King |
 
 ## Cast
@@ -196,6 +196,8 @@ All story flags carry the prefix `story_` in data (`story_dob_paid`). The ending
 | `map2_dob` | `map2`, day 2, at dusk. If the map is won first, `camp2` covers it. |
 | `map1_night_watch` | `map1`, once, day 1 at 21:00, not in battle. `second_bell` and its message appear only without `story_night_watch`. |
 | `map3_call` | `map3`, once, when a large share of the army has fallen, not in battle |
+| `map3_letter`, `map3_drummer`, `map3_reading`, `map3_mittens` | `map3`, once each, in this order, on successive days before the marshal marches, not in battle. `map3_mittens` not once she is defeated. |
+| `map1_base_taken`, `map2_base_taken`, `map3_base_taken` | Once, when the player takes the commander's base while the commander is out and not defeated |
 | `finale_prim` | Prim's squad is defeated. The `left_aisle` squad appears only without `story_linnet_sent`. |
 | `ending_hearth`, `ending_crown`, `ending_ashes` | `rules.endings`, on `story_end`, with `ashes` as the last always-matching entry. Each queues its own last scene. |
 | `tut_deploy`, `tut_move`, `tut_liberate`, `tut_card`, `tut_battle`, `tut_result`, `tut_formation`, `tut_night`, `tut_income`, `tut_temple`, `tut_shop`, `tut_enemy_near`, `tut_base_empty` | `map1` only, one at a time. See `src/data/story/map1.js`. |
@@ -203,6 +205,12 @@ All story flags carry the prefix `story_` in data (`story_dob_paid`). The ending
 Site names and flavour are `places[<site id>]`, and names, titles and pronouns are `people[<character id>]`, both exported from `src/data/story/index.js`. `parader`, `townsfolk`, `dob` and `dunnock` are dialogue-only.
 
 Named characters who fall in battle are laid out, not dead: they can be revived at a temple and turn up in camp hurt. Dob is the only companion the story kills. The four companions should not be dismissable.
+
+### Who is there to speak
+
+Anyone in the army can be laid out, dismissed or never recruited. A line by one of them carries `or`: another line, by somebody else or by nobody, that is said in its place, or `null` to leave it out. A line needs no `or` only where every way to it has made sure of the speaker (`hasCharacter` with `alive: true`, or the scene that recruits them), or before the first battle. The leader can be laid out too: `finale_king` has them hear the King from the floor by the door.
+
+A commander met away from home gets another opening, chosen by whether one of our squads is near the base (`squadNear`), not by the date.
 
 ## Stretch maps
 

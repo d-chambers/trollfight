@@ -52,7 +52,7 @@ function strikeHour(content, game) {
   if (hour === 0) {
     game.stats.days++;
     for (const deadline of content.maps[game.map.id].deadlines ?? []) {
-      if (deadline.day === day) setback(content, game, deadline.reputation);
+      if (deadline.day === day) setback(content, game, deadline.reputation, { cause: 'deadline' });
     }
   }
   if (hour === rules.dawnHour) emit(game, { type: 'dawn', day });
@@ -81,7 +81,7 @@ function payDay(content, game) {
   emit(game, { type: 'income', amount: income, upkeep: wages });
   changeGold(game, income - wages);
   if (!short) return;
-  setback(content, game, content.rules.reputation.unpaid);
+  setback(content, game, content.rules.reputation.unpaid, { cause: 'unpaid' });
   const spared = squadHolding(game, game.leaderId)?.id;
   for (const squad of Object.values(game.map.deployed)) {
     if (squad.side !== 'player' || squad.id === spared) continue;
@@ -223,7 +223,7 @@ function takeSites(content, game) {
       besieged.add(squad.siteId);
       if (state.siegeTick === null) {
         state.siegeTick = map.tick;
-        emit(game, { type: 'siege', siteId: squad.siteId, squadId: squad.id });
+        emit(game, { type: 'siege', siteId: squad.siteId, squadId: squad.id, losesMap: wouldLose(content, game, squad.siteId) });
       }
       if (map.tick - state.siegeTick < content.rules.map.siegeHours * content.rules.ticksPerHour) continue;
     } else if (changedTick !== null && map.tick - changedTick < content.rules.map.settleHours * content.rules.ticksPerHour) {
@@ -243,6 +243,12 @@ function think(content, game) {
     const squad = map.deployed[id];
     if (squad && (map.tick + index * CHECK_EVERY) % content.rules.ticksPerHour === 0) decide(content, game, squad);
   });
+}
+
+/** Whether the map is lost once the enemy holds a site. */
+function wouldLose(content, game, siteId) {
+  const sites = { ...game.map.sites, [siteId]: { ...game.map.sites[siteId], owner: 'enemy' } };
+  return test(content, { ...game, map: { ...game.map, sites } }, content.maps[game.map.id].lose);
 }
 
 // ---------------------------------------------------------------- events, victory and defeat

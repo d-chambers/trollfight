@@ -99,9 +99,13 @@ function whyCannotLeave(game, squad, unitId) {
 }
 
 /** Removes a member, and the squad with its last one. */
-function take(game, squad, unitId) {
-  squad.members = squad.members.filter((member) => member.unitId !== unitId);
-  if (squad.members.length === 0) delete game.squads[squad.id];
+const take = (game, squad, unitId) => setMembers(game, squad, squad.members.filter((member) => member.unitId !== unitId));
+
+function setMembers(game, squad, members) {
+  squad.members = members;
+  // Whoever has left does not come back as leader.
+  if (!members.some((member) => member.unitId === squad.formerLeaderId)) delete squad.formerLeaderId;
+  if (members.length === 0) delete game.squads[squad.id];
 }
 
 export function planDisband(content, game, { squadId }) {
@@ -151,10 +155,8 @@ export function planPlace(content, game, { unitId, squadId, row, col }) {
   const problem = layoutProblem(content, game, placed) ?? (left && layoutProblem(content, game, left));
   if (problem) return problem;
   return () => {
-    to.members = placed;
-    if (!left) return;
-    from.members = left;
-    if (left.length === 0) delete game.squads[from.id];
+    setMembers(game, to, placed);
+    if (left) setMembers(game, from, left);
   };
 }
 
@@ -165,15 +167,44 @@ export function planSetLeader(content, game, { squadId, unitId }) {
   if (game.units[unitId].hp <= 0) return 'unit_dead';
   if (!canLead(content, game.units[unitId])) return 'cannot_lead';
   if (squad.leaderId === unitId) return 'no_effect';
-  return () => void (squad.leaderId = unitId);
+  return () => {
+    squad.leaderId = unitId;
+    delete squad.formerLeaderId; // The player has chosen, so nobody takes the lead back.
+  };
 }
 
-/** The player's best replacement leader among the living, or undefined. */
+/** The best replacement leader among the living, or undefined. */
 export function heirOf(content, game, squad) {
   return squad.members
     .map(({ unitId }) => unitOf(game, unitId))
     .filter((unit) => unit.hp > 0 && canLead(content, unit))
     .sort((a, b) => b.charisma - a.charisma || b.level - a.level || (a.id < b.id ? -1 : 1))[0];
+}
+
+/** Makes sure a leader who is standing leads a squad. False when nobody is left who could. The fallen one is remembered. */
+export function takeOver(content, game, squad, side) {
+  if (unitOf(game, squad.leaderId).hp > 0) return true;
+  const heir = heirOf(content, game, squad);
+  if (!heir) return false;
+  squad.formerLeaderId ??= squad.leaderId;
+  lead(game, squad, side, heir.id);
+  return true;
+}
+
+/** Gives the lead of a squad to a unit just revived, if it was his or if nobody else could take it. True when it did. */
+export function regainLead(content, game, squad, unit) {
+  if (squad.formerLeaderId === unit.id) {
+    delete squad.formerLeaderId;
+    lead(game, squad, 'player', unit.id);
+    return true;
+  }
+  return unitOf(game, squad.leaderId).hp <= 0 && takeOver(content, game, squad, 'player');
+}
+
+function lead(game, squad, side, unitId) {
+  const formerId = squad.leaderId;
+  squad.leaderId = unitId;
+  emit(game, { type: 'leaderChanged', squadId: squad.id, side, unitId, formerId });
 }
 
 /** Takes a unit out of the army for good, wherever it is. Its equipment stays. */

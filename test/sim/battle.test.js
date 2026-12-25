@@ -189,3 +189,30 @@ test('who takes a blow for a mate, and everything else, does not depend on the o
   assert.deepEqual([...new Set(of(first, 'guard').map((event) => event.unitId))], ['r1']);
   assert.deepEqual(second.log, first.log);
 });
+
+test('the result says why anyone did nothing useful, on either side', () => {
+  const idle = (battle) => battle.result.idle;
+  const proof = { resist: { physical: 100 } };
+  assert.deepEqual(idle(sim.resolveBattle(content, pair({}, proof))).l0, { reason: 'immune', times: 2 });
+  assert.equal(idle(sim.resolveBattle(content, pair(proof, stats({ str: 60 })))).r0?.reason, 'immune');
+  assert.deepEqual(idle(sim.resolveBattle(content, pair({ hp: 1 }, stats({ str: 300, dex: 99, agi: 99 })))).l0, { reason: 'fell', times: 2 });
+
+  // Whatever the dice say, the reason agrees with what the log shows.
+  const seen = {};
+  for (const battle of many(300, () => pair({ ...stats({ dex: 0 }), hp: 200 }, { ...stats({ agi: 90, vit: 90 }), rows: rowOf('trip') }))) {
+    const { l0 } = idle(battle);
+    const hits = of(battle, 'hit').filter((event) => event.source === 'l0').length;
+    assert.equal(Boolean(l0), hits === 0);
+    if (!l0) continue;
+    seen[l0.reason] = (seen[l0.reason] ?? 0) + 1;
+    const event = { missed: 'miss', stunned: 'skip' }[l0.reason];
+    if (event) assert.equal(l0.times, of(battle, event).filter((entry) => (entry.source ?? entry.unitId) === 'l0').length);
+  }
+  assert.ok(seen.missed > 5 && seen.stunned > 5, JSON.stringify(seen));
+
+  const stopped = sim.createBattle(content, pair());
+  retreatFrom(content, stopped, 'left');
+  assert.deepEqual(stopped.result.idle.l0, { reason: 'cut_short', times: 2 });
+  const nurse = duel(side(content, 'l', [['monk', 2, 1], ['thug', 0, 1, { hp: 20 }]]), side(content, 'r', [['thug', 0, 1, proof]]));
+  assert.ok(!('l0' in sim.resolveBattle(content, nurse).result.idle), 'healing is useful');
+});

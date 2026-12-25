@@ -5,7 +5,7 @@ import { changeTactic, playCard, retreatFrom } from './battle.js';
 import { isHandTooFull, planGiveUpCard } from './cards.js';
 import { reportBattle } from './contact.js';
 import { planChoose, planNext } from './dialogue.js';
-import { halt, leaveMap, place, siteCentre, setOff, siteDef, startMap, withdraw } from './mapstate.js';
+import { halt, leaveMap, place, siteCentre, setOff, siteDef, startMap, recall } from './mapstate.js';
 import { finishBattle } from './march.js';
 import { planAnswer } from './newgame.js';
 import { distance, findPath, pathCost } from './path.js';
@@ -154,10 +154,7 @@ function planRecall(content, game, { squadId }) {
     && siteDef(content, map.id, id).type === 'base'
     && distance(squad, siteCentre(content, map.id, id)) <= content.rules.map.captureRadius);
   if (!onBase) return 'not_at_site';
-  return () => {
-    withdraw(content, game, squadId);
-    emit(game, { type: 'recalled', squadId });
-  };
+  return () => recall(content, game, squadId, 'ordered');
 }
 
 // ---------------------------------------------------------------- battle

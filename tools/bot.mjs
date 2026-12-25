@@ -4,6 +4,8 @@
 //   --seeds 40 --from 100      how many campaigns a style, and the first seed
 //   --maps map2                stop after this map
 //   --styles naive             any of cautious, aggressive, naive, separated by commas
+//   --sits map2                on this map the player only waits at the base; the campaign ends there
+//   --gift 12000               more gold for the player who waits, to prepare with
 //   --tries 3                  attempts at a map before a campaign is given up
 //   --jobs 6                   processes to share the work
 //   --set map.breakAfter=3,exp.bench=0   try other values of src/data/rules.js, without touching the file
@@ -25,6 +27,8 @@ async function main() {
     from: { type: 'string', default: '1' },
     maps: { type: 'string', default: 'finale' },
     styles: { type: 'string', default: Object.keys(STYLES).join(',') },
+    sits: { type: 'string', default: '' },
+    gift: { type: 'string', default: '0' },
     tries: { type: 'string', default: '3' },
     jobs: { type: 'string', default: String(Math.min(6, availableParallelism())) },
     set: { type: 'string', default: '' },
@@ -33,7 +37,7 @@ async function main() {
     json: { type: 'boolean', default: false },
   } });
   const tasks = values.styles.split(',').flatMap((styleName) => Array.from({ length: Number(values.seeds) }, (_, index) =>
-    ({ seed: Number(values.from) + index, styleName, lastMap: values.maps.split(',').at(-1), tries: Number(values.tries) })));
+    ({ seed: Number(values.from) + index, styleName, lastMap: values.sits || values.maps.split(',').at(-1), sitsOn: values.sits, gift: Number(values.gift), tries: Number(values.tries) })));
   const records = await share(tasks, Number(values.jobs), values);
   if (values.json) return console.log(JSON.stringify(records));
   if (values.set || values.enemies !== '0') console.log(`On trial: ${values.set || 'the rules as they are'}, enemy levels ${values.enemies}.`);

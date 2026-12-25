@@ -464,8 +464,35 @@ function finish(content, battle, reason, winner) {
     hp: Object.fromEntries(Object.entries(battle.fighters).map(([id, fighter]) => [id, fighter.hp])),
     kills,
     rounds: battle.round,
+    idle: idleReasons(content, battle),
   };
   log(battle, { type: 'end', result: battle.result });
+}
+
+/**
+ * Why each unit that did nothing useful in a finished battle did not: neither damage to the enemy, nor healing, cheering or raising.
+ * @returns {Object<string, {reason: 'fell'|'asleep'|'stunned'|'charmed'|'missed'|'immune'|'cut_short', times: number}>}
+ */
+function idleReasons(content, battle) {
+  const found = {};
+  for (const [id, fighter] of Object.entries(battle.fighters)) {
+    const turns = battle.log.filter((event) => event.type === 'turn' && event.unitId === id);
+    const helped = turns.some((event) => ['heal', 'raise', 'buff'].includes(content.actions[event.actionId].kind));
+    const hits = battle.log.filter((event) => event.type === 'hit' && event.source === id);
+    if (helped || hits.some((event) => battle.fighters[event.target].side !== fighter.side)) continue;
+    const misses = battle.log.filter((event) => event.type === 'miss' && event.source === id).length;
+    const skipped = (reason) => battle.log.filter((event) => event.type === 'skip' && event.unitId === id && event.reason === reason).length;
+    // What cost it the most turns; the first of equals.
+    const [reason, times] = [
+      ['asleep', skipped('sleep')],
+      ['stunned', skipped('stun')],
+      ['charmed', skipped('charm') + hits.length],
+      ['missed', misses],
+      [battle.log.some((event) => event.type === 'death' && event.unitId === id) ? 'fell' : 'cut_short', fighter.actionsLeft],
+    ].reduce((most, entry) => (entry[1] > most[1] ? entry : most), ['immune', 0]);
+    found[id] = { reason, times: times || turns.length };
+  }
+  return found;
 }
 
 /** Runs a whole battle. */

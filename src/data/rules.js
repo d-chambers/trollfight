@@ -95,8 +95,8 @@ export const rules = {
   },
 
   reputation: {
-    fitGreat: 85,
-    fitGood: 65,
+    fitGreat: 88,
+    fitGood: 72,
     freedGreat: 2,
     freedGood: 1,
     freedPoor: -1,

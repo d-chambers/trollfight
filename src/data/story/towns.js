@@ -229,7 +229,7 @@ export const places = {
     name: 'House of Folded Hands',
     type: 'temple',
     map: 'map3',
-    text: "An order that swore to do nothing in haste. They're considering whether to come out against the King.",
+    text: 'An order that swore to do nothing in haste. It took them two years to agree that there was a White King.',
   },
   warm_stone: {
     id: 'warm_stone',
@@ -309,6 +309,26 @@ export const liberations = {
           },
         ],
         branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'reputation', min: 60 },
+                {
+                  type: 'any',
+                  of: [
+                    { type: 'flag', flag: 'story_kept', is: 1 },
+                    { type: 'flag', flag: 'story_kept', is: 2 },
+                    { type: 'flag', flag: 'story_kept', is: 3 },
+                    { type: 'flag', flag: 'story_kept', is: 4 },
+                    { type: 'flag', flag: 'story_kept', is: 5 },
+                    { type: 'flag', flag: 'story_kept', is: 6 },
+                  ],
+                },
+              ],
+            },
+            next: 'kept',
+          },
           { when: { type: 'reputation', min: 60 }, next: 'welcome' },
           { when: { type: 'reputation', max: 39 }, next: 'wary' },
         ],
@@ -326,6 +346,14 @@ export const liberations = {
         lines: [{ speaker: 'townsfolk', text: "I'm keeping them for people. You can help or you can stand there." }],
       },
       wary: { lines: [{ speaker: 'townsfolk', text: "Don't you touch those. I saw what you did down the road." }] },
+      kept: {
+        lines: [
+          {
+            speaker: 'townsfolk',
+            text: "I know whose they are, every one. They say you're good to the living. I'd sooner you asked me first, about these.",
+          },
+        ],
+      },
     },
   },
   lib_crook_ferry: {
@@ -407,6 +435,26 @@ export const liberations = {
           },
         ],
         branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'reputation', min: 60 },
+                {
+                  type: 'any',
+                  of: [
+                    { type: 'flag', flag: 'story_kept', is: 1 },
+                    { type: 'flag', flag: 'story_kept', is: 2 },
+                    { type: 'flag', flag: 'story_kept', is: 3 },
+                    { type: 'flag', flag: 'story_kept', is: 4 },
+                    { type: 'flag', flag: 'story_kept', is: 5 },
+                    { type: 'flag', flag: 'story_kept', is: 6 },
+                  ],
+                },
+              ],
+            },
+            next: 'kept',
+          },
           { when: { type: 'reputation', min: 60 }, next: 'welcome' },
           { when: { type: 'reputation', max: 39 }, next: 'wary' },
         ],
@@ -426,6 +474,14 @@ export const liberations = {
           {
             speaker: 'townsfolk',
             text: "You're late. And I've heard what happens to the ones who fall in front of you. So maybe we were lucky.",
+          },
+        ],
+      },
+      kept: {
+        lines: [
+          {
+            speaker: 'townsfolk',
+            text: "You're the reeve. We've heard you're kind. We wrote the names down for you, all the same, in case it was one of the days you did the names.",
           },
         ],
       },
@@ -649,6 +705,26 @@ export const liberations = {
           },
         ],
         branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'reputation', min: 60 },
+                {
+                  type: 'any',
+                  of: [
+                    { type: 'flag', flag: 'story_kept', is: 1 },
+                    { type: 'flag', flag: 'story_kept', is: 2 },
+                    { type: 'flag', flag: 'story_kept', is: 3 },
+                    { type: 'flag', flag: 'story_kept', is: 4 },
+                    { type: 'flag', flag: 'story_kept', is: 5 },
+                    { type: 'flag', flag: 'story_kept', is: 6 },
+                  ],
+                },
+              ],
+            },
+            next: 'kept',
+          },
           { when: { type: 'reputation', min: 60 }, next: 'welcome' },
           { when: { type: 'reputation', max: 39 }, next: 'wary' },
         ],
@@ -668,6 +744,14 @@ export const liberations = {
           {
             speaker: 'townsfolk',
             text: "You can be mended here. But you'll wipe your feet, and you won't touch her.",
+          },
+        ],
+      },
+      kept: {
+        lines: [
+          {
+            speaker: 'townsfolk',
+            text: "You've done a deal of good, I hear. She'd only ask what you've left lying open. The spade, I mean. It's how she talks.",
           },
         ],
       },
@@ -750,6 +834,26 @@ export const liberations = {
           },
         ],
         branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'reputation', min: 60 },
+                {
+                  type: 'any',
+                  of: [
+                    { type: 'flag', flag: 'story_kept', is: 1 },
+                    { type: 'flag', flag: 'story_kept', is: 2 },
+                    { type: 'flag', flag: 'story_kept', is: 3 },
+                    { type: 'flag', flag: 'story_kept', is: 4 },
+                    { type: 'flag', flag: 'story_kept', is: 5 },
+                    { type: 'flag', flag: 'story_kept', is: 6 },
+                  ],
+                },
+              ],
+            },
+            next: 'kept',
+          },
           { when: { type: 'reputation', min: 60 }, next: 'welcome' },
           { when: { type: 'reputation', max: 39 }, next: 'wary' },
         ],
@@ -772,6 +876,14 @@ export const liberations = {
         ],
       },
       wary: { lines: [{ speaker: 'townsfolk', text: "Please don't. Please. She's no trouble to anybody." }] },
+      kept: {
+        lines: [
+          {
+            speaker: 'townsfolk',
+            text: "Everyone says you're kind. So was he, when he came. You'll knock first, won't you? At each door?",
+          },
+        ],
+      },
     },
   },
   lib_oxbell: {
@@ -848,12 +960,16 @@ export const liberations = {
           {
             speaker: 'hodd',
             text: 'As silver, seven hundred. That would put a coat on everybody before the snow gets worse.',
+            or: {
+              speaker: null,
+              text: "As silver, they'd fetch seven hundred. That would put a coat on everybody before the snow gets worse.",
+            },
           },
         ],
         choices: [
           {
             id: 'spend',
-            text: 'Buy the coats. (700)',
+            text: 'Melt them down for coats. (+700)',
             effects: [{ type: 'flag', flag: 'story_pennies_spent', value: true }, { type: 'gold', amount: 700 }],
             next: 'spend',
           },
@@ -888,6 +1004,26 @@ export const liberations = {
           },
         ],
         branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'reputation', min: 60 },
+                {
+                  type: 'any',
+                  of: [
+                    { type: 'flag', flag: 'story_kept', is: 1 },
+                    { type: 'flag', flag: 'story_kept', is: 2 },
+                    { type: 'flag', flag: 'story_kept', is: 3 },
+                    { type: 'flag', flag: 'story_kept', is: 4 },
+                    { type: 'flag', flag: 'story_kept', is: 5 },
+                    { type: 'flag', flag: 'story_kept', is: 6 },
+                  ],
+                },
+              ],
+            },
+            next: 'kept',
+          },
           { when: { type: 'reputation', min: 60 }, next: 'welcome' },
           { when: { type: 'reputation', max: 39 }, next: 'wary' },
         ],
@@ -912,6 +1048,14 @@ export const liberations = {
           },
         ],
       },
+      kept: {
+        lines: [
+          {
+            speaker: 'townsfolk',
+            text: "My sister wrote to me from the hills. She says you're very pleasant, and that so was the last one.",
+          },
+        ],
+      },
     },
   },
   lib_folded_hands: {
@@ -926,6 +1070,26 @@ export const liberations = {
           },
         ],
         branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'reputation', min: 60 },
+                {
+                  type: 'any',
+                  of: [
+                    { type: 'flag', flag: 'story_kept', is: 1 },
+                    { type: 'flag', flag: 'story_kept', is: 2 },
+                    { type: 'flag', flag: 'story_kept', is: 3 },
+                    { type: 'flag', flag: 'story_kept', is: 4 },
+                    { type: 'flag', flag: 'story_kept', is: 5 },
+                    { type: 'flag', flag: 'story_kept', is: 6 },
+                  ],
+                },
+              ],
+            },
+            next: 'kept',
+          },
           { when: { type: 'reputation', min: 60 }, next: 'welcome' },
           { when: { type: 'reputation', max: 39 }, next: 'wary' },
         ],
@@ -945,6 +1109,14 @@ export const liberations = {
           {
             speaker: 'townsfolk',
             text: "There's a motion about you. It isn't going well. You can be mended while we vote.",
+          },
+        ],
+      },
+      kept: {
+        lines: [
+          {
+            speaker: 'townsfolk',
+            text: "We've voted. We're against him. Somebody asked if we should wait and see about you, and that's gone on the next agenda.",
           },
         ],
       },

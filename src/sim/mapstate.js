@@ -2,7 +2,7 @@
 
 import { distance, findPath, isPassable, travelTime } from './path.js';
 import { applyEffects, test } from './script.js';
-import { heirOf, paceOf } from './squads.js';
+import { paceOf, regainLead, takeOver } from './squads.js';
 import { changeGold, changeItem, changeReputation, clamp, emit, livingArmy, nextUnitId, shiftReputation, squadOf, unitOf } from './state.js';
 import { gainExp, makeUnit, maxHp, revive } from './units.js';
 
@@ -70,7 +70,7 @@ export function finishMap(content, game, status) {
     if (!game.mapsOpen.includes(id) && !game.mapsWon.includes(id)) game.mapsOpen.push(id);
   }
   emit(game, { type: 'mapWon', mapId: map.id, reason: map.reason });
-  applyEffects(content, game, def.onWin);
+  applyEffects(content, game, def.onWin, { from: { cause: 'map_won' } });
   const { catchUpGap, catchUp } = content.rules.exp;
   const { level } = game.units[game.leaderId];
   for (const unit of Object.values(game.units)) {
@@ -181,7 +181,7 @@ export function spawnReady(content, game) {
 }
 
 /** Takes an enemy squad out of the map for good. */
-export function removeSquad(content, game, squadId) {
+export function removeSquad(content, game, squadId, reason) {
   const { map } = game;
   const squad = map.squads[squadId];
   if (!squad) return;
@@ -190,13 +190,13 @@ export function removeSquad(content, game, squadId) {
   delete map.squads[squadId];
   for (const { unitId } of squad.members) delete map.units[unitId];
   map.defeated.push(squadId);
-  emit(game, { type: 'squadLost', squadId, side });
+  emit(game, { type: 'squadLost', squadId, side, name: squad.name, reason });
 }
 
 /** An enemy squad beaten for good: its gold and goods go to the player. */
-export function defeat(content, game, squadId) {
+export function defeat(content, game, squadId, reason) {
   const { gold = 0, drops = [] } = content.maps[game.map.id].enemies.find((entry) => entry.id === squadId) ?? {};
-  removeSquad(content, game, squadId);
+  removeSquad(content, game, squadId, reason);
   changeGold(game, gold);
   for (const itemId of drops) changeItem(game, itemId, 1);
   return { gold, items: [...drops] };
@@ -205,10 +205,7 @@ export function defeat(content, game, squadId) {
 /** Takes a player squad off the map, back to the army, with a living leader if it has one. */
 export function withdraw(content, game, squadId) {
   delete game.map.deployed[squadId];
-  const squad = game.squads[squadId];
-  if (game.units[squad.leaderId].hp > 0) return;
-  const heir = heirOf(content, game, squad);
-  if (heir) squad.leaderId = heir.id;
+  takeOver(content, game, game.squads[squadId], 'player');
 }
 
 // ---------------------------------------------------------------- sites
@@ -238,10 +235,10 @@ export function setOwner(content, game, siteId, side, squadId) {
   if (side === 'player' && def.type === 'base' && def.owner === 'enemy') emit(game, { type: 'stronghold', siteId });
   if (lost && !brief) {
     const before = game.reputation;
-    shiftReputation(game, content.rules.reputation.lostSite);
+    shiftReputation(game, content.rules.reputation.lostSite, { cause: 'site_lost', siteId });
     site.lost = before - game.reputation;
   } else if (side === 'player' && site.lost > 0) {
-    shiftReputation(game, site.lost); // Taking it back undoes the harm, once per loss.
+    shiftReputation(game, site.lost, { cause: 'site_retaken', siteId }); // Taking it back undoes the harm, once per loss.
     site.lost = 0;
   }
   if (first) liberate(content, game, def, squadId);
@@ -268,7 +265,7 @@ function liberate(content, game, def, squadId) {
   if (squadId && def.type !== 'base') {
     const fit = fitFor(content, game, squadId, def.id);
     game.map.sites[def.id].fit = fit;
-    changeReputation(content, game, { great: rules.freedGreat, good: rules.freedGood, poor: rules.freedPoor }[fit]);
+    changeReputation(content, game, { great: rules.freedGreat, good: rules.freedGood, poor: rules.freedPoor }[fit], { cause: 'site_freed', siteId: def.id });
     if (fit !== 'poor') {
       const leader = game.units[game.squads[squadId].leaderId];
       leader.charisma = clamp(leader.charisma + conduct.freedCharisma, 0, 100);
@@ -331,15 +328,31 @@ export function sendHome(content, game, squad) {
   if (squad.state === 'pushed') return; // It sets off when it stops sliding.
   const base = nearestSite(content, game, squad, ['base']);
   if (base) walkTo(content, game, squad, base.point, true);
-  else if (squad.side === 'player') withdraw(content, game, squad.id);
-  else defeat(content, game, squad.id);
+  else if (squad.side === 'player') recall(content, game, squad.id, 'no_base');
+  else defeat(content, game, squad.id, 'no_base');
+}
+
+/** Takes a player's squad off the map and says why. */
+export function recall(content, game, squadId, reason) {
+  withdraw(content, game, squadId);
+  emit(game, { type: 'recalled', squadId, reason });
+}
+
+/** A revived unit may give his squad a leader again. One that was marching home for want of him stops there. */
+export function rally(content, game, group, unit) {
+  if (!regainLead(content, game, group, unit)) return;
+  const squad = game.map?.deployed[group.id];
+  if (!squad) return;
+  if (!squad.routed) return reroute(content, game, squad);
+  squad.routed = false;
+  if (squad.state !== 'pushed') halt(squad);
+  emit(game, { type: 'rallied', squadId: squad.id });
 }
 
 /** A routed squad that has reached a base: the player's leaves the map, an enemy reforms once and stands guard. */
 export function arriveHome(content, game, squad) {
   if (squad.side === 'player') {
-    withdraw(content, game, squad.id);
-    emit(game, { type: 'recalled', squadId: squad.id });
+    recall(content, game, squad.id, 'no_leader');
     return;
   }
   const own = game.map.squads[squad.id];

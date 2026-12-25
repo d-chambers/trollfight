@@ -5,7 +5,7 @@ import { decide } from './ai.js';
 import { createBattle, hasLeaderFallen } from './battle.js';
 import { defeat, halt, isBoss, reroute, sendHome, siteDef, withdraw } from './mapstate.js';
 import { distance, pushPath, terrainAt } from './path.js';
-import { paceOf } from './squads.js';
+import { paceOf, takeOver } from './squads.js';
 import { clamp, clockOf, emit, livingOf, setback, squadOf, unitOf } from './state.js';
 import { battleSide, gainExp } from './units.js';
 
@@ -17,14 +17,8 @@ export function reportBattle(game, battle, from) {
 /** True for squads that fight on touching: one of the player's and one that is not. */
 export const areOpposed = (a, b) => (a.side === 'player') !== (b.side === 'player');
 
-/**
- * Whether touching `other` means a fight for a squad. Nobody is fought while sliding, nor for a moment after,
- * unless the squad walks into someone itself or the one it has just fought comes after it.
- */
-function isOpenTo(game, squad, other) {
-  if (squad.state === 'pushed') return false;
-  return squad.readyTick <= game.map.tick || squad.state === 'moving' || (squad.lastFoe === other.id && other.state === 'moving');
-}
+/** Whether a squad can be in a battle. After one it has a while to itself, whatever it or anybody else does, so that it can be given orders. */
+const isReady = (game, squad) => squad.state !== 'pushed' && squad.readyTick <= game.map.tick;
 
 /** Starts a battle between the two nearest opposed squads that touch; a commander comes first. True when one began. */
 export function meet(content, game) {
@@ -33,11 +27,11 @@ export function meet(content, game) {
   const squads = Object.values(map.deployed);
   let pair = null;
   for (const own of squads) {
-    if (own.side !== 'player' || own.state === 'pushed') continue;
+    if (own.side !== 'player' || !isReady(game, own)) continue;
     for (const foe of squads) {
-      if (foe.side === 'player') continue;
+      if (foe.side === 'player' || !isReady(game, foe)) continue;
       const gap = distance(own, foe);
-      if (gap > contactRadius || !isOpenTo(game, own, foe) || !isOpenTo(game, foe, own)) continue;
+      if (gap > contactRadius) continue;
       // A commander who has just made a speech should not send a passer-by to fight.
       const rank = isBoss(content, game, foe.id) ? -1 : gap;
       if (!pair || rank < pair.rank) pair = { own, foe, rank };
@@ -90,20 +84,22 @@ export function concludeBattle(content, game) {
     }
   }
   const exp = reward(content, game, battle);
-  if (result.dead.includes(game.leaderId)) setback(content, game, content.rules.reputation.leaderFell);
+  if (result.dead.includes(game.leaderId)) setback(content, game, content.rules.reputation.leaderFell, { cause: 'leader_fell' });
 
-  // A squad whose leader went down runs, even if somebody has raised them since.
-  for (const [side, squad] of [['left', own], ['right', foe]]) {
-    if (hasLeaderFallen(battle, side)) Object.assign(squad, { routed: true, pursuing: null, restingSince: null });
+  // Somebody takes over from a fallen leader at once. A squad with nobody left who could goes home.
+  for (const squad of [own, foe]) {
+    if (takeOver(content, game, squadOf(game, squad.id), squad.side)) continue;
+    Object.assign(squad, { routed: true, pursuing: null, restingSince: null });
   }
-  push(content, game, own, foe, battle);
+  push(content, game, own, foe, battle.result.winner);
   let spoils = { gold: 0, items: [] };
-  if (isFinished(content, game, foe)) spoils = defeat(content, game, foe.id);
-  if (isFinished(content, game, own)) {
+  const gone = { left: whyFinished(content, game, own, battle), right: whyFinished(content, game, foe, battle) };
+  if (gone.right) spoils = defeat(content, game, foe.id, gone.right);
+  if (gone.left) {
     withdraw(content, game, own.id);
-    emit(game, { type: 'squadLost', squadId: own.id, side: 'player' });
+    emit(game, { type: 'squadLost', squadId: own.id, side: 'player', name: squadOf(game, own.id).name, reason: gone.left });
   }
-  emit(game, { type: 'battleEnded', result, exp, gold: spoils.gold, items: spoils.items });
+  emit(game, { type: 'battleEnded', result, exp, gold: spoils.gold, items: spoils.items, gone });
   for (const squad of [own, foe]) {
     if (!map.deployed[squad.id]) continue;
     if (squad.routed) sendHome(content, game, squad);
@@ -112,17 +108,18 @@ export function concludeBattle(content, game) {
   }
 }
 
-/** True when a squad has nobody left, or has been beaten for good. */
-function isFinished(content, game, squad) {
-  if (livingOf(game, squadOf(game, squad.id)).length === 0) return true;
-  if (squad.side === 'player') return false;
+/** Why a squad leaves the map after a battle: its commander fell, nobody is left, or it has been beaten too often. Null when it stays. */
+function whyFinished(content, game, squad, battle) {
+  const isCommander = isBoss(content, game, squad.id);
+  if (isCommander && hasLeaderFallen(battle, 'right')) return 'commander_fell';
+  if (livingOf(game, squadOf(game, squad.id)).length === 0) return 'wiped_out';
   // A commander fights until he falls. The others have only so many defeats in them.
-  return isBoss(content, game, squad.id) ? squad.routed : squad.losses >= content.rules.map.breakAfter;
+  if (squad.side === 'player' || isCommander) return null;
+  return squad.losses >= content.rules.map.breakAfter ? 'broke' : null;
 }
 
 /** Drives the loser back, or both after a draw. The loser also needs some hours before it can capture again. */
-function push(content, game, own, foe, battle) {
-  const { winner } = battle.result;
+function push(content, game, own, foe, winner) {
   const rules = content.rules.map;
   const { ticksPerHour } = content.rules;
   // Both directions are measured before either squad starts to slide.
@@ -130,8 +127,7 @@ function push(content, game, own, foe, battle) {
     const beaten = winner !== side && winner !== 'draw';
     squad.lastFoe = other.id;
     squad.readyTick = game.map.tick + rules.recoverHours * ticksPerHour;
-    // Losing the leader is a defeat too, whatever the score.
-    if (beaten || hasLeaderFallen(battle, side)) squad.losses++;
+    if (beaten || squad.routed) squad.losses++; // Losing everybody who could lead is a defeat too, whatever the score.
     if (beaten) {
       squad.captureTick = game.map.tick + rules.captureRest * ticksPerHour;
     }

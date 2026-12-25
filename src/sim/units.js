@@ -2,6 +2,7 @@
 
 import { chance, pick, randomInt } from '../core/rng.js';
 import { changeItem, clamp, emit, isNight, clockOf, nextUnitId, squadHolding, squadOf, unitOf, characterUnit } from './state.js';
+import { rally } from './mapstate.js';
 
 export const STATS = ['hp', 'str', 'vit', 'int', 'men', 'agi', 'dex'];
 const VARIED = ['str', 'vit', 'int', 'agi', 'dex'];
@@ -183,6 +184,8 @@ export function gainExp(content, game, unit, amount) {
 export function revive(content, game, unit, percent) {
   unit.hp = Math.max(1, Math.round((maxHp(content, unit) * percent) / 100));
   emit(game, { type: 'unitRevived', unitId: unit.id });
+  const squad = squadHolding(game, unit.id);
+  if (squad) rally(content, game, squad, unit);
 }
 
 /** @param {import('../core/types.js').UnitChange} change */

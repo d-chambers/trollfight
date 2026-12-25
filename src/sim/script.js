@@ -4,7 +4,7 @@ import { decide } from './ai.js';
 import { drawCard } from './cards.js';
 import { distance } from './path.js';
 import { changeGold, changeItem, changeReputation, characterUnit, clockOf, emit, livingArmy, livingOf, squadHolding } from './state.js';
-import { finishMap, removeSquad, reroute, revealSite, setOwner, siteCentre, spawnSquad, withdraw } from './mapstate.js';
+import { finishMap, recall, removeSquad, reroute, revealSite, setOwner, siteCentre, spawnSquad } from './mapstate.js';
 import { dismissUnit } from './squads.js';
 import { changeUnit, recruitCharacter, recruitClass } from './units.js';
 
@@ -86,7 +86,8 @@ function unitsIn(game, scope, { unitId, squadId }) {
 
 /**
  * Applies effects in order.
- * @param {{unitId?: string, squadId?: string}} [cause] what triggered them, for `target` and `squad` scopes
+ * @param {{unitId?: string, squadId?: string, from?: Object}} [cause] what triggered them: a unit and squad for the `target` and
+ *   `squad` scopes, and `from`, which goes into reputation events
  */
 export function applyEffects(content, game, effects = [], cause = {}) {
   for (const effect of effects) applyEffect(content, game, effect, cause);
@@ -97,7 +98,7 @@ function applyEffect(content, game, effect, cause) {
   switch (effect.type) {
     case 'flag': game.flags[effect.flag] = effect.value; break;
     case 'addFlag': game.flags[effect.flag] = Number(game.flags[effect.flag] ?? 0) + effect.amount; break;
-    case 'reputation': changeReputation(content, game, effect.amount); break;
+    case 'reputation': changeReputation(content, game, effect.amount, cause.from ?? { cause: 'story' }); break;
     case 'gold': changeGold(game, effect.amount); break;
     case 'item': changeItem(game, effect.itemId, effect.count); break;
     case 'card': if (!game.cards.includes(effect.cardId)) {
@@ -111,12 +112,14 @@ function applyEffect(content, game, effect, cause) {
     case 'leave': {
       const unit = characterUnit(game, effect.characterId);
       if (!unit) break;
-      const squad = map?.deployed[squadHolding(game, unit.id)?.id];
+      const group = squadHolding(game, unit.id);
+      const squad = map?.deployed[group?.id];
       dismissUnit(content, game, unit.id);
-      if (!squad || !map.deployed[squad.id]) break;
+      if (!squad) break;
+      if (!map.deployed[squad.id]) emit(game, { type: 'squadLost', squadId: squad.id, side: 'player', name: group.name, reason: 'story' });
       // The others may have been left without anyone to carry them, or with nobody standing.
-      if (livingOf(game, game.squads[squad.id]).length > 0) reroute(content, game, squad);
-      else withdraw(content, game, squad.id);
+      else if (livingOf(game, group).length > 0) reroute(content, game, squad);
+      else recall(content, game, squad.id, 'story');
       break;
     }
     case 'unit':
@@ -128,7 +131,7 @@ function applyEffect(content, game, effect, cause) {
     case 'revealSite': if (map) revealSite(content, game, effect.siteId, cause); break;
     case 'setOwner': if (map) setOwner(content, game, effect.siteId, effect.side, null); break;
     case 'spawn': if (map) spawnSquad(content, game, effect.squad); break;
-    case 'removeSquad': if (map) removeSquad(content, game, effect.squadId); break;
+    case 'removeSquad': if (map) removeSquad(content, game, effect.squadId, 'story'); break;
     case 'order': {
       const squad = map?.deployed[effect.squadId];
       if (!squad || squad.side === 'player') break;

@@ -8,13 +8,17 @@ export const endings = {
     nodes: {
       open: {
         lines: [
-          { speaker: 'grumma', text: "Wick Sedge. It's your mum. You're paid up, love. Cross over. Mind the step." },
           {
-            speaker: null,
-            text: "There's a gap on the end of the fourth row. She looks at it. Then she holds the paper out at arm's length, and reads you the next.",
+            speaker: 'grumma',
+            text: "Wick Sedge. It's your mum. You're paid up, love. Cross over. Mind the step.",
+            or: {
+              speaker: null,
+              text: '"Wick Sedge. Your mum sent me. You\'re paid up, love. Cross over. Mind the step."',
+            },
           },
         ],
-        next: 'queue',
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'hers' }],
+        next: 'gap',
       },
       queue: {
         background: 'court_queue',
@@ -23,10 +27,18 @@ export const endings = {
             speaker: null,
             text: 'They come up the white road all that day and the next, from Soakham and Hollowell and Coldkettle. They have brought names, and sandwiches.',
           },
-          { speaker: 'hodd', text: 'One line, please. Have your names ready. There is no charge.' },
+          {
+            speaker: 'hodd',
+            text: 'One line, please. Have your names ready. There is no charge.',
+            or: { speaker: null, text: "There's one line. A notice says that there is no charge." },
+          },
           {
             speaker: 'hodd',
             text: 'I will say that again, as several of you have your purses out. There is no charge.',
+            or: {
+              speaker: null,
+              text: 'Underneath, somebody has added that this means you. Several of them have their purses out anyway.',
+            },
           },
         ],
         branches: [
@@ -48,6 +60,16 @@ export const endings = {
           },
           { when: { type: 'flag', flag: 'story_marrable_spared' }, next: 'marrable' },
           { when: { type: 'flag', flag: 'story_marrable_banished' }, next: 'marrable2' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+              ],
+            },
+            next: 'crew',
+          },
         ],
         next: 'rush',
       },
@@ -55,10 +77,22 @@ export const endings = {
         lines: [
           {
             speaker: null,
-            text: "At the back of the line is a troll with chalk on her cloak, who isn't sure she is allowed. Hodd finds her a page to read.",
+            text: "At the back of the line is a troll with chalk on her cloak, who isn't sure she is allowed. Somebody finds her a page to read.",
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_class_walks' }, next: 'bo' }],
+        branches: [
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'bo' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+              ],
+            },
+            next: 'crew',
+          },
+        ],
         next: 'rush',
       },
       marrable: {
@@ -68,22 +102,58 @@ export const endings = {
             text: "Miss Marrable takes the M's to the P's. She reads clearly, and does not hurry, and gives everybody their full name.",
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_class_walks' }, next: 'bo' }],
+        branches: [
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'bo' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+              ],
+            },
+            next: 'crew',
+          },
+        ],
         next: 'rush',
       },
       bo: {
         lines: [
           {
             speaker: null,
-            text: 'On the second evening she stands in front of seven children by the door, and does them herself, as a register. Bo gives her the pencil.',
+            text: 'On the second day she stands in front of seven children by the door, and does them herself, as a register. Bo gives her the pencil.',
           },
         ],
         next: 'rush',
+        branches: [
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+              ],
+            },
+            next: 'crew',
+          },
+        ],
       },
       rush: {
         lines: [{ speaker: null, text: 'By the third day it is mostly the ones who were hardest to come and do.' }],
-        branches: [{ when: { type: 'flag', flag: 'story_helped_courier' }, next: 'boy' }],
-        next: 'rush2',
+        branches: [
+          { when: { type: 'flag', flag: 'story_helped_courier' }, next: 'boy' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+              ],
+            },
+            next: 'ground',
+          },
+        ],
+        next: 'row',
       },
       boy: {
         lines: [
@@ -92,46 +162,42 @@ export const endings = {
             text: "There's a boy in the line with a healed hole in his side. He has his mother by the hand. He has asked for Grumma, if she isn't busy.",
           },
         ],
-        next: 'rush2',
-      },
-      rush2: {
-        lines: [{ speaker: null, text: 'Nettle has been looking along the third row since the first morning.' }],
+        next: 'row',
         branches: [
-          { when: { type: 'flag', flag: 'story_rush_refused' }, next: 'rush_down' },
           {
             when: {
-              type: 'all',
+              type: 'any',
               of: [
-                { type: 'flag', flag: 'story_rush_joined' },
-                { type: 'not', of: { type: 'flag', flag: 'story_father_paid' } },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
               ],
             },
-            next: 'father',
+            next: 'ground',
           },
-          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' },
         ],
-        next: 'last',
       },
       rush_down: {
         lines: [
+          { speaker: null, text: 'Nettle has been looking along the third row since the first morning.' },
           {
             speaker: null,
-            text: "Along the wall the drummers have stopped. The last has a face like Nettle's. She goes over and holds out her hand, and he gives her the sticks.",
+            text: 'The last of the drummers has a face like hers. She holds out her hand, and he gives her the sticks.',
           },
           { speaker: 'nettle', text: "Dad's in the third row. Come on. We'll do it together. You do both parts." },
         ],
-        next: 'last',
         branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
+        next: 'last',
       },
       father: {
         lines: [
+          { speaker: null, text: 'Nettle has been looking along the third row since the first morning.' },
           {
             speaker: 'nettle',
             text: "Aldous Crake. Dad. We've come to do it properly. Rush, you start. No, you start, I can't.",
           },
         ],
-        next: 'last',
         branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
+        next: 'last',
       },
       linnet_go: {
         lines: [
@@ -144,7 +210,7 @@ export const endings = {
         next: 'last',
       },
       last: {
-        background: 'court_empty',
+        background: 'court_last_night',
         lines: [
           {
             speaker: null,
@@ -155,9 +221,11 @@ export const endings = {
             speaker: 'white_king',
             text: "I'm only very late to bed. Do you think that one of you might stay until I've gone off?",
           },
+          { speaker: 'ottoline', text: "Shift over, then. I'm still angry with you.", or: null },
+          { speaker: 'grumma', text: "I'll stop up. I'm up anyway. It's the knee.", or: null },
           {
             speaker: null,
-            text: 'You stay. So does Grumma. He says a few of the names, not in any order. Some time before light he stops.',
+            text: 'You stay. He says a few of the names, not in any order. Some time before light he stops.',
           },
         ],
         choices: [{ id: 'say', text: '"Osk Underspan. You\'re paid up. Cross over."', next: 'say' }],
@@ -197,6 +265,16 @@ export const endings = {
           },
           { when: { type: 'flag', flag: 'story_marrable_spared' }, next: 'marrable' },
           { when: { type: 'flag', flag: 'story_marrable_banished' }, next: 'marrable2' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+              ],
+            },
+            next: 'crew',
+          },
         ],
         next: 'rush',
       },
@@ -204,7 +282,7 @@ export const endings = {
         lines: [
           {
             speaker: null,
-            text: 'They run short of pennies on the first morning. Hodd goes down the line with his helmet. It comes back full, and he goes round again.',
+            text: 'They run short of pennies on the first morning. Somebody sends a helmet down the line. It comes back full, and goes round again.',
           },
         ],
         branches: [
@@ -224,6 +302,16 @@ export const endings = {
           },
           { when: { type: 'flag', flag: 'story_marrable_spared' }, next: 'marrable' },
           { when: { type: 'flag', flag: 'story_marrable_banished' }, next: 'marrable2' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+              ],
+            },
+            next: 'crew',
+          },
         ],
         next: 'rush',
       },
@@ -231,14 +319,129 @@ export const endings = {
         lines: [
           {
             speaker: null,
-            text: "Some of the names are yours to bring. You stand in the line for them like anybody else, and Hodd doesn't let you go in front.",
+            text: 'Some of the names are yours to bring. You stand in the line for them like anybody else, and nobody lets you go in front.',
           },
         ],
         next: 'rush',
         branches: [
           { when: { type: 'flag', flag: 'story_marrable_spared' }, next: 'marrable' },
           { when: { type: 'flag', flag: 'story_marrable_banished' }, next: 'marrable2' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+              ],
+            },
+            next: 'crew',
+          },
         ],
+      },
+      hers: {
+        lines: [
+          {
+            speaker: null,
+            text: "There's a gap on the end of the fourth row. She looks at it. Then she holds the paper out at arm's length, and reads you the next.",
+          },
+        ],
+        next: 'queue',
+      },
+      gap: {
+        lines: [
+          {
+            speaker: null,
+            text: "There's a gap on the end of the fourth row. You look at it for a while. Then somebody takes the paper out of your hand, and reads the next.",
+          },
+        ],
+        next: 'queue',
+      },
+      crew: {
+        lines: [
+          {
+            speaker: 'mump',
+            text: "I've made some chairs. There's no bill. Don't look at me like that. It's a hall, and there wasn't one chair in it.",
+            or: null,
+          },
+          {
+            speaker: 'tansy',
+            text: "I've put the big one across the doorway. She keeps the draught off the queue. She thinks they've all come to see her.",
+            or: null,
+          },
+        ],
+        next: 'rush',
+      },
+      ground: {
+        lines: [
+          {
+            speaker: 'isk',
+            text: "The ground isn't iron. It only wants asking. Eleven hundred good square ones, and for once I've had help.",
+            or: null,
+          },
+          { speaker: 'olm', text: 'No drums. Good. I hold door. Then bed.', or: null },
+        ],
+        next: 'row',
+      },
+      row: {
+        lines: [{ speaker: null, text: 'Along the wall the drummers have laid down their sticks, one after another.' }],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'not', of: { type: 'flag', flag: 'story_rush_joined' } },
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+              ],
+            },
+            next: 'rush_down',
+          },
+          { when: { type: 'not', of: { type: 'flag', flag: 'story_rush_joined' } }, next: 'rush_alone' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'not', of: { type: 'flag', flag: 'story_father_paid' } },
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+                { type: 'hasCharacter', characterId: 'rush', alive: true },
+              ],
+            },
+            next: 'father',
+          },
+          { when: { type: 'not', of: { type: 'flag', flag: 'story_father_paid' } }, next: 'father_you' },
+          { when: { type: 'hasCharacter', characterId: 'rush', alive: true }, next: 'drums' },
+          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' },
+        ],
+        next: 'last',
+      },
+      rush_alone: {
+        lines: [
+          {
+            speaker: null,
+            text: 'The last of them is Rush Crake. He goes over to the third row, to an old troll there, and says it by himself. He does both parts.',
+          },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
+        next: 'last',
+      },
+      father_you: {
+        lines: [
+          {
+            speaker: null,
+            text: "There's a Crake in the third row. His children ought to be here to do it. You do it for them, slowly, and in full.",
+          },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
+        next: 'last',
+      },
+      drums: {
+        lines: [
+          {
+            speaker: 'rush',
+            text: "I knew what every one of them played, and I never knew their names. So I've been round and asked.",
+          },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
+        next: 'last',
       },
     },
   },
@@ -255,7 +458,24 @@ export const endings = {
             text: 'Mudwick Span, in spring. It was a thin winter, and people carried sacks uphill to one another and complained about it the whole way.',
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'home_kept' }],
+        branches: [
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'home_kept' },
+          {
+            when: {
+              type: 'not',
+              of: {
+                type: 'all',
+                of: [
+                  { type: 'hasCharacter', characterId: 'grumma', alive: true },
+                  { type: 'hasCharacter', characterId: 'hodd', alive: true },
+                  { type: 'hasCharacter', characterId: 'nettle', alive: true },
+                  { type: 'hasCharacter', characterId: 'pell', alive: true },
+                ],
+              },
+            },
+            next: 'mended',
+          },
+        ],
         next: 'home2',
       },
       home_kept: {
@@ -266,6 +486,23 @@ export const endings = {
           },
         ],
         next: 'home2',
+        branches: [
+          {
+            when: {
+              type: 'not',
+              of: {
+                type: 'all',
+                of: [
+                  { type: 'hasCharacter', characterId: 'grumma', alive: true },
+                  { type: 'hasCharacter', characterId: 'hodd', alive: true },
+                  { type: 'hasCharacter', characterId: 'nettle', alive: true },
+                  { type: 'hasCharacter', characterId: 'pell', alive: true },
+                ],
+              },
+            },
+            next: 'mended',
+          },
+        ],
       },
       home2: {
         lines: [
@@ -276,12 +513,22 @@ export const endings = {
           { speaker: 'grumma', text: 'Have they eaten?' },
           { speaker: 'hodd', text: 'I will put them down as guests.' },
           { speaker: 'nettle', text: "Somebody still hasn't fixed this step!" },
+          { speaker: 'pell', text: "I did a card for the spring. It's blank. I've decided to be pleased about it." },
           {
             speaker: null,
             text: 'Over the hearth is a list of soups, with the spelling corrected. Someone has added a line. "29. Turnip. Made by everyone. Too much salt."',
           },
           { speaker: 'grumma', text: "Reeve. It's going cold. Sit. Eat." },
         ],
+      },
+      mended: {
+        lines: [
+          {
+            speaker: null,
+            text: 'The ones who were laid out are on their feet, and home. The temples have not sent anybody a bill.',
+          },
+        ],
+        next: 'home2',
       },
     },
   },
@@ -292,6 +539,7 @@ export const endings = {
     music: 'ending_crown',
     nodes: {
       open: {
+        background: 'court_crown',
         lines: [
           {
             speaker: null,
@@ -306,15 +554,34 @@ export const endings = {
             speaker: null,
             text: "It's a good voice for it, yours. Everybody stands a little straighter. You did that.",
           },
-          { speaker: 'nettle', text: "{leader}? They're all right for a minute. Come away. You've done the hour." },
+          {
+            speaker: 'nettle',
+            text: "{leader}? They're all right for a minute. Come away. You've done the hour.",
+            or: {
+              speaker: 'hodd',
+              text: '{leader}? They will keep for a minute. Come away. You have done the hour.',
+              or: {
+                speaker: null,
+                text: "Somebody says that they'll be all right for a minute, and to come away. You've done the hour.",
+              },
+            },
+          },
           {
             speaker: null,
             text: "You have. But there's the next one, and it's Osk who'd have to do it, and look at him.",
           },
-          { speaker: 'grumma', text: "There's soup. It's on the table. I'm not going to say anything else." },
+          {
+            speaker: 'grumma',
+            text: "There's soup. It's on the table. I'm not going to say anything else.",
+            or: {
+              speaker: 'pell',
+              text: "There's soup. It's on the table. I'm only saying where it is.",
+              or: { speaker: null, text: "Somebody tells you that there's soup. It's on the table." },
+            },
+          },
           {
             speaker: null,
-            text: "Four hours later she says it again, from the door, with her coat on. You lift a hand to show you've heard. You're in the K's.",
+            text: "Four hours later it is said again, from the door, by somebody with a coat on. You lift a hand to show you've heard. You're in the K's.",
           },
         ],
         branches: [
@@ -357,6 +624,20 @@ export const endings = {
             },
             next: 'dob',
           },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+                { type: 'hasCharacter', characterId: 'rush', alive: true },
+              ],
+            },
+            next: 'leaving',
+          },
         ],
         next: 'winter',
       },
@@ -368,8 +649,25 @@ export const endings = {
           },
         ],
         next: 'winter',
+        branches: [
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+                { type: 'hasCharacter', characterId: 'rush', alive: true },
+              ],
+            },
+            next: 'leaving',
+          },
+        ],
       },
       winter: {
+        background: 'court_crown_winter',
         effects: [{ type: 'dialogue', sceneId: 'ending_crown_bridge' }],
         lines: [
           {
@@ -420,6 +718,20 @@ export const endings = {
             },
             next: 'dob',
           },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+                { type: 'hasCharacter', characterId: 'rush', alive: true },
+              ],
+            },
+            next: 'leaving',
+          },
         ],
         next: 'winter',
       },
@@ -441,6 +753,39 @@ export const endings = {
             },
             next: 'dob',
           },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+                { type: 'hasCharacter', characterId: 'rush', alive: true },
+              ],
+            },
+            next: 'leaving',
+          },
+        ],
+        next: 'winter',
+      },
+      leaving: {
+        lines: [
+          {
+            speaker: null,
+            text: 'They come and tell you, one at a time, before they go. You nod at each of them, so as not to lose your place.',
+          },
+          { speaker: 'ottoline', text: 'I said it louder, this time. Did you hear me? No.', or: null },
+          { speaker: 'rush', text: "You're in good step. I used to say that about Dad.", or: null },
+          { speaker: 'tansy', text: "The big one won't come in. I'm not going to ask her twice.", or: null },
+          { speaker: 'mump', text: "I'll leave the bill. There's no hurry. You'll be here.", or: null },
+          {
+            speaker: 'isk',
+            text: "I kept his plot for him, thirty-one years. I'll put your name on the next one.",
+            or: null,
+          },
+          { speaker: 'olm', text: 'Drums again. I go.', or: null },
         ],
         next: 'winter',
       },
@@ -485,23 +830,8 @@ export const endings = {
         next: 'hall',
       },
       hall: {
-        lines: [
-          {
-            speaker: null,
-            text: 'He looks along the rows, and moves his lips, and gets as far as the third name. Then he lies down too, on the end of the row.',
-          },
-          { speaker: 'grumma', text: "Which one was he? They've all... I can't see which one's mine.", mood: 'grim' },
-          {
-            speaker: null,
-            text: 'It takes one breath, all over Murrow. They lie down in the lanes and on the stairs. A woman in Pennywade was holding one by the hand.',
-          },
-          {
-            speaker: null,
-            text: 'The war is over. You have won it. Someone rings a bell in Oxbell, and then, after a bit, stops.',
-          },
-        ],
-        branches: [{ when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' }],
-        next: 'after',
+        lines: [{ speaker: null, text: 'He looks along the rows, and moves his lips, and gets as far as the third name.' }],
+        next: 'king_down',
       },
       harvest: {
         background: 'hill_farm_rest',
@@ -511,14 +841,19 @@ export const endings = {
             text: 'In the hills four hundred of them are face down in the late crop. Harrow walks along the rows turning them over, looking for a hat.',
           },
         ],
-        next: 'after',
+        next: 'after_out',
+        branches: [{ when: { type: 'hasCharacter', characterId: 'hodd', alive: true }, next: 'after' }],
       },
       after: {
-        background: 'white_road',
+        background: 'white_road_fallen',
         lines: [
           {
             speaker: 'hodd',
             text: 'There are forty-one thousand. I have the receipts. I cannot make these out to nobody.',
+            or: {
+              speaker: null,
+              text: 'There are forty-one thousand. The receipts are still in the bag, with the amounts left blank.',
+            },
           },
           {
             speaker: null,
@@ -526,8 +861,41 @@ export const endings = {
           },
         ],
         branches: [
-          { when: { type: 'flag', flag: 'story_rush_joined' }, next: 'rush' },
-          { when: { type: 'flag', flag: 'story_rush_refused' }, next: 'nettle' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_rush_joined' },
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+                { type: 'hasCharacter', characterId: 'rush', alive: true },
+              ],
+            },
+            next: 'rush',
+          },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_rush_joined' },
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+              ],
+            },
+            next: 'rush_out',
+          },
+          { when: { type: 'hasCharacter', characterId: 'nettle', alive: true }, next: 'nettle' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+              ],
+            },
+            next: 'others',
+          },
         ],
         next: 'scatter',
       },
@@ -539,6 +907,21 @@ export const endings = {
           },
         ],
         next: 'scatter',
+        branches: [
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+              ],
+            },
+            next: 'others',
+          },
+        ],
       },
       nettle: {
         lines: [
@@ -548,6 +931,21 @@ export const endings = {
           },
         ],
         next: 'scatter',
+        branches: [
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+              ],
+            },
+            next: 'others',
+          },
+        ],
       },
       scatter: {
         effects: [{ type: 'dialogue', sceneId: 'ending_ashes_bridge' }],
@@ -559,8 +957,138 @@ export const endings = {
           {
             speaker: 'grumma',
             text: "I'll stop here, I think. This town'll do. They've got a stove. You go on, {leader}. Keep the ladle.",
+            or: {
+              speaker: null,
+              text: "The company stops a little at every town, and is a little smaller when it goes on. You still have Grumma's ladle.",
+            },
           },
         ],
+      },
+      king_down: {
+        background: 'court_fallen_last',
+        lines: [
+          { speaker: null, text: 'Then he lies down too, on the end of the row.' },
+          {
+            speaker: 'grumma',
+            text: "Which one was he? They've all... I can't see which one's mine.",
+            mood: 'grim',
+            or: { speaker: null, text: "Somewhere in the fourth row is Grumma's boy. You can't see which." },
+          },
+          {
+            speaker: null,
+            text: 'It takes one breath, all over Murrow. They lie down in the lanes and on the stairs. A woman in Pennywade was holding one by the hand.',
+          },
+          {
+            speaker: null,
+            text: 'The war is over. You have won it. Someone rings a bell in Oxbell, and then, after a bit, stops.',
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'hasCharacter', characterId: 'hodd', alive: true }, next: 'after' },
+        ],
+        next: 'after_out',
+      },
+      rush_out: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "Rush is still laid out, in the cart. He doesn't know yet. I'd like to be the one who's there when he asks.",
+          },
+        ],
+        next: 'scatter',
+        branches: [
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+              ],
+            },
+            next: 'others',
+          },
+        ],
+      },
+      after_out: {
+        background: 'white_road_fallen_alone',
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'There are forty-one thousand. I have the receipts. I cannot make these out to nobody.',
+            or: {
+              speaker: null,
+              text: 'There are forty-one thousand. The receipts are still in the bag, with the amounts left blank.',
+            },
+          },
+          {
+            speaker: null,
+            text: 'You go down the road putting pennies on people, and saying the words to coats. Some of it may have been in time. There is no way to tell.',
+          },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_rush_joined' },
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+                { type: 'hasCharacter', characterId: 'rush', alive: true },
+              ],
+            },
+            next: 'rush',
+          },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_rush_joined' },
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+              ],
+            },
+            next: 'rush_out',
+          },
+          { when: { type: 'hasCharacter', characterId: 'nettle', alive: true }, next: 'nettle' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+              ],
+            },
+            next: 'others',
+          },
+        ],
+        next: 'scatter',
+      },
+      others: {
+        lines: [
+          { speaker: 'isk', text: 'Forty-one thousand. One spade. I had better make a start.', or: null },
+          {
+            speaker: 'ottoline',
+            text: "There's an army to get home, and nobody to tell it to go. Give me the accounts.",
+            or: null,
+          },
+          {
+            speaker: 'mump',
+            text: "A woman asked me for a doll of her husband. I said no. I'd sooner you didn't itemise that.",
+            or: null,
+          },
+          {
+            speaker: 'tansy',
+            text: "The birds have come back. They came straight back. I can't look at them.",
+            or: null,
+          },
+          { speaker: 'olm', text: 'Quiet now. Not the good kind.', or: null },
+        ],
+        next: 'scatter',
       },
     },
   },
@@ -585,8 +1113,9 @@ export const endings = {
         lines: [
           {
             speaker: null,
-            text: 'Mudwick Span. Rain. The step is loose. You light the lamp, because somebody might want to cross.',
+            text: "Mudwick Span. Rain. The step is loose. Dob's pot is on the stove, and it is too big for one.",
           },
+          { speaker: null, text: 'You light the lamp, because somebody might want to cross.' },
         ],
       },
       eleven: {
@@ -597,6 +1126,7 @@ export const endings = {
           },
         ],
         next: 'lamp',
+        background: 'bridge_eleven',
       },
     },
   },

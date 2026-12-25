@@ -6,12 +6,7 @@ export const opening = {
     background: 'bridge_night',
     music: 'dialogue',
     nodes: {
-      open: {
-        lines: [
-          { speaker: null, text: 'Mudwick Span. Rain, and one lamp lit.' },
-        ],
-        next: 'table',
-      },
+      open: { lines: [{ speaker: null, text: 'Mudwick Span. Rain, and one lamp lit.' }], next: 'table' },
       table: {
         background: 'kitchen_night',
         lines: [

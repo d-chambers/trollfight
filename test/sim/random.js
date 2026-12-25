@@ -66,6 +66,8 @@ export function checkState(content, game) {
     assert.ok(terrain.some((entry) => entry.char === tile));
     const members = (game.squads[squad.id] ?? map.squads[squad.id]).members.map(({ unitId }) => game.units[unitId] ?? map.units[unitId]);
     assert.ok(members.some((unit) => unit.hp > 0), `${squad.id} is a squad of the dead`);
+    const { leaderId } = game.squads[squad.id] ?? map.squads[squad.id];
+    assert.ok(squad.routed || map.battle || members.some((unit) => unit.id === leaderId && unit.hp > 0), `nobody leads ${squad.id}`);
   }
 }
 
@@ -99,7 +101,10 @@ export function playRandomly(content, seed, rounds) {
       assert.ok(battleSteps <= content.rules.maxTurns, 'a battle goes on for ever');
       if (battleSteps > 0 && chance(rng, 30)) break; // Give some orders during the fight.
     }
-    sim.drainEvents(game);
+    for (const event of sim.drainEvents(game)) {
+      if (event.type === 'reputation') assert.ok(event.cause, 'reputation changed for no reason');
+      if (['squadLost', 'recalled'].includes(event.type)) assert.ok(event.reason, 'a squad left for no reason');
+    }
     if (round % 5 === 0) checkState(content, game);
     if (['defeat', 'ending'].includes(sim.activity(game))) break;
   }

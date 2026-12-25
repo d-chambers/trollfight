@@ -1,12 +1,22 @@
 // The Low Bridges: the tutorial map. Design notes in docs/GDD.md section 10.
 import { terrain, overlay } from './map1_terrain.js';
-import { line, site, buried, scene, gold, item, freed, deadlines, watch, sortie, relief, lastMarch } from './helpers.js';
+import { line, site, buried, scene, gold, item, freed, deadlines, watch, sortie, relief, lastMarch, levies, baseTaken } from './helpers.js';
 
 const frost = { accessory: 'rime_bead' };
 const once = (id, when, ...effects) => ({ id, when, effects, once: true });
 const all = (...of) => ({ type: 'all', of });
 /** A lesson, shown once and only when no battle is waiting. */
 const lesson = (id, when) => once(`lesson_${id}`, id === 'tut_battle' ? when : all(when, { type: 'not', of: { type: 'inBattle' } }), scene(id));
+
+const LEVIES = {
+  soakham: [9, 10, ['bridgehand', 0, 1], ['paleling', 0, 0], ['pale_guard', 0, 2], ['slinger', 2, 1]],
+  pennywade: [11, 22, ['paradesman', 0, 1], ['paradesman', 0, 0], ['mourner', 2, 1], ['slinger', 2, 2]],
+  eelmarket: [20, 8, ['bridgehand', 0, 1], ['paleling', 0, 0], ['pale_guard', 0, 2], ['slinger', 2, 1]],
+  crook_ferry: [22, 19, ['paradesman', 0, 1], ['paradesman', 0, 0], ['mourner', 2, 1], ['slinger', 2, 2]],
+  nether_tilt: [32, 25, ['bridgehand', 0, 1], ['paleling', 0, 0], ['pale_guard', 0, 2], ['slinger', 2, 1]],
+  upper_ditch: [33, 9, ['paradesman', 0, 1], ['paradesman', 0, 0], ['mourner', 2, 1], ['slinger', 2, 2]],
+  second_helping: [36, 18, ['bridgehand', 0, 1], ['paleling', 0, 0], ['pale_guard', 0, 2], ['slinger', 2, 1]],
+};
 
 export const map1 = {
   id: 'map1', name: 'The Low Bridges',
@@ -15,14 +25,14 @@ export const map1 = {
   sites: [
     site('mudwick_span', 4, 16, 'player', { income: 100 }),
     site('widewater_school', 43, 15, 'enemy', { income: 0 }),
-    site('soakham', 9, 10, 'enemy', { income: 70, alignment: 60, shop: ['old_cleaver', 'yew_sling', 'oilskin', 'pot_lid', 'soup_flask'], hire: ['bridgehand', 'slinger'], onLiberate: freed('lib_soakham') }),
-    site('pennywade', 11, 22, 'enemy', { income: 70, alignment: 50, onLiberate: freed('lib_pennywade') }),
+    site('soakham', 9, 10, 'enemy', { income: 70, alignment: 45, shop: ['old_cleaver', 'yew_sling', 'oilskin', 'pot_lid', 'soup_flask'], hire: ['bridgehand', 'slinger'], onLiberate: freed('lib_soakham') }),
+    site('pennywade', 11, 22, 'enemy', { income: 70, alignment: 25, onLiberate: freed('lib_pennywade') }),
     site('eelmarket', 20, 8, 'enemy', { income: 100, alignment: 55, shop: ['bridge_iron', 'knuckle_rags', 'thick_shawl', 'saddle_bells', 'soup_flask', 'honest_bread'], hire: ['mudcaller'], onLiberate: freed('map1_tansy') }),
-    site('crook_ferry', 22, 19, 'enemy', { income: 80, alignment: 45, shop: ['ash_staff', 'good_ladle', 'ember_bead', 'sky_bead', 'clay_bead', 'soup_flask'], hire: ['souptender'], onLiberate: freed('lib_crook_ferry') }),
-    site('nether_tilt', 32, 25, 'enemy', { income: 90, alignment: 60, onLiberate: freed('lib_nether_tilt') }),
-    site('upper_ditch', 33, 9, 'enemy', { income: 90, alignment: 65, shop: ['lucky_penny', 'ember_bead', 'soup_flask', 'second_helping', 'songbook'], onLiberate: freed('lib_upper_ditch') }),
-    site('drowned_bell', 12, 16, 'neutral', { income: 20, alignment: 60, onLiberate: [scene('lib_drowned_bell')] }),
-    site('second_helping', 36, 18, 'enemy', { income: 20, alignment: 65, onLiberate: [scene('lib_second_helping')] }),
+    site('crook_ferry', 22, 19, 'enemy', { income: 80, alignment: 80, shop: ['ash_staff', 'good_ladle', 'ember_bead', 'sky_bead', 'clay_bead', 'soup_flask'], hire: ['souptender'], onLiberate: freed('lib_crook_ferry') }),
+    site('nether_tilt', 32, 25, 'enemy', { income: 90, alignment: 30, onLiberate: freed('lib_nether_tilt') }),
+    site('upper_ditch', 33, 9, 'enemy', { income: 90, alignment: 88, shop: ['lucky_penny', 'ember_bead', 'soup_flask', 'second_helping', 'songbook'], onLiberate: freed('lib_upper_ditch') }),
+    site('drowned_bell', 12, 16, 'neutral', { income: 20, alignment: 65, onLiberate: [scene('lib_drowned_bell')] }),
+    site('second_helping', 36, 18, 'enemy', { income: 20, alignment: 78, onLiberate: [scene('lib_second_helping')] }),
     site('toll_house_under', 24, 28, 'neutral', { searchRadius: 1.5, onReveal: [gold(300), scene('map1_toll_house')] }),
     site('grudge_island', 22, 3, 'neutral', { searchRadius: 1, onReveal: [{ type: 'drawCard' }, scene('map1_grudge_island')] }),
     buried('buried_lunch', 'Somebody\'s Lunch', 3, 27, 'Under the tree roots: a lunch box, a four-leaf nettle and a note saying HANDS OFF.', [item('four_leaf_nettle')]),
@@ -40,6 +50,7 @@ export const map1 = {
     { id: 'school_yard', name: 'The Yard Line', x: 40.5, y: 17.5, order: { type: 'guard', radius: 4 }, gold: 120, members: line(5, ['pale_guard', 0, 1], ['paradesman', 0, 0], ['paradesman', 0, 2], ['candlebearer', 2, 1], ['mourner', 2, 0]) },
     { id: 'marrable_guard', name: 'The Schoolhouse', x: 43.5, y: 15.5, order: { type: 'hold' }, boss: true, tactic: 'best', gold: 250, drops: ['chalk_slate'], members: line(5, ['marrable', 0, 1], ['pale_guard', 0, 0], ['pale_guard', 0, 2], ['candlebearer', 2, 1], ['slinger', 2, 0]) },
     { id: 'wild_mossback', name: 'A Mossback, Annoyed', side: 'neutral', x: 9.5, y: 27.5, order: { type: 'guard', radius: 2 }, gold: 0, members: line(4, ['mossback', 0, 1]) },
+    ...levies(LEVIES, 'mudwick_span', 12, 7),
   ],
   events: [
     lesson('tut_deploy', { type: 'time', day: 1, hour: 8 }),
@@ -47,8 +58,9 @@ export const map1 = {
     lesson('tut_battle', { type: 'inBattle' }),
     lesson('tut_result', { type: 'battlesFought', min: 1 }),
     lesson('tut_liberate', { type: 'siteOwner', siteId: 'soakham', side: 'player' }),
-    lesson('tut_card', { type: 'any', of: ['soakham', 'pennywade', 'eelmarket', 'crook_ferry', 'nether_tilt', 'upper_ditch'].map((siteId) => ({ type: 'siteOwner', siteId, side: 'player' })) }),
-    lesson('tut_formation', { type: 'battlesFought', min: 2 }),
+    // With the second town, so that it does not follow tut_liberate at once.
+    lesson('tut_card', { type: 'sitesOwned', side: 'player', min: 3 }),
+    lesson('tut_formation', { type: 'battlesFought', min: 3 }),
     lesson('tut_income', { type: 'time', day: 1, hour: 12 }),
     lesson('tut_night', { type: 'time', day: 1, hour: 18 }),
     lesson('tut_temple', { type: 'any', of: [{ type: 'siteOwner', siteId: 'drowned_bell', side: 'player' }, { type: 'siteOwner', siteId: 'second_helping', side: 'player' }] }),
@@ -63,8 +75,9 @@ export const map1 = {
     sortie('candle_walk', 'crook_ferry', 2, 'The candles have left Nether Tilt. They are walking to Crook Ferry.'),
     once('night_watch', all({ type: 'time', day: 1, hour: 21 }, { type: 'not', of: { type: 'inBattle' } }), scene('map1_night_watch')),
     watch('mudwick_span', 'Mudwick Span'),
-    relief('map1_early', { left: 45, level: 3, classes: ['bridgehand', 'bridgehand', 'slinger', 'souptender'], money: 300 }),
-    relief('map1_late', { day: 7, level: 5, classes: ['tollwarden', 'bridgehand', 'slinger', 'souptender'], money: 400 }),
+    relief('map1_early', { base: 'mudwick_span', left: 60, level: 3, classes: ['bridgehand', 'bridgehand', 'slinger', 'souptender'], money: 300 }),
+    relief('map1_late', { base: 'mudwick_span', after: 'map1_early', left: 50, level: 5, classes: ['tollwarden', 'bridgehand', 'slinger', 'souptender'], money: 400 }),
+    baseTaken('map1_base_taken', 'widewater_school', 'marrable_guard'),
     ...lastMarch(['marrable_guard', 'school_yard'], 'mudwick_span', 'Marshal Marrable', 12),
   ],
   goals: [

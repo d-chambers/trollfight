@@ -16,7 +16,7 @@ export function drawCard(content, game, cause = {}) {
   const cardId = game.deck.shift();
   game.cards.push(cardId);
   emit(game, { type: 'cardDrawn', cardId });
-  applyEffects(content, game, content.cards[cardId].onDraw, cause);
+  applyEffects(content, game, content.cards[cardId].onDraw, { ...cause, from: { cause: 'card', cardId } });
 }
 
 export const isHandTooFull = (content, game) => game.cards.length > content.rules.handLimit;

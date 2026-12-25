@@ -24,13 +24,13 @@ export const text = {
   // Outcomes.
   victory_map1: 'The Low Bridges are open. Mind the step.',
   victory_map2: 'The Turnip Hills are quiet. There is a great deal to pick.',
-  victory_map3: 'The white road is clear, all the way to the door.',
+  victory_map3: 'It is clear all the way to the door.',
   victory_finale: 'Osk Underspan has stopped reading.',
   defeat_base: 'The bridge is taken. There is a light step on it, and then a great many.',
   defeat_map2: 'Stygate is taken. By morning there are pale figures hoeing right up to the gateposts.',
   defeat_map3: 'Last Chimney has gone out. There is nothing behind you now but the road, and it is full.',
   defeat_finale: 'The Court Door is taken. Someone closes it behind you, gently, to keep the cold out.',
-  unit_lost: '{unit} is laid out. A temple can still bring them back.',
+  unit_lost: '{unit} is laid out.',
   unit_paid: '{unit} is paid up.',
   // For the siege notice: an enemy squad is on the base and has six hours to hold it. One per map.
   siege_map1: 'They are on our bridge. They have not paid. Somebody go home, please, at once.',
@@ -42,6 +42,11 @@ export const text = {
   siege_finale: "There's someone at the door. Our side of it. I would really like us to go back and see to that.",
   siege_finale_speaker: 'pell',
   retreat: 'Your squad left. Nobody made a speech about it.',
+
+  victory_title_map3: 'The road is open',
+  // Shown after "Remembered as:" in place of the reputation word.
+  remembered_crown: 'still reading',
+  remembered_ashes: 'whoever tore the paper',
 
   ending_hearth_title: 'Paid Up',
   ending_hearth_subtitle: 'The last name was read. The soup is on.',

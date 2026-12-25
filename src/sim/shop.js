@@ -118,6 +118,6 @@ export function planUseItem(content, game, { itemId, unitId }) {
   if (!useful) return 'no_effect';
   return () => {
     changeItem(game, itemId, -1);
-    applyEffects(content, game, item.use, { unitId });
+    applyEffects(content, game, item.use, { unitId, from: { cause: 'item', itemId } });
   };
 }

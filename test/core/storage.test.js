@@ -106,7 +106,7 @@ test('old saves migrate one version at a time; newer ones are refused', () => {
 
 test('full storage gives up the backup first, then keeps the old save', () => {
   save({ gold: 1 });
-  backend.limit = backend.getItem(MAIN).length + 10;
+  backend.limit = backend.getItem(MAIN).length + 20; // the tab's mark, and a longer checksum
   assert.deepEqual(save({ gold: 2 }), { ok: true });
   assert.equal(storage.load('1', options).data.gold, 2);
   assert.deepEqual(save({ gold: 3, extra: 'x'.repeat(500) }), { ok: false, reason: 'full' });
@@ -116,7 +116,7 @@ test('full storage gives up the backup first, then keeps the old save', () => {
 test('a bigger save takes the room of its backup', () => {
   save({ gold: 1 });
   save({ gold: 2 });
-  backend.limit = 2 * backend.getItem(MAIN).length + 10;
+  backend.limit = 2 * backend.getItem(MAIN).length + 30;
   assert.deepEqual(save({ gold: 3, extra: 'x'.repeat(50) }), { ok: true });
   assert.equal(storage.load('1', options).data.gold, 3);
 });

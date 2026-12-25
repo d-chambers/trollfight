@@ -247,34 +247,128 @@ function settle(play, winner, felled, raised = []) {
 }
 const three = { members: [0, 1, 2].map((col) => ({ class: 'thug', level: 1, row: 0, col, leader: col === 0 })) };
 
-test('a squad runs when its leader fell, on either side, even if he was raised again', () => {
-  const ours = facing(three, { x: 7, y: 1.5 });
-  assert.ok(ours.until(() => ours.game.map.battle));
-  const { leaderId } = ours.game.squads[ours.own];
-  settle(ours, 'left', [leaderId], [leaderId]);
-  assert.ok(ours.game.units[leaderId].hp > 0);
-  assert.equal(ours.squad(ours.own).routed, true);
-  const theirs = facing(three, { x: 7, y: 1.5 });
-  assert.ok(theirs.until(() => theirs.game.map.battle));
-  const chief = theirs.game.map.squads.band.leaderId;
-  settle(theirs, 'left', [chief], [chief]);
-  assert.equal(theirs.squad('band').routed, true);
+const newLeader = (play) => play.seen('leaderChanged').map(({ unitId, formerId }) => [unitId, formerId]);
+/** The player's squad of three, with three points of charisma between one and the next, fighting `band`. */
+function trio(extra = three) {
+  const play = facing(extra, { x: 7, y: 1.5 });
+  const members = play.game.squads[play.own].members;
+  members.splice(0, 3, ...members.filter(({ unitId }) => unitId === play.game.squads[play.own].leaderId));
+  for (const [index, kind] of ['pal', 'mage'].entries()) {
+    const { id } = play.unit(kind);
+    for (const squad of Object.values(play.game.squads)) if (squad.id !== play.own) delete play.game.squads[squad.id];
+    members.push({ unitId: id, row: 2, col: index });
+    play.unit(kind).charisma = 40 + index * 30;
+  }
+  assert.ok(play.until(() => play.game.map.battle));
+  return { play, chief: members[0].unitId, pal: members[1].unitId, mage: members[2].unitId };
+}
+
+test('after a win with a fallen leader the best of the others takes over, and the squad keeps its orders', () => {
+  const { play, chief, mage } = trio();
+  Object.assign(play.squad(play.own), { state: 'moving', path: [at(2, 1)] });
+  settle(play, 'left', [chief]);
+  const squad = play.squad(play.own);
+  assert.deepEqual([squad.routed, squad.state, squad.losses], [false, 'moving', 0]);
+  assert.equal(play.game.squads[play.own].leaderId, mage);
+  assert.deepEqual(play.seen('leaderChanged'), [{ type: 'leaderChanged', squadId: play.own, side: 'player', unitId: mage, formerId: chief }]);
+  play.do({ type: 'move', squadId: play.own, to: at(3, 3) });
+  checkState(play.content, play.game);
 });
 
-test('an enemy squad that lost its leader while winning is gone after its next defeat', () => {
-  const play = facing(three, { x: 7, y: 1.5 });
-  assert.ok(play.until(() => play.game.map.battle));
-  settle(play, 'right', [play.game.map.squads.band.leaderId]);
-  assert.deepEqual([play.squad('band').routed, play.squad('band').losses], [true, 1]);
-  play.drop(play.own, 1.5, 3.5);
-  assert.ok(play.until(() => !play.squad('band').routed), 'it reforms at its base');
-  play.drop(play.own, 14.5, 4.2);
-  Object.assign(play.squad(play.own), { routed: false, readyTick: 0 });
-  play.drop('boss', 14.5, 7.5);
-  play.squad('boss').readyTick = 1e6;
-  assert.ok(play.until(() => play.game.map.battle && play.game.map.contact.right === 'band'));
-  settle(play, 'left', []);
-  assert.equal(play.squad('band'), undefined);
+test('after a defeat with a fallen leader the squad falls back like any other, and so does the enemy', () => {
+  const { play, chief } = trio();
+  settle(play, 'right', [chief]);
+  assert.deepEqual([play.squad(play.own).routed, play.squad(play.own).state], [false, 'pushed']);
+  assert.ok(play.until(() => play.squad(play.own).state === 'idle'));
+  assert.equal(play.why({ type: 'move', squadId: play.own, to: at(3, 3) }), null);
+
+  const theirs = trio().play;
+  const { leaderId } = theirs.game.map.squads.band;
+  settle(theirs, 'left', [leaderId]);
+  const band = theirs.squad('band');
+  assert.deepEqual([band.routed, band.state, band.losses], [false, 'pushed', 1]);
+  assert.notEqual(theirs.game.map.squads.band.leaderId, leaderId);
+
+  const winners = trio().play;
+  settle(winners, 'right', [winners.game.map.squads.band.leaderId]);
+  assert.deepEqual([winners.squad('band').routed, winners.squad('band').losses], [false, 0], 'a won battle is no defeat');
+});
+
+test('a leader raised in the same battle still leads', () => {
+  const { play, chief } = trio();
+  settle(play, 'left', [chief], [chief]);
+  assert.equal(play.game.squads[play.own].leaderId, chief);
+  assert.deepEqual([play.squad(play.own).routed, newLeader(play)], [false, []]);
+});
+
+function raise(play, unitId) {
+  play.game.items.feast = 1;
+  play.do({ type: 'useItem', itemId: 'feast', unitId });
+}
+
+test('a revived leader takes the lead back, unless the player has chosen another', () => {
+  const { play, chief, pal, mage } = trio();
+  settle(play, 'left', [chief]);
+  raise(play, chief);
+  assert.equal(play.game.squads[play.own].leaderId, chief);
+  assert.deepEqual(newLeader(play), [[mage, chief], [chief, mage]]);
+
+  const other = trio();
+  settle(other.play, 'left', [other.chief]);
+  other.play.drop(other.play.own, 1.5, 3.5);
+  other.play.do({ type: 'recall', squadId: other.play.own });
+  assert.equal(other.play.seen('recalled')[0].reason, 'ordered');
+  other.play.do({ type: 'setLeader', squadId: other.play.own, unitId: other.pal });
+  raise(other.play, other.chief);
+  assert.equal(other.play.game.squads[other.play.own].leaderId, other.pal);
+});
+
+test('only a squad with nobody left who can lead goes home, and reviving anyone who can ends that', () => {
+  const { play, chief, pal, mage } = trio();
+  play.content.classes.mage.canLead = false;
+  settle(play, 'left', [chief, pal]);
+  assert.deepEqual([play.squad(play.own).routed, newLeader(play)], [true, []]);
+  assert.equal(play.why({ type: 'move', squadId: play.own, to: at(3, 3) }), 'squad_busy');
+  assert.ok(play.game.units[mage].hp > 0);
+  play.step();
+  assert.equal(play.squad(play.own).state, 'moving');
+  raise(play, pal);
+  assert.deepEqual([play.squad(play.own).routed, play.squad(play.own).state], [false, 'idle']);
+  assert.deepEqual(play.seen('rallied'), [{ type: 'rallied', squadId: play.own }]);
+  assert.equal(play.game.squads[play.own].leaderId, pal);
+  play.do({ type: 'move', squadId: play.own, to: at(3, 3) });
+  raise(play, chief);
+  assert.equal(play.game.squads[play.own].leaderId, chief, 'the first leader is back');
+
+  const alone = trio();
+  alone.play.content.classes.mage.canLead = false;
+  settle(alone.play, 'left', [alone.chief, alone.pal]);
+  assert.ok(alone.play.until(() => !alone.play.squad(alone.play.own)));
+  assert.deepEqual(alone.play.seen('recalled'), [{ type: 'recalled', squadId: alone.play.own, reason: 'no_leader' }]);
+});
+
+test('whoever leaves the map says why, and so does the battle that did it', () => {
+  const end = (extra, winner, felled, change = () => {}) => {
+    const { play } = trio(extra);
+    change(play);
+    settle(play, winner, felled(play));
+    const lost = play.seen('squadLost').map(({ squadId, side, name, reason }) => [squadId, side, name, reason]);
+    return { play, lost, gone: play.seen('battleEnded')[0].gone };
+  };
+  const everyone = (play) => play.game.map.squads.band.members.map(({ unitId }) => unitId);
+  const wiped = end(three, 'left', everyone);
+  assert.deepEqual([wiped.lost, wiped.gone], [[['band', 'enemy', 'band', 'wiped_out']], { left: null, right: 'wiped_out' }]);
+  const broke = end(three, 'left', () => [], (play) => void (play.squad('band').losses = 1));
+  assert.deepEqual([broke.lost, broke.gone], [[['band', 'enemy', 'band', 'broke']], { left: null, right: 'broke' }]);
+  const boss = end(three, 'right', (play) => [play.game.map.squads.band.leaderId], (play) => {
+    play.content.maps.field.enemies.find((enemy) => enemy.id === 'band').boss = true;
+  });
+  assert.deepEqual([boss.lost, boss.gone], [[['band', 'enemy', 'band', 'commander_fell']], { left: null, right: 'commander_fell' }]);
+  const stays = end(three, 'left', () => []);
+  assert.deepEqual([stays.lost, stays.gone], [[], { left: null, right: null }]);
+  const ours = end(three, 'right', (play) => play.game.squads[play.own].members.map(({ unitId }) => unitId));
+  assert.deepEqual(ours.gone, { left: 'wiped_out', right: null });
+  assert.deepEqual(ours.lost, [[ours.play.own, 'player', ours.play.game.squads[ours.play.own].name, 'wiped_out']]);
 });
 
 test('a squad whose flier fell takes the way round, or stops and says so', () => {
@@ -304,39 +398,29 @@ test('a squad whose flier fell takes the way round, or stops and says so', () =>
   assert.ok(gap(squad, to) < 0.1);
 });
 
-/** The player's squad beside two enemy squads, in battle with one; both would fight at once. */
+/** One of the player's squads in battle with `band`, and another beside `next`, about to fight as well. */
 function between(change = () => {}) {
   const play = facing(three, { x: 7, y: 1.5 }, (content) => {
-    content.maps.field.enemies.push(foe('next', 6, 1, three));
+    content.maps.field.enemies.push(foe('next', 7, 6, three));
     change(content);
   });
-  play.squad('next').readyTick = 1e6;
+  play.do({ type: 'deploy', squadId: play.second, siteId: 'home' });
   assert.ok(play.until(() => play.game.map.battle));
-  play.squad('next').readyTick = 0;
-  play.squad(play.own).readyTick = 0;
-  play.squad(play.own).pursuing = 'next';
-  Object.assign(play.squad(play.own), { state: 'moving', path: [{ x: 6.5, y: 1.5 }] });
+  play.drop(play.second, 7, 6.5);
   return play;
 }
 
-test('a second battle on the same tick starts from where the first one ended', () => {
+test('a second battle on the same tick starts after the first one is over', () => {
   const play = between();
   settle(play, 'left', []);
-  assert.deepEqual([play.game.map.contact.left, play.game.map.contact.right], [play.own, 'next']);
+  assert.deepEqual([play.game.map.contact.left, play.game.map.contact.right], [play.second, 'next']);
   const events = play.events.map((event) => event.type);
   assert.ok(events.lastIndexOf('battleStarted') > events.lastIndexOf('battleEnded'), 'the first is over before the second begins');
   checkState(play.content, play.game);
   assert.equal(finish(play) !== undefined, true);
 });
 
-test('no second battle starts with a squad the first one drove off, wiped out, or with a map that is over', () => {
-  const lost = between();
-  settle(lost, 'right', []);
-  assert.equal(lost.game.map.battle, null);
-  assert.equal(lost.squad(lost.own).state, 'pushed');
-  const dead = between();
-  settle(dead, 'right', dead.game.map.squads.band && dead.game.squads[dead.own].members.map((member) => member.unitId));
-  assert.deepEqual([dead.game.map.battle, dead.squad(dead.own)], [null, undefined]);
+test('no second battle starts with a squad that is gone, or on a map that is over', () => {
   const won = between((content) => void (content.maps.field.win = { type: 'battlesFought', min: 1 }));
   settle(won, 'left', []);
   assert.deepEqual([won.game.map.battle, won.game.map.status], [null, 'won']);
@@ -345,6 +429,37 @@ test('no second battle starts with a squad the first one drove off, wiped out, o
   ]));
   settle(removed, 'left', []);
   assert.deepEqual([removed.game.map.battle, removed.squad('next')], [null, undefined]);
+  assert.deepEqual(removed.seen('squadLost'), [{ type: 'squadLost', squadId: 'next', side: 'enemy', name: 'next', reason: 'story' }]);
+});
+
+test('a squad that has just fought gets its time for orders, even on the move; then whoever still touches it fights', () => {
+  const play = facing(three, { x: 7, y: 1.5 }, (content) => void content.maps.field.enemies.push(foe('next', 6, 1, three)));
+  play.squad('next').readyTick = 1e6;
+  assert.ok(play.until(() => play.game.map.battle));
+  play.squad('next').readyTick = 0;
+  play.squad(play.own).pursuing = 'next';
+  settle(play, 'left', []);
+  const { tick } = play.game.map;
+  assert.equal(play.squad(play.own).pursuing, 'next', 'its orders stand');
+  assert.ok(play.until(() => play.game.map.battle, 1000));
+  assert.equal(play.game.map.contact.right, 'next');
+  const waited = play.game.map.tick - tick;
+  assert.ok(waited >= 50 && waited <= 55, `${waited} ticks`);
+});
+
+test('a squad with its rest still ahead holds a town, and cannot take one from under the enemy', () => {
+  for (const side of ['player', 'enemy']) {
+    const play = facing({ order: { type: 'hold' } }, at(2, 1));
+    const [holder, taker] = side === 'player' ? [play.own, 'band'] : ['band', play.own];
+    play.game.map.sites.town.owner = side;
+    play.drop(holder, 4.5, 6.5);
+    play.drop(taker, 4.8, 6.5);
+    play.squad(holder).readyTick = 1e6;
+    play.hours(1);
+    assert.equal(play.game.map.sites.town.owner, side);
+    play.squad(holder).readyTick = 0;
+    assert.ok(play.until(() => play.game.map.battle, 10), 'the fight comes');
+  }
 });
 
 test('checking a move or a pursuit tells the way and the hours, as the preview does', () => {

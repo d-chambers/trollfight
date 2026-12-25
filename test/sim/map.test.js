@@ -108,6 +108,7 @@ test('unpaid squads lose heart and hit points, but nobody dies of it', () => {
   monk.hp = 1;
   play.hours(4.1);
   assert.deepEqual([play.game.gold, play.game.reputation, monk.hp], [0, 49, 1]);
+  assert.deepEqual(play.seen('reputation'), [{ type: 'reputation', amount: -1, value: 49, cause: 'unpaid' }]);
   assert.equal(pal.hp, pal.stats.hp - Math.round(sim.unitStats(play.content, play.game, pal.id).hp / 10));
 });
 
@@ -198,7 +199,7 @@ test('a battle pushes the loser off; it recovers a moment after it stops, and re
   assert.ok(gapOf(play, play.own, 'weak') > 3, 'it does not hang about');
 });
 
-test('a player squad that loses its leader walks home and gets a new one', () => {
+test('a player squad left without anybody who can lead walks home, and the base finds it a leader', () => {
   const play = march((content) => void content.maps.field.enemies.push(foe('ogre', 7, 1, strong)));
   play.do({ type: 'deploy', squadId: play.second, siteId: 'home' });
   play.unit('pal').hp = 1;
@@ -206,7 +207,9 @@ test('a player squad that loses its leader walks home and gets a new one', () =>
   play.drop(play.second, 7, 1.5);
   play.unit('mage').stats.vit = 900;
   play.unit('monk').stats.vit = 900;
+  play.content.classes.mage.canLead = play.content.classes.monk.canLead = false;
   assert.ok(play.until(() => play.squad(play.second)?.routed));
+  play.content.classes.mage.canLead = true;
   assert.equal(play.why({ type: 'move', squadId: play.second, to: at(3, 3) }), 'squad_busy');
   assert.ok(play.until(() => !play.squad(play.second)));
   assert.notEqual(play.game.squads[play.second].leaderId, play.unit('pal').id);
@@ -235,13 +238,24 @@ const raid = (content) => void content.maps.field.enemies.push(foe('raid', 5, 3,
 test('a siege of the home base takes its hours, then loses the map', () => {
   const play = march(raid);
   assert.ok(play.until(() => play.seen('siege').length > 0));
-  assert.deepEqual([play.seen('siege')[0].siteId, play.seen('siege')[0].squadId], ['home', 'raid']);
+  assert.deepEqual(play.seen('siege'), [{ type: 'siege', siteId: 'home', squadId: 'raid', losesMap: true }]);
   const { tick } = play.game.map;
   assert.ok(play.until(() => sim.activity(play.game) === 'defeat'));
   assert.equal(play.game.map.tick - tick, 400);
   assert.equal(play.game.map.reason, 'base_lost');
   assert.equal(play.seen('mapLost').length, 1);
   assert.equal(play.why({ type: 'leaveMap' }), 'wrong_activity');
+});
+
+test('a siege of any other base says that the map does not hang on it', () => {
+  const play = march((content) => {
+    content.maps.field.enemies.push(foe('raid', 14, 5, { order: { type: 'capture', sites: ['keep'] } }));
+    content.maps.field.win = { type: 'battlesFought', min: 9 };
+  });
+  play.game.map.sites.keep.owner = 'player';
+  play.drop('boss', 9.5, 1.5);
+  assert.ok(play.until(() => play.seen('siege').length > 0));
+  assert.deepEqual([play.seen('siege')[0].siteId, play.seen('siege')[0].losesMap], ['keep', false]);
 });
 
 test('a siege is broken when nobody stands there unopposed, and starts again from nothing', () => {
@@ -267,12 +281,15 @@ test('retaking a town gives back exactly the reputation its loss took', () => {
   assert.equal(play.game.reputation, 0);
   setOwner(play.content, play.game, 'town', 'player', play.own);
   assert.equal(play.game.reputation, 1);
+  assert.deepEqual(sim.drainEvents(play.game).filter((event) => event.type === 'reputation').map(({ cause, siteId }) => [cause, siteId]),
+    [['site_lost', 'town'], ['site_retaken', 'town']]);
 });
 
 test('misfortune costs only so much reputation on one map', () => {
   const play = march((content) => void (content.maps.field.deadlines = [2, 3, 4, 5].map((day) => ({ day, reputation: -2 }))));
   play.hours(24 * 5);
   assert.equal(play.game.reputation, 47);
+  assert.ok(play.seen('reputation').every((event) => event.cause === 'deadline'));
 });
 
 test('experience for winning shrinks when the enemy is beneath the unit', () => {

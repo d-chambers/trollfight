@@ -25,6 +25,9 @@ export const STYLES = {
   naive: { hours: 3, rest: 40, resume: 70, guard: 1, rotate: false, watch: 7, group: 1, nerve: 99, towns: 0.6, spend: 0.5, purse: 200, whim: 25, cards: 'sometimes', retreat: false, revive: true, tactic: 'best' },
 };
 
+/** Sends every squad out on the first day and never leaves the base: shows whether waiting is a winning plan. See `sitsOn`. */
+const SITTER = { ...STYLES.cautious, guard: Infinity, retreat: false, resume: 60 };
+
 const centre = ({ x, y }) => ({ x: x + 0.5, y: y + 0.5 });
 const gapBetween = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
 const nearestFirst = (point, of = (entry) => entry) => (a, b) => gapBetween(of(a), point) - gapBetween(of(b), point);
@@ -227,6 +230,7 @@ function createPlayer(content, game, style, rng) {
       .reduce((sum, foe) => sum + strengthOf(foe.id), 0);
     const roster = Object.keys(game.squads);
     const guards = [];
+    if (style.guard === Infinity) for (const { id } of idle.filter((squad) => fitness(squad.id) === 0)) attempt({ type: 'recall', squadId: id });
     for (let i = 0; i < style.guard && idle.length > 0; i++) {
       const wanted = idle.findIndex(({ id }) => id === roster[(duty + i) % roster.length]);
       guards.push(...(wanted === -1 ? take(door, 1) : idle.splice(wanted, 1)));
@@ -388,17 +392,22 @@ const averageLevel = (game) => {
   return units.reduce((sum, unit) => sum + unit.level, 0) / units.length;
 };
 
-/** Plays a campaign up to `lastMap`. Returns one record per attempt at a map, and the final state. */
-export function playCampaign(content, { seed, styleName, lastMap, tries = 3, maxDays = 30 }) {
-  const style = STYLES[styleName];
+/**
+ * Plays a campaign up to `lastMap`. Returns one record per attempt at a map, and the final state.
+ * On the map `sitsOn` the player only waits at the base, with `gift` more gold to prepare with.
+ */
+export function playCampaign(content, { seed, styleName, lastMap, sitsOn, gift = 0, tries = 3, maxDays = 30 }) {
   let rng = createRng(seed * 7919 + 13);
   const answers = content.story.questionnaire.map((question) => pick(rng, question.answers).id);
   let game = sim.createGame(content, { seed, leaderName: 'Bot', answers });
   const records = [];
   for (;;) {
+    const sits = game.mapsOpen[0] === sitsOn;
+    const style = sits ? SITTER : STYLES[styleName];
     let player = createPlayer(content, game, style, rng);
     while (sim.activity(game) === 'dialogue') player.talk();
     if (sim.activity(game) !== 'camp') return { records, game };
+    if (sits) game.gold += gift;
     player.prepare();
     const [mapId] = game.mapsOpen;
     const saved = structuredClone(game);
@@ -419,7 +428,7 @@ export function playCampaign(content, { seed, styleName, lastMap, tries = 3, max
       const { tick, reason } = game.map;
       const fightMinutes = (player.tally.actions * SECONDS_PER_ACTION) / 60;
       records.push({
-        seed, style: styleName, leader: game.leaderType, map: mapId, attempt, outcome, reason,
+        seed, style: sits ? 'sitter' : styleName, leader: game.leaderType, map: mapId, attempt, outcome, reason,
         days: tick / content.rules.ticksPerHour / 24,
         // The map at 2x, which most players settle on, and battles at 1x.
         minutes: tick / TICKS_PER_MINUTE / 2 + fightMinutes,

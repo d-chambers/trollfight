@@ -42,7 +42,9 @@ test('from the soft cap on, reputation is gained at half speed; what a lost town
     play.hours(0.1);
     return play;
   };
-  assert.equal(freed(69).game.reputation, 71);
+  const first = freed(69);
+  assert.equal(first.game.reputation, 71);
+  assert.deepEqual(first.seen('reputation')[0], { type: 'reputation', amount: 2, value: 71, cause: 'site_freed', siteId: 'town' });
   const play = freed(70);
   assert.equal(play.game.reputation, 71);
   const town = play.game.map.sites.town;

@@ -300,3 +300,23 @@ test('the validator follows stand-ins, and finds scenes that could go wrong when
     [{ a: { lines: [says('pal', 'x', null)], next: 'b' }, b: { lines: [says('pal', 'x', null)], next: 'a' } }, 'for ever'],
   ]) assert.ok(problems(nodes).some((text) => text.includes(wrong)), `${wrong}: ${problems(nodes)}`);
 });
+
+test('reputation says what changed it: a talk, a card, a won map, or the story', () => {
+  const play = march((content) => {
+    const change = [{ type: 'reputation', amount: 1 }];
+    content.maps.field.events = [{ id: 'news', once: true, when: { type: 'always' }, effects: change }];
+    content.maps.field.onWin = change;
+    content.story.scenes.chat = { id: 'chat', start: 'a', nodes: { a: { lines: [{ speaker: null, text: 'Well?' }], choices: [{ id: 'yes', text: 'Yes.', effects: change }] } } };
+    for (const card of Object.values(content.cards)) card.onDraw = change;
+  });
+  play.hours(0.1);
+  effects(play, [{ type: 'drawCard' }, { type: 'dialogue', sceneId: 'chat' }]);
+  assert.ok(play.until(() => sim.activity(play.game) === 'dialogue'));
+  while (!sim.dialogueView(play.content, play.game).choices.length) play.do({ type: 'dialogueNext' });
+  play.do({ type: 'dialogueChoose', choiceId: 'yes' });
+  effects(play, [{ type: 'win' }]);
+  play.events.push(...sim.drainEvents(play.game));
+  const { cardId } = play.seen('cardDrawn')[0];
+  assert.deepEqual(play.seen('reputation').map(({ type, amount, value, ...why }) => why),
+    [{ cause: 'story' }, { cause: 'card', cardId }, { cause: 'talk' }, { cause: 'map_won' }]);
+});

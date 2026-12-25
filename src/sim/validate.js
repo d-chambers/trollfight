@@ -376,6 +376,10 @@ function checkMaps(content, { say, needs, needsScene, oneOf, number, condition, 
       unique(`event ${event.id}`);
       condition(`${where}.events.${event.id}.when`, event.when, map);
       effects(`${where}.events.${event.id}.effects`, event.effects, map);
+      const ordered = event.effects.filter((effect) => effect.type === 'order').map((effect) => effect.squadId);
+      const isNews = ordered.length > 0 && event.effects.some((effect) => effect.type === 'message');
+      const isThere = (squadId) => map.enemies.some((enemy) => enemy.id === squadId && enemy.boss) || isStanding(event.when, squadId);
+      if (isNews && !ordered.some(isThere)) say(`${where}.events.${event.id}`, 'may tell of a squad that is gone; test not squadDefeated');
     }
     map.goals.forEach((goal, index) => condition(`${where}.goals[${index}]`, goal.when, map));
     condition(`${where}.win`, map.win, map);
@@ -384,6 +388,12 @@ function checkMaps(content, { say, needs, needsScene, oneOf, number, condition, 
     for (const key of ['intro', 'outro', 'camp']) if (map[key]) needsScene(`${where}.${key}`, map[key]);
     map.unlocks.forEach((next) => needs('maps', `${where}.unlocks`, next));
   }
+}
+
+/** True when a condition holds only while an enemy squad has not been defeated. */
+function isStanding(when, squadId) {
+  if (when.type === 'all') return when.of.some((part) => isStanding(part, squadId));
+  return when.type === 'not' && when.of.type === 'squadDefeated' && when.of.squadId === squadId;
 }
 
 function checkStory(content, { say, needs, number, condition, effects }) {

@@ -497,6 +497,7 @@
  * @property {Id} id
  * @property {string} name
  * @property {Id} leaderId              unit id
+ * @property {Id} [formerLeaderId]      who led before he fell and takes the lead back once revived; gone when the player picks a leader
  * @property {Tactic} tactic
  * @property {{unitId: Id, row: number, col: number}[]} members  leader included
  */
@@ -536,7 +537,7 @@
  * @property {Point[]} path             remaining points, next first; empty is standing still
  * @property {'idle'|'moving'|'pushed'} state  pushed: being driven back, cannot be ordered or attacked
  * @property {'left'|'right'} facing
- * @property {number} readyTick         cannot be attacked before this tick, unless it moves or its last opponent comes after it
+ * @property {number} readyTick         no battle before this tick, whatever anybody does
  * @property {number} captureTick       cannot take a site before this tick
  * @property {Id|null} lastFoe          squad it fought last
  * @property {number} losses            battles lost on this map; a second defeat ends an enemy squad
@@ -544,7 +545,7 @@
  * @property {AiOrder|null} order       null for the player's
  * @property {Point} home               where it started
  * @property {number} orderStep         index into patrol points or capture sites
- * @property {boolean} routed           leader fell: walks home by itself, cannot be ordered or capture
+ * @property {boolean} routed           nobody left in it can lead: walks home by itself, cannot be ordered or capture
  * @property {number|null} restingSince tick at which it began resting, or null
  * @property {Id|null} pursuing         enemy squad it was ordered to follow, or null
  */
@@ -673,11 +674,15 @@
  * leader_required: the player's own character and essential characters cannot be dismissed. army_full: rules.maxUnits reached. squad_busy: being pushed back.
  */
 
+/** @typedef {'wiped_out'|'broke'|'commander_fell'|'no_base'|'story'} LossReason why a squad left the map for good */
+
+/** @typedef {'site_freed'|'site_lost'|'site_retaken'|'leader_fell'|'unpaid'|'deadline'|'card'|'item'|'talk'|'map_won'|'story'} ReputationCause */
+
 /**
  * Commands also produce events, in the order things happened.
  * @typedef {{type: 'mapStarted', mapId: Id}
  *   | {type: 'mapWon', mapId: Id, reason: 'boss_defeated'}
- *   | {type: 'siege', siteId: Id, squadId: Id}
+ *   | {type: 'siege', siteId: Id, squadId: Id, losesMap: boolean}
  *   | {type: 'stronghold', siteId: Id}
  *   | {type: 'freed', siteId: Id, squadId: Id, fit: 'great'|'good'|'poor'}
  *   | {type: 'ready', squadId: Id}
@@ -690,21 +695,23 @@
  *   | {type: 'income', amount: number, upkeep: number}
  *   | {type: 'deployed', squadId: Id, side: Side, x: number, y: number}
  *   | {type: 'arrived', squadId: Id, siteId: Id|null}
- *   | {type: 'recalled', squadId: Id}
- *   | {type: 'squadLost', squadId: Id, side: Side}
+ *   | {type: 'recalled', squadId: Id, reason: 'ordered'|'no_leader'|'no_base'|'story'}
+ *   | {type: 'leaderChanged', squadId: Id, side: Side, unitId: Id, formerId: Id}
+ *   | {type: 'rallied', squadId: Id}
+ *   | {type: 'squadLost', squadId: Id, side: Side, name: string, reason: LossReason}
  *   | {type: 'siteTaken', siteId: Id, side: Side, squadId: Id|null, liberated: boolean}
  *   | {type: 'siteFound', siteId: Id}
  *   | {type: 'cardDrawn', cardId: Id}
  *   | {type: 'battleStarted', input: BattleInput}
  *   | {type: 'battle', event: BattleEvent}
- *   | {type: 'battleEnded', result: BattleResult, exp: Object<Id, number>, gold: number, items: Id[]}
+ *   | {type: 'battleEnded', result: BattleResult, exp: Object<Id, number>, gold: number, items: Id[], gone: {left: LossReason|null, right: LossReason|null}}
  *   | {type: 'levelUp', unitId: Id, level: number, gains: Stats}
  *   | {type: 'promoted', unitId: Id, from: Id, to: Id}
  *   | {type: 'unitDied', unitId: Id}
  *   | {type: 'unitRevived', unitId: Id}
  *   | {type: 'recruited', unitId: Id}
  *   | {type: 'left', unitId: Id, name: string}
- *   | {type: 'reputation', amount: number, value: number}
+ *   | {type: 'reputation', amount: number, value: number, cause: ReputationCause, siteId?: Id, cardId?: Id, itemId?: Id}
  *   | {type: 'gold', amount: number, value: number}
  *   | {type: 'item', itemId: Id, count: number}
  *   | {type: 'message', text: string}

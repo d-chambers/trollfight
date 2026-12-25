@@ -21,7 +21,19 @@ export const finale = {
             speaker: 'prim',
             text: "Prim. I keep the hour. When the sand's down I touch his sleeve, and he begins again. He hasn't slept, you see. I see to it that he hasn't slept.",
           },
-          { speaker: 'hodd', text: 'For how long?' },
+          {
+            speaker: 'hodd',
+            text: 'For how long?',
+            or: {
+              speaker: 'nettle',
+              text: 'For how long?',
+              or: {
+                speaker: 'pell',
+                text: 'For how long?',
+                or: { speaker: null, text: 'You ask how long that has been.' },
+              },
+            },
+          },
           { speaker: 'prim', text: 'Eleven years, for me. There was somebody before.' },
           { speaker: null, text: 'Third row, a little way along, there is a gap. Everybody has left room for it.' },
           {
@@ -30,19 +42,50 @@ export const finale = {
           },
         ],
         branches: [
-          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'class' },
-          { when: { type: 'flag', flag: 'story_rush_refused' }, next: 'rush_here' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+                { type: 'hasCharacter', characterId: 'rush', alive: true },
+              ],
+            },
+            next: 'crew',
+          },
         ],
-        next: 'stand',
+        next: 'rows',
       },
       class: {
+        background: 'standing_court_class',
         lines: [
           {
             speaker: 'nettle',
             text: "{leader}. By the door. That's Tilly's lot. They've walked all the way here. They're still in order of height.",
+            or: {
+              speaker: 'hodd',
+              text: "{leader}. By the door. That is Tilly Marsh's class. They have walked all the way here. They are still in order of height.",
+              or: {
+                speaker: null,
+                text: "By the door is Tilly Marsh's class. They've walked all the way here. They are still in order of height.",
+              },
+            },
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_rush_refused' }, next: 'rush_here' }],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'not', of: { type: 'flag', flag: 'story_rush_joined' } },
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+              ],
+            },
+            next: 'rush_here',
+          },
+        ],
         next: 'stand',
       },
       rush_here: {
@@ -76,6 +119,46 @@ export const finale = {
         next: 'stand2',
       },
       stand2: { lines: [{ speaker: 'prim', text: "So I can't have you go in. You do see. It's ten to the hour." }] },
+      crew: {
+        lines: [
+          { speaker: null, text: 'Behind you, the company has begun to whisper.' },
+          {
+            speaker: 'tansy',
+            text: "There's not a mouse in here. Did you notice? There's always a mouse.",
+            or: null,
+          },
+          {
+            speaker: 'isk',
+            text: 'Eleven hundred, and nowhere for any of them to put their feet up. I call that poor work.',
+            or: null,
+          },
+          { speaker: 'mump', text: "I'd like it known that I never sold him any of these.", or: null },
+          { speaker: 'olm', text: 'Low ceiling. Bad house.', or: null },
+          {
+            speaker: 'rush',
+            text: "That's Pim, on the end drum. He only knows the one tune. I never asked him if he liked it.",
+            or: null,
+          },
+        ],
+        next: 'rows',
+      },
+      rows: {
+        lines: [{ speaker: null, text: 'Nobody in the rows turns round.' }],
+        branches: [
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'class' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'not', of: { type: 'flag', flag: 'story_rush_joined' } },
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+              ],
+            },
+            next: 'rush_here',
+          },
+        ],
+        next: 'stand',
+      },
     },
   },
   finale_prim: {
@@ -85,6 +168,7 @@ export const finale = {
     music: 'dialogue',
     nodes: {
       open: {
+        background: 'court_prim',
         lines: [
           {
             speaker: null,
@@ -116,16 +200,16 @@ export const finale = {
     music: 'boss',
     nodes: {
       open: {
+        background: 'court_king',
         lines: [
           {
             speaker: null,
             text: 'He is very tall and very white, and he is leaning on the wall. A strip of paper as long as a road is wound round one arm.',
           },
           { speaker: null, text: 'He marks his place with a thumb.' },
-          { speaker: 'white_king', text: "{leader}, of Mudwick Span. I'm sorry about Dunnock. Was it quick?" },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_hesitated' }, next: 'hes' }],
-        next: 'paid',
+        branches: [{ when: { type: 'leaderDead' }, next: 'down' }],
+        next: 'hello',
       },
       hes: {
         lines: [
@@ -134,11 +218,13 @@ export const finale = {
             text: "You waited, with her. I heard. It's no shame. It's the most natural thing there is, to wait.",
           },
         ],
-        next: 'grumma',
+        next: 'grumma_out',
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' }],
       },
       paid: {
         lines: [{ speaker: 'white_king', text: "You said it straight off. I heard. I've often wondered how that's done." }],
-        next: 'grumma',
+        next: 'grumma_out',
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' }],
       },
       grumma: {
         lines: [
@@ -148,6 +234,7 @@ export const finale = {
           { speaker: 'white_king', text: "Fourth row, on the end. He's very good. He's never missed." },
         ],
         branches: [
+          { when: { type: 'hasCharacter', characterId: 'ottoline', alive: true }, next: 'ottoline' },
           { when: { type: 'flag', flag: 'story_pennies_carried' }, next: 'pennies' },
           { when: { type: 'flag', flag: 'story_pennies_spent' }, next: 'no_pennies' },
           { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet' },
@@ -338,7 +425,7 @@ export const finale = {
         lines: [
           {
             speaker: null,
-            text: 'You put the sack of pennies down by him. He opens it, and reads a few of the backs.',
+            text: 'The sack of pennies goes down beside him. He opens it, and reads a few of the backs.',
           },
           {
             speaker: 'white_king',
@@ -494,7 +581,7 @@ export const finale = {
         lines: [
           {
             speaker: 'white_king',
-            text: "And Ebba has her seven. You couldn't, either. I don't think anyone could, who'd seen them.",
+            text: "And that's Ebba's seven, by the door. You couldn't, either. I don't think anyone could, who'd seen them.",
           },
         ],
         branches: [
@@ -567,6 +654,114 @@ export const finale = {
         ],
         next: 'count',
       },
+      hello: {
+        lines: [{ speaker: 'white_king', text: "{leader}, of Mudwick Span. I'm sorry about Dunnock. Was it quick?" }],
+        branches: [{ when: { type: 'flag', flag: 'story_hesitated' }, next: 'hes' }],
+        next: 'paid',
+      },
+      down: {
+        lines: [
+          {
+            speaker: null,
+            text: 'You are down, by the door, with a coat under your head. You can hear everything, from a long way off.',
+          },
+          {
+            speaker: 'white_king',
+            text: "Please don't get up. {leader}, isn't it, of Mudwick Span? I'm sorry about Dunnock. Was it quick?",
+          },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'story_hesitated' }, next: 'hes' }],
+        next: 'paid',
+      },
+      grumma_out: {
+        lines: [
+          { speaker: 'white_king', text: "Grumma Sedge isn't with you. I'd hoped she might be. How's her knee?" },
+          {
+            speaker: null,
+            text: "You tell him that she couldn't come. He closes his eyes for a moment, and marks his place.",
+          },
+          {
+            speaker: 'white_king',
+            text: "Her boy's in the fourth row, on the end. He's very good. He's never missed. You might tell her.",
+          },
+        ],
+        branches: [
+          { when: { type: 'hasCharacter', characterId: 'ottoline', alive: true }, next: 'ottoline' },
+          { when: { type: 'flag', flag: 'story_pennies_carried' }, next: 'pennies' },
+          { when: { type: 'flag', flag: 'story_pennies_spent' }, next: 'no_pennies' },
+          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet' },
+          { when: { type: 'flag', flag: 'story_courier_left' }, next: 'boy' },
+          { when: { type: 'flag', flag: 'story_night_watch' }, next: 'watch' },
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'class' },
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
+        ],
+        next: 'count',
+      },
+      ottoline: {
+        lines: [
+          { speaker: 'ottoline', text: 'Osk.' },
+          { speaker: 'white_king', text: 'Otty. Oh, you came. Are we short?' },
+          { speaker: 'ottoline', text: 'Forty sacks. I told you in November.' },
+          { speaker: 'white_king', text: "You did. I said we'd manage." },
+          { speaker: 'ottoline', text: "This isn't managing." },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_pennies_carried' }, next: 'pennies' },
+          { when: { type: 'flag', flag: 'story_pennies_spent' }, next: 'no_pennies' },
+          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet' },
+          { when: { type: 'flag', flag: 'story_courier_left' }, next: 'boy' },
+          { when: { type: 'flag', flag: 'story_night_watch' }, next: 'watch' },
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'class' },
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
+        ],
+        next: 'count',
+      },
     },
   },
   finale_outro: {
@@ -590,6 +785,7 @@ export const finale = {
           { speaker: null, text: 'The paper is by your foot. The next name is Wick Sedge.' },
         ],
         branches: [
+          { when: { type: 'leaderDead' }, next: 'up' },
           { when: { type: 'reputation', max: 29 }, next: 'alone' },
           {
             when: {
@@ -753,7 +949,18 @@ export const finale = {
           },
         ],
       },
-      hearth: { lines: [{ speaker: 'grumma', text: "I'll do that one. That one's mine." }] },
+      hearth: {
+        lines: [
+          {
+            speaker: 'grumma',
+            text: "I'll do that one. That one's mine.",
+            or: {
+              speaker: null,
+              text: "You do that one first. You say it's from his mum, who would have come. Then people start to put their hands out for a page.",
+            },
+          },
+        ],
+      },
       crown: {
         lines: [
           {
@@ -780,6 +987,30 @@ export const finale = {
           },
         ],
         next: 'choose2',
+      },
+      up: {
+        lines: [
+          {
+            speaker: null,
+            text: "You're on your feet, with somebody's coat round you. You don't remember getting up.",
+          },
+        ],
+        branches: [
+          { when: { type: 'reputation', max: 29 }, next: 'alone' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'habit',
+          },
+        ],
+        next: 'choose',
       },
     },
   },

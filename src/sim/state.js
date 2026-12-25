@@ -35,25 +35,25 @@ export function changeGold(game, amount) {
 }
 
 /** Reputation lost to misfortune rather than choice. One map can cost only setbackLimit of it. */
-export function setback(content, game, amount) {
+export function setback(content, game, amount, cause) {
   const change = Math.max(amount, game.map.setbacks - content.rules.reputation.setbackLimit);
   if (change >= 0) return;
   game.map.setbacks -= change;
-  shiftReputation(game, change);
+  shiftReputation(game, change, cause);
 }
 
 /** Reputation earned or spent by what the player does. The top is hard to climb: from softCap on, gains are halved. */
-export function changeReputation(content, game, amount) {
+export function changeReputation(content, game, amount, cause) {
   const isHalved = amount > 0 && game.reputation >= content.rules.reputation.softCap;
-  shiftReputation(game, isHalved ? Math.floor(amount / 2) : amount);
+  shiftReputation(game, isHalved ? Math.floor(amount / 2) : amount, cause);
 }
 
-/** Moves reputation by exactly this much, within its bounds. */
-export function shiftReputation(game, amount) {
+/** Moves reputation by exactly this much, within its bounds. `cause` goes into the event: `{cause: 'site_lost', siteId}`. */
+export function shiftReputation(game, amount, cause) {
   const value = clamp(game.reputation + amount, 0, 100);
   const changed = value - game.reputation;
   game.reputation = value;
-  if (changed !== 0) emit(game, { type: 'reputation', amount: changed, value });
+  if (changed !== 0) emit(game, { type: 'reputation', amount: changed, value, ...cause });
 }
 
 /** Adds or, with a negative count, removes items; never below zero. */
