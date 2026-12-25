@@ -10,7 +10,7 @@ Read `docs/VISION.md` first. It is the PM's brief and wins over other docs. `doc
 - Simulation code is deterministic (seeded RNG, fixed timestep) and never touches the DOM, so it runs headless in Node.
 - Game content lives in data files, not in engine code.
 - Edit only the files your task owns. If another module needs a change, report it to the PM.
-- Run every browser, simulator batch or other heavy command through `tools/limited.sh <command>`. It enforces a shared memory cap and at most three at once. Always close browsers and servers you start, and stop only processes you started.
+- Run every browser, simulator batch or other heavy command through `tools/limited.sh <command>`. It enforces a shared memory and CPU cap and a limited number of slots, some reserved for browsers. Always close browsers and servers you start, and stop only processes you started.
 - Do not commit unless your task says so; the PM commits. Never push. Never add AI attribution anywhere.
 - Do not hard-wrap Markdown prose.
 - Temporary output (screenshots, reports, logs) goes in `.scratch/`.
@@ -18,4 +18,4 @@ Read `docs/VISION.md` first. It is the PM's brief and wins over other docs. `doc
 
 ## Slow commands
 
-Run every check you normally would, just as often, but make it finish sooner. Split test suites, simulator batches and browser runs into independent parts and start them together in one tool call, each through `tools/limited.sh` (three slots, shared memory cap). Measurement and playtest scripts should finish in about a minute unless a reliable answer needs longer; use seeded runs, a fast-forward clock and condition waits instead of fixed sleeps. Never drop coverage or bypass the memory cap to save time.
+Run every check you normally would, just as often, but make it finish sooner. Split test suites, simulator batches and browser runs into independent parts and start them together in one tool call, each through `tools/limited.sh` (limited slots, shared memory and CPU cap). Measurement and playtest scripts should finish in about a minute unless a reliable answer needs longer; use seeded runs, a fast-forward clock and condition waits instead of fixed sleeps. Never drop coverage or bypass the memory cap to save time.
