@@ -203,6 +203,20 @@ export function travelTime(content, mapId, move, from, to) {
   return grid.fields[key][tileOf(from)];
 }
 
+/** True when a squad can walk a whole path without crossing ground closed to it. */
+export function isPassable(content, mapId, move, from, path) {
+  let at = from;
+  for (const point of path) {
+    const samples = Math.max(1, Math.ceil(distance(at, point) * 4));
+    for (let i = 0; i <= samples; i++) {
+      const here = { x: at.x + ((point.x - at.x) * i) / samples, y: at.y + ((point.y - at.y) * i) / samples };
+      if (speedAt(content, mapId, move, here) === 0) return false;
+    }
+    at = point;
+  }
+  return true;
+}
+
 /** Time to walk a path, in units of one tile at 100 percent speed, sampled the way squads move. */
 export function pathCost(content, mapId, move, from, path) {
   let cost = 0;

@@ -2,8 +2,8 @@
 
 import { deriveSeed } from '../core/rng.js';
 import { decide } from './ai.js';
-import { createBattle } from './battle.js';
-import { defeat, halt, isBoss, sendHome, siteDef, withdraw } from './mapstate.js';
+import { createBattle, hasLeaderFallen } from './battle.js';
+import { defeat, halt, isBoss, reroute, sendHome, siteDef, withdraw } from './mapstate.js';
 import { distance, pushPath, terrainAt } from './path.js';
 import { paceOf } from './squads.js';
 import { clamp, clockOf, emit, livingOf, setback, squadOf, unitOf } from './state.js';
@@ -92,7 +92,11 @@ export function concludeBattle(content, game) {
   const exp = reward(content, game, battle);
   if (result.dead.includes(game.leaderId)) setback(content, game, content.rules.reputation.leaderFell);
 
-  push(content, game, own, foe, result.winner);
+  // A squad whose leader went down runs, even if somebody has raised them since.
+  for (const [side, squad] of [['left', own], ['right', foe]]) {
+    if (hasLeaderFallen(battle, side)) Object.assign(squad, { routed: true, pursuing: null, restingSince: null });
+  }
+  push(content, game, own, foe, battle);
   let spoils = { gold: 0, items: [] };
   if (isFinished(content, game, foe)) spoils = defeat(content, game, foe.id);
   if (isFinished(content, game, own)) {
@@ -103,24 +107,22 @@ export function concludeBattle(content, game) {
   for (const squad of [own, foe]) {
     if (!map.deployed[squad.id]) continue;
     if (squad.routed) sendHome(content, game, squad);
+    else if (squad.side === 'player') reroute(content, game, squad);
     else decide(content, game, squad);
   }
 }
 
-/** Marks a squad whose leader fell as routed. True when it has nobody left, or has been beaten for good. */
+/** True when a squad has nobody left, or has been beaten for good. */
 function isFinished(content, game, squad) {
-  const own = squadOf(game, squad.id);
-  const isLed = unitOf(game, own.leaderId).hp > 0;
-  if (livingOf(game, own).length === 0) return true;
+  if (livingOf(game, squadOf(game, squad.id)).length === 0) return true;
+  if (squad.side === 'player') return false;
   // A commander fights until he falls. The others have only so many defeats in them.
-  if (squad.side !== 'player' && (isBoss(content, game, squad.id) ? !isLed : squad.losses >= content.rules.map.breakAfter)) return true;
-  if (isLed) return false;
-  Object.assign(squad, { routed: true, pursuing: null, restingSince: null });
-  return false;
+  return isBoss(content, game, squad.id) ? squad.routed : squad.losses >= content.rules.map.breakAfter;
 }
 
 /** Drives the loser back, or both after a draw. The loser also needs some hours before it can capture again. */
-function push(content, game, own, foe, winner) {
+function push(content, game, own, foe, battle) {
+  const { winner } = battle.result;
   const rules = content.rules.map;
   const { ticksPerHour } = content.rules;
   // Both directions are measured before either squad starts to slide.
@@ -128,8 +130,9 @@ function push(content, game, own, foe, winner) {
     const beaten = winner !== side && winner !== 'draw';
     squad.lastFoe = other.id;
     squad.readyTick = game.map.tick + rules.recoverHours * ticksPerHour;
+    // Losing the leader is a defeat too, whatever the score.
+    if (beaten || hasLeaderFallen(battle, side)) squad.losses++;
     if (beaten) {
-      squad.losses++;
       squad.captureTick = game.map.tick + rules.captureRest * ticksPerHour;
     }
     if (winner === side) return null;

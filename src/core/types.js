@@ -674,6 +674,7 @@
  *   | {type: 'stronghold', siteId: Id}
  *   | {type: 'freed', siteId: Id, squadId: Id, fit: 'great'|'good'|'poor'}
  *   | {type: 'ready', squadId: Id}
+ *   | {type: 'routeLost', squadId: Id}
  *   | {type: 'pursuitEnded', squadId: Id, targetId: Id, reason: string}
  *   | {type: 'mapLost', mapId: Id, reason: 'base_lost'}
  *   | {type: 'hour', day: number, hour: number}

@@ -210,7 +210,7 @@ A status is rolled only when the blow lands and the target survives: `chance = s
 
 ### Who wins
 
-Each side's score is the hp it removed, plus 75% of the hp it healed. Card damage counts. So does poison. Raising does not. Annihilation wins outright. Otherwise the higher score wins, and equal scores are a draw. The UI must show both scores all through the battle.
+Each side's score is the hp it removed, plus 75% of the hp it healed, rounded to a whole point for each heal. Card damage counts. So does poison. Raising does not. Annihilation wins outright. Otherwise the higher score wins, and equal scores are a draw. The UI must show both scores all through the battle.
 
 ### Leaders
 
@@ -223,9 +223,9 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 ### After the battle
 
 1. Apply hp. An undead with `unquiet` that fell but is not `burned` (its last hit was not fire or light) gets up with 25% hp, if anyone in its squad is still standing.
-2. Experience, alignment, charisma. Drops and gold if the enemy squad is destroyed.
+2. Experience, alignment, charisma. Drops and gold if the enemy squad is destroyed, or finished for good (section 5).
 3. **Pushback.** The loser is driven 3 tiles directly away from the winner, at 8 tiles an hour, stopping early at terrain it cannot enter. In a draw both go 1.5 tiles. A pushed squad cannot be ordered or attacked and loses its path. A squad on a site it holds can still be pushed off, and the winner then takes the site if it steps on it.
-4. Neither squad can fight for 1 game hour (`readyTick`); the loser for 2. Both can move.
+4. **Recovery.** Neither squad can be fought until `map.recoverHours` 0.25 after the slide begins (`readyTick`), with the exceptions in section 5. The beaten squad cannot capture or besiege for `map.captureRest` 3 hours (`captureTick`), and its count of lost battles goes up.
 5. A squad with no living members leaves the map. The player's returns to camp and can be redeployed when somebody in it is revived.
 
 ### Abilities
@@ -464,7 +464,7 @@ Speed in tiles per hour is `map.moveSpeed[type]` times the terrain percent of th
 
 **Squad movement type**, using living members only: if it has a large unit that does not fly, that unit's type (with two, the one slower on plain; ties by lower unit id). Otherwise, if it has a `gloomgriff`, `air`. Otherwise the leader's. So one gloomgriff carries three small trolls, but not a cragling.
 
-Paths take the quickest route for the squad's type. If a squad's type changes while it stands somewhere it cannot enter (its gloomgriff died over a lake), it moves at `map.stuckSpeed` 20% over forbidden tiles until it reaches a legal one, and pathfinding allows forbidden tiles at that cost for such a squad only. The same allowance applies to pushed and routed squads. No squad can be stranded.
+Paths take the quickest route for the squad's type. A squad whose type changes on the way plans its route again, or stops with the event `routeLost` if there is none. If a squad's type changes while it stands somewhere it cannot enter (its gloomgriff died over a lake), it moves at `map.stuckSpeed` 20% over forbidden tiles until it reaches a legal one, and pathfinding allows forbidden tiles at that cost for such a squad only. The same allowance applies to pushed and routed squads. No squad can be stranded.
 
 ### Deploying, upkeep and recall
 
@@ -481,7 +481,7 @@ Paths take the quickest route for the squad's type. If a squad's type changes wh
 - **Siege.** An enemy standing unopposed on a player's base starts a siege: event `siege`, and `SiteState.siegeTick` records when. After `map.siegeHours` 6 the base falls. A squad below `map.siegeHealth` 40% of its hp (fallen members as 0) cannot besiege, commanders excepted, and a squad just beaten must rest first. The count goes back to nothing as soon as no enemy stands there unopposed: a squad deployed there, one walking home, or the besieger being lured or beaten away all break it.
 - **No flip-flop.** A site that has changed hands cannot be captured again for `map.settleHours` 2, and losing one held for less than `map.briefHours` 6 costs no reputation.
 - **Taking the enemy base** while the commander lives does not win the map, but while the player holds it no reinforcements appear (commanders' second forms excepted), no enemy heals, and routed enemies have nowhere to go and are finished. If the enemy retakes it, waiting reinforcements may come.
-- On the first liberation: reputation by fit (section 2), `onLiberate` effects, and for towns a card. Later recaptures give the income back but no reputation, card or scene. Losing it again costs reputation 2 each time, and taking it back returns that.
+- On the first liberation: reputation by fit (section 2), cards by the same grade (towns only), then `onLiberate` effects. Later recaptures give the income back at the grade of the first liberation, but no new cards or scene. Losing a site costs reputation 2 each time, and taking it back returns that.
 - A temple works like a town: small income, faster healing, revival.
 - **Healing.** A squad standing still on an owned site heals `map.healPerHour` percent of maximum hp each hour, spread per tick: base 12, town 8, temple 15. Moving or standing elsewhere heals nothing. Undeployed units heal at the base rate. Everyone is at full hp in camp.
 - **Revival.** At an owned temple that a player squad stands on: `economy.reviveCostPerLevel` 25 x level gold, back at 50% hp, into the unit's old cell or the reserve. A Second Helping does the same anywhere. The dead stay on the army list until dismissed and use no slots in cost or movement. On victory the four essential companions are revived free.
@@ -491,16 +491,17 @@ Paths take the quickest route for the squad's type. If a squad's type changes wh
 
 ### Contact
 
-Two hostile squads fight when their centres are within `map.contactRadius` 0.75, neither is pushed, and both are past `readyTick`. The attacker is the one that is moving; if both or neither are, the player's. The defender's tile gives the terrain. Squads of one side may overlap.
+Two hostile squads fight when their centres are within `map.contactRadius` 0.75 and neither is protected (below). If several pairs touch, the nearest fights first, and a commander before anyone. The attacker is the one that is moving; if both or neither are, the player's. The defender's tile gives the terrain. Squads of one side may overlap.
 
 - **No walking through.** A squad that would come within `map.blockRadius` 0.6 of an opponent stops there. Touching means a fight, except under protection.
 - **Protection.** A squad cannot be fought while it slides, nor for `map.recoverHours` 0.25 after. This ends early if it walks into an opponent itself, or if the opponent it just fought walks into it. Others are blocked until it is over. A slide stops short of any other opponent. When a player squad takes orders again, the event `ready` says so.
+- **Pursuit.** The player can order a squad to follow an enemy squad. The route is planned again every 20 ticks. It ends with the reason `gone` or `unreachable`; a beaten or drawn squad drops its pursuit, a winner keeps it.
 - **Beaten squads** cannot capture or besiege for `map.captureRest` 3 hours. They still defend a site they stand on. A draw does not count as beaten.
 - **Victories last.** Every enemy and neutral squad except commanders breaks up at its lost battle number `map.breakAfter` 2, however many are left standing: it counts as defeated and pays its gold and drops. No patrol needs a third fight.
 
 ### When a leader falls: routed squads
 
-After a battle in which a squad's leader fell and someone survived, it is `routed`: it drops its orders, walks by the quickest route to the nearest base of its side at normal speed, and cannot be ordered, take or hold a site. It can be attacked and fights without a leader.
+After a battle in which a squad's leader fell and someone survived, it is `routed`, even if the leader was raised again during the battle. A rout counts as a lost battle, once per battle, whoever won on points. A routed squad is no longer under orders: it drops its orders, walks by the quickest route to the nearest base of its side at normal speed, and cannot be ordered, take or hold a site. It can be attacked and fights without a leader.
 
 **Player squads.**
 - On reaching the base it leaves the map at once, as if recalled, and `routed` is cleared. The living member allowed to lead with the highest charisma (then level, then lowest id) becomes leader. It can be redeployed at once for the normal cost.
@@ -535,7 +536,7 @@ Decisions are made once per game hour per squad, staggered by squad index, and o
 
 | Order | Behaviour |
 | --- | --- |
-| `hold` | Never moves. Heals on its own site. |
+| `hold` | Stays put until it is beaten or gets another order. |
 | `guard` | When a player squad comes within `radius` of its start, moves to meet it; gives up when the target is more than `radius + 2` from the start, and walks back. |
 | `patrol` | Walks its points in a loop at normal speed. Diverts to a player squad within `map.captureChase` 3 tiles, and returns to the loop after. |
 | `capture` | Walks to the first listed site not owned by its side. Diverts only for a player squad within 3 tiles. When all are owned, holds the last. Putting the player's base last makes an attack on it. |
@@ -551,7 +552,7 @@ Enemies heal `map.enemyHealPerHour` 5% an hour standing still, on a site or off 
 
 ## 7. Cards
 
-Freeing a town for the first time draws one card. The 22 cards are shuffled into `deck`; a draw is uniform among the cards left, so each is equally likely: 1 in 22 for the first draw. Any given card has turned up with chance n/22 after n draws: 27% after `map1` (6 towns), 55% after `map2`, 82% after all three. Of the 22, seven do damage, seven cause a status, five change stats, and one each heals, reverses rows or ends the battle, so a first draw is a damage card 32% of the time.
+Freeing a town for the first time draws two cards, one or none, by how well the liberator suits it (`reputation.fitCards`, section 2). Temples draw none. The 22 cards are shuffled into `deck`; a draw is uniform among the cards left, so each is equally likely: 1 in 22 for the first draw. Any given card has turned up with chance n/22 after n draws: 27% after `map1` (6 towns), 55% after `map2`, 82% after all three. Of the 22, seven do damage, seven cause a status, five change stats, and one each heals, reverses rows or ends the battle, so a first draw is a damage card 32% of the time.
 
 The drawing effect happens at once to the squad that freed the town (`squad`) or as written. The card then joins the hand. With `handLimit` 8 cards held, the effect still happens but the card goes to the back of the deck. A played card leaves the hand and is available again when the deck runs out and is reshuffled from everything not in hand.
 

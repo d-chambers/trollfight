@@ -14,7 +14,9 @@ function viewOf(content, battle) {
   const all = {};
   const teams = {};
   for (const side of ['left', 'right']) {
-    teams[side] = battle.input[side].units.map((unit) => {
+    // In order of id, so that no choice depends on how the squad was put together.
+    const units = [...battle.input[side].units].sort((a, b) => (a.id < b.id ? -1 : 1));
+    teams[side] = units.map((unit) => {
       const kind = content.classes[unit.class];
       all[unit.id] = {
         id: unit.id,
@@ -29,12 +31,18 @@ function viewOf(content, battle) {
       return all[unit.id];
     });
   }
+  const fell = { left: hasLeaderFallen(battle, 'left'), right: hasLeaderFallen(battle, 'right') };
   return {
     get: (id) => all[id],
     team: (side) => teams[side],
     living: (side) => teams[side].filter((one) => one.fighter.hp > 0),
+    isLed: (side) => !fell[side] && teams[side].some((one) => one.leads && one.fighter.hp > 0),
   };
 }
+
+/** True once a side's leader has gone down in this battle, even if somebody has raised them since. */
+export const hasLeaderFallen = (battle, side) =>
+  battle.log.some((event) => event.type === 'death' && event.unitId === battle.input[side].leaderId);
 
 const columnsOf = (one) => (one.kind.size === 2 ? [one.fighter.col, one.fighter.col + 1] : [one.fighter.col]);
 const hasStatus = (one, status) => one.fighter.statuses.some((entry) => entry.status === status);
@@ -146,7 +154,7 @@ function estimate(content, battle, view, source, target, action) {
   damage *= 1 - (target.unit.resist[element] ?? 0) / 100;
   if (target.side !== battle.input.attacker) damage *= 1 - (battle.input.defence ?? content.terrain[battle.input.terrain].defence) / 100;
   const mates = view.living(source.side);
-  const led = mates.some((mate) => mate.leads);
+  const led = view.isLed(source.side);
   if (!led) damage *= source.can('zeal') ? rules.zealDamage : rules.leaderlessDamage;
   if (source.is('beast') && mates.some((mate) => mate.can('beast_friend'))) damage *= rules.friendDamage;
   if (source.is('construct') && mates.some((mate) => mate.can('doll_friend'))) damage *= rules.friendDamage;

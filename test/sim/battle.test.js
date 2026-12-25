@@ -163,3 +163,29 @@ test('the log alone gives the final hit points, seeds repeat, and the input neve
     assert.deepEqual(sim.resolveBattle(content, copy), battle);
   }
 });
+
+test('a leader who fell and was raised does not lead again in that battle', () => {
+  // The leader falls in the first blow; the raiser behind brings it back; nobody on that side ever hits as hard as before.
+  const line = (leaderId) => duel(
+    side(content, 'l', [['thug', 0, 0, stats({ str: 60, agi: 99 })]], { tactic: 'weak' }),
+    side(content, 'r', [['ghoul', 0, 0, { hp: 5, resist: {} }], ['thug', 0, 1, stats({ str: 40, agi: 1 })],
+      ['thug', 2, 2, { rows: rowOf('call'), stats: { ...base, agi: 50 } }]], { leaderId }),
+  );
+  const dealt = (leaderId) => many(60, () => line(leaderId)).filter((battle) => of(battle, 'raise').some((event) => event.target === 'r0'))
+    .flatMap((battle) => of(battle, 'hit').filter((event) => event.source === 'r1' && !event.critical).map((event) => event.amount));
+  const average = (list) => list.reduce((sum, value) => sum + value, 0) / list.length;
+  const [led, leaderless] = [dealt('r1'), dealt('r0')];
+  assert.ok(leaderless.length > 20);
+  assert.ok(Math.abs(average(leaderless) / average(led) - 0.9) < 0.04, `${average(leaderless)} against ${average(led)}`);
+});
+
+test('who takes a blow for a mate, and everything else, does not depend on the order of the squad list', () => {
+  const guards = structuredClone(content);
+  guards.classes.captain.abilities = ['shield_allies'];
+  guards.rules.battle.guardChance = 100;
+  const right = side(guards, 'r', [['thug', 0, 1, { hp: 500, stats: { ...base, hp: 500 } }], ['captain', 0, 0], ['captain', 0, 2]]);
+  const play = (units) => sim.resolveBattle(guards, duel(side(guards, 'l', [['thug', 0, 1]], { tactic: 'leader' }), { ...right, units }));
+  const [first, second] = [play(right.units), play([right.units[2], right.units[0], right.units[1]])];
+  assert.deepEqual([...new Set(of(first, 'guard').map((event) => event.unitId))], ['r1']);
+  assert.deepEqual(second.log, first.log);
+});

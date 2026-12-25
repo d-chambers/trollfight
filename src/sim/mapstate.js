@@ -1,6 +1,6 @@
 // The state of the running map: sites, enemy squads, routes, and how it starts and ends.
 
-import { distance, findPath, travelTime } from './path.js';
+import { distance, findPath, isPassable, travelTime } from './path.js';
 import { applyEffects, test } from './script.js';
 import { heirOf, paceOf } from './squads.js';
 import { changeGold, changeItem, changeReputation, clamp, emit, nextUnitId, shiftReputation, squadOf, unitOf } from './state.js';
@@ -275,7 +275,7 @@ function liberate(content, game, def, squadId) {
     }
     emit(game, { type: 'freed', siteId: def.id, squadId, fit });
     const cards = def.type === 'town' ? rules.fitCards[fit] : 0;
-    applyEffects(content, game, Array(cards).fill({ type: 'drawCard' }));
+    applyEffects(content, game, Array(cards).fill({ type: 'drawCard' }), { squadId });
   }
   applyEffects(content, game, def.onLiberate, squadId ? { squadId } : {});
 }
@@ -290,6 +290,16 @@ export function walkTo(content, game, squad, point, anywhere = false) {
   squad.path = found.path;
   squad.state = 'moving';
   return true;
+}
+
+/** Finds a new way for a squad that lost whoever carried it over the ground ahead, or stops it where there is none. */
+export function reroute(content, game, squad) {
+  if (squad.state !== 'moving' || squad.path.length === 0) return;
+  const { move } = paceOf(content, game, squadOf(game, squad.id));
+  if (isPassable(content, game.map.id, move, squad, squad.path) || walkTo(content, game, squad, squad.path.at(-1))) return;
+  halt(squad);
+  squad.pursuing = null;
+  emit(game, { type: 'routeLost', squadId: squad.id });
 }
 
 export function halt(squad) {

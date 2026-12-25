@@ -1,6 +1,7 @@
 // What winning and freeing bring: docs/GDD.md sections 5 to 7.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { content as real } from '../../src/data/index.js';
 import * as sim from '../../src/sim/index.js';
 import { camp, foe, march } from './fixture.js';
 
@@ -103,4 +104,38 @@ test('a squad on its last legs cannot besiege a base', () => {
   last.drop('boss', 1.5, 3.5);
   last.hours(0.1);
   assert.equal(last.seen('siege').length, 1, 'but a commander can, however hurt');
+});
+
+test('every card of the deck does something visible when a town is freed', () => {
+  /** The army and the coffers after freeing a town, with this card on top of the deck. */
+  const after = (content, cardId) => {
+    const answers = content.story.questionnaire.map((question) => question.answers[0].id);
+    const game = sim.createGame(content, { seed: 5, leaderName: 'Bo', answers });
+    const talk = () => {
+      while (sim.activity(game) === 'dialogue') {
+        const { choices } = sim.dialogueView(content, game);
+        sim.issue(content, game, choices.length ? { type: 'dialogueChoose', choiceId: choices[0].id } : { type: 'dialogueNext' });
+      }
+    };
+    talk();
+    sim.issue(content, game, { type: 'startMap', mapId: game.mapsOpen[0] });
+    talk();
+    const { sites } = content.maps[game.map.id];
+    const [squadId] = Object.keys(game.squads);
+    sim.issue(content, game, { type: 'deploy', squadId, siteId: sites.find(({ type }) => type === 'base').id });
+    const town = sites.find(({ type, owner }) => type === 'town' && owner !== 'player');
+    for (const unit of Object.values(game.units)) Object.assign(unit, { alignment: 50, charisma: 50, luck: 50, hp: Math.ceil(unit.hp / 2) });
+    game.units[game.squads[squadId].leaderId].alignment = town.alignment;
+    game.cards = [];
+    game.deck = [cardId, ...Object.keys(content.cards).filter((id) => id !== cardId)];
+    Object.assign(game.map.deployed[squadId], { x: town.x + 0.5, y: town.y + 0.5, siteId: town.id });
+    for (const id of Object.keys(game.map.deployed)) if (id !== squadId) delete game.map.deployed[id];
+    for (let i = 0; i < 5; i++) sim.step(content, game);
+    assert.ok(game.cards.includes(cardId), `${cardId} was not drawn`);
+    return { units: game.units, gold: game.gold, reputation: game.reputation };
+  };
+  for (const cardId of Object.keys(real.cards)) {
+    const blank = { ...real, cards: { ...real.cards, [cardId]: { ...real.cards[cardId], onDraw: [] } } };
+    assert.notDeepEqual(after(real, cardId), after(blank, cardId), cardId);
+  }
 });

@@ -229,3 +229,76 @@ test('a commander speaks before the first blow, and the fight follows, also afte
   sim.step(play.content, loaded);
   assert.equal(loaded.map.battle.turns, 1);
 });
+
+/** Has the battle just begun end at once, with these units felled and these raised again. */
+function settle(play, winner, felled, raised = []) {
+  const { battle } = play.game.map;
+  for (const id of felled) {
+    battle.log.push({ type: 'death', unitId: id, killer: null });
+    battle.fighters[id].hp = raised.includes(id) ? 10 : 0;
+  }
+  battle.damage = { left: winner === 'left' ? 9 : 0, right: winner === 'left' ? 0 : 9 };
+  for (const fighter of Object.values(battle.fighters)) fighter.actionsLeft = 0;
+  battle.round = 99;
+  battle.order = [Object.keys(battle.fighters).find((id) => battle.fighters[id].hp > 0)];
+  battle.fighters[battle.order[0]].statuses = [{ status: 'stun', rounds: 1 }];
+  play.step();
+}
+const three = { members: [0, 1, 2].map((col) => ({ class: 'thug', level: 1, row: 0, col, leader: col === 0 })) };
+
+test('a squad runs when its leader fell, on either side, even if he was raised again', () => {
+  const ours = facing(three, { x: 7, y: 1.5 });
+  assert.ok(ours.until(() => ours.game.map.battle));
+  const { leaderId } = ours.game.squads[ours.own];
+  settle(ours, 'left', [leaderId], [leaderId]);
+  assert.ok(ours.game.units[leaderId].hp > 0);
+  assert.equal(ours.squad(ours.own).routed, true);
+  const theirs = facing(three, { x: 7, y: 1.5 });
+  assert.ok(theirs.until(() => theirs.game.map.battle));
+  const chief = theirs.game.map.squads.band.leaderId;
+  settle(theirs, 'left', [chief], [chief]);
+  assert.equal(theirs.squad('band').routed, true);
+});
+
+test('an enemy squad that lost its leader while winning is gone after its next defeat', () => {
+  const play = facing(three, { x: 7, y: 1.5 });
+  assert.ok(play.until(() => play.game.map.battle));
+  settle(play, 'right', [play.game.map.squads.band.leaderId]);
+  assert.deepEqual([play.squad('band').routed, play.squad('band').losses], [true, 1]);
+  play.drop(play.own, 1.5, 3.5);
+  assert.ok(play.until(() => !play.squad('band').routed), 'it reforms at its base');
+  play.drop(play.own, 14.5, 4.2);
+  Object.assign(play.squad(play.own), { routed: false, readyTick: 0 });
+  play.drop('boss', 14.5, 7.5);
+  play.squad('boss').readyTick = 1e6;
+  assert.ok(play.until(() => play.game.map.battle && play.game.map.contact.right === 'band'));
+  settle(play, 'left', []);
+  assert.equal(play.squad('band'), undefined);
+});
+
+test('a squad whose flier fell takes the way round, or stops and says so', () => {
+  /** After a won battle beside the lake, on the way to `to`, in which the squad lost what carried it. */
+  const strand = (to) => {
+    const play = facing({ order: { type: 'hold' } }, { x: 8.6, y: 3.5 }, (content) => void (content.classes.hearthlord.move = 'air'));
+    Object.assign(play.squad('band'), { x: 9.3, y: 3.5 });
+    play.do({ type: 'move', squadId: play.own, to });
+    assert.ok(play.until(() => play.game.map.battle, 100));
+    play.content.classes.hearthlord.move = 'foot';
+    settle(play, 'left', []);
+    return play;
+  };
+  const stuck = strand({ x: 11.5, y: 3.5 });
+  assert.deepEqual([stuck.squad(stuck.own).state, stuck.squad(stuck.own).path], ['idle', []]);
+  assert.deepEqual(stuck.seen('routeLost'), [{ type: 'routeLost', squadId: stuck.own }]);
+
+  const to = { x: 14.5, y: 5.5 };
+  const play = strand(to);
+  const squad = play.squad(play.own);
+  assert.equal(play.seen('routeLost').length, 0);
+  play.drop('band', 1.5, 7.5);
+  play.until(() => {
+    assert.ok(!(squad.x >= 10 && squad.x < 13 && squad.y >= 2 && squad.y < 5), 'in the lake');
+    return squad.state === 'idle';
+  });
+  assert.ok(gap(squad, to) < 0.1);
+});
