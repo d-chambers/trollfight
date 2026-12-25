@@ -147,9 +147,14 @@ test('every card of the deck does something visible when a town is freed', () =>
 test('from the fade day on, sites pay less', () => {
   const play = march((content) => Object.assign(content.rules.economy, { fadeDay: 2, fadePercent: 50 }));
   const income = () => sim.upkeep(play.content, play.game).income;
-  assert.equal(income(), 100);
+  const { payHour } = play.content.rules.economy;
+  assert.equal(income(), 100, 'the first pay day is still to come');
+  play.hours(payHour - sim.clockOf(play.content, play.game).hour);
+  assert.equal(play.seen('income')[0].amount, 100);
+  play.hours(1);
+  assert.equal(income(), 50, 'the forecast is for tomorrow');
   play.hours(24);
-  assert.equal(income(), 50);
+  assert.equal(play.seen('income')[1].amount, 50);
 });
 
 test('the first cards of a campaign are kind ones, and then the deck decides', () => {

@@ -216,3 +216,8 @@ test('the result says why anyone did nothing useful, on either side', () => {
   const nurse = duel(side(content, 'l', [['monk', 2, 1], ['thug', 0, 1, { hp: 20 }]]), side(content, 'r', [['thug', 0, 1, proof]]));
   assert.ok(!('l0' in sim.resolveBattle(content, nurse).result.idle), 'healing is useful');
 });
+
+test('whoever had fallen before the battle needs no excuse', () => {
+  const { idle } = sim.resolveBattle(content, duel(side(content, 'l', [['thug', 0, 1], ['thug', 0, 2, { hp: 0 }]]), side(content, 'r', [['thug', 0, 1]]))).result;
+  assert.ok(!('l1' in idle));
+});

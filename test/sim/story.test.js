@@ -286,6 +286,16 @@ test('a save made in the middle of a scene before lines had stand-ins still open
   assert.equal(typeof sim.dialogueView(play.content, play.game).line.text, 'string');
   play.do({ type: 'dialogueNext' });
   assert.equal(sim.dialogueView(play.content, play.game).line.text, 'three');
+
+  // At a choice, where the last line belonged to somebody who has fallen since.
+  const choosing = withFallen({ a: { lines: [says(null, 'one'), says('pal', 'two', null)], choices: [{ id: 'yes', text: 'Yes' }] } });
+  choosing.do({ type: 'dialogueNext' });
+  choosing.do({ type: 'dialogueNext' });
+  delete choosing.game.dialogue.shown;
+  assert.equal(sim.dialogueView(choosing.content, choosing.game).line.text, 'two');
+  choosing.unit('pal').hp = 0;
+  const { line, choices } = sim.dialogueView(choosing.content, choosing.game);
+  assert.deepEqual([line.text, choices.length], ['one', 1]);
 });
 
 test('the validator follows stand-ins, and finds scenes that could go wrong when all are gone', () => {

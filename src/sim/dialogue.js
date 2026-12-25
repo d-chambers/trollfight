@@ -15,6 +15,20 @@ function spokenBy(game, line) {
   return spoken;
 }
 
+/**
+ * Finds a loaded game a place in the script as it is now, which may have lost the scene or node it was saved at. A scene is
+ * played again from its start: hearing something twice is better than missing a choice. Scenes that are gone are passed over.
+ */
+export function repairDialogue(content, game) {
+  const { scenes } = content.story;
+  const { dialogue } = game;
+  game.dialogueQueue = game.dialogueQueue.filter(({ sceneId }) => scenes[sceneId]);
+  if (!dialogue || scenes[dialogue.sceneId]?.nodes[dialogue.nodeId]) return;
+  game.dialogue = null;
+  if (scenes[dialogue.sceneId]) game.dialogueQueue.unshift({ sceneId: dialogue.sceneId, squadId: dialogue.squadId });
+  pumpDialogue(content, game);
+}
+
 /** Starts the next waiting scene if none is running, passing over any in which there turns out to be nothing to say. */
 export function pumpDialogue(content, game) {
   while (!game.dialogue && game.dialogueQueue.length > 0) startScene(content, game);
@@ -102,7 +116,8 @@ export function dialogueView(content, game) {
   const node = nodeOf(content, game.dialogue);
   const fill = (text) => text.replaceAll('{leader}', game.leaderName);
   // While choosing, the last line spoken stays up. A save from before `shown` existed has only the script to go by.
-  const shown = spokenBy(game, node.lines[line]) ?? last ?? node.lines.at(-1);
+  const shown = spokenBy(game, node.lines[line]) ?? last
+    ?? node.lines.map((entry) => spokenBy(game, entry)).findLast(Boolean) ?? { speaker: null, text: '' };
   const choices = isChoosing(content, game)
     ? choicesOf(content, game).map(({ id, text }) => ({ id, text: fill(text) }))
     : [];

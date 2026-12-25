@@ -113,3 +113,35 @@ test('a leader renamed in the second build is known by the new name', () => {
     assert.equal(load({ version, data }).leaderName, 'Hob');
   }
 });
+
+/** A save from camp, but in the middle of a scene. */
+const talking = (dialogue, dialogueQueue = []) => {
+  const { version, saves } = JSON.parse(readFileSync(new URL('b5cfa3b.json', folder), 'utf8'));
+  const game = load({ version, data: saves.find((save) => save.when === 'camp').data });
+  return Object.assign(game, { dialogue: { line: 1, background: null, music: null, squadId: null, ...dialogue }, dialogueQueue });
+};
+
+test('a save made in a part of a scene that has since been rewritten plays the scene again', () => {
+  const game = talking({ sceneId: 'ending_hearth', nodeId: 'rush2' });
+  assert.notDeepEqual(sim.validateGame(content, game), []);
+  sim.repairDialogue(content, game);
+  assert.deepEqual(sim.validateGame(content, game), []);
+  assert.deepEqual([game.dialogue.sceneId, game.dialogue.nodeId], ['ending_hearth', content.story.scenes.ending_hearth.start]);
+  playOn(game, 200);
+  assert.notEqual(game.dialogue?.sceneId, 'ending_hearth');
+});
+
+test('scenes that are gone are passed over, and a sound save is left as it is', () => {
+  const [{ id: next, start }] = Object.values(content.story.scenes);
+  const game = talking({ sceneId: 'cut', nodeId: 'a' }, [{ sceneId: 'cut_too', squadId: null }, { sceneId: next, squadId: null }]);
+  sim.repairDialogue(content, game);
+  assert.deepEqual(sim.validateGame(content, game), []);
+  assert.deepEqual([game.dialogue.sceneId, game.dialogueQueue], [next, []]);
+  const alone = talking({ sceneId: 'cut', nodeId: 'a' });
+  sim.repairDialogue(content, alone);
+  assert.equal(sim.activity(alone), 'camp');
+  const sound = talking({ sceneId: next, nodeId: start });
+  const before = JSON.stringify(sound);
+  sim.repairDialogue(content, sound);
+  assert.equal(JSON.stringify(sound), before);
+});

@@ -481,6 +481,7 @@ function idleReasons(content, battle) {
     if (helped || hits.some((event) => battle.fighters[event.target].side !== fighter.side)) continue;
     const misses = battle.log.filter((event) => event.type === 'miss' && event.source === id).length;
     const skipped = (reason) => battle.log.filter((event) => event.type === 'skip' && event.unitId === id && event.reason === reason).length;
+    if (turns.length === 0 && fighter.actionsLeft === 0 && !battle.log.some((event) => event.unitId === id)) continue; // Never took part.
     // What cost it the most turns; the first of equals.
     const [reason, times] = [
       ['asleep', skipped('sleep')],

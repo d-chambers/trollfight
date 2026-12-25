@@ -3,7 +3,7 @@
 import { distance, findPath, isPassable, travelTime } from './path.js';
 import { applyEffects, test } from './script.js';
 import { paceOf, regainLead, takeOver } from './squads.js';
-import { clockOf, changeGold, changeItem, changeReputation, clamp, emit, livingArmy, nextUnitId, shiftReputation, squadOf, unitOf } from './state.js';
+import { changeGold, changeItem, changeReputation, clamp, emit, hoursNow, livingArmy, nextUnitId, shiftReputation, squadOf, unitOf } from './state.js';
 import { gainExp, makeUnit, maxHp, revive } from './units.js';
 
 export const siteDef = (content, mapId, siteId) => content.maps[mapId].sites.find((site) => site.id === siteId);
@@ -259,10 +259,12 @@ export function fitFor(content, game, squadId, siteId) {
 export const isFreeForGood = (content, game, siteId) =>
   siteDef(content, game.map.id, siteId).type !== 'base' && game.map.sites[siteId].retaken >= content.rules.map.retakeLimit;
 
+/** Gold a site will bring on the next pay day, if it is still the player's then. */
 export function siteIncome(content, game, siteId) {
   const { fit } = game.map.sites[siteId];
-  const { fitIncome, fadeDay, fadePercent } = content.rules.economy;
-  const share = clockOf(content, game).day >= fadeDay ? fadePercent / 100 : 1; // Nobody can give for ever.
+  const { fitIncome, fadeDay, fadePercent, payHour } = content.rules.economy;
+  const nextPayDay = Math.ceil((hoursNow(content, game) - payHour) / 24) + 1;
+  const share = nextPayDay >= fadeDay ? fadePercent / 100 : 1; // Nobody can give for ever.
   return Math.round(((siteDef(content, game.map.id, siteId).income ?? 0) * fitIncome[fit ?? 'good'] * share) / 100);
 }
 

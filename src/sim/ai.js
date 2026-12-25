@@ -76,8 +76,7 @@ function go(content, game, squad, { x, y }) {
   if (distance(squad, { x, y }) <= CLOSE || !walkTo(content, game, squad, { x, y })) halt(squad);
 }
 
-function guard(content, game, squad) {
-  const { radius } = squad.order;
+function guard(content, game, squad, radius = squad.order.radius) {
   // Once out, it follows a little further than it would set out.
   const limit = distance(squad, squad.home) > CLOSE ? radius + content.rules.map.guardSlack : radius;
   const target = closest(playerSquads(game), (other) => distance(other, squad.home), limit);
@@ -99,8 +98,12 @@ function capture(content, game, squad) {
   const target = nearby(content, game, squad);
   if (target) return go(content, game, squad, target);
   const { sites } = squad.order;
-  const wanted = sites.findIndex((id) => game.map.sites[id].owner !== squad.side && !isFreeForGood(content, game, id));
-  squad.orderStep = wanted === -1 ? sites.length - 1 : wanted;
+  const isOurs = (id) => game.map.sites[id].owner === squad.side;
+  const wanted = sites.findIndex((id) => !isOurs(id) && !isFreeForGood(content, game, id));
+  const next = wanted === -1 ? sites.findLastIndex(isOurs) : wanted;
+  // With nothing left to take or to hold, it goes back to where it came from.
+  if (next === -1) return guard(content, game, squad, content.rules.map.reformRadius);
+  squad.orderStep = next;
   go(content, game, squad, siteCentre(content, game.map.id, sites[squad.orderStep]));
 }
 

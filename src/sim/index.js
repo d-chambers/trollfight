@@ -11,7 +11,7 @@ import { test } from './script.js';
 
 export { createBattle, resolveBattle, stepBattle } from './battle.js';
 export { previewPath } from './commands.js';
-export { dialogueView } from './dialogue.js';
+export { dialogueView, repairDialogue } from './dialogue.js';
 export { fitFor, siteIncome } from './mapstate.js';
 export { upkeep } from './march.js';
 export { startingLeader } from './newgame.js';
@@ -25,7 +25,7 @@ export { validateGame } from './savecheck.js';
 export const SAVE_VERSION = 4;
 
 /** From each older version to the next. */
-export const migrations = { 1: toVersion2, 2: toVersion3, 3: toVersion4, toVersion4 };
+export const migrations = { 1: toVersion2, 2: toVersion3, 3: toVersion4 };
 
 /** @param {import('../core/types.js').NewGameOptions} options @returns {import('../core/types.js').GameState} */
 export function createGame(content, options) {

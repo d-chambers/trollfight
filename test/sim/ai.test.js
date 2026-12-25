@@ -105,3 +105,20 @@ test('wherever a squad stands, even in the lake, it gets out and nothing stalls'
     assert.ok(play.until(() => play.squad('band').x < 5, 8000), type);
   }
 });
+
+test('with nothing left to take, a capture squad holds what it has, or else goes back and guards its post', () => {
+  const play = withBand({ order: { type: 'capture', sites: ['town'] } }, 1.5, 3.5);
+  play.squad(play.own).readyTick = 1e9;
+  play.content.rules.map.retakeLimit = 1;
+  const { town } = play.game.map.sites;
+  Object.assign(town, { owner: 'player', liberated: true, retaken: 1 });
+  play.drop('band', 4.5, 6.5);
+  play.squad('band').home = { x: 12.5, y: 7.5 };
+  assert.ok(play.until(() => play.squad('band').state === 'idle' && play.squad('band').x > 12, 6000), 'it leaves the town alone');
+  play.drop(play.own, 9.5, 7.5);
+  play.hours(1.5);
+  assert.ok(play.squad('band').x < 12, 'and drives off whoever comes near');
+  play.drop(play.own, 1.5, 3.5);
+  town.owner = 'enemy';
+  assert.ok(play.until(() => play.squad('band').siteId === 'town', 6000), 'a town of its own is worth holding');
+});
