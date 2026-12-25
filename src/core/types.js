@@ -410,6 +410,7 @@
  * @property {string} [mood]            portrait variant
  * @property {string} [palette]         portrait palette, default the character's
  * @property {'left'|'right'} [side]    default: leader left, others right
+ * @property {DialogueLine|null} [or]   instead, when the speaker is not a living unit of the army; null skips the line
  */
 
 /**
@@ -468,8 +469,9 @@
 
 /** @typedef {{battles: number, won: number, kills: number, losses: number, liberated: number, days: number}} GameStats */
 /**
- * @typedef {{sceneId: Id, nodeId: string, line: number, background: Id|null, music: Id|null, squadId: Id|null}} DialogueState
+ * @typedef {{sceneId: Id, nodeId: string, line: number, background: Id|null, music: Id|null, squadId: Id|null, shown?: DialogueLine|null}} DialogueState
  * line equal to lines.length means choosing. squadId: the squad that triggered the scene, for effects with scope 'squad'.
+ * shown: the last line that played; missing in older saves.
  */
 
 /**

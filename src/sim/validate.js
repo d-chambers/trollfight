@@ -16,6 +16,22 @@ const ID = /^[a-z][a-z0-9_]*$/;
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const centreOf = (site) => ({ x: site.x + 0.5, y: site.y + 0.5 });
 
+/** True when every line of a node may be skipped: each ends in `or: null` if none of its speakers is there. */
+const canBeSilent = ({ lines = [] }) => lines.every((line) => {
+  while (line?.or !== undefined) line = line.or;
+  return line === null;
+});
+
+/** True when a node leads back to itself through nodes that may all be silent, with no choice to stop at. */
+function isSilentLoop(scene, nodeId) {
+  const passes = (id) => scene.nodes[id] && !scene.nodes[id].choices?.length && canBeSilent(scene.nodes[id]);
+  const nextOf = ({ branches = [], next }) => [...branches.map((branch) => branch.next), next];
+  if (!passes(nodeId)) return false;
+  const seen = new Set(nextOf(scene.nodes[nodeId]).filter(passes));
+  for (const id of seen) nextOf(scene.nodes[id]).filter(passes).forEach((next) => seen.add(next));
+  return seen.has(nodeId);
+}
+
 /** @param {import('../core/types.js').Content} content @returns {string[]} */
 export function validateContent(content) {
   for (const table of [...TABLES, 'rules', 'story']) if (!isObject(content[table])) return [`content.${table} is missing`];
@@ -386,10 +402,15 @@ function checkStory(content, { say, needs, number, condition, effects }) {
       const at = `${where}.${nodeId}`;
       const { lines = [], choices = [], branches = [] } = node;
       if (lines.length === 0) say(at, 'has no lines');
-      for (const line of lines) {
-        if (line.speaker !== null) needs('characters', at, line.speaker);
-        if (!line.text) say(at, 'has an empty line');
+      for (let line of lines) {
+        for (; line; line = line.or) {
+          if (line.speaker !== null) needs('characters', at, line.speaker);
+          else if (line.or !== undefined) say(at, 'has an `or` after narration, which never needs one');
+          if (!line.text) say(at, 'has an empty line');
+        }
       }
+      if (nodeId === scene.start && choices.length > 0 && canBeSilent(node)) say(at, 'opens with choices but may have no line to show');
+      if (isSilentLoop(scene, nodeId)) say(at, 'can go round for ever without a line');
       effects(`${at}.effects`, node.effects, null);
       if (choices.length > 0) {
         if (choices.every((choice) => choice.when)) say(at, 'every choice has a condition');

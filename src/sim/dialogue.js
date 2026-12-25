@@ -1,21 +1,33 @@
 // Walks story scenes. The UI only draws `dialogueView`.
 
 import { applyEffects, test } from './script.js';
-import { emit } from './state.js';
+import { characterUnit, emit } from './state.js';
 
 const nodeOf = (content, dialogue) => content.story.scenes[dialogue.sceneId].nodes[dialogue.nodeId];
 
 const causeOf = ({ squadId }) => (squadId ? { squadId } : {});
 
-/** Starts the next waiting scene if none is running. */
+/** What is said in a line's place: `or` takes over from a speaker who is not alive in the army. Null when nobody speaks. */
+function spokenBy(game, line) {
+  while (line?.or !== undefined && line.speaker !== null && !(characterUnit(game, line.speaker)?.hp > 0)) line = line.or;
+  if (!line) return null;
+  const { or, ...spoken } = line;
+  return spoken;
+}
+
+/** Starts the next waiting scene if none is running, passing over any in which there turns out to be nothing to say. */
 export function pumpDialogue(content, game) {
-  if (game.dialogue || game.dialogueQueue.length === 0) return;
+  while (!game.dialogue && game.dialogueQueue.length > 0) startScene(content, game);
+}
+
+function startScene(content, game) {
   const { sceneId, squadId } = game.dialogueQueue.shift();
   const scene = content.story.scenes[sceneId];
   game.dialogue = {
     sceneId,
     nodeId: scene.start,
     line: 0,
+    shown: null,
     background: scene.background ?? null,
     music: scene.music ?? null,
     squadId,
@@ -32,6 +44,22 @@ function enterNode(content, game, nodeId) {
   if (node.background !== undefined) dialogue.background = node.background;
   if (node.music !== undefined) dialogue.music = node.music;
   applyEffects(content, game, node.effects, causeOf(dialogue));
+  play(content, game);
+}
+
+/** Goes to the next line that somebody speaks, from the current one on. After the last come the choices, or the next node. */
+function play(content, game) {
+  const { dialogue } = game;
+  const node = nodeOf(content, dialogue);
+  for (; dialogue.line < node.lines.length; dialogue.line++) {
+    const spoken = spokenBy(game, node.lines[dialogue.line]);
+    if (!spoken) continue;
+    dialogue.shown = spoken;
+    return;
+  }
+  if (node.choices?.length) return;
+  const branch = node.branches?.find((option) => test(content, game, option.when));
+  leaveNode(content, game, branch ? branch.next : node.next);
 }
 
 function leaveNode(content, game, nodeId) {
@@ -52,11 +80,8 @@ const isChoosing = (content, game) => {
 export function planNext(content, game) {
   if (isChoosing(content, game)) return 'bad_value';
   return () => {
-    const node = nodeOf(content, game.dialogue);
     game.dialogue.line++;
-    if (game.dialogue.line < node.lines.length || node.choices?.length) return;
-    const branch = node.branches?.find((option) => test(content, game, option.when));
-    leaveNode(content, game, branch ? branch.next : node.next);
+    play(content, game);
   };
 }
 
@@ -73,10 +98,11 @@ export function planChoose(content, game, { choiceId }) {
 /** @returns {import('../core/types.js').DialogueView|null} */
 export function dialogueView(content, game) {
   if (!game.dialogue) return null;
-  const { sceneId, line, background, music } = game.dialogue;
+  const { sceneId, line, shown: last, background, music } = game.dialogue;
   const node = nodeOf(content, game.dialogue);
   const fill = (text) => text.replaceAll('{leader}', game.leaderName);
-  const shown = node.lines[Math.min(line, node.lines.length - 1)];
+  // While choosing, the last line spoken stays up. A save from before `shown` existed has only the script to go by.
+  const shown = spokenBy(game, node.lines[line]) ?? last ?? node.lines.at(-1);
   const choices = isChoosing(content, game)
     ? choicesOf(content, game).map(({ id, text }) => ({ id, text: fill(text) }))
     : [];

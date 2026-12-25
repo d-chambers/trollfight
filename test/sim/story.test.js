@@ -215,3 +215,88 @@ test('the validator accepts the test world and names each broken reference', () 
     assert.match(sim.validateContent(content).join('\n'), message);
   }
 });
+
+const says = (speaker, text, or) => ({ speaker, text, ...(or === undefined ? {} : { or }) });
+/** The texts a player reads from here to the end of the scene, or to its first choice. */
+function read(play) {
+  const texts = [];
+  for (let view; (view = sim.dialogueView(play.content, play.game)); play.do({ type: 'dialogueNext' })) {
+    texts.push(view.line.text);
+    if (view.choices.length > 0) break;
+  }
+  return texts;
+}
+/** The test scene, reached with some of the characters fallen. `friend` was never recruited. */
+const withFallen = (nodes, ...fallen) => {
+  const play = camp((content) => void (content.story.scenes.talk = { id: 'talk', start: 'a', nodes }));
+  for (const id of fallen) play.unit(id).hp = 0;
+  effects(play, [{ type: 'dialogue', sceneId: 'talk' }]);
+  play.do({ type: 'renameSquad', squadId: play.own, name: 'Own' });
+  return play;
+};
+
+test('others speak for those who have fallen or never came, and a line with nobody to say it is skipped', () => {
+  const chain = { a: { lines: [
+    says('pal', 'pal', says('friend', 'friend', says(null, 'nobody'))),
+    says('pal', 'only pal', null), says('friend', 'only friend', null), says('friend', 'plain'),
+  ] } };
+  assert.deepEqual(read(withFallen(chain)), ['pal', 'only pal', 'plain']);
+  assert.deepEqual(read(withFallen(chain, 'pal')), ['nobody', 'plain']);
+  const both = withFallen(chain, 'pal');
+  assert.ok(!('or' in sim.dialogueView(both.content, both.game).line));
+});
+
+test('a node with nothing to say goes straight to its choices, or on; a scene with nothing to say gives way to the next', () => {
+  const choices = [{ id: 'yes', text: 'Yes', next: 'c' }];
+  const nodes = {
+    a: { lines: [says(null, 'before')], next: 'b' },
+    b: { lines: [says('pal', 'pal', null)], choices },
+    c: { lines: [says('pal', 'pal', null)], effects: [{ type: 'gold', amount: 9 }], branches: [{ when: { type: 'always' }, next: 'd' }] },
+    d: { lines: [says(null, 'after'), says('pal', 'pal', null)] },
+  };
+  const play = withFallen(nodes, 'pal');
+  assert.deepEqual(read(play), ['before', 'before'], 'the last line spoken stays up for the choice');
+  const loaded = JSON.parse(JSON.stringify(play.game));
+  assert.deepEqual(sim.validateGame(play.content, loaded), []);
+  assert.equal(sim.dialogueView(play.content, loaded).line.text, 'before');
+  const { gold } = play.game;
+  play.do({ type: 'dialogueChoose', choiceId: 'yes' });
+  assert.equal(play.game.gold, gold + 9);
+  assert.deepEqual(read(play), ['after']);
+  assert.equal(play.game.dialogue, null);
+
+  const silent = withFallen({ a: { lines: [says('friend', 'x', null)] } });
+  assert.equal(silent.game.dialogue, null);
+  effects(silent, [{ type: 'dialogue', sceneId: 'talk' }, { type: 'dialogue', sceneId: 'opening' }]);
+  silent.do({ type: 'renameSquad', squadId: silent.own, name: 'Own' });
+  assert.equal(silent.game.dialogue.sceneId, 'opening');
+});
+
+test('a save made in the middle of a scene before lines had stand-ins still opens and goes on', () => {
+  const play = withFallen({ a: { lines: [says(null, 'one'), says('pal', 'two', null), says(null, 'three')] } });
+  play.do({ type: 'dialogueNext' });
+  delete play.game.dialogue.shown;
+  play.unit('pal').hp = 0;
+  assert.deepEqual(sim.validateGame(play.content, play.game), []);
+  assert.equal(typeof sim.dialogueView(play.content, play.game).line.text, 'string');
+  play.do({ type: 'dialogueNext' });
+  assert.equal(sim.dialogueView(play.content, play.game).line.text, 'three');
+});
+
+test('the validator follows stand-ins, and finds scenes that could go wrong when all are gone', () => {
+  const problems = (nodes) => {
+    const content = world();
+    content.maps.field.intro = 'talk';
+    content.story.scenes.talk = { id: 'talk', start: 'a', nodes };
+    return sim.validateContent(content).filter((text) => text.includes('talk'));
+  };
+  assert.deepEqual(problems({ a: { lines: [says('pal', 'x', says('friend', 'y', null))] } }), []);
+  const choices = [{ id: 'yes', text: 'Yes' }];
+  for (const [nodes, wrong] of [
+    [{ a: { lines: [says('pal', 'x', says('ghost', 'y'))] } }, 'ghost'],
+    [{ a: { lines: [says('pal', 'x', says('friend', ''))] } }, 'empty line'],
+    [{ a: { lines: [says(null, 'x', null)] } }, 'narration'],
+    [{ a: { lines: [says('pal', 'x', null)], choices } }, 'no line to show'],
+    [{ a: { lines: [says('pal', 'x', null)], next: 'b' }, b: { lines: [says('pal', 'x', null)], next: 'a' } }, 'for ever'],
+  ]) assert.ok(problems(nodes).some((text) => text.includes(wrong)), `${wrong}: ${problems(nodes)}`);
+});
