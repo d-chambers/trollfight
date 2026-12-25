@@ -34,15 +34,23 @@ The first four rows hold in greyscale. Never tell the sides apart by colour alon
 | `getPortrait` | characters and classes; moods `neutral`, `alarmed`, `grim`, `pale` | 64x64 |
 | `getBackground` | storyboard ids, `title`, `battle_*` | 640x360 |
 
-Animations: idle 4 frames, walk 4, attack 6 (contact on 2), cast 5 (release on 3), hurt 2, dead 3 (the last holds). Effects have 8 frames in half a second and are placed by the middle of the target.
+Animations: idle 4 frames, walk 4, attack 16 at 20 fps (the blow lands 0.3 s in), cast 7 at 10 fps (release at 0.3 s), hurt 4, dead 4 (the last holds). Attack, cast and hurt show fewer drawings than frames: `keys` in `rig.js` says which drawing each frame holds, so a wind-up and a follow-through can linger without more images. An attack has eight drawings: dip, wind up, hold, strike, full reach, weight, recover, settle.
 
-**Tiles.** Themes `marsh`, `hills`, `snow`, `court`. Tiles are opaque except the overlays. Spread `tileEdges(id, near)` into the options for ground tiles: water, shallows, marsh and ice then share one bank. The overlays' `mask` counts neighbouring road or bridge as the same. Pass a `variant` from 0 to 15 and, for water and marsh, a `frame` from 0 to 3.
+Every large unit attacks in its own way: the mossback paws the ground and tosses its tusks, the bridgewyrm coils its neck and strikes low, the cragling brings down both fists, the gloomgriff climbs and lands talons first, the barrow giant fells a tree on you, the bonewagon rears and drops its load, and the King's chain of candles arrives a beat after his staff.
+
+ Effects have 8 frames in half a second and are placed by the middle of the target.
+
+**Tiles.** Themes `marsh`, `hills`, `snow`, `court`. Tiles are opaque except the overlays. Spread `tileEdges(id, near)` into the options for ground tiles: water, shallows, marsh and ice then share one bank. The overlays' `mask` counts neighbouring road or bridge as the same. Pass a `variant` of 0 or more (forests and hills have 8 to 12 forms) and, for water and marsh, a `frame` from 0 to 3.
 
 **Sites.** `site_<base|town|temple|hidden>`, then optionally `_player`, `_enemy` or `_neutral`, then optionally `_night` for lit windows.
 
 **Time of day.** Fill the map with `skyTint(hour)` using the `multiply` blend, then draw night sites and tokens over it.
 
 **Interface icons.** `gold upkeep reputation alignment charisma luck exp level time day night`, `hp str vit int men agi dex`, `melee ranged magic heal status buff raise`, `best strong weak leader`, `weapon armor shield accessory`, `foot heavy forest water snow mountain air`, `shop army camp cards save options help lock check warning delete pause play fast faster retreat move deploy recall music sound crown skull soup penny mushroom`, `cursor` (hotspot top left) and `cursor_target` (hotspot centre).
+
+**Scenery.** `getScenery` places what is bigger than a tile: tree clumps, long hills and landmarks, off roads and sites, the same way every time for a given map. Draw its pieces over the finished ground in the order given. The marsh has willows, stilt huts and wrecks; the hills have orchards, windmills, haystacks and a chalk turnip; the snow has dead trees, cairns, a lost cart, bones and rows of candles, and nothing that lives.
+
+**The Parade as people.** `person` and `row` in `crowd.js` draw the crowds in story pictures. Height, hat, cloth, tool and one thing kept in its old colour differ for each person; posture and candle never do. In the Standing Court one place in the third row on the left is empty, with a light on the floor.
 
 ## Interface frame
 
