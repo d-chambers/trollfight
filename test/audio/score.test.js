@@ -47,7 +47,7 @@ test('the march is the Hearthfolk tune with the rhythm straightened', () => {
   assert.ok(dance.some((b) => b[0].len !== b[2]?.len));
 });
 
-test('every map track changes players after dark, and only one line leads at a time', () => {
+test('every map track changes players after dark', () => {
   for (const id of ['map1', 'map2', 'map3', 'side1', 'side2', 'side3']) {
     const { events } = flatten(TRACKS[id], id);
     const heard = (lay) => events.filter((e) => e.role === 'melody' && e.lay === lay);
@@ -68,7 +68,7 @@ test('the quarry plays the march in two halves that never meet, and never its la
   });
 });
 
-test('revelation is a sting that hands the music back', () => {
+test('revelation is a short one-shot', () => {
   const flat = flatten(TRACKS.revelation, 'revelation');
   assert.equal(flat.loop, false);
   assert.ok(flat.loopEnd > 5 && flat.loopEnd < 12);

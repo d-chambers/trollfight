@@ -468,7 +468,7 @@ Paths take the quickest route for the squad's type. A squad whose type changes o
 
 ### Deploying, upkeep and recall
 
-- Up to 5 slots a squad, `maxDeployed` 8 squads on a map, `maxUnits` 40 in the army.
+- Up to 5 slots a squad, `maxDeployed` 8 squads on a map, `maxUnits` 40 in the army, counting the fallen; trolls who join in the story may exceed it.
 - A squad's cost is the sum of `cost` of its living members. **A squad containing the Hearthlord costs nothing, ever.** This is the floor that keeps a bankrupt player in the game.
 - Deploy at any base the player owns, paying the cost at once. Squads must have a living leader.
 - At `economy.payHour` 12 each day, first income arrives from every owned site (from `economy.fadeDay` 6 of a map on, only `economy.fadePercent` 50% of it, so waiting is not free), then upkeep is taken: `economy.upkeepPercent` 50% of the cost of every deployed squad, routed ones included, each rounded up.
@@ -516,7 +516,7 @@ A map is won when its commander's squad is defeated. It is lost when the player'
 **A map that goes badly resolves itself**, with every step announced (`src/data/maps/helpers.js`):
 
 - **Warning.** `watch` shows a message each time an enemy squad comes within 8 tiles of the player's base. Then there are 6 hours of siege. Every main map's briefing says to leave a squad at home, and why.
-- **Help.** `relief` puts four volunteers in the reserve with some gold when no more than 60% of those who were alive when the map began still are (`armyLeft`), or 80% with an enemy at the base. A second group comes at 50% (70%), after a night has passed. A player who is not losing gets neither. A share, because a count would give the help at once to anyone with a small army.
+- **Help.** `relief` puts four volunteers in the reserve with some gold when no more than 60% of those who were alive when the map began still are (`armyLeft`), or 80% with an enemy at the base. A second group comes at 50% (70%), after a night has passed. A player who is not losing gets neither. A share, because a count would give the help at once to anyone with a small army. Trolls who are dismissed do not count as lost.
 - **Sorties.** Some garrisons do not sit for ever: from a set day, one marches to retake a named town the player has freed (`sortie`), with a message. They never go for the base, and leave their own town open.
 - **Pressure.** On `map2` and `map3` one squad is announced the evening before and leaves at 08:00 on day 5 to hunt the Hearthlord's own squad. The commander announces a day ahead that he is done waiting, then marches on the player's base at 08:00 with his escort (`lastMarch`): on day 12, 11 and 9 on the three main maps. The escort matters: a commander who comes alone is easier to beat at one's own gate than at his.
 - **The finale does not wait.** Holding the door used to win every time. Now, if Prim still stands, they give the word: after a hint on day 5 and a warning at 20:00 on day 8 the whole hall marches together at 20:00 on day 9, and from noon on day 10 two squads more come every six hours, each stronger than the last. Beat Prim before that, or the King once, and the hall stays where it is. Either way the King walks to the door at 20:00 on day 10. His second form always appears at his place: if he was beaten after setting out (`finale_king_out`), a scene has the front row carry him back there. While the hall is out he is nearly alone, so a late assault is still open.
@@ -587,7 +587,7 @@ One card can be played per battle (`cardsPerBattle` 1), at any point before the 
 | 18 | `moon` | The Moon | The squad loses 4 alignment and gains 1 agility. | Enemies are poisoned. (100% each) |
 | 19 | `sun` | The Sun | The squad gains 4 alignment and heals by half. | Enemies lose heart: strength and intelligence -15%.  |
 | 20 | `judgement` | The Horn | The whole army gains 15 experience. | Bright light strikes every enemy. (light, power 12) |
-| 21 | `world` | The Thumbprint | Reputation +3. Heals every deployed squad fully. | The ground strikes every enemy, hard. (earth, power 14) |
+| 21 | `world` | The Thumbprint | Reputation up to +3. Heals every deployed squad fully. | The ground strikes every enemy, hard. (earth, power 14) |
 
 ## 8. The opening reading
 

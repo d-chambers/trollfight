@@ -189,7 +189,7 @@ test('sending trolls home is no loss, however many, and does not make up for one
     play.do({ type: 'dismiss', unitId: unit.id });
   };
   const before = play.game.map.army;
-  play.do({ type: 'hire', classId: 'thug' });
+  play.do({ type: 'hire', classId: 'thug', siteId: 'home' });
   dismiss(plain().at(-1));
   assert.equal(play.game.map.army, before, 'hired and sent home again');
   dismiss(plain()[0]);
