@@ -97,7 +97,9 @@ export function createFlow(app, make) {
       let save = false;
       // The starting army needs no welcome.
       founding = events.some((event) => event.type === 'leaderChosen');
-      for (const event of events) {
+      for (const [i, event] of events.entries()) {
+        // The day's income names its own sum.
+        if (event.type === 'gold' && [events[i - 1], events[i + 1]].some((near) => near?.type === 'income')) continue;
         const handler = handlers[event.type];
         if (liberation && ['cardDrawn', 'reputation', 'gold', 'item', 'recruited', 'siteFound', 'levelUp'].includes(event.type)) liberation.events.push(event);
         const did = handler?.(event);

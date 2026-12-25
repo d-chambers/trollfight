@@ -10,12 +10,12 @@ import { shopScene } from './shop.js';
 import { frameIn, outline, rect, windowFrame } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { blockHeight, drawLine, textWidth } from '../ui/text.js';
+import { blockHeight, drawLine, textWidth, wrap } from '../ui/text.js';
 import { C, SIDE } from '../ui/theme.js';
 import { alignmentWord, hhmm, MOVES, plural, reason, reputationWord, SITES, TACTICS, why } from '../ui/words.js';
 
 const SIDEBAR = { x: 508, w: 132 };
-const PANEL = { x: 4, y: 292, w: 398, h: 65 };
+const PANEL = { x: 4, y: 291, w: 398, h: 67 };
 const PAN = 260;
 const EDGE = 3;
 
@@ -341,14 +341,16 @@ export function mapScene(app) {
     return `${terrain.name}: ${pace} ${MOVES[move].toLowerCase()}${terrain.defence ? `, defence +${terrain.defence}%` : ''}`;
   }
 
-  /** With nothing chosen, a line at the foot of the map names the ground. */
+  /** With nothing chosen, a line in the corner of the map names the ground. */
   function drawGround(ctx, ui) {
     const { x, y } = ui.mouse;
     if (selected || site || notice || !inView(x, y) || app.scenes.top?.name !== 'map') return;
     const text = groundLine(toMap(x, y), 'foot');
-    const top = VIEW.y + VIEW.h - 13;
-    rect(ctx, VIEW.x, top, textWidth(text, 'small') + 10, 13, 'rgba(13,10,20,0.8)');
-    drawLine(ctx, text, VIEW.x + 5, top + 2, { font: 'small', color: C.text });
+    const w = textWidth(text, 'small') + 10;
+    const top = VIEW.y + 3;
+    const left = VIEW.x + VIEW.w - w - 3;
+    rect(ctx, left, top, w, 13, 'rgba(13,10,20,0.8)');
+    drawLine(ctx, text, left + 5, top + 2, { font: 'small', color: C.text });
   }
 
   function drawPlan(ctx, ui, { point, over, found }) {
@@ -409,16 +411,18 @@ export function mapScene(app) {
     return owner === 'neutral' ? 'held by nobody' : `held by the ${SIDE[owner].name}`;
   }
 
+  /** Short enough for the list of squads. */
   function status(entry) {
-    if (entry.routed) return 'Leader down, walking home';
+    const place = ({ name }) => name.replace(/^The /, '');
+    if (entry.routed) return 'Routed, walking home';
     if (entry.state === 'pushed') return 'Falling back';
     if (entry.side !== 'player') return { hold: 'Holding its ground', guard: 'On guard', patrol: 'On patrol', capture: 'After a town', hunt: 'Hunting your squads' }[entry.order?.type] ?? 'Waiting';
     const goal = entry.path.at(-1);
     if (goal) {
       const target = visibleSites().find((s) => Math.hypot(s.x + 0.5 - goal.x, s.y + 0.5 - goal.y) < 0.6);
-      return target ? `Marching to ${target.name}` : 'Marching';
+      return target ? `To ${place(target)}` : 'Marching';
     }
-    return entry.siteId ? `At ${ask.siteDef(entry.siteId).name}` : 'Waiting for orders';
+    return entry.siteId ? `At ${place(ask.siteDef(entry.siteId))}` : 'Waiting for orders';
   }
 
   // ---------------------------------------------------------------- top bar
@@ -606,7 +610,7 @@ export function mapScene(app) {
     ui.text(`${SITES[entry.type][0]}, ${holder(owner)}`, x + 48, y + 20, { font: 'small', w: 160 });
     const facts = [entry.income && `${entry.income} gold a day`, entry.alignment !== undefined && `folk are ${alignmentWord(entry.alignment).toLowerCase()}`].filter(Boolean).join(', ');
     if (facts) ui.text(facts, x + 48, y + 30, { font: 'small', color: C.dim, w: 160, tip: entry.alignment === undefined ? undefined : `This place leans ${Math.round(entry.alignment)} of 100. A leader of the same leaning is welcomed.` });
-    ui.block(entry.text ?? SITES[entry.type][1], x + 8, y + 43, 200, { font: 'small', color: C.info, lines: 2 });
+    ui.block(entry.text ?? SITES[entry.type][1], x + 8, y + 39, 232, { font: 'small', color: C.info, lines: 3 });
     const present_ = playerSquads().find((squad) => squad.siteId === site);
     const free = 'Free this place first.';
     const buttons = [];
@@ -624,22 +628,26 @@ export function mapScene(app) {
         },
       });
     }
-    buttons.slice(0, 3).forEach((button, i) => ui.button({ ...button, x: x + 216, y: y + 5 + i * 19, w: 150, h: 17 }));
-    if (!buttons.length) ui.block(owner === 'player' ? 'It is yours. Nothing more to do here for now.' : 'March a squad in to take it.', x + 216, y + 10, 150, { font: 'small', color: C.dim });
+    buttons.slice(0, 3).forEach((button, i) => ui.button({ ...button, x: x + 246, y: y + 5 + i * 19, w: 146, h: 17 }));
+    if (!buttons.length) ui.block(owner === 'player' ? 'It is yours. Nothing more to do here for now.' : 'March a squad in to take it.', x + 246, y + 10, 146, { font: 'small', color: C.dim });
   }
 
   function logLines(ui) {
-    const lines = flow.log.slice(-3);
+    // Only a glance: the full log has every word.
+    const lines = flow.log.slice(-3).map(({ text, ...entry }) => {
+      const [first, ...more] = wrap(text, 'small', 316);
+      return { ...entry, text: more.length ? `${first} ..` : first };
+    });
     if (!lines.length) return;
     const h = lines.length * 11 + 4;
     const top = 358 - h;
     ui.hot({
-      id: 'logLines', x: 4, y: top, w: 330, h, label: 'Log', focusable: false, tip: 'Open the full log', onClick: () => open(app, logScene(app)),
+      id: 'logLines', x: 4, y: top, w: 400, h, label: 'Log', focusable: false, tip: 'Open the full log', onClick: () => open(app, logScene(app)),
       draw(ctx, { hover }) {
-        rect(ctx, 4, top, 330, h, hover ? 'rgba(42,36,52,0.92)' : 'rgba(13,10,20,0.75)');
+        rect(ctx, 4, top, 400, h, hover ? 'rgba(42,36,52,0.92)' : 'rgba(13,10,20,0.75)');
         lines.forEach((entry, i) => {
           drawLine(ctx, entry.when, 9, top + 3 + i * 11, { font: 'small', color: C.faint, w: 60 });
-          drawLine(ctx, entry.text, 72, top + 3 + i * 11, { font: 'small', color: { bad: C.bad, good: C.good, gold: C.gold }[entry.kind] ?? C.text, w: 258 });
+          drawLine(ctx, entry.text, 72, top + 3 + i * 11, { font: 'small', color: { bad: C.bad, good: C.good, gold: C.gold }[entry.kind] ?? C.text, w: 330 });
         });
       },
     });
@@ -677,7 +685,7 @@ export function mapScene(app) {
     if (!settings.tips || notice) return;
     const { text, at } = tip();
     if (!text) return;
-    const w = 300;
+    const w = 280;
     const h = blockHeight(text, 'small', w - 26) + 7;
     ui.paint((ctx) => {
       rect(ctx, 4, 28, w, h, 'rgba(13,10,20,0.82)');

@@ -7,7 +7,7 @@ import { dim, rect } from '../ui/paint.js';
 import { formation, rowActions, statBlock, unitRow } from '../ui/parts.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { drawLine, lineHeight } from '../ui/text.js';
+import { drawLine, lineHeight, wrap } from '../ui/text.js';
 import { C, SIDE } from '../ui/theme.js';
 import { alignmentWord, MOVES, plural, reason, signed, tacticName, why } from '../ui/words.js';
 
@@ -144,15 +144,16 @@ export function logScene(app) {
     },
     build(ui) {
       ui.window(60, 30, 520, 300, { title: 'What has happened' });
-      const { log } = flow;
+      // Long entries take more than one row.
+      const log = flow.log.flatMap((entry) => wrap(entry.text, 'small', 404).map((text, i) => ({ ...entry, text, first: i === 0 })));
       ui.list({
         id: 'log', x: 70, y: 56, w: 500, h: 240, rowH: 14, count: log.length, empty: 'Nothing yet.',
         row(i, x, y, w) {
           const entry = log[i];
           const mark = { bad: '!', good: '+', gold: '*' }[entry.kind] ?? '';
           const color = { bad: C.bad, good: C.good, gold: C.gold }[entry.kind] ?? C.text;
-          ui.text(entry.when, x + 4, y + 3, { font: 'small', color: C.faint, w: 62 });
-          ui.text(mark, x + 68, y + 3, { font: 'small', color, w: 8 });
+          if (entry.first) ui.text(entry.when, x + 4, y + 3, { font: 'small', color: C.faint, w: 62 });
+          if (entry.first) ui.text(mark, x + 68, y + 3, { font: 'small', color, w: 8 });
           ui.text(entry.text, x + 78, y + 3, { font: 'small', color, w: w - 84 });
         },
       });
@@ -226,8 +227,8 @@ export function scoutScene(app, squadId) {
       y += rowActions(ui, content, x, y, w, ask.actions(chosen), squad.members.find((m) => m.unitId === chosen)?.row) + 5;
       const weak = elementList(stats.resist, -1);
       const strong = elementList(stats.resist, 1);
-      if (weak) y += ui.text(`Weak to ${weak}`, x, y, { font: 'small', color: C.good, w }) + 2;
-      if (strong) ui.text(`Resists ${strong}`, x, y, { font: 'small', color: C.bad, w });
+      if (weak) y += ui.text(`Weak to ${weak}`, x, y, { font: 'small', color: own ? C.bad : C.good, w }) + 2;
+      if (strong) ui.text(`Resists ${strong}`, x, y, { font: 'small', color: own ? C.good : C.bad, w });
       if (own) ui.button({ id: 'sheet', x: x + 60, y: 308, w: 120, h: 20, label: 'Unit sheet', key: 'KeyU', onClick: () => open(app, unitScene(app, chosen)) });
       ui.button({ id: 'close', x: x + 192, y: 308, w: 120, h: 20, label: 'Close', style: 'primary', onClick: () => app.scenes.pop() });
     },

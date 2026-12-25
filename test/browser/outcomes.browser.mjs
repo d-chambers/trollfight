@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { content } from '../../src/data/index.js';
 import * as sim from '../../src/sim/index.js';
-import { playCampaign } from '../../tools/bot.mjs';
+import { playCampaign } from '../../tools/players.mjs';
 import { gameInCamp, startPlayer } from './player.mjs';
 
 const players = [];

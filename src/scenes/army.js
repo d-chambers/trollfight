@@ -106,7 +106,8 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
             rect(ctx, x, y, w, 33, entry.id === current ? '#53331a' : look.hover ? C.panelLit : C.panel);
             if (entry.id === current) rect(ctx, x, y, 2, 33, C.gold);
             drawLine(ctx, entry.name, x + 7, y + 4, { color: entry.id === current ? C.gold : C.text, w: w - 12 });
-            const state = out ? 'On the map' : info.valid ? `${info.slots}/5 slots, ready` : 'Not ready';
+            const down = entry.members.filter(({ unitId }) => ask.unit(unitId).hp <= 0).length;
+            const state = out ? 'On the map' : info.valid ? `${info.slots}/5 slots${down ? `, ${down} fallen` : ', ready'}` : 'Not ready';
             drawLine(ctx, state, x + 7, y + 6 + lineHeight(), { font: 'small', color: out ? C.info : info.valid ? C.dim : C.bad, w: w - 12 });
           },
         });

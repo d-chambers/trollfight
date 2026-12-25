@@ -82,7 +82,7 @@ export function actionTip(content, { action, count }) {
   return {
     title: `${def.name}, ${count} ${count === 1 ? 'time' : 'times'} per battle`,
     lines: [
-      { text: `${ELEMENTS[def.element]} · hits ${area}`.replace(def.target === 'ally' ? 'hits' : '\0', 'helps') },
+      { text: `${ELEMENTS[def.element]}, ${def.target === 'ally' ? 'helps' : 'hits'} ${area}` },
       reach && { text: reach },
       def.power > 0 && { text: `Power ${def.power}, accuracy ${def.accuracy}%` },
       def.status && { text: `${STATUSES[def.status][0]}: ${STATUSES[def.status][1]}${def.statusChance ? ` (${def.statusChance}%)` : ''}` },

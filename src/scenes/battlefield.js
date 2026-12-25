@@ -373,7 +373,7 @@ export function createField(app, input, fighters) {
     if (age < 0) return;
     const rise = Math.min(1, age * 4);
     const { x } = unit;
-    const y = unit.y - (unit.size === 2 ? 62 : 48) - lift - Math.round(rise * 8 + Math.max(0, age - 0.25) * 6);
+    const y = unit.y - (unit.size === 2 ? 60 : 44) - lift - Math.round(rise * 5 + Math.max(0, age - 0.25) * 6);
     const font = big ? 'title' : 'body';
     ctx.save();
     ctx.globalAlpha = Math.min(1, (1 - age) * 4);

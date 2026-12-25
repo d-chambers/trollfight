@@ -90,6 +90,7 @@ export function endingScene(app) {
   let shown = 0;
   return createScene(app, {
     name: 'ending',
+    toasts: false,
     opaque: true,
     enter: () => playMusic(`ending_${ending}`),
     update(dt) {
@@ -135,6 +136,7 @@ export function credits(app, onDone) {
   const leave = onDone ?? (() => app.scenes.pop());
   return createScene(app, {
     name: 'credits',
+    toasts: false,
     opaque: true,
     music: 'title',
     back: leave,

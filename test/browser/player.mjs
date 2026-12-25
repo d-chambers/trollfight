@@ -19,11 +19,14 @@ function saved(slot, game) {
   return [...items];
 }
 
-/** Take the first choice until nobody is talking. */
+/** Take the first choice not taken yet until nobody is talking. Some scenes let you ask the same thing for ever. */
 export function talkThrough(game) {
+  const taken = new Set();
   while (sim.activity(game) === 'dialogue') {
     const { choices } = sim.dialogueView(content, game);
-    const result = sim.issue(content, game, choices.length ? { type: 'dialogueChoose', choiceId: choices[0].id } : { type: 'dialogueNext' });
+    const choiceId = (choices.find((choice) => !taken.has(choice.id)) ?? choices.at(-1))?.id;
+    taken.add(choiceId);
+    const result = sim.issue(content, game, choiceId ? { type: 'dialogueChoose', choiceId } : { type: 'dialogueNext' });
     if (!result.ok) throw new Error(result.reason);
   }
   return game;
@@ -219,7 +222,8 @@ export async function startPlayer({ query = '&seed=7', viewport, settings, game:
     },
     /** Everything that went wrong. Placeholder art warns, which is not an error. */
     async trouble() {
-      return [...game.problems, ...await page.evaluate(() => window.__game.errors)];
+      const cut = (await player.look()).view?.cut ?? [];
+      return [...game.problems, ...await page.evaluate(() => window.__game.errors), ...cut.map((text) => `Text does not fit: ${text}`)];
     },
   };
   if (state) await player.load('1');

@@ -37,7 +37,7 @@ export function battleScene(app) {
         entry(event.unitId).fell = true;
         if (event.killer) entry(event.killer).felled++;
       }
-      if (event.type === 'raise') entry(event.unitId).rose = true;
+      if (event.type === 'raise') entry(event.target).rose = true;
     }
   }
 
