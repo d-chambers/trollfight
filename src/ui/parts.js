@@ -1,5 +1,5 @@
 // Pieces of game information that several screens share.
-import { getAnim, getPortrait, getSprite } from '../art/index.js';
+import { getAnim, getPortrait, getSprite, lookOf } from '../art/index.js';
 import { drawFrame } from '../core/draw.js';
 import { bar, frameIn, outline, rect, well } from './paint.js';
 import { drawLine, lineHeight, textWidth } from './text.js';
@@ -13,20 +13,21 @@ export function drawUnit(ctx, unit, x, y, { anim = 'idle', time = 0, facing = 'r
   const { frames, fps, loop } = getAnim(unit.class, anim);
   const n = Math.floor((still.matches ? 0 : time) * fps);
   const shown = frame ?? (loop ? n % frames : Math.min(frames - 1, n));
-  drawFrame(ctx, getSprite(unit.class, { palette: unit.palette, anim, frame: shown, facing, size }), x, y, { alpha });
+  drawFrame(ctx, getSprite(lookOf(unit), { palette: unit.palette, anim, frame: shown, facing, size }), x, y, { alpha });
 }
 
 const heights = new Map();
 /** Pixels from a standing unit's feet to the top of its head. */
 function heightOf(unit) {
-  if (!heights.has(unit.class)) {
+  const look = lookOf(unit);
+  if (!heights.has(look)) {
     const canvas = Object.assign(document.createElement('canvas'), { width: 200, height: 160 });
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     drawUnit(ctx, unit, 100, 150, { frame: 0 });
     const first = ctx.getImageData(0, 0, 200, 160).data.findIndex((value, i) => i % 4 === 3 && value > 127);
-    heights.set(unit.class, first < 0 ? 0 : 150 - Math.floor(first / 800));
+    heights.set(look, first < 0 ? 0 : 150 - Math.floor(first / 800));
   }
-  return heights.get(unit.class);
+  return heights.get(look);
 }
 
 export function drawPortrait(ctx, id, x, y, size, { palette, mood, flip } = {}) {

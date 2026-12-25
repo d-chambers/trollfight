@@ -81,34 +81,33 @@ export const BEASTS = {
       if (b.scrape) debris(S, 2, 0, 5, b.scrape - 1, 'earth', -1); if (b.toss) debris(S, 46, 0, 9, b.toss - 1, 'earth', 0, 1.4);
     },
   },
-  // Dragon of the river spans: its back is a masonry arch, its beard is weed, its wings are torn as old sails.
+  // Dragon of the river spans: it surfaced under a bridge one spring and kept it, toll house and all. Its beard is weed.
   bridgewyrm: {
     large: true, style: 'fist', magic: 'fire',
     draw(S, p, info) {
       const b = beast(p, info, 'bridgewyrm'), skin = 'teal', sp = b.sag * 6, w = p.sway;
-      const flap = info.anim === 'cast' ? [0, 6, 12, 3, 0][info.frame] : info.anim === 'attack' ? [4, 10, 16, 20, 14, 6, 0, 0][info.frame] : -b.sag * 22 - w * 1.4;
       place(S, b, -8, -14);
-      const wing = (ox, oy, bias) => {
-        const tip = [[-10, -26 - flap], [-24, -27 - flap * 0.8], [-34, -17 - flap * 0.4]];
-        S.push(ox, oy + b.y);
-        S.part('russet', (s) => s.poly([[0, 0], tip[0], [-15, -18 - flap * 0.6], tip[1], [-25, -15 - flap * 0.5], tip[2], [-24, -5], [-10, 4]], { bevel: 3, tilt: [-0.15, 0.1] }), { bias });
-        S.line(-1, -1, tip[0][0], tip[0][1] + 1, 'russet', 1, { over: true }).line(-2, 0, tip[1][0] + 1, tip[1][1] + 2, 'russet', 1, { over: true }).line(-3, 1, tip[2][0] + 1, tip[2][1] + 1, 'russet', 1, { over: true });
-        S.part(skin, (s) => s.limb(1, 1, 2.2, tip[0][0], tip[0][1], 0.9), { bias }); S.dot(tip[0][0], tip[0][1] - 1.6, 'bone', 5);
+      // A whole span of somebody's bridge, with the toll house still on it and a lamp in the window.
+      const span = () => {
+        S.push(-3, -30 + b.y, info.anim === 'dead' ? b.sag * 0.05 : 0);
+        for (const [x, h] of [[-19, 8], [-8, 14], [4, 14], [15, 8]]) S.part('stone', (s) => s.poly([[x - 3.4, 6], [x - 2.6, -h], [x + 2.6, -h], [x + 3.4, 6]], { bevel: 1.8 }), { bias: -0.08 });
+        const deck = [[-29, -4], [-19, -11.6], [-8, -16], [4, -16], [15, -11.6], [24, -5]];
+        S.part('stone', (s) => s.chain(deck.map(([x, y]) => [x, y, 2.8]))); for (let i = 1; i < deck.length; i++) for (const t of [0.25, 0.75]) { const x = deck[i - 1][0] + (deck[i][0] - deck[i - 1][0]) * t, y = deck[i - 1][1] + (deck[i][1] - deck[i - 1][1]) * t; S.line(x, y - 2.4, x, y + 2, 'stone', 1, { over: true }); }
+        S.part('mosstuft', (s) => { s.ball(-19, -9, 4, 1.8); s.limb(-20, -9, 1.6, -21, -2, 0.8); s.ball(12, -11, 3.4, 1.5); }, { shade: false });
+        for (const [x, y] of deck.slice(0, 5)) S.part('wood', (s) => s.limb(x, y - 2, 0.8, x, y - 8, 0.8), { shade: false }); S.part('wood', (s) => s.chain(deck.slice(0, 3).map(([x, y]) => [x, y - 7, 0.8])), { shade: false });
+        S.at(6, -18, 0.08, (s) => { s.part('linen', (q) => q.poly([[-6, 0], [-6, -9], [6, -9], [6, 0]], { bevel: 1.4 })); s.line(-2, -9, -2, 0, 'wood', 2).line(-6, -5, 6, -5, 'wood', 2, { over: true }); s.part('fire', (q) => q.poly([[1, -7], [4, -7], [4, -3], [1, -3]], { bevel: 0.6 }), { flat: b.shut ? 1 : 4, shade: false }); s.part('russet', (q) => q.poly([[-9, -8], [-4, -16.6], [3.6, -17], [9, -8.6]], { bevel: 2 })); s.line(-6, -12, 6, -12.4, 'russet', 2, { over: true }); s.part('stone', (q) => q.limb(-3, -15, 1.4, -3, -20, 1.4), { shade: false }); if (!b.shut) for (const [x, y] of [[-3, -23], [-5, -25], [-4, -27]]) s.raw(...s.pt(x - w, y), s.id('shroud'), 4, 1); });
         S.pop();
       };
-      wing(10, -32, -0.25);
       pillar(S, 16, -18, 3.6, skin, b, b.legs[0], { far: true, splay: sp }); pillar(S, -12, -18, 4, skin, b, b.legs[1], { far: true, splay: -sp });
       S.push(0, b.y);
       S.part(skin, (s) => s.chain([[-14, -20, 7], [-26, -13, 5], [-34, -8 + b.sag * 2, 3.4], [-40, -11 + w, 2.2], [-43, -17 + w * 2, 1.2]]));
       S.part('brass', (s) => s.poly([[-42, -16 + w * 2], [-45, -21 + w * 2], [-43, -25 + w * 2], [-39.6, -19 + w * 2]], { bevel: 1.4 }));
+      S.pop(); span(); S.push(0, b.y);
       S.part(skin, (s) => { s.ball(-11, -22, 12, 11); s.ball(7, -22, 12, 11.4); s.limb(-10, -26, 9, 7, -26, 9); });
       S.part('linen', (s) => s.poly([[-4, -13], [14, -13], [18, -20], [15, -15], [8, -10.4], [-2, -10.6]], { bevel: 2 }), { shade: false });
-      // Masonry along the spine.
-      for (let i = 0; i < 7; i++) { const t = i / 6; S.at(-21 + t * 36, -30 - Math.sin(t * Math.PI) * 6, (t - 0.5) * 1.1, (s) => { s.part('stone', (q) => q.poly([[-3, -3.4], [3, -3.4], [2.6, 3], [-2.6, 3]], { bevel: 1.6 })); if (i % 2) s.dots([[-1, -3], [0, -3], [1, -2]], 'mosstuft', 4); }); }
       for (const [x, y] of [[-20, -24], [-16, -21], [-12, -24], [-8, -20], [-4, -25], [0, -21], [-22, -19]]) S.dots([[x, y], [x + 1, y + 1], [x + 2, y]], skin, 2);
       S.pop();
       pillar(S, 10, -16, 4.2, skin, b, b.legs[2], { splay: sp }); pillar(S, -16, -16, 5, skin, b, b.legs[3], { splay: -sp });
-      wing(0, -33, 0);
       S.push(0, b.y);
       const H = [27 + b.hx * 1.3 + b.sag * 5, -45 + b.hy * 1.6 + b.sag * 11];
       const neck = [[12, -26, 7.4], [21, -30 + b.sag * 7, 6], [22 + b.hx * 0.5 + b.sag * 5, -39 + b.hy * 0.7 + b.sag * 16, 5], [H[0] - 2, H[1] + 1, 4.8]];
@@ -177,7 +176,7 @@ export const BEASTS = {
       else if (p.charge) charge(S, cx + 2, cy - 38, p.charge, 'earth');
     },
   },
-  // Dusk griffin: owl face, crow wings, cat haunches. Never seen to land.
+  // Dusk griffin: owl face, crow wings, cat haunches, and a laundry basket for passengers. Never seen to land.
   gloomgriff: {
     large: true, flying: true, style: 'fist', magic: 'storm',
     draw(S, p, info) {
@@ -207,6 +206,11 @@ export const BEASTS = {
         S.part('brass', (s) => s.chain([[ox, -8, 2.6], [ox + 3 + claw, -2 - claw * 0.3, 1.7], [ox + 4 + claw * 1.5, hang - 1 - claw * 0.6, 1.4]]), { bias });
         for (const q of [-2, 1, 4]) S.part('bone', (s) => s.limb(ox + 4 + claw * 1.5, hang - claw * 0.6, 1, ox + 4 + q + claw * 1.6, hang + 4 - claw * 0.5, 0.7), { bias, shade: false });
       }
+      S.at(-5, -22, 0, (s) => { // two up, if they are fond of each other
+        for (const [x, y, k] of [[-5, -8, 'clay'], [4, -9, 'moss']]) { s.part(k, (q) => { q.ball(x, y, 4, 3.8); q.limb(x + 2, y, 1.4, x + 6, y + 1.4, 1.6); q.poly([[x - 3, y - 1], [x - 9, y - 4 + sw], [x - 3, y + 2]], { bevel: 1 }); }); s.dots([[x + 1, y - 1]], 'dark', 0); }
+        s.part('mustard', (q) => q.ball(-5, -11, 4.4, 1.8)); s.part('mushroom', (q) => q.ball(4, -12.4, 3.4, 1.8));
+        s.part('leather', (q) => q.poly([[-12, -5], [11, -5], [8.6, 6], [-9.6, 6]], { bevel: 2.4 })); for (const y of [-2, 1, 4]) s.line(-11, y, 10, y, 'leather', y === 1 ? 5 : 1, { over: true }); for (let i = -8; i < 9; i += 4) s.line(i, -4, i, 5, 'leather', 2, { over: true }); s.part('wood', (q) => q.limb(-12, -5, 1.2, 11, -5, 1.2), { shade: false });
+      });
       S.part('linen', (s) => s.ball(10, -15, 8, 8.6));
       for (const [x, y] of [[8, -17], [12, -17], [6, -13], [10, -13], [14, -13], [9, -9], [12, -9]]) S.dots([[x, y], [x + 1, y + 1], [x + 2, y]], fur, 3);
       S.at(17 + b.hx, -26 + b.hy * 0.8, b.hr * 0.7, (s) => {
@@ -227,7 +231,7 @@ export const BEASTS = {
   barrow_giant: {
     large: true, style: 'fell', reach: 50, arcW: 14, arc: 'earth', tall: 1.8, wick: [-2, -10],
     build: { leg: 15, torso: 22, chest: 15, hip: 11, legR: 6, armR: 5, hand: 7.6, headX: 8, headY: -5, head: 1.85, stance: 10, upper: 13, fore: 13, foot: 6, reach: 2, reachY: 2 },
-    draw(S, j) {
+    draw(S, j, p, o = {}) {
       const skin = 'bark', c = j.chest, h = j.hip, mid = (t) => [j.nearE[0] + (j.nearH[0] - j.nearE[0]) * t, j.nearE[1] + (j.nearH[1] - j.nearE[1]) * t];
       arm(S, j, false, { skin });
       leg(S, j, false, { skin, cloth: skin }); leg(S, j, true, { skin, cloth: skin });
@@ -237,9 +241,10 @@ export const BEASTS = {
       for (let i = -3; i <= 3; i++) S.part('stone', (s) => s.ball(h[0] + i * 4.4, h[1] - 3 + (i & 1), 2.6, 2.4), { shade: false });
       S.part('mosstuft', (s) => { for (let i = -4; i <= 3; i++) s.ball(c[0] + i * 3.6, c[1] + 0.5 + Math.abs(i) * 0.7, 4.4, 3.4); s.limb(c[0] - 10, c[1] + 2, 3, c[0] - 9, c[1] + 11, 1.4); });
       for (let i = -4; i <= 3; i++) S.dot(c[0] + i * 3.6, c[1] - 1, 'mosstuft', 5).dot(c[0] + i * 3.6 + 1, c[1] + 3, 'mosstuft', 1);
-      head(S, j, { skin, nose: [3.6, 3.4, 2.5], ear: [5, 0], jaw: 5.2, tusk: 0, over: (s) => {
+      head(S, j, { skin, nose: [3.6, 3.4, 2.5], ear: [5, 0], jaw: 5.2, tusk: 0, ...o.head, over: (s) => {
         s.dots([[1, 5], [3, 5], [5, 5]], 'stone', 5);
         if (j.p.eyes) s.dots([[0, 0], [1, 0], [0, 1], [1, 1]], skin, 1).at(0, 0, 0, (q) => q.dots([[0, 0], [1, 0], [2, 0], [0, 1], [1, 1]], 'shroud', 5).dots([[2, 0], [2, 1], [1, 1]], 'dark', 0), 0.55);
+        if (o.hat) return o.hat(s, p);
         s.part('mosstuft', (q) => { q.ball(-1.5, -5.4, 7, 3); q.ball(-6, -1.6, 2.4, 4.4); q.ball(-6, 3, 1.8, 3); });
         s.dots([[-4, -7], [-1, -7.4], [2, -6.6], [-6, -3], [-6, 1]], 'mosstuft', 5).dots([[-2, -5], [1, -5], [-5, -4], [-6, 2]], 'mosstuft', 1);
         s.part('wood', (q) => q.chain([[-1, -7, 0.8], [-1.4, -10, 0.6]]), { shade: false }); s.part('forest', (q) => { q.ball(-1.6, -12, 3.2, 2.6); q.ball(0.2, -10.8, 2, 1.6); }, { shade: false }); s.dots([[-3, -13], [-1, -13]], 'forest', 5);

@@ -45,11 +45,29 @@ export const weapons = {
     s.part('leather', (q) => q.ball(0, -10, 2.2, 1.6), { shade: false });
     if (stone) s.part('stone', (q) => q.ball(0, -10.6, 1.7), { shade: false });
   },
-  ladle(s, { len = 17 } = {}) {
-    s.part('wood', (q) => q.limb(0, 5, 0.9, 0, -len + 3, 0.9), { shade: false });
-    s.part('iron', (q) => q.ball(1.4, -len, 3.6, 3), { shade: false });
-    s.part('mustard', (q) => q.ball(1.4, -len - 1, 2.6, 1.4), { shade: false, line: false });
-    s.dot(0.4, -len - 1.6, 'mustard', 5);
+  ladle(s, { len = 17, down = 5, size = 1 } = {}) {
+    s.part('wood', (q) => q.limb(0, down, 0.9, 0, -len + 3, 0.95 + (size - 1) * 0.3), { shade: false }); if (down > 6) s.line(0, down, 2, down - 1, 'wood', 4);
+    s.part('iron', (q) => q.ball(1.4 * size, -len, 3.6 * size, 3 * size), { shade: false });
+    s.part('mustard', (q) => q.ball(1.4 * size, -len - 1.1 * size, 2.6 * size, 1.3 * size), { shade: false, line: false });
+    s.dot(0.4 * size, -len - 1.6 * size, 'mustard', 5); if (size > 1.4) s.dot(2.4 * size, -len - 1.2 * size, 'mushroom', 4);
+  },
+  /** A fingerpost, pulled up with its arms still on. */
+  signpost(s) {
+    s.part('wood', (q) => q.chain([[0, 7, 1.1], [0, -22, 1.5]]), { shade: false });
+    s.part('wood', (q) => q.poly([[-1, -21], [9, -21], [12, -18.4], [9, -16], [-1, -16]], { bevel: 1 }), { shade: false, bias: 0.12 }); s.part('wood', (q) => q.poly([[1, -14.6], [-8, -14.6], [-11, -12], [-8, -9.6], [1, -9.6]], { bevel: 1 }), { shade: false, bias: 0.06 });
+    s.line(1, -18.6, 7, -18.6, 'dark', 1).line(-6, -12, -1, -12, 'dark', 1); s.part('iron', (q) => q.poly([[-1.8, -21.6], [0, -26], [1.8, -21.6]], { bevel: 0.8 }), { shade: false });
+  },
+  /** An umbrella the wind has had. */
+  brolly(s, charge = 0) {
+    s.part('wood', (q) => q.chain([[0, 15, 0.9], [0, -20, 1]]), { shade: false }); s.part('wood', (q) => q.chain([[0, 15, 0.9], [-1.6, 17, 0.9], [-3.4, 15, 0.8]]), { shade: false });
+    s.part('teal', (q) => q.poly([[0, -19], [-8, -22], [-13, -31], [-7.6, -28], [-3.6, -32.6], [0, -28.6], [3.6, -32.6], [7.6, -28], [13, -31], [8, -22]], { bevel: 2.4 }));
+    for (const [x, y] of [[-12, -30], [-3.6, -31], [3.6, -31], [12, -30]]) s.line(0, -20, x, y, 'steel', 4, { over: true }); s.dots([[-13, -32], [13, -32], [-4, -33], [4, -33]], 'steel', 5);
+    if (charge) s.dots([[0, -31], [1, -32], [0, -33], [1, -34]], 'storm', 5);
+  },
+  /** Hedge shears as long as a leg. open: 0 to 1. */
+  shears(s, open = 0.5) {
+    s.part('wood', (q) => { q.limb(-0.6 - open, 12, 1, 0, -7, 1); q.limb(1.6 + open, 11, 1, 0, -7, 1); }, { shade: false });
+    for (const d of [-1, 1]) s.at(0, -7, d * open * 0.36, (q) => q.part('steel', (r) => r.poly([[-d * 1.2, 1], [d * 1.8, -2], [d * 2.2, -11], [0, -18]], { bevel: 1.2 }), { shade: false })); s.dot(0, -7, 'brass', 5);
   },
 };
 export const shields = {
@@ -60,6 +78,13 @@ export const shields = {
     s.part('iron', (q) => { q.limb(-w + 0.6, -h * 0.5, 0.9, w - 0.6, -h * 0.5, 0.9); }, { shade: false });
     s.part('iron', (q) => { q.limb(-w + 0.6, h * 0.55, 0.9, w - 0.6, h * 0.55, 0.9); }, { shade: false });
     s.part(mark, (q) => q.ball(0, 0, 2.6, 2.6), { shade: false }); s.dots([[-0.5, -1], [0.5, 0]], mark, 5);
+  },
+  /** The toll gate off its hinges. up: how far its striped pole is raised. */
+  gate(s, { up = 1 } = {}) {
+    for (const [x, h] of [[-6.6, -11], [-2.2, -13], [2.2, -13], [6.6, -11]]) s.part('wood', (q) => q.poly([[x - 1.9, h + 2], [x, h - 1], [x + 1.9, h + 2], [x + 1.9, 13], [x - 1.9, 13]], { bevel: 1.1 }), { shade: false });
+    s.part('iron', (q) => q.limb(-8.4, -6.6, 1.1, 8.4, -6.6, 1.1), { shade: false }).part('iron', (q) => q.limb(-8.4, 8, 1.1, 8.4, 8, 1.1), { shade: false });
+    s.part('linen', (q) => q.poly([[-5, -3.6], [5, -3.6], [5, 4], [-5, 4]], { bevel: 0.8 }), { shade: false }); s.line(-3, -1.6, 2, -1.6, 'dark', 1).line(-3, 0.4, 3, 0.4, 'dark', 1); s.dots([[-2, 2], [1, 2]], 'brass', 2); // the charges
+    s.at(-7, -9.6, -1.12 * up, (q) => { for (let i = 0; i < 6; i++) q.part(i % 2 ? 'linen' : 'mushroom', (r) => r.limb(i * 4, 0, 1.5, i * 4 + 3.4, 0, 1.5), { shade: false }); q.part('iron', (r) => r.ball(-1, 0, 2.2), { shade: false }); });
   },
   round(s, { ramp = 'wood', r = 6.5, boss = 'iron' } = {}) {
     s.part(ramp, (q) => q.ball(0, 0, r * 0.82, r)); s.part(boss, (q) => q.ball(0.3, 0, 2.1), { shade: false });

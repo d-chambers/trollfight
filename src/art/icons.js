@@ -126,6 +126,24 @@ const SITES = {
     s.part('wood', (q) => q.limb(0, -3, 0.8, 0, -14, 0.8), no); s.part(o.flag, (q) => q.poly(enemy ? [[-3, -14], [3, -14], [3, -5], [0, -7], [-3, -5]] : [[0, -14], [9, -12.6], [6, -10.4], [9, -8], [0, -8]], { bevel: 1.4 }));
     if (enemy) s.dots([[0, -12], [-1, -11], [1, -11], [0, -10]], 'ash', 1); else s.dots([[2, -12], [3, -13], [4, -12], [2, -11], [4, -11]], who === 'player' ? 'russet' : 'wood', 2);
   },
+  // Places on the side maps with a look of their own (`look` on the site)
+  fair(s, o, who, night) {
+    s.part('earth', (q) => q.ball(0, 9.6, 16.4, 4.8), { flat: 3 });
+    for (const [x, y, k, a] of [[-8, 6, 0.9, 'teal'], [8, 7, 0.9, 'mustard'], [0, 12, 1.15, who === 'enemy' ? 'ash' : 'russet']]) { for (let i = 0; i < 4; i++) { const r = i % 2 ? a : who === 'enemy' ? 'shroud' : 'linen', l = x + (-7 + i * 3.5) * k; s.part(r, (q) => q.poly([[l, y], [l, y - 6 * k], [x - 0.6, y - 15 * k], [x + 0.6, y - 15 * k], [l + 3.5 * k, y - 6 * k], [l + 3.5 * k, y]], { bevel: 1 }), no); } s.part(night ? 'fire' : 'dark', (q) => q.poly([[x - 2, y], [x, y - 6 * k], [x + 2, y]], { bevel: 1 }), { ...no, flat: night ? 5 : 1 }); }
+    for (const x of [-16, 16]) s.part('wood', (q) => q.limb(x, 11, 0.8, x, -11, 0.8), no); for (let x = -15; x < 16; x++) s.dot(x, -10 + Math.round(Math.cos((x / 16) * 1.57) * 4), 'wood', 2); ['russet', 'mustard', 'frost', 'turnip', 'teal'].forEach((r, i) => { const x = -11 + i * 5.5, y = -6 + (i === 2 ? 1 : i % 4 ? 0 : -1); s.part(night ? 'fire' : r, (q) => q.ball(x, y, 1.9, 2.1), { ...no, flat: night ? 5 : 4 }); });
+  },
+  chain(s, o, who, night) {
+    s.part('water', (q) => q.ball(0, 9.6, 17, 5), { flat: 2 }); s.part('stone', (q) => q.poly([[-12, 12], [-11, 7], [11, 7], [12, 12]], { bevel: 1.6 }));
+    s.part(who === 'enemy' ? 'shroud' : 'stone', (q) => q.poly([[-7.4, 8], [-6.6, -5], [6.6, -5], [7.4, 8]], { bevel: 2 })); s.part(o.roof, (q) => q.poly([[-9.4, -4], [-3, -14], [4, -14.6], [9.4, -4]], { bevel: 2.4 }));
+    s.part('dark', (q) => q.poly([[-2, 8], [-2, 3], [0, 1], [2, 3], [2, 8]], { bevel: 1 }), { ...no, flat: 1 }); lit(s, -5, -2, night); lit(s, 3, -2, night);
+    for (const d of [-1, 1]) { s.part('iron', (q) => q.ball(d * 7.6, 2, 2.4), no); for (let i = 0; i < 5; i++) s.dot(d * (10 + i * 1.7), 3 + Math.round(Math.sin(i * 0.8) * 2), 'iron', i % 2 ? 5 : 3); } s.part(o.flag, (q) => q.poly([[0, -19], [7, -17.6], [0, -15]], { bevel: 1 }), no); s.line(0, -19, 0, -14, 'wood', 3);
+  },
+  cutting(s, o, who, night) {
+    s.part('shroud', (q) => q.ball(0, 10, 16.4, 4.6), { flat: 4 }); for (const [x0, x1, y0, y1] of [[-15, 9, -10, 3], [-11, 15, -2, 11]]) { s.part('stone', (q) => q.poly([[x0, y1], [x0, y0], [x1, y0], [x1, y1]], { bevel: 1.8 })); s.part('shroud', (q) => q.limb(x0 + 1, y0 - 0.6, 1.5, x1 - 1, y0 - 0.6, 1.5), { ...no, min: 4 }); }
+    for (let r = 0; r < 4; r++) for (let x = -8; x < 6; x++) if ((x * 7 + r * 5) % 4 && x !== -1) s.dot(x, 1.5 + r * 2.2, 'stone', 1);
+    s.part('dark', (q) => q.poly([[8, 11], [8, 5], [10.5, 3], [13, 5], [13, 11]], { bevel: 1 }), { ...no, flat: 1 }); if (night) s.dots([[10, 7], [11, 7], [10, 8], [11, 8]], 'fire', 5);
+    s.part('wood', (q) => { q.limb(10, -2, 0.9, 10, -15, 0.8); q.limb(10, -8, 0.8, 2, -15.4, 0.7); }, no); if (who !== 'neutral') s.part(o.flag, (q) => q.poly([[10, -15], [16, -13], [10, -10.6]], { bevel: 1 }), no); if (who === 'enemy') { s.part('wax', (q) => q.limb(-14, 11, 1, -14, 6, 1)); s.dots([[-14, 3], [-14, 4]], 'fire', 5); }
+  },
   hidden(s, o, who, night) {
     s.part('earth', (q) => q.ball(0, 9, 14, 4.4), { flat: 2 }); s.part('stone', (q) => q.poly([[-11, 10], [-9, 0], [-5, -7], [3, -8], [9, -2], [11, 10]], { bevel: 5 }));
     s.part('dark', (q) => q.poly([[-4, 10], [-4, 3], [0, -1], [4, 3], [4, 10]], { bevel: 1 }), { flat: 1 }); s.part('mosstuft', (q) => { q.ball(-4, -6, 6, 2.6); q.ball(5, -5, 4, 2); q.limb(-9, -3, 1.6, -9, 4, 0.8); }, no); tufts(s, 'mosstuft', [[6, 10, 0.3, 5, 1.2], [-8, 10, -0.3, 5, 1.2]]);

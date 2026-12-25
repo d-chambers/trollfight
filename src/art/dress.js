@@ -87,3 +87,22 @@ export function beard(s, ramp, { len = 6, fork = 0 } = {}) {
 }
 /** Fold lines, muscle and seams, clipped to what is drawn. */
 export const seams = (S, list, ramp, l) => { for (const q of list) S.line(...q, ramp, l, { over: true }); };
+/** The reeve's oilskin hat, short in front and long down the neck. */
+export function souwester(s) {
+  s.part('mustard', (q) => q.poly([[-6.6, -3.4], [-6, -9], [-2, -12.4], [3, -11.8], [6, -5]], { bevel: 3 }));
+  s.part('mustard', (q) => q.chain([[9.4, -6.4, 1.1], [3, -4.6, 1.5], [-5, -3.6, 1.8], [-10, 0, 2], [-13, 4.4, 1.3]]));
+  s.line(-2, -11, -2.6, -5, 'mustard', 2, { over: true }).part('teal', (q) => q.poly([[0.6, -10], [3.6, -9.6], [4, -7], [1, -7]], { bevel: 0.6 }), { shade: false }); s.dots([[0, -10], [4, -7]], 'linen', 5);
+}
+/** An ear as long as an arm, hanging back and swinging a beat late. */
+export function longEar(s, skin, sway = 0, behind, torn) {
+  if (s.portrait && s.scale > 2 && !s.squeezed) { s.squeezed = true; s.at(behind ? 1.6 : -1.4, -1, 0, () => longEar(s, skin, sway, behind, torn), 0.66); s.squeezed = false; return; }
+  const w = sway * 1.4, pts = behind ? [[4, -4], [8, -13 + w], [13, -18 + w], [12, -11 + w], [7, -1]] : torn ? [[-3, -3.4], [-9, -11 + w], [-15, -13 + w], [-15, -9.6 + w], [-18, -9 + w], [-15, -4 + w], [-9, -0.6], [-3.6, 2]] : [[-3, -3.4], [-9, -11 + w], [-18, -15 + w], [-21, -13 + w], [-16, -5 + w], [-9, -0.6], [-3.6, 2]];
+  s.part(skin, (q) => q.poly(pts, { bevel: 2 }), { bias: behind ? -0.2 : 0 });
+  if (!behind && !torn) s.part(skin, (q) => q.poly([[-5.6, -2.6], [-10, -8 + w], [-15, -10 + w], [-13.6, -5.6 + w], [-9, -2.4]], { bevel: 1 }), { bias: -0.32, line: false, shade: false });
+}
+/** The shingled roof of a toll booth, as worn. */
+export function tollRoof(s, ramp = 'russet') {
+  s.part(ramp, (q) => q.poly([[-11.4, -3.8], [-1.4, -14.4], [0.6, -14.4], [9.6, -5.4], [9, -3.6], [-10.6, -2.4]], { bevel: 2.4 }));
+  for (const [x, y] of [[-7, -5], [-3.6, -5.4], [0, -5.6], [3.6, -5.8], [-4.6, -8.4], [-1, -8.8], [2.6, -8.8], [-1.6, -11.6]]) s.line(x, y, x, y + 1.6, ramp, 1, { over: true });
+  s.line(-8, -6, 7, -7, ramp, 2, { over: true }).line(-4.8, -9.8, 3.8, -10, ramp, 2, { over: true }); s.part('brass', (q) => q.ball(-0.4, -15.4, 1.5), { shade: false });
+}

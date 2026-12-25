@@ -11,15 +11,33 @@ import { BEASTS } from './units_large.js';
 export const SMALL = { w: 108, h: 94, ax: 50, ay: 68 };
 export const LARGE = { w: 156, h: 142, ax: 74, ay: 106 };
 export const UNITS = { ...HEARTH, ...BEASTS, ...PARADE };
+/** Named people who do not look like the rest of their trade; `people.js` fills this in. */
+export const NAMED = {};
+export const LOOKS = 4;
+/** An id is a class (`slinger`), one of its other looks (`slinger~2`) or a named person (`nettle`). */
+export function unitOf(id) {
+  if (Object.hasOwn(UNITS, id)) return { u: UNITS[id], v: 0 };
+  if (Object.hasOwn(NAMED, id)) return { u: NAMED[id], v: 0 };
+  const [base, v] = String(id).split('~'), u = Object.hasOwn(UNITS, base) && UNITS[base];
+  return u && +v > 0 && +v < LOOKS ? { u, v: u.build && !u.large ? +v : 0 } : null;
+}
+const SKINS = ['moss', 'clay', 'slate', 'plum', 'bark'];
+/** Colour changes for a look. Among the Parade only the old front door differs; everything else has been made to match. */
+export function swapOf(u, v, pale) {
+  if (pale) return { ...PALE_SWAP, ...u.pale };
+  if (!v) return null;
+  if (u.parade) return { teal: ['teal', 'russet', 'indigo', 'mustard'][v] };
+  return Object.fromEntries(SKINS.map((s, i) => [s, SKINS[(i + v) % SKINS.length]]));
+}
 export const UNIT_IDS = Object.keys(UNITS);
-export const unitBox = (id) => (UNITS[id].large ? LARGE : SMALL);
+export const unitBox = (id) => (unitOf(id).u.large ? LARGE : SMALL);
 
 /** Paraders stand straight: the same class loses its hunch as well as its colour. */
 const upright = (b) => ({ ...b, headX: Math.min(1.4, b.headX ?? 3), headY: (b.headY ?? -5) - 1.4, leg: (b.leg ?? 10) + 0.8, stance: Math.min(b.stance ?? 4, 3.4) });
 
 export function drawUnit(id, { anim = 'idle', frame = 0, palette = 'hearth', mirror = false } = {}) {
-  const u = UNITS[id], box = unitBox(id), pale = palette === 'parade' && !u.parade;
-  const S = new Sculpt(box.w, box.h, { mirror, swap: pale ? { ...PALE_SWAP, ...u.pale } : null });
+  const { u, v } = unitOf(id), box = unitBox(id), pale = palette === 'parade' && !u.parade;
+  const S = new Sculpt(box.w, box.h, { mirror, swap: swapOf(u, v, pale) }); S.vary = v;
   const p = poseFor(u.style, anim, frame);
   p.pale = pale;
   S.push(box.ax, box.ay);
@@ -42,25 +60,25 @@ export function drawUnit(id, { anim = 'idle', frame = 0, palette = 'hearth', mir
 
 /** A unit drawn straight into a larger picture at any size. */
 export function drawUnitInto(S, id, x, y, k = 1, { anim = 'idle', frame = 0, face = 1, palette = 'hearth' } = {}) {
-  const u = UNITS[id], pale = palette === 'parade' && !u.parade, p = poseFor(u.style, anim, frame), swap = S.swap; p.pale = pale;
-  if (pale) S.swap = { ...PALE_SWAP, ...u.pale };
+  const { u, v } = unitOf(id), pale = palette === 'parade' && !u.parade, p = poseFor(u.style, anim, frame), swap = S.swap; p.pale = pale; S.vary = v;
+  if (pale || v) S.swap = swapOf(u, v, pale);
   S.push(x, y, 0, k * face, k);
   if (u.build) { const j = solve(pale ? upright(u.build) : u.build, p); u.draw(S, j, p); if (pale && u.wick !== 0) S.at(j.head[0], j.head[1], j.lean * 0.5, (s) => candle(s, ...(u.wick || [-1, -8]), 3, 0.9)); } else u.draw(S, p, { anim, frame, pale });
-  S.pop(); S.swap = swap;
+  S.pop(); S.swap = swap; S.vary = 0;
 }
 
 export const TOKEN = { w: 52, h: 46, ax: 26, ay: 40 };
 /** A squad marker about 24 px tall: the leader at reduced scale, big-headed, on a base that shows the side. */
 export function drawToken(id, { anim = 'idle', frame = 0, palette = 'hearth', mirror = false } = {}) {
-  const u = UNITS[id], pale = palette === 'parade' && !u.parade, side = u.parade || pale ? 'parade' : palette === 'neutral' ? 'neutral' : 'hearth';
-  const S = new Sculpt(TOKEN.w, TOKEN.h, { mirror, swap: pale ? { ...PALE_SWAP, ...u.pale } : null });
+  const { u, v } = unitOf(id), pale = palette === 'parade' && !u.parade, side = u.parade || pale ? 'parade' : palette === 'neutral' ? 'neutral' : 'hearth';
+  const S = new Sculpt(TOKEN.w, TOKEN.h, { mirror }); S.vary = v;
   const p = poseFor(u.style, anim, frame), k = u.token || (u.large ? (u.build ? 0.4 : 0.44) : 0.6);
   p.pale = pale; if (anim === 'walk' && p.stride) p.stride *= 1.4;
   S.push(TOKEN.ax, TOKEN.ay);
   const [rim, top] = { hearth: ['russet', 'mosstuft'], parade: ['gold', 'shroud'], neutral: ['wood', 'leather'] }[side], w = u.large ? 12 : 8.5;
   S.swap = null;
   S.part(rim, (s) => s.ball(0, 0.4, w, 3.6), { flat: 3 }); S.part(top, (s) => s.ball(0, -0.4, w - 1, 2.8), { flat: 3, line: false, shade: false });
-  S.swap = pale ? { ...PALE_SWAP, ...u.pale } : null;
+  S.swap = swapOf(u, v, pale);
   S.push(u.large ? 0 : -0.5, u.flying ? -2 - (frame % 2) : -1, 0, k);
   if (!u.build) u.draw(S, p, { anim, frame, pale });
   else {

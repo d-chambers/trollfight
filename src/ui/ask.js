@@ -1,4 +1,5 @@
 // The simulation's read-only questions, bound to the running game.
+import { lookOf } from '../art/index.js';
 import * as sim from '../sim/index.js';
 
 /** @param {any} app needs `content` and `session` */
@@ -132,10 +133,15 @@ export function createAsk(app) {
       const placed = new Set(Object.values(game().squads).flatMap((squad) => squad.members.map((m) => m.unitId)));
       return Object.values(game().units).filter((unit) => !placed.has(unit.id));
     },
+    /** The music of the map as things stand: the first of `musicWhen` whose flag is set, or else the map's own. */
+    mapMusic() {
+      const { music, musicWhen = [] } = ask.mapDef();
+      return musicWhen.find(({ when }) => (game().flags[when.flag] ?? false) === (when.is ?? true))?.music ?? music;
+    },
     mapDef: () => (game().map ? app.content.maps[game().map.id] : null),
     siteDef: (id) => app.content.maps[game().map.id].sites.find((site) => site.id === id),
     deployed: (id) => game().map?.deployed[id] ?? null,
-    portraitId: (unit) => unit.character ?? unit.class,
+    portraitId: (unit) => unit.character ?? lookOf(unit),
   };
   return ask;
 }

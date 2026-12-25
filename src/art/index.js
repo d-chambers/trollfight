@@ -40,6 +40,7 @@ export function getSprite(id, o = {}) {
   const shown = id?.startsWith?.('fx_') ? frame : lib.spriteFrame(anim, frame);
   return fetch('sprite', id, `${palette}:${anim}:${shown}:${facing}:${size}`, () => (id?.startsWith?.('fx_') ? lib.renderEffect?.(id, frame) : lib.renderSprite(id, o)), size === 'map' ? [16, 24, 8, 23] : [32, 40, 16, 39]);
 }
+export { lookOf } from './people.js';
 export function getAnim(id, anim) { return lib.animOf(id, anim); }
 export { tileEdges } from './tiles.js';
 export function getTile(id, { theme = 'marsh', variant = 0, mask = 15, same = mask, frame = 0 } = {}) {

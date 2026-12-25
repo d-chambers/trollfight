@@ -8,6 +8,7 @@ import { lying, person, row } from './crowd.js';
 import { osk, paper, stand } from './cast.js';
 import { places } from './places.js';
 import { moments } from './moments.js';
+import { sides } from './side.js';
 
 const no = { shade: false }, flat = (l) => ({ flat: l, line: false, shade: false });
 const SKY = {
@@ -121,14 +122,15 @@ function court(p, mode = '') {
     const n = [11, 10, 8, 7, 6, 5, 4][r], inner = 92 + r * 6, step = (330 - inner) / (n - 0.4), gap = r === 2 ? 1 : -1;
     for (const side of [-1, 1]) for (let i = n - 1; i >= 0; i--) { const x = 320 + side * (inner + i * step); if (side < 0 && i === gap) { p.candle(x, y + 1, 5, 1.6); if (mode !== 'fallen') p.glow(x, y - 4, 20, 13, { lift: 2 }); } else if (mode === 'fallen') lying(p, x - 6 * k, y, k, r * 40 + i + (side < 0 ? 500 : 0)); else person(p, x, y, k, r * 40 + i + (side < 0 ? 500 : 0), { face: -side, pose: mode === 'roll' ? 'nod' : 'stand' }); }
   });
-  if (mode === '' || mode === 'class' || mode === 'crown') { // the paper comes down the steps and out along the hall
+  if (['', 'class', 'crown', 'walk'].includes(mode)) { // the paper comes down the steps and out along the hall
     paper(p, [[344, 172, 3], [340, 184, 4], [326, 196, 5], [306, 212, 6], [318, 230, 8], [350, 248, 10], [336, 276, 13], [280, 310, 17], [300, 362, 22]]);
-    if (mode !== 'crown') { osk(p, 314, 174, 1.42, { pose: 'read' }); stand(p, 'prim', 386, 186, 1.24, { face: -1 }); }
+    if (mode !== 'crown') { osk(p, 314, 174, 1.42, { pose: 'read' }); if (mode !== 'walk') stand(p, 'prim', 386, 186, 1.24, { face: -1 }); }
   }
   for (const x of [222, 418]) { p.candle(x, 186, 26, 4); p.candle(x + 12, 188, 16, 3); p.candle(x - 11, 189, 18, 3); } p.glow(320, 130, 200, 120, { lift: 1 }); p.vignette(1.2, 0.7);
 }
 const KIT = { no, flat, sky, arches, hut, fire, pot, vault, flags, lantern, furrows, drifts, camp, court, bridgeScene, fence };
 Object.assign(PIC, places({ PIC: { ...PIC }, ...KIT }));
 Object.assign(PIC, moments({ PIC: { ...PIC }, ...KIT }));
+Object.assign(PIC, sides(KIT));
 export const BACKGROUND_IDS = Object.keys(PIC);
 export function renderBackground(id) { if (!Object.hasOwn(PIC, id)) return null; const p = new Picture(); PIC[id](p); return { bmp: p.bitmap(), ax: 0, ay: 0 }; }

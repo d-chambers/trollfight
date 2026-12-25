@@ -73,6 +73,16 @@ test('every piece of scenery has a picture, and none lands on a road, a site or 
   }
 });
 
+test('a side map has scenery of its own, off its roads', () => {
+  const ground = { drowned: ['water', 'shallows', 'marsh', 'plain'], fair: ['plain', 'stone', 'plain', 'farm'], quarry: ['snow', 'stone', 'snow', 'mountain'] };
+  const own = { drowned: ['sunk_roof', 'ferry', 'chain_posts'], fair: ['fair_tent', 'fair_stall', 'lantern_rope'], quarry: ['headstones', 'cut_blocks', 'quarry_crane'] }, busy = (x, y) => y === 14;
+  for (const [theme, ids] of Object.entries(ground)) {
+    const plan = lib.planScenery({ theme, width: 40, height: 30, idAt: (x, y) => (x < 0 || y < 0 || x > 39 || y > 29 ? undefined : ids[Math.floor(x / 10)]), busy });
+    for (const id of own[theme]) assert.ok(plan.some((q) => q.id === id), `${theme} ${id}`);
+    for (const { id, y } of plan) assert.notEqual(Math.floor(y / 16), 14, `${theme} ${id}`);
+  }
+});
+
 test('held frames share a drawing and the blow lands at 0.3 seconds', () => {
   assert.equal(lib.spriteFrame('attack', 1), lib.spriteFrame('attack', 2));
   const { fps } = lib.animOf('bridgehand', 'attack'), at = Math.round(0.3 * fps);
@@ -89,7 +99,7 @@ test('the Standing Court is built from its terrain, and its crowd keeps off the 
 });
 
 test('story pictures of what has changed differ from the place before it changed', () => {
-  const pairs = [['schoolhouse', 'schoolhouse_empty'], ['schoolhouse', 'schoolhouse_back_room'], ['bridge_night', 'bridge_parade'], ['bridge_parade', 'bridge_crown'], ['roadside_fallen', 'roadside_grumma'], ['camp_hills', 'camp_dob'], ['camp_dob', 'camp_dob_called'], ['halt_gate', 'halt_gate_open'], ['standing_court', 'court_roll'], ['standing_court', 'court_fallen'], ['standing_court', 'court_prim'], ['standing_court', 'standing_court_class'], ['court_fallen', 'court_fallen_last'], ['court_crown', 'court_crown_winter'], ['court_last_night', 'court_empty_dawn'], ['rook_snow', 'rook_coat'], ['causeway_row', 'causeway_called'], ['bridge_reeds', 'bridge_watch'], ['empty_bridges', 'bridge_eleven'], ['hill_grave', 'hill_grave_plain'], ['schoolhouse', 'schoolhouse_after']];
+  const pairs = [['schoolhouse', 'schoolhouse_empty'], ['schoolhouse', 'schoolhouse_back_room'], ['bridge_night', 'bridge_parade'], ['bridge_parade', 'bridge_crown'], ['roadside_fallen', 'roadside_grumma'], ['camp_hills', 'camp_dob'], ['camp_dob', 'camp_dob_called'], ['halt_gate', 'halt_gate_open'], ['standing_court', 'court_roll'], ['standing_court', 'court_fallen'], ['standing_court', 'court_prim'], ['standing_court', 'standing_court_class'], ['court_fallen', 'court_fallen_last'], ['court_crown', 'court_crown_winter'], ['court_last_night', 'court_empty_dawn'], ['rook_snow', 'rook_coat'], ['causeway_row', 'causeway_called'], ['bridge_reeds', 'bridge_watch'], ['empty_bridges', 'bridge_eleven'], ['hill_grave', 'hill_grave_plain'], ['schoolhouse', 'schoolhouse_after'], ['standing_court', 'court_prim_hall'], ['night_fair', 'night_fair_broken'], ['quarry', 'quarry_night']];
   for (const [before, after] of pairs) {
     const [a, b] = [before, after].map((id) => lib.renderBackground(id)?.bmp.px);
     assert.ok(a && b, `${before} and ${after} are drawn`);

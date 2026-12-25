@@ -158,7 +158,7 @@ export function moments({ PIC, no, flat, sky, hut, vault, flags, lantern, furrow
       p.push(312, 220, -1.36, 3.1); stand(p, 'harrow', 0, 0, 1, { w: 11, look: { lid: 0.7 } }); p.pop(); for (let i = 0; i < 34; i++) loaf(p, 90 + hash2(i, 3, 7) * 360, 222 + hash2(i, 4, 7) * 26, 1.1, i + 90);
     },
     hill_grave_plain(p) { p.plain = true; PIC.hill_grave(p); p.plain = false; },
-    sexton_rest(p) { PIC.sexton_rest(p); drawUnitInto(p, 'gravedancer', 252, 214, 1.7); },
+    sexton_rest(p) { PIC.sexton_rest(p); drawUnitInto(p, 'isk', 252, 214, 1.7); },
     schoolhouse_after(p) { // on a chair made for someone aged seven
       p.after = true; PIC.schoolhouse(p); p.after = false; p.part('wood', (s) => { s.limb(136, 210, 2, 136, 188, 2); s.limb(168, 210, 2, 168, 192, 2); s.limb(132, 192, 2.4, 172, 192, 2.4); s.limb(134, 192, 2, 132, 164, 2); }); stand(p, 'marrable', 152, 208, 1.75, { kneel: true, skin: 'slate' });
       for (const q of [[[180, 220], [204, 216], [198, 230], [186, 228]], [[208, 222], [226, 218], [230, 230], [212, 234]]]) { p.part('wood', (s) => s.poly(q, { bevel: 1.4 })); p.part('ash', (s) => s.poly(q.map(([x, y]) => [x + (205 - x) * 0.14, y + (225 - y) * 0.24]), { bevel: 1 }), { flat: 1 }); } // her slate, in two pieces

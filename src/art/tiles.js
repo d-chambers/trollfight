@@ -208,6 +208,23 @@ const PAINT = {
     if (v % 5 === 2) put(b, [[3, 3], [4, 4], [4, 5], [5, 6]], g[0]); if (v % 7 === 3) { put(b, [[11, 3], [11, 4]], pack('f3e8c2')); put(b, [[11, 2]], pack('fdc850')); put(b, [[10, 5], [11, 5], [12, 5]], pack('d8c79a')); }
   },
 };
+/** Side maps dress an older theme in their own colours: [its theme, the colours that change]. */
+const swap = (from, to) => from.map((c, i) => [c >>> 0, to[i]]);
+const LOOKS = {
+  drowned: ['marsh', [...swap(GROUND.marsh, cols('34403c 42504a 54645a 64756a 7f8f80')), ...swap(WATER.marsh, cols('16293a 1d3b4a 2a5560 47787c 8ab0a6')), ...swap(ROAD.marsh, cols('3a3940 55545c 73727a 8f8d90 aeaaa6'))]],
+  fair: ['hills', [...swap(GROUND.hills, cols('4a4a34 5c5a3a 716c44 847c50 9c9262')), ...swap(ROAD.hills, cols('5a3a2c 7e5434 a5743f c49350 dcb26c'))]],
+  quarry: ['snow', []],
+};
+/** Rock that has been sawn: tall faces with their joints and saw lines, snow on the ledges, and here and there a name. */
+function sawn(b, { mask, v }) {
+  const c = cols('33353f 565865 777883 91919a acabae cfccc6'), top = mask & 1 ? 0 : 5, foot = mask & 4 ? T : T - 1, joint = 4 + (v % 3) * 4, tone = 2 + (v % 5 > 2 ? 1 : 0);
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const left = !(mask & 8) && x < 2, right = !(mask & 2) && x > T - 3;
+    let k = x < joint ? tone : 5 - tone; if ((y + v) % 5 === 0 && hash2(x >> 1, y, v) > 0.35) k--; if (y === 8 && v % 2) k = 1; if (x === joint) k = 0; else if (x === joint + 1) k = 4; if (left) k = 4; if (right) k = 1;
+    b.set(x, y, y >= foot ? c[0] : y < top ? (y === top - 1 ? pack('aebaca') : pack(hash2(x >> 2, y, v) > 0.5 ? 'ffffff' : 'edf1ec')) : y === top ? c[1] : c[k]);
+  }
+  if (v % 4 === 1) for (const y of [top + 3, top + 6]) for (let x = 3; x < 13; x++) if (hash2(x, y, v) > 0.35 && x !== joint) b.set(x, y, c[0]);
+}
 /** Roads and bridges are clear overlays; their mask counts neighbouring road or bridge tiles. */
 function road(b, { theme, mask, v }) {
   const c = near(ROAD, theme), m = mask;
@@ -227,8 +244,15 @@ function bridge(b, { mask }) {
   for (const a of [1, 9]) for (const o of [0, 1, 2]) { set(a, o, p[3]); set(a + 1, o, p[1]); set(a, o + 12, p[3]); set(a + 1, o + 12, p[0]); }
 }
 export const TILE_IDS = [...Object.keys(PAINT), 'road', 'bridge'];
-export const THEMES = Object.keys(GROUND);
-export function renderTile(id, { theme = 'marsh', variant = 0, mask = 15, same = mask, frame = 0 } = {}) {
+export const THEMES = [...Object.keys(GROUND), ...Object.keys(LOOKS)];
+export function renderTile(id, o = {}) {
+  if (!Object.hasOwn(LOOKS, o.theme)) return plainTile(id, o);
+  const [theme, list] = LOOKS[o.theme];
+  if (o.theme === 'quarry' && id === 'mountain') { const b = new Bitmap(T, T); sawn(b, { mask: (o.mask ?? 15) & 255, v: Math.abs(o.variant | 0) % 64 }); return { bmp: b, ax: 0, ay: 0 }; }
+  const tile = plainTile(id, { ...o, theme }), to = new Map(list); if (tile && list.length) tile.bmp.px.forEach((c, i) => { if (to.has(c >>> 0)) tile.bmp.px[i] = to.get(c >>> 0); });
+  return tile;
+}
+function plainTile(id, { theme = 'marsh', variant = 0, mask = 15, same = mask, frame = 0 } = {}) {
   if (theme === 'court' && id === 'mountain') id = 'stone'; // walls and columns are scenery, on paving
   if (theme === 'court' && (id === 'forest' || id === 'hill')) theme = 'snow'; // outside the Court it is still winter
   const o = { theme: GROUND[theme] ? theme : 'marsh', v: Math.abs(variant | 0) % 64, mask: mask & 255, same: same & 255, frame: ((frame % 4) + 4) % 4 };

@@ -45,6 +45,7 @@ export function belt(S, j, ramp = 'leather', { buckle = 'brass', y = -2, w = 0 }
  * nose: [length, droop, size]; ear: [length, lift]; jaw: size; brow, tusk, eye options.
  */
 export function head(S, j, o = {}) {
+  if (S.vary) o = vary(o, S.vary);
   if (S.portrait) return bigHead(S, j, o);
   const { skin = 'moss', scale = 1, nose = [4, 3, 2.4], ear = [6, 2], jaw = 4.4, wide = 0, tusk = 1, eye = 'normal', brow = 1, rot = 0, earRamp, dead = !j.p.eyes, mouth = j.p.mouth, over, under, wart, cheek } = o;
   S.at(j.head[0], j.head[1], rot + j.lean * 0.5, (s) => {
@@ -68,6 +69,12 @@ export function head(S, j, o = {}) {
     if (wart) s.dot(nx + 0.6, ny - nose[2] * 0.2, skin, 4).dot(nx + 0.6, ny + 0.6, skin, 1);
     if (over) over(s);
   }, scale * j.b.head);
+}
+/** The same trade, another troll: nose, ears and jaw for each of the numbered looks of a class. */
+const FACES = [null, [1.6, -1.2, 0.8, 1.2, 3], [0.8, 1.7, 1.3, 1.25, -3], [1.35, 0.4, 0.75, 0.8, 1]];
+function vary(o, v) {
+  const [len, droop, size, ear, lift] = FACES[v], [a, b, c] = o.nose || [4, 3, 2.4], e = o.ear === undefined ? [6, 2] : o.ear;
+  return { ...o, nose: [a * len, b + droop, c * size], ear: e && [e[0] * ear, e[1] + lift], jaw: (o.jaw ?? 4.4) + (v === 2 ? 0.7 : v === 3 ? -0.5 : 0) };
 }
 function face(s, { skin, tusk, eye, dead, mouth }) {
   // Socket, heavy lid, then a two-pixel eye; the far eye peeks past the nose bridge.

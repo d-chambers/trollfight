@@ -18,43 +18,43 @@ export function chain(s, pts, ramp = 'steel') {
 }
 
 export const PARADE = {
-  // Risen commoner in their burial sheet, one candle stuck to the crown of the head.
+  // Risen commoner, laid out with great care: sheet ironed in squares, tied with a bow, a label on the wrist, gathered over the head like a present.
   paleling: {
     parade: true, style: 'grasp', build: { leg: 11, torso: 10, chest: 4.8, hip: 3.2, legR: 1.8, armR: 1.6, hand: 2.6, headX: 1.6, headY: -5.8, head: 0.92, stance: 3, upper: 7, fore: 7 },
     draw(S, j) {
-      const skin = 'pale';
+      const skin = 'pale', w = j.p.sway || 0;
       arm(S, j, false, { skin });
+      S.at(j.farH[0] - 1, j.farH[1] + 1, 0.1 * w - (j.p.fall || 0), (s) => { s.line(0, 0, 0, 4, 'ash', 2); s.part('linen', (q) => q.poly([[-2.6, 5], [0, 3], [2.6, 5], [2.6, 12], [-2.6, 12]], { bevel: 0.8 }), { flat: 5, shade: false }); s.line(-1.4, 7, 1, 7, 'ash', 2).line(-1.4, 9, 0.4, 9, 'ash', 2); });
       legs(S, j, { skin, cloth: 'pale' });
-      robe(S, j, 'shroud', { flare: 0.4, lift: 5, folds: 2, ragged: 3 });
       const c = j.chest, h = j.hip;
-      S.line(c[0] - 5, c[1] + 6, c[0] + 5, c[1] + 5, 'linen', 2, { over: true }).line(h[0] - 5, h[1] - 1, h[0] + 5, h[1], 'linen', 2, { over: true });
-      head(S, j, { skin, nose: [3.8, 3.6, 2.1], ear: [5, -3], jaw: 3.8, tusk: 1, eye: 'hollow', over: (s) => {
-        s.part('shroud', (q) => q.poly([[4, -6], [0, -8], [-5, -7], [-7.6, -2], [-7, 5], [-4, 7], [-3.4, 1], [-1.4, -3.4]], { bevel: 3 }));
-        s.part('shroud', (q) => q.limb(-6, 6, 1.6, -7.4, 10 + j.p.sway, 0.9));
-        candle(s, -0.4, -7, 5, 1.2, lit(j)); s.dots([[-2, -7], [1, -6], [-2, -6]], 'wax', 5);
+      S.part('linen', (s) => { s.poly([[h[0] - 4, h[1] - 2], [h[0] - 13, h[1] - 7 + w], [h[0] - 12, h[1] + 1 + w]], { bevel: 1.4 }); s.limb(h[0] - 5, h[1] - 1, 1.2, h[0] - 9, h[1] + 7 + w, 1); });
+      robe(S, j, 'shroud', { flare: 1.4, lift: 4, folds: 0 });
+      for (const y of [4, 8.6]) S.line(c[0] - 6, c[1] + y, c[0] + 6, c[1] + y, 'shroud', 2, { over: true }); S.line(c[0] + 1, c[1] + 1, h[0] + 1, -5, 'shroud', 2, { over: true }).line(h[0] - 6, h[1] + 4, h[0] + 6, h[1] + 4, 'shroud', 2, { over: true });
+      S.part('linen', (s) => s.limb(h[0] - 4.4, h[1] - 1.4, 1, h[0] + 5, h[1] - 1.4, 1), { shade: false });
+      head(S, j, { skin, nose: [3.8, 3.6, 2.1], ear: null, jaw: 3.8, tusk: 1, eye: 'hollow', over: (s) => {
+                s.part('shroud', (q) => q.poly([[4.6, -6], [0, -9], [-5.6, -7.4], [-7.6, -2], [-7, 5], [-4, 7], [-3.4, 1], [-1.4, -3.4]], { bevel: 3 })); s.line(-5, -4, -5.4, 5, 'shroud', 2, { over: true });
+        s.part('shroud', (q) => q.poly([[-2.4, -8], [-7, -14 + w * 0.3], [-4.4, -13], [-3.4, -16], [-0.6, -14], [2, -16.4], [3, -13.4], [6.4, -14.4 - w * 0.3], [1.8, -8]], { bevel: 1.8 })); s.line(-1.4, -9, -3.4, -13, 'shroud', 2, { over: true }).line(0.6, -9, 1.6, -13, 'shroud', 2, { over: true });
+        s.part('linen', (q) => q.limb(-2.6, -8.6, 1.1, 2, -9, 1.1), { shade: false }); candle(s, 0, -13, 5, 1.2, lit(j));
       } });
       arm(S, j, true, { skin, sleeve: 'shroud' });
     },
   },
-  // Risen knight: closed helm with a flame for a plume, a long narrow shield, a halberd held dead vertical.
+  // Risen householder, standing guard behind the front door they were carried out of. The helm is a candle snuffer.
   pale_guard: {
     parade: true, style: 'pole', build: { reach: 1.5, leg: 13, torso: 11, chest: 6.2, hip: 4, legR: 2.5, headX: 1, headY: -6.2, head: 0.95, stance: 3.4 },
     draw(S, j) {
-      const c = j.chest, h = j.hip;
       legs(S, j, { cloth: 'steel', boot: 'steel' });
       arm(S, j, false, { skin: 'steel', glove: 'steel' });
-      plate(S, j, 'steel', { trim: 'gold' });
-      S.part('shroud', (s) => s.poly([[c[0] - 1.6, c[1] + 3], [c[0] + 4.6, c[1] + 3], [h[0] + 4.4, h[1] + 8], [h[0] + 1.4, h[1] + 9.4], [h[0] - 1.8, h[1] + 8]], { bevel: 1.4 }), { shade: false });
-      S.line(c[0] + 1.6, c[1] + 6, h[0] + 1.4, h[1] + 4, 'ash', 2, { over: true }).line(h[0] - 0.6, c[1] + 8, h[0] + 3.6, c[1] + 8, 'ash', 2, { over: true });
-      pauldron(S, j, false, 'steel', { r: 3.6 });
+      plate(S, j, 'steel', { trim: 'gold' }); pauldron(S, j, false, 'steel', { r: 3.6 });
       head(S, j, { skin: 'steel', nose: [1, 1, 1], ear: null, tusk: 0, eye: 'none', brow: 0, over: (s) => {
-        s.part('steel', (q) => q.poly([[-6, -7], [0, -10], [5.6, -7], [6.6, 1], [4.4, 7.4], [-4.6, 7.4], [-6.8, 1]], { bevel: 3.4, puff: 0.95 }));
-        s.line(-1, -0.6, 6, -0.6, 'dark', 0).line(-1, 0.4, 6, 0.4, 'dark', 0).line(2.6, -7, 2.6, 7, 'gold', 4, { over: true }).dots([[0, 0], [5, 0]], 'frost', 5).dots([[4, 3], [4, 5], [0, 3], [0, 5]], 'dark', 1);
-        candle(s, -0.4, -9, 4, 1.4, lit(j)); s.line(-5, -5, -5, 4, 'steel', 5, { over: true });
+        s.part('steel', (q) => q.poly([[-9, 7], [-7.6, 3], [-5.6, -4], [-2, -13], [1.4, -13], [5, -4], [7, 3], [8.6, 7]], { bevel: 3.6, puff: 0.95 })); s.part('gold', (q) => q.limb(-8.6, 6.8, 1.1, 8.2, 6.8, 1.1), { shade: false });
+        s.line(-1, -0.6, 6, -0.6, 'dark', 0).line(-1, 0.4, 6, 0.4, 'dark', 0).dots([[0, 0], [4, 0]], 'frost', 5).line(-4.4, -4, -5.4, 4, 'steel', 5, { over: true });
+        candle(s, -0.4, -13, 4, 1.4, lit(j)); s.part('steel', (q) => q.chain([[-3, -10, 0.7], [-7, -11, 0.8], [-7.4, -7, 0.7], [-4.6, -6, 0.6]]), { shade: false });
       } });
-      if (!j.p.thrust && !j.p.fall) S.at(j.chest[0] + 7, j.chest[1] + 9, 0, (s) => {
-        s.part('shroud', (q) => q.poly([[-4, -10], [4, -10], [4.4, 3], [0, 12], [-4.4, 3]], { bevel: 2 }));
-        s.line(-3, -9, 3, -9, 'gold', 4).line(0, -7, 0, 8, 'gold', 3); s.dots([[-2, -4], [2, -4], [-2, 0], [2, 0]], 'ash', 2);
+      if (!j.p.fall) S.at(j.chest[0] + 8 - (j.p.thrust ? 7 : 0), j.chest[1] + 7, j.p.thrust ? 0.1 : 0, (s) => {
+        s.part('shroud', (q) => q.poly([[-7, -13], [7, -13], [7, 16], [-7, 16]], { bevel: 1.6 })); s.part('ash', (q) => q.limb(-7.4, -13.4, 1.2, 7.4, -13.4, 1.2));
+        for (const [a, b, d, e] of [[-4.6, -9.4, -1, 0], [1, -9.4, 4.6, 0], [-4.6, 4, -1, 13], [1, 4, 4.6, 13]]) s.part('teal', (q) => q.poly([[a, b], [d, b], [d, e], [a, e]], { bevel: 0.9 }), { shade: false }); // the old paint
+        s.part('gold', (q) => q.ball(0, -4.4, 1.6), { shade: false }).part('gold', (q) => q.ball(5, 2, 1.2), { shade: false }); s.dots([[0, -4]], 'dark', 1).dots([[-7, -8], [-7, -7], [-7, 9], [-7, 10]], 'iron', 1);
       });
       near(S, j, (s) => {
         s.part('bone', (q) => q.limb(0, 14, 0.8, 0, -24, 0.8), { shade: false });
@@ -63,7 +63,7 @@ export const PARADE = {
       arm(S, j, true, { skin: 'steel', glove: 'steel' }); pauldron(S, j, true, 'steel', { r: 4, trim: 'gold' });
     },
   },
-  // Priest: a bell of white cloth under a tall mitre, bearing a five-branched candle tree.
+  // Priest: wears the chandelier out of somebody's hall, and has been standing under it long enough for the wax to make a cape.
   candlebearer: {
     parade: true, style: 'staff', magic: 'light', focus: 'near', top: 26, build: { reach: 1.6, leg: 13, torso: 11, chest: 5.4, hip: 3.6, headX: 0.8, headY: -6, head: 0.88, armR: 1.8, hand: 2.6, stance: 3 },
     draw(S, j) {
@@ -72,16 +72,16 @@ export const PARADE = {
       robe(S, j, 'shroud', { flare: 5, lift: 0, folds: 5, trim: 'gold' });
       S.part('gold', (s) => s.poly([[c[0] - 0.8, c[1] + 1], [c[0] + 2.4, c[1] + 1], [h[0] + 3.6, -3], [h[0] - 0.6, -3]], { bevel: 1.2 }), { shade: false });
       for (let y = c[1] + 5; y < -5; y += 4) S.dots([[c[0] + 0.6, y], [c[0] + 1.6, y + 1]], 'shroud', 5);
-      S.part('wax', (s) => { s.ball(c[0], c[1] + 1.6, 7.4, 3); });
-      head(S, j, { skin, nose: [4.2, 3.8, 2.1], ear: null, jaw: 3.8, tusk: 0, eye: 'normal', over: (s) => {
-        s.part('shroud', (q) => q.poly([[-6, -4], [-6.6, 7], [-3, 8], [-1.8, 1], [-1, -4]], { bevel: 2 }));
-        s.part('shroud', (q) => q.poly([[-6.6, -3], [-6, -11], [-0.4, -19], [5.4, -11.4], [6, -4]], { bevel: 3.4 }));
-        s.line(-6, -4.6, 5.6, -5.4, 'gold', 4, { over: true }).line(-6, -3.8, 5.6, -4.6, 'gold', 2, { over: true }).line(-0.4, -17, -0.4, -6, 'gold', 4, { over: true }).line(-3.4, -11, 2.6, -11, 'gold', 4, { over: true });
-        if (lit(j)) s.dots([[0, -21], [0, -22]], 'fire', 5).dots([[0, -23], [0, -20]], 'fire', 4);
+      S.part('wax', (s) => { s.ball(c[0], c[1] + 1.6, 8.4, 3.6); for (const [x, l] of [[-8, 9], [-5, 13], [-2, 7], [5, 9], [7.4, 6]]) { s.limb(c[0] + x, c[1] + 2, 1.7, c[0] + x, c[1] + l, 1.4); s.ball(c[0] + x, c[1] + l, 1.7); } });
+      head(S, j, { skin, nose: [5, 4.4, 1.9], ear: null, jaw: 3.8, tusk: 0, eye: 'normal', over: (s) => {
+        s.part('shroud', (q) => q.poly([[-6, -4], [-6.6, 7], [-3, 8], [-1.8, 1], [-1, -4]], { bevel: 2 })); s.part('shroud', (q) => q.ball(-0.6, -4.4, 6.6, 3.4));
+        s.part('gold', (q) => { q.limb(-12, -9, 0.6, 0, -19, 0.6); q.limb(12, -9, 0.6, 0, -19, 0.6); q.limb(0, -8, 0.8, 0, -20, 0.8); q.ball(0, -21, 1.8); }, { shade: false });
+        for (const x of [-6.4, 6.4]) candle(s, x, -11, 3, 0.9, lit(j));
+        s.part('gold', (q) => q.chain([[-13, -9.4, 1], [-7, -7.4, 1.2], [0, -6.8, 1.3], [7, -7.4, 1.2], [13, -9.4, 1]]), { shade: false });
+        for (const [x, y] of [[-13, -10], [0, -8], [13, -10]]) candle(s, x, y, 4, 1, lit(j)); s.dots([[-10, -6], [-10, -5], [-4, -4], [10, -6], [10, -5], [10, -4]], 'wax', 5);
       } });
-      near(S, j, (s) => W.staff(s, { up: 17, down: 16, top: (q, y) => {
-        q.part('gold', (r) => { r.chain([[-7, y - 2, 0.8], [-5.4, y + 1.4, 0.8], [0, y + 3, 0.9], [5.4, y + 1.4, 0.8], [7, y - 2, 0.8]]); r.chain([[-3.6, y - 3, 0.7], [0, y, 0.9], [3.6, y - 3, 0.7]]); r.limb(0, y + 2, 0.9, 0, y - 4, 0.8); }, { shade: false });
-        for (const [x, yy, hh] of [[-7, -2, 3], [-3.6, -4, 3], [0, -5, 4], [3.6, -4, 3], [7, -2, 3]]) candle(q, x, y + yy, hh, 0.7, lit(j));
+      near(S, j, (s) => W.staff(s, { up: 17, down: 16, top: (q, y) => { // taper and snuffer on one pole, for the ones who wake and the ones who stop
+        q.part('gold', (r) => { r.limb(0, y + 2, 1, 0, y - 4, 0.8); r.chain([[0, y + 1, 0.8], [-5, y - 1, 0.8], [-6, y + 2, 0.7]]); r.poly([[-6.6, y + 2], [-5.4, y + 2], [-3, y + 7], [-9, y + 7]], { bevel: 1 }); }, { shade: false }); candle(q, 0, y - 4, 4, 0.9, lit(j));
       } }));
       arm(S, j, true, { skin, sleeve: 'shroud', long: 'bell' });
     },
@@ -133,7 +133,7 @@ export const PARADE = {
       S.touch((x, y) => ((y > y1 && (x + y) & 1) || (y > y2 && x & 1) ? null : undefined));
     },
   },
-  // Living zealot in undyed cloth: warm face, cropped hair, white strip at the wrist, a smoking censer on a chain.
+  // Living zealot in undyed cloth, white strip at the wrist, with a good coat on a pole for whoever comes along next.
   paradesman: {
     parade: true, style: 'swing', arc: 'wax', build: { leg: 11, torso: 10.6, chest: 6, hip: 4.2, headX: 1.8, headY: -5.8, stance: 3.6, head: 0.96 },
     draw(S, j, p) {
@@ -149,20 +149,26 @@ export const PARADE = {
         s.line(-6.4, -2.4, 5.4, -4, 'shroud', 5, { over: true }); candle(s, -0.4, -8, 3, 1, lit(j));
       } });
       near(S, j, (s) => {
-        s.part('wood', (q) => q.limb(0, 4, 0.9, 0, -9, 0.9), { shade: false });
-        s.at(0, -9, p.smear ? 0 : Math.PI - j.ang, (q) => { q.line(0, 0, 0, -6, 'gold', 4); q.part('gold', (r) => r.ball(0, -9, 3.4, 3.2), { shade: false }); q.dots([[-1, -9], [1, -9], [0, -8]], 'fire', 5); q.line(-3, -10, 3, -10, 'gold', 1, { over: true }); });
+        s.part('wood', (q) => q.limb(0, 9, 0.9, 0, -19, 0.9), { shade: false });
+s.at(0, -19, p.smear ? 0 : -j.ang - (p.fall || 0), (q) => { // a spare coat, in case it is wanted
+          const f = p.sway; q.part('gold', (r) => r.chain([[0, 0, 0.7], [0, 2, 0.7], [-5, 4.6, 0.7], [5, 4.6, 0.7], [0, 2, 0.7]]), { shade: false });
+          q.part('shroud', (r) => { r.poly([[-5.6, 4.4], [-10.6, 14 + f], [-7.4, 15 + f], [-4, 9]], { bevel: 1.2 }); r.poly([[5.6, 4.4], [10, 14 + f], [7, 15 + f], [4, 9]], { bevel: 1.2 }); }); q.part('shroud', (r) => r.poly([[-5.6, 4], [5.6, 4], [6.6 + f, 19], [-6.6 + f, 19]], { bevel: 2 })); q.line(0, 6, f * 0.6, 18, 'shroud', 1, { over: true }).dots([[1, 8], [1, 11], [1, 14]], 'gold', 4);
+        });
       });
-      if (!p.fall) for (const [x, y] of [[0, -2], [1, -5], [0, -7], [-1, -10]]) S.raw(...S.pt(j.nearH[0] - 8 + x, j.nearH[1] - 1 + y), S.id('shroud'), 4, 1);
       arm(S, j, true, { skin, sleeve: 'linen', long: true }); // the strip where a pier chain used to go
       seams(S, [[j.nearH[0] - 2, j.nearH[1] - 2.6, j.nearH[0] + 2, j.nearH[1] - 2.6]], 'shroud', 5);
     },
   },
-  // Commander: high collar, plume like a snuffed flame, a cloak that never creases, sabre and medals.
+  // Commander: a collar starched into a fan, a cloak that never creases, sabre and medals.
   parade_marshal: {
     parade: true, style: 'swing', reach: 29, arcW: 8, magic: 'frost', build: { leg: 14, torso: 12, chest: 6.4, hip: 4, legR: 2.4, headX: 1, headY: -6.6, stance: 3.6, upper: 7.2, fore: 7.2 },
     draw(S, j) {
       const skin = 'corpse', c = j.chest, h = j.hip;
       cloak(S, j, 'shroud', { w: 5, len: 0, sweep: 8, ragged: 0, folds: 4 });
+      S.at(j.head[0] - 2, j.head[1] + 5, j.lean * 0.5 - 0.12, (s) => { // a collar starched until it stands up without them
+        const fan = [[-3, 4]]; for (let i = 0; i <= 8; i++) { const a = -1.9 + i * 0.4; fan.push([Math.sin(a) * 18.4, -Math.cos(a) * 18.4]); if (i < 8) fan.push([Math.sin(a + 0.2) * 15.6, -Math.cos(a + 0.2) * 15.6]); } fan.push([4, 4]);
+        s.part('shroud', (q) => q.poly(fan, { bevel: 2.4 }), { bias: -0.06 }); for (let i = 0; i <= 8; i++) { const a = -1.9 + i * 0.4; s.line(0, 0, Math.sin(a + 0.2) * 13, -Math.cos(a + 0.2) * 14, 'shroud', 2, { over: true }); s.dot(Math.sin(a) * 17.6, -Math.cos(a) * 17.6, 'gold', 4); }
+      });
       arm(S, j, false, { skin, sleeve: 'ash', long: true, glove: 'shroud' });
       legs(S, j, { skin, cloth: 'shroud', boot: 'dark' });
       torso(S, j, 'ash', { hem: 4 });
@@ -174,8 +180,7 @@ export const PARADE = {
       head(S, j, { skin, nose: [4.4, 3, 2.3], ear: null, jaw: 4.2, over: (s) => {
         s.part('steel', (q) => { q.ball(-0.8, -4, 6.8, 5); q.poly([[-7.4, -4], [-2, -2.4], [-2.6, 5], [-6.4, 6]], { bevel: 2 }); });
         s.line(-6.6, -2.4, 5.6, -3.6, 'gold', 4, { over: true });
-        s.part('shroud', (q) => q.chain([[-0.6, -8, 1.6], [-1.4, -13, 2.6], [-3, -17, 2.2], [-6 + j.p.sway * 0.6, -20, 0.9]])); s.line(-1, -9, -2.4, -16, 'shroud', 2, { over: true });
-        candle(s, 3.4, -7, 2, 0.9, lit(j));
+        s.part('gold', (q) => q.poly([[-1.8, -8], [0, -10.6], [1.8, -8]], { bevel: 0.8 }), { shade: false }); candle(s, 0, -9, 3, 1.1, lit(j));
       } });
       near(S, j, (s) => { s.part('steel', (q) => q.chain([[0, -2, 1.3], [0.8, -10, 1.4], [3.4, -20, 0.8]]), { shade: false }); s.part('gold', (q) => { q.limb(-2, -1.6, 0.8, 2.4, -1.6, 0.8); q.chain([[2.4, -1.6, 0.8], [3, 1, 0.8], [0, 3, 0.8]]); }, { shade: false }); });
       arm(S, j, true, { skin, sleeve: 'ash', long: true, glove: 'shroud' }); pauldron(S, j, true, 'gold', { r: 4 });

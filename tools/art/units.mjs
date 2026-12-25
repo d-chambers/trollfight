@@ -1,9 +1,10 @@
-// node tools/art/units.mjs [id,id|all] [zoom] [anims|line|sil] [palette] [out]: writes .scratch/art/<out>.png
+// node tools/art/units.mjs [id,id|all|people] [zoom] [anims|line|sil] [palette] [out]: writes .scratch/art/<out>.png
 import { savePng, sheet, zoom, silhouette } from './png.js';
 import { drawUnit, UNIT_IDS } from '../../src/art/units.js';
+import { NAMED_IDS } from '../../src/art/people.js';
 import { keyCount } from '../../src/art/rig.js';
 const [ids = 'all', k = '4', anims = 'idle,attack', palette = 'hearth', out = 'units', per = '6'] = process.argv.slice(2);
-const list = ids === 'all' ? UNIT_IDS : ids.split(','), bmp = (id, o) => { const b = drawUnit(id, { palette, ...o }).bitmap(); return b.w === 108 ? b.crop(14, 10, 84, 80) : b.crop(10, 14, 140, 124); };
+const list = ids === 'all' ? UNIT_IDS : ids === 'people' ? NAMED_IDS : ids.split(','), bmp = (id, o) => { const b = drawUnit(id, { palette, ...o }).bitmap(); return b.w === 108 ? b.crop(14, 10, 84, 80) : b.crop(10, 14, 140, 124); };
 const chunks = []; for (let i = 0; i < list.length; i += +per) chunks.push(list.slice(i, i + +per));
 const rows = anims === 'line' ? chunks.map((l) => l.map((id) => bmp(id))) : anims === 'sil' ? chunks.map((l) => l.map((id) => silhouette(bmp(id))))
   : list.flatMap((id) => anims.split(',').map((a) => Array.from({ length: keyCount(a) }, (_, frame) => bmp(id, { anim: a, frame }))));
