@@ -116,6 +116,31 @@ async function result(p) {
   await p.frames(60);
 }
 
+test('a squad at rest is warned of the same enemy once, until it moves or is hurt', async () => {
+  await play(gameInCamp(), async (p) => {
+    const said = await p.page.evaluate(async () => {
+      const { createWatch } = await import('/src/scenes/watch.js');
+      const own = { id: 'own', side: 'player', state: 'idle', path: [], x: 5, y: 5 };
+      const foe = { id: 'foe', side: 'enemy', state: 'moving', path: [{ x: 1, y: 1 }], x: 6, y: 5 };
+      let now = 20;
+      let told = 0;
+      const ask = { mapDef: () => ({ sites: [] }), health: () => ({ now, max: 100 }), squadData: (name) => ({ name }) };
+      const watch = createWatch({ ask, flow: { hushed: new Set(), alert: () => { told++; } }, session: { game: { map: { deployed: { own, foe }, sites: {} } } } });
+      const look = (change = () => {}) => {
+        change();
+        watch.look();
+        return told;
+      };
+      return [
+        look(), look(() => { foe.x = 20; }), look(() => { foe.x = 6; now = 25; }), // it went away and came back
+        look(() => { now = 10; }), // hurt in a fight
+        look(() => { own.path = [{ x: 9, y: 9 }]; }), look(() => { own.path = []; }), // marched, and stands again
+      ];
+    });
+    assert.deepEqual(said, [1, 1, 1, 2, 2, 3]);
+  });
+});
+
 test('beating a commander is a triumph', async () => {
   const boss = content.maps.map1.enemies.find((entry) => entry.boss).id;
   const game = calm([boss]);

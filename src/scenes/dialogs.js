@@ -8,9 +8,10 @@ import { C } from '../ui/theme.js';
 import { plural, SLOT_NAMES } from '../ui/words.js';
 
 /** Ask before doing something that cannot be undone. */
-export function confirm(app, { title, text, yes, no = 'Cancel', danger = false, onYes }) {
+/** Yes or no. `other`, a third way out, has a line of its own: { label, onClick }. */
+export function confirm(app, { title, text, yes, no = 'Cancel', danger = false, onYes, other = null }) {
   const w = 280;
-  const h = blockHeight(text, 'body', w - 24) + 64;
+  const h = blockHeight(text, 'body', w - 24) + (other ? 88 : 64);
   const x = (640 - w) / 2;
   const y = Math.round((360 - h) / 2);
   open(app, createScene(app, {
@@ -20,6 +21,15 @@ export function confirm(app, { title, text, yes, no = 'Cancel', danger = false, 
     build(ui) {
       const box = ui.window(x, y, w, h, { title });
       ui.block(text, box.x + 4, box.y + 2, w - 24);
+      if (other) {
+        ui.button({
+          id: 'other', x: x + 10, y: y + h - 52, w: w - 20, h: 20, label: other.label, key: 'KeyR',
+          onClick() {
+            app.scenes.pop();
+            other.onClick();
+          },
+        });
+      }
       ui.button({ id: 'no', x: x + 10, y: y + h - 28, w: 126, h: 20, label: no, key: 'KeyN', onClick: () => app.scenes.pop() });
       ui.button({
         id: 'yes', x: x + w - 136, y: y + h - 28, w: 126, h: 20, label: yes, key: 'KeyY', style: danger ? 'danger' : 'primary',

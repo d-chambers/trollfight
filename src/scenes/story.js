@@ -75,7 +75,7 @@ export function dialogueScene(app) {
           session.issue({ type: 'dialogueChoose', choiceId: choice.id });
           after();
           flow.autosave();
-        });
+        }, speech.sides);
       } else {
         ui.button({
           id: 'skip', x: 540, y: 336, w: 68, h: 15, label: 'Skip', key: 'KeyS', style: 'plain', font: 'small', tip: 'Skip to the next choice, or to the end of this scene.',

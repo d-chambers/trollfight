@@ -38,6 +38,10 @@ export function createSpeech(app) {
     get done() {
       return shown >= length();
     },
+    /** Whether somebody's portrait stands on each side. */
+    get sides() {
+      return { left: Boolean(cast.left), right: Boolean(cast.right) };
+    },
     get lastPage() {
       return page >= pages.length - 1;
     },
@@ -139,12 +143,12 @@ export function createSpeech(app) {
   };
 }
 
-/** Choices stacked above the text box. */
-export function choiceList(ui, options, onPick) {
-  const w = 310;
+/** Choices stacked just above the text box. Where no portrait stands they spread out, so that fewer rows cover the picture. */
+export function choiceList(ui, options, onPick, { left, right } = { left: true, right: true }) {
+  const x = left ? 165 : 20;
+  const w = (right ? 475 : 620) - x;
   const heights = options.map((option) => wrap(option.text, 'body', w - 34).length * lineHeight('body') + 9);
   const total = heights.reduce((sum, h) => sum + h + 3, 0);
-  const x = Math.round((640 - w) / 2);
   let y = Math.max(20, 256 - total);
   options.forEach((option, i) => {
     const top = y;

@@ -3,6 +3,7 @@ import { getBackground } from '../art/index.js';
 import { drawFrame } from '../core/draw.js';
 import { act, armyScene } from './army.js';
 import { confirm, menu, saves } from './dialogs.js';
+import { reviveScene } from './mapwindows.js';
 import { shopScene } from './shop.js';
 import { drawUnit } from '../ui/parts.js';
 import { outline, rect } from '../ui/paint.js';
@@ -12,7 +13,7 @@ import { blockHeight, drawLine, lineHeight, wrap } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { plural, reputationWord, why } from '../ui/words.js';
 
-const BACKDROPS = { map1: 'camp_marsh', map2: 'camp_hills', map3: 'camp_snow' };
+const BACKDROPS = { map1: 'camp_marsh', map2: 'camp_hills', map3: 'camp_snow', side1: 'camp_drowned', side2: 'camp_fair', side3: 'camp_quarry' };
 
 /** What waits on a map: how strong they are, and what winning brings. */
 function expect(content, map) {
@@ -59,29 +60,31 @@ export function campScene(app) {
       const open_ = game.mapsOpen.map((id) => content.maps[id]).filter(Boolean).sort((a, b) => Boolean(a.opens) - Boolean(b.opens));
       if (!open_.some((map) => map.id === next)) next = open_[0]?.id ?? null;
       const map = content.maps[next];
-      const box = ui.window(8, 8, 186, 176, { title: 'Camp' });
+      const fallen = Object.values(game.units).filter((unit) => unit.hp <= 0).length;
+      const base = 184 + (fallen ? 24 : 0); // one more button when somebody has fallen
+      const box = ui.window(8, 8, 186, base - 8, { title: 'Camp' });
       ui.icon('gold', box.x, box.y, { size: 16 });
       ui.text(String(game.gold), box.x + 20, box.y + 3, { color: C.gold, w: 40, tip: 'Gold' });
       ui.icon('reputation', box.x + 60, box.y, { size: 16 });
       ui.text(reputationWord(game.reputation), box.x + 79, box.y + 3, { w: box.w - 79, tip: `Reputation ${Math.round(game.reputation)} of 100. It decides who joins you, and how this ends.` });
-      const fallen = Object.values(game.units).filter((unit) => unit.hp <= 0).length;
       ui.text(`${plural(Object.keys(game.units).length, 'troll')}, ${plural(Object.keys(game.squads).length, 'squad')}${fallen ? `, ${fallen} fallen` : ''}`, box.x, box.y + 20, { font: 'small', color: fallen ? C.bad : C.dim, w: box.w });
       const todo = app.ask.suggestions();
       if (todo.length) {
         // Under the camp window, where it can be read before marching off.
         const h = todo.reduce((sum, text) => sum + blockHeight(`${text}.`, 'small', 166) + 2, 0) + 6;
         ui.hot({
-          id: 'todo', x: 8, y: 188, w: 186, h, label: 'Things to do in Army', focusable: false, onClick: () => open(app, armyScene(app)),
+          id: 'todo', x: 8, y: base + 4, w: 186, h, label: 'Things to do in Army', focusable: false, onClick: () => open(app, armyScene(app)),
           draw(ctx) {
-            rect(ctx, 8, 188, 186, h, 'rgba(13,10,20,0.85)');
-            rect(ctx, 8, 188, 2, h, C.gold);
+            rect(ctx, 8, base + 4, 186, h, 'rgba(13,10,20,0.85)');
+            rect(ctx, 8, base + 4, 2, h, C.gold);
           },
         });
-        let top = 192;
+        let top = base + 8;
         for (const text of todo) top += ui.block(`${text}.`, 16, top, 166, { font: 'small', color: C.gold }) + 2;
       }
       const entries = [
         ['army', app.ask.rising().length ? `Army: ${app.ask.rising().length} to promote` : 'Army', 'KeyA', () => open(app, armyScene(app)), todo.length ? { text: 'Squads, formations, equipment and promotions.', lines: todo.map((text) => ({ text: `${text}.`, color: C.gold })) } : 'Squads, formations, equipment and promotions.'],
+        ...(fallen ? [['revive', `Revive the fallen (${fallen})`, 'KeyR', () => open(app, reviveScene(app)), 'Bring them back for gold. The price grows with their level.']] : []),
         ['trade', 'Trade and hire', 'KeyT', () => open(app, shopScene(app, null)), 'Buy supplies and equipment, sell spares, hire trolls.'],
         ['save', 'Save', 'KeyS', () => saves(app, 'save'), 'Keep this moment in a slot of your own.'],
         ['menu', 'Menu', 'Escape', () => menu(app), 'Options, loading and leaving.'],
@@ -141,7 +144,7 @@ export function campScene(app) {
           const gone = lost.length ? `Once you march to ${map.name}, you cannot go to ${lost.join(' or ')} any more. It is optional, and the story goes on without it.` : '';
           if (!down && !gone) return march();
           reminded = true;
-          confirm(app, { title: gone ? `Leave ${lost[0]} behind?` : `${plural(fallen, 'troll')} still down`, text: [gone, down].filter(Boolean).join(' '), yes: 'March on', no: 'Stay in camp', onYes: march });
+          confirm(app, { title: gone ? `Leave ${lost[0]} behind?` : `${plural(fallen, 'troll')} still down`, text: [gone, down].filter(Boolean).join(' '), yes: 'March on', no: 'Stay in camp', onYes: march, other: down ? { label: 'Revive the fallen', onClick: () => open(app, reviveScene(app)) } : null });
         },
       });
     },

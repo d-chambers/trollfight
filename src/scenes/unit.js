@@ -1,6 +1,6 @@
 // Everything about one unit: what it does in each row, what it carries, what it can become.
 import { drawBackdrop, header, act } from './army.js';
-import { askName } from './dialogs.js';
+import { askName, confirm } from './dialogs.js';
 import { prodding } from './secrets.js';
 import { icon, outline, rect } from '../ui/paint.js';
 import { actionTip, alignmentGauge, drawPortrait, drawUnit, fallenMark, hpBar, rowActions, statBlock } from '../ui/parts.js';
@@ -247,7 +247,13 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
           ui.text(`${content.actions[entry.action].name}, ${plural(entry.count, 'turn')}`, x + 37, y + 66 + row * 10, { font: 'small', color: here ? C.text : C.dim, w: 112, tip: actionTip(content, entry) });
         });
         const refused = why(session.check({ type: 'promote', unitId: id, classId }));
-        ui.button({ id: `promote:${classId}`, x: x + w - 84, y: y + 77, w: 80, h: 17, label: 'Promote', style: 'primary', disabled: refused, onClick: () => act(app, { type: 'promote', unitId: id, classId }) });
+        ui.button({ id: `promote:${classId}`, x: x + w - 84, y: y + 77, w: 80, h: 17, label: needs ? 'Promote' : 'Go back', style: needs ? 'primary' : undefined, tip: needs ? undefined : `They work as a ${next.name} again.`, disabled: refused,
+          onClick() {
+            const go = () => act(app, { type: 'promote', unitId: id, classId });
+            if (needs) return go();
+            confirm(app, { title: `Go back to ${next.name}?`, text: `${u.name} gives up being a ${cls.name}, and has to meet its demands again to return.`, yes: 'Go back', no: 'Stay as they are', onYes: go });
+          },
+        });
       },
     });
   }

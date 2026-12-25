@@ -38,7 +38,7 @@ export function createAsk(app) {
     wayBack() {
       const held = Object.keys(game().items).map((id) => app.content.items[id]).find((item) => item.use?.some((effect) => effect.change?.revive));
       if (held) return `${held.name}, in your supplies, can bring one troll back.`;
-      if (!game().map) return 'A temple can bring them back, on a map that has one.';
+      if (!game().map) return 'They can be revived in camp, for gold.';
       const place = app.content.maps[game().map.id].sites.find(ask.revives);
       return !place ? '' : place.type === 'temple' ? 'A temple can bring them back.' : `They can be brought back at ${place.name}.`;
     },

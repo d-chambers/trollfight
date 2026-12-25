@@ -219,16 +219,18 @@ export function logScene(app) {
   });
 }
 
-export function reviveScene(app, siteId) {
+/** The fallen, and what it costs to bring them back: at a place on the map, or in camp when none is given. */
+export function reviveScene(app, siteId = null) {
   const { session, ask, content } = app;
+  const place = siteId && ask.siteDef(siteId);
   return createScene(app, {
     name: 'revive',
     under: (ctx) => dim(ctx, 0.5),
     back: () => app.scenes.pop(),
     build(ui) {
       const fallen = Object.values(session.game.units).filter((unit) => unit.hp <= 0);
-      ui.window(140, 50, 360, 260, { title: `${ask.siteDef(siteId).type === 'temple' ? 'The temple at ' : ''}${ask.siteDef(siteId).name}` });
-      ui.block(`You have ${session.game.gold} gold. The price grows with their level. They come back ${content.rules.economy.reviveHealth ? `with ${content.rules.economy.reviveHealth}% of their health` : 'weak'}, so let them rest before a fight.`, 152, 74, 336, { font: 'small', color: C.info });
+      ui.window(140, 50, 360, 260, { title: place ? `${place.type === 'temple' ? 'The temple at ' : ''}${place.name}` : 'Revive the fallen' });
+      ui.block(`You have ${session.game.gold} gold. The price grows with their level. They come back ${content.rules.economy.reviveHealth ? `with ${content.rules.economy.reviveHealth}% of their health` : 'weak'}, ${place ? 'so let them rest before a fight' : 'and heal once they are on a map'}.`, 152, 74, 336, { font: 'small', color: C.info });
       const total = fallen.reduce((sum, unit) => sum + ask.reviveCost(unit.id), 0);
       const all = fallen.map((unit) => ({ type: 'revive', unitId: unit.id, siteId }));
       // What stops one for want of anything but gold stops them all, so it is said once and in full.

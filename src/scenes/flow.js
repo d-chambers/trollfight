@@ -387,8 +387,10 @@ export function createFlow(app, make) {
       if (!game.units[unitId]) return;
       if (unitId === game.leaderId && game.map) {
         // Players of the genre may take this for the end, so say plainly that it is not.
-        const hour = String(content.rules.map.leaderReturnHour).padStart(2, '0');
-        notice(`${unitName(unitId)} is down, but not dead. They are carried home and stand up again at ${hour}:00. The map is only lost if the base falls, so hold the base.`, 'bad');
+        const back = content.rules.map.leaderReturnHour;
+        const hour = String(back).padStart(2, '0');
+        const day = app.ask.clock().hour >= back ? 'tomorrow' : 'today';
+        notice(`${unitName(unitId)} is down, but not dead. They are carried home and stand up again ${day} at ${hour}:00. The map is only lost if the base falls, so hold the base.`, 'bad');
         flow.cues.at(-1).must = true;
         return;
       }
@@ -425,7 +427,7 @@ export function createFlow(app, make) {
         leader_fell: () => `${session.game.leaderName} fell`,
         card: () => `the card ${content.cards[cardId].name}`,
         item: () => content.items[itemId].name,
-        talk: () => 'what was said',
+        talk: () => 'what we chose',
         map_won: () => 'we won here',
         story: () => 'word of it has gone round',
       }[cause]?.();

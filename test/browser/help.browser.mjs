@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { content } from '../../src/data/index.js';
+import * as sim from '../../src/sim/index.js';
 import { gameInCamp, gameOnMap, placeSquad, startPlayer } from './player.mjs';
 
 async function play(game, body) {
@@ -156,4 +157,66 @@ test('whoever holds five cards is told once how to play one', async () => {
     const { log } = (await p.look()).view;
     assert.equal(log.filter((text) => /press Tarot/.test(text)).length, told, log.join('\n'));
   });
+});
+
+test('the fallen can be revived in camp, also from the question before marching', async () => {
+  const game = gameInCamp();
+  game.gold = 5000;
+  const fallen = Object.values(game.units).filter(({ id }) => id !== game.leaderId).slice(-2);
+  for (const unit of fallen) unit.hp = 0;
+  await play(game, async (p) => {
+    await p.shot('camp-fallen');
+    await p.click('march');
+    await p.shot('march-fallen');
+    await p.click('other');
+    assert.equal((await p.look()).scene, 'revive');
+    await p.click(`revive:${fallen[0].id}`);
+    assert.ok((await p.state()).units[fallen[0].id].hp > 0);
+    await p.shot('camp-revive');
+    await p.press('Escape');
+    await p.click('revive');
+    await p.click(`revive:${fallen[1].id}`);
+    await p.press('Escape');
+    assert.ok(!(await p.look()).targets.some((t) => t.id === 'revive'), 'nobody is left to revive');
+    await p.click('march');
+    assert.notEqual((await p.look()).scene, 'confirm');
+  });
+});
+
+test('going back to an old trade is not called a promotion, and is asked about', async () => {
+  const game = gameInCamp();
+  const leaving = (unit) => sim.promotions(content, game, unit.id).find(({ classId }) => !content.classes[unit.class].promotions.some(({ to }) => to === classId));
+  const unit = Object.values(game.units).find((entry) => leaving(entry)?.ok);
+  assert.ok(unit, 'somebody has an old trade');
+  const { classId } = leaving(unit);
+  const squad = Object.values(game.squads).find((entry) => entry.members.some(({ unitId }) => unitId === unit.id));
+  await play(game, async (p) => {
+    await p.click('army');
+    if (squad) await p.click(`squad:${squad.id}`);
+    await p.click(squad ? `unit:${unit.id}` : `reserve:${unit.id}`);
+    await p.click('inspect');
+    await p.click('tab:promote');
+    const button = (await p.look()).targets.find((t) => t.id === `promote:${classId}`);
+    assert.equal(button.label, 'Go back');
+    await p.click(button.id);
+    await p.shot('go-back');
+    await p.click('no');
+    assert.equal((await p.state()).units[unit.id].class, unit.class);
+    await p.click(button.id);
+    await p.click('yes');
+    assert.equal((await p.state()).units[unit.id].class, classId);
+  });
+});
+
+test('a fallen leader is said to stand up today or tomorrow, as it is', async () => {
+  for (const [hours, day] of [[1, 'tomorrow'], [18, 'today']]) {
+    const game = gameOnMap([], { ticks: 60 });
+    game.map.tick = hours * content.rules.ticksPerHour;
+    game.units[game.leaderId].hp = 0;
+    game.events = [{ type: 'unitDied', unitId: game.leaderId }];
+    await play(game, async (p) => {
+      const { view } = await p.until(({ view: now }) => /not dead/.test(now?.notice), { what: 'the news' });
+      assert.match(view.notice, new RegExp(`stand up again ${day} at 06:00`));
+    });
+  }
 });

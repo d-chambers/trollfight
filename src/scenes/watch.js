@@ -12,6 +12,8 @@ export function createWatch(app) {
   const { ask, flow, session } = app;
   /** Dangers already told, until they pass. */
   const told = new Set();
+  /** Which enemies each squad at rest has been told of, and its health then. */
+  const resting = new Map();
 
   const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const centre = (site) => ({ x: site.x + 0.5, y: site.y + 0.5 });
@@ -22,7 +24,10 @@ export function createWatch(app) {
   }
 
   return {
-    clear: () => told.clear(),
+    clear() {
+      told.clear();
+      resting.clear();
+    },
     /** Call now and then while time runs. */
     look() {
       const { map } = session.game;
@@ -66,9 +71,16 @@ export function createWatch(app) {
         const idle = squad.state === 'idle' && !squad.path.length && !squad.routed && !squad.pursuing;
         const foe = foes.filter((other) => other.path.length > 0).sort((a, b) => gap(a, squad) - gap(b, squad))[0];
         const far = foe ? gap(foe, squad) : Infinity;
-        news(squad.id, idle && far <= NEAR_SQUAD && fitness(squad.id) < WEAK ? 'close' : idle && far <= FORGET, () => {
-          flow.alert(`${ask.squadData(squad.id).name} is standing still with ${Math.round(fitness(squad.id) * 100)}% of its health, and ${ask.squadData(foe.id).name} is close.`, { x: squad.x, y: squad.y }, { squadId: squad.id, refuge: true });
-        });
+        const health = fitness(squad.id);
+        // Told once of each enemy, until the squad moves or a fight costs it health.
+        if (!idle || health < (resting.get(squad.id)?.health ?? 0)) resting.delete(squad.id);
+        if (!idle) continue;
+        const rest = resting.get(squad.id) ?? { foes: new Set() };
+        rest.health = health;
+        resting.set(squad.id, rest);
+        if (far > NEAR_SQUAD || health >= WEAK || rest.foes.has(foe.id)) continue;
+        rest.foes.add(foe.id);
+        flow.alert(`${ask.squadData(squad.id).name} is standing still with ${Math.round(health * 100)}% of its health, and ${ask.squadData(foe.id).name} is close.`, { x: squad.x, y: squad.y }, { squadId: squad.id, refuge: true });
       }
       for (const key of told) if (!still.has(key)) told.delete(key);
     },
