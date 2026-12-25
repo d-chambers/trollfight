@@ -41,8 +41,8 @@ export const COMMANDS = {
   placeUnit: { where: ARMY, plan: planPlace },
   removeUnit: { where: ARMY, plan: planRemove },
   setLeader: { where: ARMY, plan: planSetLeader },
-  renameSquad: { where: ARMY, plan: (content, game, { squadId, name }) => planRename(game.squads[squadId], name) },
-  renameUnit: { where: ARMY, plan: (content, game, { unitId, name }) => planRename(game.units[unitId], name) },
+  renameSquad: { where: ARMY, plan: (content, game, { squadId, name }) => planRename(game, game.squads[squadId], name) },
+  renameUnit: { where: ARMY, plan: (content, game, { unitId, name }) => planRename(game, game.units[unitId], name) },
   equip: { where: ARMY, plan: planEquip },
   promote: { where: ARMY, plan: planPromote },
   dismiss: { where: ARMY, plan: planDismiss },
@@ -194,11 +194,14 @@ function planRetreat(content, game) {
 
 // ---------------------------------------------------------------- the army
 
-function planRename(thing, name) {
+function planRename(game, thing, name) {
   if (!thing) return 'not_found';
   const text = typeof name === 'string' ? name.trim() : '';
   if (text.length === 0 || text.length > MAX_NAME) return 'bad_value';
-  return () => void (thing.name = text);
+  return () => {
+    thing.name = text;
+    if (thing === game.units[game.leaderId]) game.leaderName = text; // What everybody calls them in conversation.
+  };
 }
 
 function planEquip(content, game, { unitId, slot, itemId }) {

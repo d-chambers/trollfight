@@ -73,9 +73,13 @@ function change({ set, enemies }) {
     if (typeof table?.[last] !== 'number' || !Number.isFinite(Number(value))) throw new Error(`--set ${entry}: no such number in the rules`);
     table[last] = Number(value);
   }
-  const bands = Object.values(content.maps).flatMap((map) => map.enemies).filter((band) => band.members && band.side !== 'neutral');
-  for (const { members } of [...Object.values(content.squads), ...bands]) {
-    for (const member of members) member.level = Math.max(1, member.level + enemies);
+  if (enemies === 0) return;
+  const members = Object.values(content.maps).flatMap((map) => map.enemies)
+    .filter(({ side }) => side !== 'neutral')
+    .flatMap((band) => band.members ?? content.squads[band.template].members);
+  // A named character's level is in the character, and a template may serve several squads: each is raised once.
+  for (const one of new Set(members.map((member) => (member.character ? content.characters[member.character] : member)))) {
+    one.level = Math.max(1, one.level + enemies);
   }
 }
 

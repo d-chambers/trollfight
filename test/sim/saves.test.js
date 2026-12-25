@@ -77,3 +77,12 @@ test('a squad that had reformed under the old rules counts as beaten once', () =
   assert.equal(squad.losses, 1);
   assert.ok(!('reformed' in squad));
 });
+
+test('a leader renamed under the old rules is known by the new name, in camp and before there is a leader', () => {
+  const { version, saves } = JSON.parse(readFileSync(new URL('daa708c.json', folder), 'utf8'));
+  const { data } = saves.find((save) => save.when === 'camp');
+  data.units[data.leaderId].name = 'Hob';
+  assert.equal(load({ version, data }).leaderName, 'Hob');
+  const early = load({ version, data: { ...data, leaderId: null, units: {} } });
+  assert.equal(early.leaderName, 'Bo');
+});

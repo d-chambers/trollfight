@@ -225,3 +225,13 @@ test('a squad on the map cannot be rearranged', () => {
     { type: 'promote', unitId: recruitOf(play).id, classId: 'captain' },
   ]) assert.equal(play.why(command), 'squad_deployed', command.type);
 });
+
+test('renaming the leader changes what people call them; renaming anyone else does not', () => {
+  const play = camp();
+  const { leaderId, leaderName } = play.game;
+  const other = Object.keys(play.game.units).find((id) => id !== leaderId);
+  play.do({ type: 'renameUnit', unitId: other, name: 'Nettle' });
+  assert.equal(play.game.leaderName, leaderName);
+  play.do({ type: 'renameUnit', unitId: leaderId, name: ' Hob ' });
+  assert.deepEqual([play.game.units[leaderId].name, play.game.leaderName], ['Hob', 'Hob']);
+});

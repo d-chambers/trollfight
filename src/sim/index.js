@@ -5,7 +5,7 @@ import { COMMANDS } from './commands.js';
 import { reportBattle } from './contact.js';
 import { pumpDialogue } from './dialogue.js';
 import { finishBattle, tickMap } from './march.js';
-import { addMapRules } from './migrate.js';
+import { toVersion2 } from './migrate.js';
 import { newGame } from './newgame.js';
 import { test } from './script.js';
 
@@ -25,7 +25,7 @@ export { validateGame } from './savecheck.js';
 export const SAVE_VERSION = 2;
 
 /** From each older version to the next. */
-export const migrations = { 1: addMapRules };
+export const migrations = { 1: toVersion2 };
 
 /** @param {import('../core/types.js').NewGameOptions} options @returns {import('../core/types.js').GameState} */
 export function createGame(content, options) {

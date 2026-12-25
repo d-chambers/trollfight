@@ -1,7 +1,10 @@
 // Brings saves of older builds up to date. Each function takes the data of one version and returns that of the next.
 
-/** Version 1 to 2: sieges, setbacks, defeats and pursuit. Later builds of version 1 had some of these fields already. */
-export function addMapRules(game) {
+/** Version 1 to 2: a renamed leader is known by the new name, and maps have their new rules. */
+export const toVersion2 = (game) => addMapRules({ ...game, leaderName: game.units[game.leaderId]?.name ?? game.leaderName });
+
+/** Sieges, setbacks, defeats and pursuit. Later builds of version 1 had some of these fields already. */
+function addMapRules(game) {
   if (!game.map) return game;
   const { map } = game;
   const sites = Object.entries(map.sites).map(([id, site]) => [id, { siegeTick: null, changedTick: null, lost: 0, fit: null, ...site }]);
