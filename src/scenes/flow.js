@@ -10,7 +10,7 @@ import { createWhispers } from './whispers.js';
 const noBattle = () => ({ events: [], input: null, before: {}, ended: null, extras: [] });
 
 /** Messages from the map that speak of the player: the base, whoever leads, or the King on his feet. */
-const URGENT = /\b(your base|the reeve|the King|find you)\b/i;
+const URGENT = /\b(your base|the base|the reeve|the King|find you)\b/i;
 
 /**
  * @param {any} app

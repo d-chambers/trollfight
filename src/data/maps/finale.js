@@ -58,7 +58,7 @@ export const finale = {
     once('king_walks', all({ type: 'time', day: 10, hour: 20 }, not(down('king_first'))), march('king_first'), say('The King is walking to the Court Door, reading.')),
     once('king_walks_seen', all({ type: 'time', day: 10, hour: 20 }, not(down('king_first')), calm), scene('finale_walks')),
     ...pages.map(({ day, hour }, index) => once(`page_${index + 1}`, all({ type: 'time', day, hour }, struck),
-      say(index === 0 ? 'The King has begun again. Every name he reads gets up, a little stronger than the last. It will not stop while he can read.' : 'The King has turned another page.'))),
+      say(index === 0 ? 'The King has begun again. Every name he reads gets up, a little stronger than the last. It will not stop while he can read.' : 'Down the hall, another page turns.'))),
   ],
   goals: [
     { text: 'Get past the Keeper of the Hour', when: { type: 'squadDefeated', squadId: 'prim_guard' } },
