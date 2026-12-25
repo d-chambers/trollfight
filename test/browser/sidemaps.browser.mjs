@@ -27,7 +27,7 @@ function between({ side = true } = {}) {
 async function begin(game, start = null) {
   const p = await startPlayer({ stored: saved('1', game, start) });
   await p.page.evaluate(async (source) => {
-    const { content: data } = await import('/src/data/index.js');
+    const { content: data } = await import(new URL('src/data/index.js', document.baseURI).href);
     new Function(`return ${source}`)()(data);
   }, String(standIn));
   await p.load('1');
@@ -169,9 +169,9 @@ test('a won journey leads back to camp, by the same fire, with the main road ahe
 test('the music changes as soon as the story says so, and stays so', async () => {
   const { game, start } = away();
   const p = await begin(game, start);
-  const music = () => p.page.evaluate(async () => (await import('/src/audio/index.js')).audioStatus().music);
+  const music = () => p.page.evaluate(async () => (await import(new URL('src/audio/index.js', document.baseURI).href)).audioStatus().music);
   const arrange = (happens) => p.page.evaluate(async (now) => {
-    const { content: data } = await import('/src/data/index.js');
+    const { content: data } = await import(new URL('src/data/index.js', document.baseURI).href);
     data.maps.side1.musicWhen = [{ when: { type: 'flag', flag: 'test_broken' }, music: 'map3' }];
     if (now) data.maps.side1.events.push({ id: 'test_breaks', when: { type: 'time', day: 1, hour: 0 }, effects: [{ type: 'flag', flag: 'test_broken', value: true }], once: true });
   }, happens);

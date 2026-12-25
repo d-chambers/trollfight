@@ -3,16 +3,23 @@ import { chromium } from 'playwright';
 import { serve } from '../../tools/serve.js';
 
 /**
- * @param {{query?: string, viewport?: {width: number, height: number}}} [options]
+ * @param {{query?: string, viewport?: {width: number, height: number}, profile?: string}} [options]
+ *   profile: a folder for what the browser remembers, to open the game again after closing the browser
+ * GAME_URL=https://derchambers.com/trollfight/ plays the published game instead of this folder.
  * `problems` collects console errors, uncaught errors and failed requests. Always call `close`.
  */
-export async function openGame({ query = '', viewport = { width: 1280, height: 720 } } = {}) {
-  const server = await serve();
+export async function openGame({ query = '', viewport = { width: 1280, height: 720 }, profile } = {}) {
+  const server = process.env.GAME_URL ? { url: process.env.GAME_URL, close: async () => {} } : await serve();
   let browser;
   try {
-    browser = await chromium.launch();
     // A context of its own, so that a test can open a second tab beside this one.
-    const page = await (await browser.newContext({ viewport })).newPage();
+    let context;
+    if (profile) browser = context = await chromium.launchPersistentContext(profile, { viewport });
+    else {
+      browser = await chromium.launch();
+      context = await browser.newContext({ viewport });
+    }
+    const page = await context.newPage();
     /** @type {string[]} */
     const problems = [];
     page.on('console', (message) => {

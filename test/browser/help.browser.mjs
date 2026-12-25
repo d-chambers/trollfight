@@ -27,8 +27,8 @@ async function quiet(p) {
 test('a battle lost to a marshal says how to beat one', async () => {
   await play(gameInCamp(), async (p) => {
     const [lost, knows, other, won] = await p.page.evaluate(async () => {
-      const { marshalHint } = await import('/src/scenes/battleresult.js');
-      const { content: data } = await import('/src/data/index.js');
+      const { marshalHint } = await import(new URL('src/scenes/battleresult.js', document.baseURI).href);
+      const { content: data } = await import(new URL('src/data/index.js', document.baseURI).href);
       const said = (squadId, tactic, winner) => marshalHint({ ask: { mapDef: () => data.maps.map1, squadData: () => ({ tactic }) } }, { left: { squadId: 's1' }, right: { squadId, name: 'Them', leaderId: 'x', units: [{ id: 'x', name: 'Marshal Ebba Marrable' }] } }, { winner });
       const boss = data.maps.map1.enemies.find((entry) => entry.boss).id;
       return [said(boss, 'best', 'right'), said(boss, 'leader', 'right'), said('soakham_watch', 'best', 'right'), said(boss, 'best', 'left')];

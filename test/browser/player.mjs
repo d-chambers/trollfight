@@ -58,12 +58,12 @@ export function gameOnMap(orders, { ticks = 0, seed = 7, mapId = 'map1' } = {}) 
 }
 
 /**
- * @param {{query?: string, viewport?: {width: number, height: number}, settings?: object, game?: object, stored?: [string, string][]}} [options]
+ * @param {{query?: string, viewport?: {width: number, height: number}, settings?: object, game?: object, stored?: [string, string][], profile?: string}} [options]
  *   game: a state to load from the first save slot before the test begins
  *   stored: what the browser's storage holds at the start
  */
-export async function startPlayer({ query = '&seed=7', viewport, settings, game: state, stored = [] } = {}) {
-  const game = await openGame({ query, ...(viewport && { viewport }) });
+export async function startPlayer({ query = '&seed=7', viewport, settings, game: state, stored = [], profile } = {}) {
+  const game = await openGame({ query, profile, ...(viewport && { viewport }) });
   const { page } = game;
   if (settings || state || stored.length) {
     const items = [...stored, ...(state ? saved('1', state) : []), ...(settings ? [['trollfight.settings', JSON.stringify(settings)]] : [])];

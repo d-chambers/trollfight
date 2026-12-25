@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://derchambers.com/trollfight/"><img src="docs/logo.png" alt="Trollfight: Parade of the White King" width="860"></a>
+</p>
+
 # Trollfight: Parade of the White King
 
 A real-time strategy RPG in the tradition of Ogre Battle, played in a desktop browser with a mouse. You build squads of trolls, send them across the map to free towns, and watch them fight. How you treat people decides how the story ends.
@@ -14,7 +18,9 @@ To run it from this folder instead, you need Node.js.
 npm start
 ```
 
-Then open http://localhost:8080. Saves live in your browser and belong to that exact address, so keep using the same one.
+Then open http://localhost:8080.
+
+The game saves by itself, and the camp and the menu (Esc) offer three slots of your own. Saves live in your browser and belong to one address, so a game begun on the website is not on localhost, nor in another browser. A private window forgets them when it closes, and so does clearing the site's data.
 
 - Click a squad, then a place to go. Click an enemy to go after it, and Shift-click to add stops on the way.
 - Space stops and starts the clock. You can give orders while it is stopped.
@@ -29,6 +35,7 @@ npm install                      # Playwright, for the browser tests only
 npx playwright install chromium
 npm test                         # rules, data, art and storage
 npm run test:browser             # plays the real game in a browser
+GAME_URL=https://derchambers.com/trollfight/ npm run test:browser   # the same, on the published game
 node tools/bot.mjs               # bots play whole campaigns and print a difficulty table
 ```
 

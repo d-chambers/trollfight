@@ -9,8 +9,8 @@ before(async () => {
   // Input and screen on a canvas of their own, so the game's scenes do not matter.
   await game.page.evaluate(async () => {
     window.__game.setLoop(false);
-    const { createScreen } = await import('/src/core/screen.js');
-    const { createInput } = await import('/src/core/input.js');
+    const { createScreen } = await import(new URL('src/core/screen.js', document.baseURI).href);
+    const { createInput } = await import(new URL('src/core/input.js', document.baseURI).href);
     const canvas = document.createElement('canvas');
     canvas.id = 'probe';
     canvas.style.cssText = 'position:absolute;z-index:9';
@@ -57,12 +57,12 @@ test('losing focus cancels and releases keys', async () => {
 test('saves survive a reload', async () => {
   const { page } = game;
   await page.evaluate(async () => {
-    const { browserStorage, createStorage } = await import('/src/core/storage.js');
+    const { browserStorage, createStorage } = await import(new URL('src/core/storage.js', document.baseURI).href);
     createStorage(browserStorage()).save('9', { version: 1, data: { gold: 5 }, meta: {} });
   });
   await page.reload();
   const loaded = await page.evaluate(async () => {
-    const { browserStorage, createStorage } = await import('/src/core/storage.js');
+    const { browserStorage, createStorage } = await import(new URL('src/core/storage.js', document.baseURI).href);
     return createStorage(browserStorage()).load('9', { version: 1 });
   });
   assert.deepEqual(loaded.data, { gold: 5 });

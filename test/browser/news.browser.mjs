@@ -119,7 +119,7 @@ async function result(p) {
 test('a squad at rest is warned of the same enemy once, until it moves or is hurt', async () => {
   await play(gameInCamp(), async (p) => {
     const said = await p.page.evaluate(async () => {
-      const { createWatch } = await import('/src/scenes/watch.js');
+      const { createWatch } = await import(new URL('src/scenes/watch.js', document.baseURI).href);
       const own = { id: 'own', side: 'player', state: 'idle', path: [], x: 5, y: 5 };
       const foe = { id: 'foe', side: 'enemy', state: 'moving', path: [{ x: 1, y: 1 }], x: 6, y: 5 };
       let now = 20;
@@ -144,8 +144,8 @@ test('a squad at rest is warned of the same enemy once, until it moves or is hur
 test('a commander who falls is beaten, even when the damage is against us', async () => {
   await play(gameInCamp(), async (p) => {
     const { heading, said } = await p.page.evaluate(async () => {
-      const { readResult } = await import('/src/scenes/battleresult.js');
-      const { content: data } = await import('/src/data/index.js');
+      const { readResult } = await import(new URL('src/scenes/battleresult.js', document.baseURI).href);
+      const { content: data } = await import(new URL('src/data/index.js', document.baseURI).href);
       const input = { left: { name: 'Ours', leaderId: 'a', units: [] }, right: { name: 'Theirs', leaderId: 'b', units: [] } };
       return readResult({ content: data }, { input, result: { result: { winner: 'right', reason: 'damage', damage: { left: 118, right: 286 }, hp: {} } }, tally: {}, cards: null, triumph: { name: 'Warden Lull', won: true } });
     });
@@ -158,10 +158,10 @@ test('a battle lost for want of health says what heals, by the rules', async () 
   const { healPerHour } = content.rules.map;
   await play(gameOnMap([], { ticks: 60 }), async (p) => {
     const told = await p.page.evaluate(async () => {
-      const { createAsk } = await import('/src/ui/ask.js');
-      const { mainReason } = await import('/src/scenes/battleresult.js');
-      const { textWidth } = await import('/src/ui/text.js');
-      const { content: data } = await import('/src/data/index.js');
+      const { createAsk } = await import(new URL('src/ui/ask.js', document.baseURI).href);
+      const { mainReason } = await import(new URL('src/scenes/battleresult.js', document.baseURI).href);
+      const { textWidth } = await import(new URL('src/ui/text.js', document.baseURI).href);
+      const { content: data } = await import(new URL('src/data/index.js', document.baseURI).href);
       const session = { game: window.__game.state, sim: null };
       const unit = (id) => ({ id, name: id, class: Object.keys(data.classes)[0], level: 5, hp: 30, stats: { hp: 100 }, row: 1, rows: [{ count: 2 }, { count: 2 }, { count: 1 }] });
       const app = { content: data, session };
@@ -557,8 +557,8 @@ test('news that asks nothing of the player leaves the clock running, and leads t
 test('every loss has a reason, and a rout is not blamed on a detail', async () => {
   await play(gameInCamp(), async (p) => {
     const [rout, detail, close] = await p.page.evaluate(async () => {
-      const { mainReason } = await import('/src/scenes/battleresult.js');
-      const { content: data } = await import('/src/data/index.js');
+      const { mainReason } = await import(new URL('src/scenes/battleresult.js', document.baseURI).href);
+      const { content: data } = await import(new URL('src/data/index.js', document.baseURI).href);
       const name = Object.keys(data.classes).find((id) => !data.classes[id].tags.includes('undead'));
       const unit = (id, count = 2) => ({ id, name: id, class: name, level: 5, hp: 100, stats: { hp: 100 }, row: 1, rows: [{ count: 2 }, { count }, { count: 1 }] });
       const app = { content: data, session: { game: { cards: [] } }, ask: { hasPlace: () => true, tooManyCards: () => 0 } };

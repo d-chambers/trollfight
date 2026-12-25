@@ -47,7 +47,7 @@ test('a lost base ends the map, and it can be tried again', async () => {
   await p.click('march');
   await p.story();
   const lost = await p.page.evaluate(async () => {
-    const { content: data } = await import('/src/data/index.js');
+    const { content: data } = await import(new URL('src/data/index.js', document.baseURI).href);
     // Nobody defends the bridge; somebody comes for it in the end.
     for (let i = 0; i < 60; i++) {
       const { matched, activity } = window.__game.fastForward({ until: 'defeat', maxSteps: 40000 });

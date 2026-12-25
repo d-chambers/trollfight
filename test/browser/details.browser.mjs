@@ -192,9 +192,9 @@ test('a click on a hint does not reach the map, and panning ends when a window o
 test('the ground a tooltip names has the defence a battle there gives', async () => {
   await play({}, async (p) => {
     const wrong = await p.page.evaluate(async () => {
-      const { content: data } = await import('/src/data/index.js');
-      const { createGround } = await import('/src/scenes/mapview.js');
-      const { terrainAt, speedAt } = await import('/src/sim/path.js');
+      const { content: data } = await import(new URL('src/data/index.js', document.baseURI).href);
+      const { createGround } = await import(new URL('src/scenes/mapview.js', document.baseURI).href);
+      const { terrainAt, speedAt } = await import(new URL('src/sim/path.js', document.baseURI).href);
       const out = [];
       for (const map of Object.values(data.maps)) {
         const ground = createGround(data, map);
@@ -251,8 +251,8 @@ test('a lost turn is taken off the turns that are left', async () => {
   const { input, fighters } = game.map.battle;
   await play({}, async (p) => {
     const [before, after] = await p.page.evaluate(async ([given, now]) => {
-      const { content: data } = await import('/src/data/index.js');
-      const { createField } = await import('/src/scenes/battlefield.js');
+      const { content: data } = await import(new URL('src/data/index.js', document.baseURI).href);
+      const { createField } = await import(new URL('src/scenes/battlefield.js', document.baseURI).href);
       const field = createField({ content: data, settings: { battleSpeed: 1 } }, given, now);
       const unit = Object.values(field.units).find(({ actionsLeft }) => actionsLeft > 0);
       const had = unit.actionsLeft;

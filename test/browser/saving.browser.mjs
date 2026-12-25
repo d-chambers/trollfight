@@ -208,9 +208,9 @@ test('saving is quick enough not to be seen', async () => {
   await p.frames(30);
   await p.click('menu');
   const worst = await p.page.evaluate(async () => {
-    const { createStorage } = await import('/src/core/storage.js');
-    const { content } = await import('/src/data/index.js');
-    const sim = await import('/src/sim/index.js');
+    const { createStorage } = await import(new URL('src/core/storage.js', document.baseURI).href);
+    const { content } = await import(new URL('src/data/index.js', document.baseURI).href);
+    const sim = await import(new URL('src/sim/index.js', document.baseURI).href);
     const data = window.__game.state;
     data.log = Array.from({ length: 1500 }, () => 'forty letters of a very long campaign...'); // 60 KB more
     const storage = createStorage(localStorage);

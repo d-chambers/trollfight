@@ -8,7 +8,7 @@ import { gameInCamp, gameOnMap, startPlayer } from './player.mjs';
 async function play(options, body) {
   const p = await startPlayer(options);
   try {
-    await body(p, () => p.page.evaluate(async () => (await import('/src/scenes/secrets.js')).heard.text));
+    await body(p, () => p.page.evaluate(async () => (await import(new URL('src/scenes/secrets.js', document.baseURI).href)).heard.text));
     assert.deepEqual(await p.trouble(), []);
   } finally {
     await p.close();
