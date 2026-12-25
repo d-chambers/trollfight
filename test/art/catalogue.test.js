@@ -89,7 +89,7 @@ test('the Standing Court is built from its terrain, and its crowd keeps off the 
 });
 
 test('story pictures of what has changed differ from the place before it changed', () => {
-  const pairs = [['schoolhouse', 'schoolhouse_empty'], ['schoolhouse', 'schoolhouse_back_room'], ['bridge_night', 'bridge_parade'], ['bridge_parade', 'bridge_crown'], ['camp_hills', 'camp_dob'], ['camp_dob', 'camp_dob_called'], ['halt_gate', 'halt_gate_open'], ['standing_court', 'court_roll'], ['standing_court', 'court_fallen']];
+  const pairs = [['schoolhouse', 'schoolhouse_empty'], ['schoolhouse', 'schoolhouse_back_room'], ['bridge_night', 'bridge_parade'], ['bridge_parade', 'bridge_crown'], ['roadside_fallen', 'roadside_grumma'], ['camp_hills', 'camp_dob'], ['camp_dob', 'camp_dob_called'], ['halt_gate', 'halt_gate_open'], ['standing_court', 'court_roll'], ['standing_court', 'court_fallen']];
   for (const [before, after] of pairs) {
     const [a, b] = [before, after].map((id) => lib.renderBackground(id)?.bmp.px);
     assert.ok(a && b, `${before} and ${after} are drawn`);

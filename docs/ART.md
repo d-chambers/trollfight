@@ -42,7 +42,8 @@ The first four rows hold in greyscale. Never tell the sides apart by colour alon
 | `bridge_lamp` | the last shot of `ashes`: one lamp, one troll |
 | `schoolhouse_empty`, `schoolhouse_back_room` | the class laid to rest; the class hidden |
 | `camp_marsh_school` | seven small shapes in the lit window |
-| `eelmarket`, `grudge_island`, `roadside_fallen` | Tansy; the hermit; the wounded boy |
+| `eelmarket`, `grudge_island`, `roadside_fallen`, `roadside_grumma` | Tansy; the hermit; the wounded boy, alone and then with Grumma |
+| `court_empty`, `court_empty_dawn` | the hall after the last name, before and after the two pennies are on the step |
 | `hollowell`, `rootmarket`, `dry_cellar`, `hill_lane_dusk` | Rush; Mump; the seed corn; Dob on his way down |
 | `hill_farm_rest` | the four hundred lying in the furrows |
 | `camp_dob`, `camp_dob_called`, `hill_grave` | Dob dead; Dob answering; his burial |
