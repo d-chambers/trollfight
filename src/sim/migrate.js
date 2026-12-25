@@ -42,15 +42,15 @@ export function toVersion5(game) {
 
 /**
  * Version 5 to 6: squads stand in two rows instead of three. The middle row joins the back one, or the front one where nobody
- * stood there. `repairSave` parts those who end up in one place, and starts a fight in progress again.
+ * stood there. `repairSave` parts those who end up in one place, and starts a fight in progress again, so its cards come back.
  */
 export function toVersion6(game) {
   const inTwoRows = (squads) => Object.fromEntries(Object.entries(squads).map(([id, squad]) => {
-    const front = Math.min(...squad.members.map((member) => member.row));
+    const front = squad.members.some((member) => member.row === 0) ? 0 : 1;
     return [id, { ...squad, members: squad.members.map((member) => ({ ...member, row: member.row === front ? 0 : 1 })) }];
   }));
   const map = game.map && { ...game.map, squads: inTwoRows(game.map.squads), battle: game.map.battle && { input: game.map.battle.input } };
-  return { ...game, squads: inTwoRows(game.squads), map };
+  return { ...game, squads: inTwoRows(game.squads), map, cards: [...game.cards, ...(game.map?.battle?.cardsPlayed ?? [])] };
 }
 
 /**

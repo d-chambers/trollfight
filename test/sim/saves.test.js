@@ -61,18 +61,27 @@ test('squads of three rows stand in two, each in a place of their own, and a fig
   Object.assign(b, { row: 1, col: 1 });
   Object.assign(c, { row: 2, col: 1 });
   Object.assign(d, { row: 2, col: 2 });
+  const [held, spent] = data.deck.splice(0, 2);
+  data.cards = [held];
+  data.map.battle.cardsPlayed = [spent];
   const game = load({ version, data });
   assert.deepEqual(sim.validateGame(content, game), []);
   const { members } = game.squads[own.id];
   assert.deepEqual(members.map((member) => member.row), [0, 1, 1, 1]);
   assert.equal(new Set(members.map((member) => `${member.row}${member.col}`)).size, members.length);
   const { battle } = game.map;
-  assert.deepEqual([battle.turns, battle.result], [0, null]);
+  assert.deepEqual([battle.turns, battle.result, battle.cardsPlayed], [0, null, []]);
+  assert.deepEqual(game.cards, [held, spent], 'a card spent on the fight comes back with it');
   for (const unit of [...battle.input.left.units, ...battle.input.right.units]) assert.equal(unit.rows.length, 2);
 
   // With nobody in front, the middle row was the front.
   own.members.forEach((member, i) => Object.assign(member, { row: i ? 2 : 1, col: i % 3 }));
-  assert.deepEqual(load({ version, data }).squads[own.id].members.map((member) => member.row), [0, 1, 1, 1]);
+  const rows = () => load({ version, data }).squads[own.id].members.map((member) => member.row);
+  assert.deepEqual(rows(), [0, 1, 1, 1]);
+  // Archers with nobody before them stay archers.
+  own.members.splice(3);
+  own.members.forEach((member, col) => Object.assign(member, { row: 2, col }));
+  assert.deepEqual(rows(), [1, 1, 1]);
 });
 
 test('a migrated save has every field a new game has', () => {

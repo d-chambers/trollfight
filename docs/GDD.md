@@ -787,7 +787,7 @@ A seeded prototype of section 3 with the class and action tables of section 4 (`
 | giant: tollwarden, barrow_giant, slinger, souptender | 49 | mixed: banneret, stonefist, gravedancer, stormcaller (earth), thornbow | 77 |
 
 - **Composition, not level.** At equal level a pairing ranges from 6% to 97%. One extra level for the whole squad wins 63% at level 5 and 58% at level 12; two levels 72% and 68%; three 80% and 74%.
-- **Position.** The same squads with front and back rows exchanged win 4% (level 5) and 1% (level 12) of battles. A squad with its archers covered won 30% against the level 5 field; the same five in one column, 5%; archers in front, 2%.
+- **Position** (measured with three rows and cover). The same squads with front and back rows exchanged win 4% (level 5) and 1% (level 12) of battles. A squad with its archers covered won 30% against the level 5 field; the same five in one column, 5%; archers in front, 2%.
 - **Tactics**, one side changed and the other on `best`: `best` 51% / 50%, `weak` 43% / 56%, `strong` 53% / 55%, `leader` 44% / 52% at levels 5 / 12. In the campaign run, `weak` and `strong` win about 90% of battles against 86% for `best`.
 - **Elements and time.** Against pale guards with a candlebearer, a tollwarden's squad with two slingers won 72%, two fire mudcallers 94%, two frost mudcallers 68%, two souptenders 78%. The same risen squad beat a shield squad 33% of the time at night and 2% by day.
 - **Leaders.** In a mirror match, alignment 80 by day wins 62% and alignment 20, 33%; charisma 80 wins 63%, 20 wins 38%; luck 70 wins 59%, 30 wins 41%.
@@ -806,16 +806,16 @@ The Hearthlord fell 0.0 to 0.4 times per map. No starting type is more than 2 po
 
 The campaign figures above come from the prototype, before the map rules existed. The whole game is measured with bots:
 
-**Bot campaigns** (`tools/bot.mjs`, players version 1, 48 campaigns a style, seeds 9001 to 9048). No attempt stalled. The seeds were also used to settle the finale's last rule, so its figures may flatter it a little. The new squads in the finale were later moved from 04:00 to noon on day 10: on 32 of the same seeds that gives 38 / 94 / 78%, and 72 / 100 / 91% within three.
+**Bot campaigns** (`tools/bot.mjs`, players version 1, 40 campaigns a style, seeds 1 to 40), with two rows and melee that stops at the front one. No attempt stalled.
 
 | Map | First attempt: naive / cautious / aggressive | Within three | Median minutes |
 | --- | --- | --- | --- |
-| `map1` | 100 / 100 / 100% | 100 / 100 / 100% | 10 / 11 / 8 |
-| `map2` | 94 / 98 / 90% | 100 / 100 / 100% | 21 / 20 / 18 |
-| `map3` | 54 / 92 / 98% | 90 / 100 / 100% | 29 / 23 / 21 |
-| `finale` | 42 / 88 / 90% | 86 / 100 / 98% | 18 / 13 / 10 |
+| `map1` | 100 / 100 / 100% | 100 / 100 / 100% | 10 / 10 / 8 |
+| `map2` | 80 / 100 / 83% | 98 / 100 / 95% | 27 / 21 / 21 |
+| `map3` | 36 / 85 / 63% | 67 / 100 / 87% | 28 / 26 / 25 |
+| `finale` | 42 / 73 / 67% | 77 / 98 / 91% | 15 / 12 / 11 |
 
-On other seeds the naive player won `map2` 81% of the time (32 campaigns), so single figures move by 10 points or more.
+With three rows, when melee could pass the front one at a cost, 24 campaigns a style on seeds 1 to 24 gave 42 / 100 / 100% on `map3` and 70 / 88 / 71% in the finale at the first attempt. A squad whose front row has fallen now loses nearly every battle, so sending out the wounded costs more. Single figures move by 10 points or more on other seeds.
 
 **Waiting at the base** (`--sits`). At the Court Door it wins 22% of first attempts with an ordinary army (32 campaigns); before the hall marched together it won every time. With 12,000 more gold to prepare with, an almost identical earlier version gave 44% (16 campaigns). On the three main maps it still wins every time, on the day after the commander marches, but slowly and with little reputation. That is accepted.
 

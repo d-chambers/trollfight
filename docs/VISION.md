@@ -21,7 +21,7 @@ Serious dark fantasy with dry troll humour in the dialogue. The stakes are real,
 
 - Three connected main maps with an army that carries over, then a final boss, with at least three endings driven by reputation, alignment and choices.
 - Real-time squad movement on a terrain map, with pause and speed controls. Squads deploy from a base for a cost, capture towns and temples, and earn income. Day and night matter.
-- 3x3 formations and automatic battles: row decides each unit's action and number of actions, tactics are selectable, the leader matters, damage dealt decides the winner, and the loser is pushed back.
+- formations of two rows by three and automatic battles: row decides each unit's action and number of actions, tactics are selectable, the leader matters, damage dealt decides the winner, and the loser is pushed back.
 - Alignment, charisma and reputation. Who liberates a town, and who they kill, matters.
 - About 20 player classes with promotions, large units taking two slots, distinct enemy classes, equipment, recruitment, special characters, hidden towns and buried items.
 - A full 22-card tarot deck: drawn on liberation, with an immediate effect, and playable in battle.
