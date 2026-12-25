@@ -176,6 +176,7 @@ All are `{ type, ...fields }`. `where` says in which activities they are legal; 
 | `leaveMap` | | victory |
 | `deploy` | `squadId, siteId` | march |
 | `move` | `squadId, to: {x, y}, append?` (append adds a waypoint) | march |
+| `pursue` | `squadId, targetId` (follows an enemy squad until contact; stops with an event if it is lost) | march |
 | `stop` | `squadId` | march |
 | `recall` | `squadId` (must stand on an owned base) | march |
 | `useItem` | `itemId, unitId` | march, camp |

@@ -539,6 +539,7 @@
  * @property {boolean} routed           leader fell: walks home by itself, cannot be ordered or capture
  * @property {boolean} reformed         an enemy squad that has already reformed once
  * @property {number|null} restingSince tick at which it began resting, or null
+ * @property {Id|null} pursuing         enemy squad it was ordered to follow, or null
  */
 
 // ---------------------------------------------------------------- battle
