@@ -17,6 +17,21 @@ test('a new player gets from the title to camp', async () => {
 test('a squad deploys and marches where it is told', async () => {
   await p.click('march');
   await p.story();
+  await p.click('deploy');
+  const { chosen } = (await p.look()).view;
+  const places = async () => Object.fromEntries((await p.state()).squads[chosen].members.map(({ unitId, row, col }) => [`unit:${unitId}`, `cell:${row}:${col}`]));
+  const before = await places();
+  const [one, other] = Object.keys(before);
+  const empty = (await p.look()).targets.find((t) => t.id.startsWith('cell:')).id;
+  await p.drag(one, empty);
+  assert.equal((await places())[one], empty, 'dragged to an empty place before leaving');
+  await p.click(other);
+  assert.ok((await p.look()).view.toasts.some((text) => text.includes('drag')), 'a plain click says how');
+  assert.ok((await p.look()).view.toastBoxes.length > 0, 'where it can be seen');
+  await p.shot('deploy-dragged');
+  await p.drag(one, other);
+  assert.deepEqual([(await places())[one], (await places())[other]], [before[other], empty], 'dragged onto someone, they swap');
+  await p.press('Escape');
   await p.sendOut(null, 'soakham');
   const { deployed } = (await p.state()).map;
   const [entry] = Object.values(deployed).filter((squad) => squad.side === 'player');

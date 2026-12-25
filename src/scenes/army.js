@@ -19,6 +19,12 @@ export function act(app, command) {
   return result.ok;
 }
 
+/** The command that puts a unit in a squad's grid. A large one dropped on the right-hand column belongs one cell to the left. */
+export function placing({ session, content }, squadId, unitId, row, col) {
+  const { size } = content.classes[session.game.units[unitId].class];
+  return { type: 'placeUnit', unitId, squadId, row, col: size === 2 ? Math.min(col, 1) : col };
+}
+
 export function drawBackdrop(ctx) {
   rect(ctx, 0, 0, 640, 360, '#16121e');
   for (let y = 0; y < 360; y += 24) for (let x = (y / 24) % 2 ? -12 : 0; x < 640; x += 48) {
@@ -53,12 +59,9 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
   const squad = () => session.game.squads[current] ?? null;
   const memberOf = (id) => squad()?.members.find((m) => m.unitId === id);
   const deployed = (id) => Boolean(ask.deployed(id));
-  const place = (id, row, col) => ({ type: 'placeUnit', unitId: id, squadId: current, row, col });
-  /** A large unit dropped on the right-hand column belongs one cell to the left. */
-  const fit = (id, col) => (content.classes[session.game.units[id].class].size === 2 ? Math.min(col, 1) : col);
 
   function put(id, row, col) {
-    change(place(id, row, fit(id, col)));
+    change(placing(app, current, id, row, col));
     selected = id;
     moving = false;
   }
@@ -206,7 +209,7 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
         onInspect: (id) => open(app, unitScene(app, id)),
         drop(payload, row, col) {
           if (!payload.unitId) return null;
-          return why(session.check(place(payload.unitId, row, fit(payload.unitId, col)))) || true;
+          return why(session.check(placing(app, current, payload.unitId, row, col))) || true;
         },
         onDrop: (payload, row, col) => put(payload.unitId, row, col),
       },

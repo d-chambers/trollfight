@@ -2,7 +2,7 @@
 import { getIcon } from '../art/index.js';
 import { blit } from '../core/draw.js';
 import { playMusic, playSfx } from '../audio/index.js';
-import { act, armyScene } from './army.js';
+import { act, armyScene, placing } from './army.js';
 import { drawCard } from './newgame.js';
 import { unitScene } from './unit.js';
 import { dim, rect } from '../ui/paint.js';
@@ -20,6 +20,7 @@ export function deployScene(app, baseId) {
     const squadId = chosen;
     if (act(app, { type: 'deploy', squadId, siteId: baseId })) app.scenes.pop({ deployed: squadId });
   }
+  const explain = () => app.toasts.add('To move someone, hold the button on them, drag, and let go.', 'bad');
   return createScene(app, {
     name: 'deploy',
     under: (ctx) => dim(ctx, 0.45),
@@ -55,8 +56,15 @@ export function deployScene(app, baseId) {
       const refused = squad ? why(session.check({ type: 'deploy', squadId: chosen, siteId: baseId })) : 'There is no squad to send.';
       if (squad) {
         const info = ask.squad(chosen);
-        ui.text('Front', 306, 60, { font: 'small', color: C.faint, w: 252, align: 'center' });
-        formation(ui, app, 331, 71, { members: squad.members, unitOf: ask.unit, leaderId: squad.leaderId, cell: [68, 57] });
+        ui.text('Front row on top. Drag to rearrange.', 306, 60, { font: 'small', color: C.faint, w: 252, align: 'center' });
+        formation(ui, app, 331, 71, {
+          members: squad.members, unitOf: ask.unit, leaderId: squad.leaderId, cell: [68, 57],
+          edit: {
+            emptyTip: () => 'Drag someone here.', onCell: explain, onUnit: explain,
+            drop: ({ unitId }, row, col) => why(session.check(placing(app, squad.id, unitId, row, col))) || true,
+            onDrop({ unitId }, row, col) { if (act(app, placing(app, squad.id, unitId, row, col))) playSfx(SFX.order); },
+          },
+        });
         ui.text(`${Math.round(info.speed * 10) / 10} tiles an hour on a road, ${info.slots} of 5 slots`, 306, 245, { font: 'small', color: C.dim, w: 252, align: 'center' });
         const daily = Math.round((info.cost * content.rules.economy.upkeepPercent) / 100);
         ui.block(info.cost ? `Costs ${info.cost} gold now, and about ${daily} each day it stays out.` : 'Costs nothing to send or keep out.', 306, refused ? 256 : 260, 252, { font: refused ? 'small' : 'body', color: info.cost ? C.gold : C.good, align: 'center' });
