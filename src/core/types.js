@@ -106,7 +106,7 @@
  * @typedef {Object} ActionDef
  * @property {Id} id
  * @property {string} name
- * @property {'melee'|'ranged'|'magic'|'heal'|'status'|'buff'|'raise'} kind  melee reaches only the nearest occupied row
+ * @property {'melee'|'ranged'|'magic'|'heal'|'status'|'buff'|'raise'} kind  melee may hit anyone, but a target behind a living squadmate in its column is covered (GDD)
  * @property {Element} element
  * @property {number} power             percent of the attacking stat
  * @property {number} accuracy          percent before evasion
@@ -128,7 +128,7 @@
  * @property {string} [kind]            equipment family, matched against ClassDef.equipKinds, e.g. 'blade'
  * @property {Slot} [slot]
  * @property {Partial<Stats>} [stats]   added while equipped
- * @property {Element} [element]        changes physical attacks to this element
+ * @property {Element} [element]        changes physical attacks to this element; for classes with ability `channel`, changes magic instead
  * @property {Object<Element, number>} [resist]
  * @property {Effect[]} [use]           consumables; `unit` effects hit the chosen unit
  * @property {number} price             0: cannot be bought or sold
@@ -174,6 +174,7 @@
  * @property {number} [level]
  * @property {number} [alignment]
  * @property {number} [charisma]
+ * @property {number} [luck]
  * @property {Partial<Stats>} [stats]   added to the class's stats
  * @property {boolean} [canLead]        overrides the class
  * @property {Object<Slot, Id>} [equip]
@@ -357,6 +358,7 @@
  * @property {number} [exp]
  * @property {number} [alignment]
  * @property {number} [charisma]
+ * @property {number} [luck]
  * @property {Partial<Stats>} [stats]   permanent
  */
 
@@ -470,6 +472,7 @@
  * @property {Stats} stats              own stats before equipment; stats.hp is maximum hp
  * @property {number} alignment         0-100
  * @property {number} charisma          0-100
+ * @property {number} luck              0-100, starts at 50
  * @property {Object<Slot, Id>} equip   empty slots are missing
  * @property {string} palette
  * @property {number} kills
@@ -517,6 +520,7 @@
  * @property {AiOrder|null} order       null for the player's
  * @property {Point} home               where it started
  * @property {number} orderStep         index into patrol points or capture sites
+ * @property {boolean} routed           leader fell: walks home by itself, cannot be ordered or capture
  */
 
 // ---------------------------------------------------------------- battle
@@ -554,8 +558,8 @@
  * @property {number} row
  * @property {number} col
  * @property {number} hp
- * @property {Stats} stats              final: equipment, night and alignment already counted
- * @property {Element} element          of its physical attacks
+ * @property {Stats} stats              final: equipment, night, alignment, luck, leader charisma and banner already counted
+ * @property {Element} element          of its physical attacks, or of its magic for classes with ability `channel`
  * @property {Object<Element, number>} resist
  * @property {[RowAction, RowAction, RowAction]} rows
  * @property {number} alignment
@@ -586,6 +590,8 @@
  * @property {{status: Status, rounds: number}[]} statuses
  * @property {Partial<Stats>} percent   stat changes from cards and buffs, in percent
  * @property {boolean} raised           fell and was raised
+ * @property {boolean} raiseUsed        has spent its one raise this battle
+ * @property {boolean} burned           last hit taken was fire or light, so `unquiet` undead stay down
  */
 
 /**
