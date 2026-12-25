@@ -147,6 +147,41 @@ own('orla', 'tollwarden', {
   },
 });
 
+// Asleep under a village for so long that they forgot. The whole bridge came along: the lamp, the bench, and somebody's washing.
+NAMED.patience = { ...UNITS.bridgewyrm, of: 'bridgewyrm', draw: (S, p, info) => UNITS.bridgewyrm.draw(S, p, info, {
+  skin: 'slate',
+  span(s, b, w) {
+    for (const x of [-38, -17, 7]) s.part('stone', (q) => q.poly([[x - 5, x < -30 ? 3 : 10], [x - 3.6, -9], [x + 3.6, -9], [x + 5, x < -30 ? 3 : 10]], { bevel: 2 }), { bias: -0.08 });
+    s.part('stone', (q) => { q.poly([[-47, -13], [-18, -18], [18, -13], [18, -7], [10, -7], [3, -11], [-5, -12], [-12, -7], [-22, -7], [-27, -12], [-34, -11], [-42, -7], [-47, -7]], { bevel: 2 }); });
+    for (let x = -43; x < 17; x += 6) s.line(x, -13.6 - (1 - Math.abs(x + 17) / 34) * 4, x, -10 - (1 - Math.abs(x + 17) / 34) * 4, 'stone', 1, { over: true });
+    s.part('stone', (q) => { q.chain([[-47, -15.4, 1.7], [-18, -20.4, 1.7], [18, -15.4, 1.7]]); for (const x of [-47, 18]) q.limb(x, -8, 2.6, x, -19, 2.4); });
+    s.part('mosstuft', (q) => { q.ball(-40, -11, 5, 2); q.limb(-42, -11, 1.6, -43, -3, 0.8); q.ball(2, -14, 4, 1.7); q.limb(4, -13, 1.4, 4, -7, 0.7); }, { shade: false });
+    s.part('wood', (q) => { q.limb(-38, -22.6, 1, -28, -23.8, 1); q.limb(-38, -27, 0.9, -28, -28.2, 0.9); q.limb(-37, -18, 0.8, -37, -27, 0.8); q.limb(-29, -19, 0.8, -29, -28, 0.8); }, { shade: false }); // the bench
+    s.part('iron', (q) => { q.limb(-16, -20, 1.2, -16, -40, 1); q.poly([[-20, -41], [-12, -41], [-13, -50], [-19, -50]], { bevel: 1 }); q.poly([[-21, -49], [-16, -54], [-11, -49]], { bevel: 1 }); }, { shade: false }); s.part(b.shut ? 'dark' : 'fire', (q) => q.ball(-16, -45, 2.6, 3.4), { flat: b.shut ? 1 : 5, shade: false }); // still lit
+    s.part('wood', (q) => { q.limb(-46, -17, 0.9, -46, -38, 0.8); q.limb(15, -15, 0.9, 15, -34, 0.8); }, { shade: false }); s.line(-46, -37, -30, -34, 'linen', 5).line(-30, -34, -16, -37, 'linen', 5).line(-16, -37, 0, -32, 'linen', 5).line(0, -32, 15, -33, 'linen', 5);
+    for (const [x, y, r, l] of [[-41, -36, 'russet', 7], [-24, -35, 'linen', 9], [-9, -34, 'mustard', 7], [5, -32, 'indigo', 10]]) s.part(r, (q) => q.poly([[x - 3, y], [x + 3, y], [x + 3.4 + w * 0.6, y + l], [x + w * 0.6, y + l - 1.6], [x - 3 + w * 0.6, y + l]], { bevel: 1 }), { shade: false }); // nobody has taken it in
+  },
+  over(s, b, w) {
+    s.part('mosstuft', (q) => q.chain([[-1, -4, 1.2], [2.6, -5.6, 1.5], [7, -6.4, 1]]), { shade: false }); if (b.shut) s.line(2, -2, 5.6, -2, 'slate', 0); else { s.part('shroud', (q) => q.ball(4, -2.2, 1.9, 1.6), { shade: false, flat: 5 }); s.part('dark', (q) => q.ball(4.8, -1.9, 0.8, 0.9), { shade: false, line: false }); } // sorry to have kept you
+    s.part('turnip', (q) => { q.chain([[-8, 4, 2.4], [-4, 7.6, 2.6], [1, 7, 2.2]]); q.poly([[-6, 7], [-1.6, 8], [-2 + w * 0.5, 17], [-6 + w * 0.5, 16]], { bevel: 1.2 }); }); s.line(-6, 12, -2, 13, 'turnip', 5, { over: true }).line(-6, 5, -4, 9, 'turnip', 5, { over: true }); // knitted by several generations
+    s.part('leather', (q) => q.ball(-4, -6.6, 5.6, 2.4)); s.line(-9, -7, 1, -6, 'mustard', 4, { over: true }); if (!b.shut) { s.part('linen', (q) => { q.ball(-4, -9.4, 3.6, 2.4); q.ball(-1, -12.4, 1.9); }, { shade: false }); s.dot(-0.4, -13, 'dark', 0).dots([[1.4, -12], [2.4, -12]], 'mustard', 4); } else s.part('linen', (q) => { q.ball(-5, -8.4, 1.6, 1.4); q.ball(-2, -8.4, 1.6, 1.4); }, { shade: false });
+  },
+}) };
+
+// The Surveyor of Bridges: a builder in an undyed apron, with a spirit level where others carry a sword.
+own('plumb', 'parade_marshal', {
+  build: { leg: 9, torso: 12, chest: 9, hip: 8, legR: 3.4, armR: 3.2, hand: 3.8, headX: 2, headY: -6, head: 1.06, stance: 5, upper: 7, fore: 7 },
+  draw(S, j, p) {
+    const f = faceOf('plumb'), c = j.chest, h = j.hip, skin = f.skin, w = p.sway;
+    arm(S, j, false, { skin, sleeve: 'ash', long: true, cuff: 'shroud' }); legs(S, j, { skin, cloth: 'ash', boot: 'dark' }); torso(S, j, 'ash', { belly: 3, hem: 2 });
+    S.part('linen', (s) => s.poly([[c[0] - 2, c[1] + 1], [c[0] + 7, c[1] + 1], [h[0] + 10, h[1] - 1], [h[0] + 9 + w, -5], [h[0] - 4 + w, -5], [h[0] - 5, h[1] - 1]], { bevel: 2.4 }), { shade: false }); belt(S, j, 'leather', { buckle: 'gold' }); S.line(h[0] - 1, h[1] + 3, h[0] + 6, h[1] + 3, 'linen', 1);
+    S.part('mustard', (s) => { s.poly([[h[0] + 1, h[1] + 3], [h[0] + 1, h[1] - 3], [h[0] + 3, h[1] - 3], [h[0] + 3, h[1] + 3]], { bevel: 0.6 }); }, { shade: false }); S.line(h[0] - 8, h[1] + 1, h[0] - 9 + w, h[1] + 9, 'linen', 5); S.part('brass', (s) => s.poly([[h[0] - 11 + w, h[1] + 9], [h[0] - 7 + w, h[1] + 9], [h[0] - 9 + w, h[1] + 14]], { bevel: 1 })); // his plumb line
+    head(S, j, { ...f, over: wear('plumb') });
+    near(S, j, (s) => { s.part('wood', (q) => q.poly([[-2.4, 5], [-2.4, -26], [2.4, -26], [2.4, 5]], { bevel: 1.2 })); for (const y of [4, -25]) s.part('brass', (q) => q.limb(-2, y, 1, 2, y, 1), { shade: false }); s.part('sap', (q) => q.poly([[-1.2, -8], [-1.2, -15], [1.2, -15], [1.2, -8]], { bevel: 0.6 }), { flat: 4, shade: false }); s.dot(0, -12, 'shroud', 5); });
+    arm(S, j, true, { skin, sleeve: 'ash', long: true });
+  },
+});
+
 export const NAMED_IDS = Object.keys(NAMED);
 const hash = (text) => { let h = 7; for (const ch of String(text)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0; return h ^ (h >>> 7); };
 /** The picture id of a unit, the same every time: a named person while they keep their trade, otherwise one of the looks of their class. */

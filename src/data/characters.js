@@ -18,6 +18,8 @@ const numbers = {
   verity: { level: 14, alignment: 40, charisma: 68, luck: 50, stats: { hp: 60, int: 4 } },
   lull: { level: 8, alignment: 45, charisma: 68, luck: 50, stats: {} },
   sib: { level: 6, alignment: 55, charisma: 54, luck: 50, stats: { int: 1, hp: 6 } },
+  plumb: { level: 17, alignment: 48, charisma: 60, luck: 50, stats: {} },
+  patience: { level: 16, alignment: 62, charisma: 50, luck: 60, stats: { hp: 30, agi: -2 } },
   harrow: { level: 13, alignment: 42, charisma: 72, luck: 50, stats: { hp: 30, str: 2, agi: -3 } },
   linnet: { level: 18, alignment: 38, charisma: 74, luck: 50, stats: { agi: 4, dex: 4, hp: -10 } },
   prim: { level: 19, alignment: 45, charisma: 66, luck: 50, stats: { int: 6, str: -4 } },

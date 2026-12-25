@@ -8,7 +8,7 @@ import { chain } from './units_parade.js';
 import { drawUnitInto } from './units.js';
 import { barrel, eels, heaps, sack, stall, table } from './props.js';
 
-export function sides({ no, flat, sky, lantern, drifts, camp, court }) {
+export function sides({ no, flat, sky, hut, lantern, drifts, camp, court }) {
   // The Drowned Toll
   /** A length of causeway standing out of the water, ragged at the ends where it has gone. */
   const bank = (p, x0, x1, y, h) => {
@@ -164,6 +164,17 @@ export function sides({ no, flat, sky, lantern, drifts, camp, court }) {
       p.part('stone', (s) => s.poly([[206, 214], [206, 190], [266, 190], [266, 214]], { bevel: 4 })); sitter(p, 236, 214, 1.7, { ramp: 'slate', hair: 'shroud' }); lantern(p, 284, 216, 1.7); p.glow(292, 160, 190, 110, { lift: 1.5 }); p.vignette(1.4, 0.6);
     },
     camp_quarry(p) { camp(p, 'snownight', () => { face(p, -10, 660, 34, 112, 78, 8, -0.32); face(p, -10, 660, 104, 184, 88, 9, -0.22); names(p, 6, 116, 634, 180, 11, 15, 0.3); p.gradient(176, H, [['pale', 1], ['pale', 2], ['pale', 2], ['indigo', 2]], { tex: 1.8, persp: true }); drifts(p, 192, 350, 'pale', 3); }); p.snowfall(130); },
+    bridge_walked(p) { // up on the hill road with everything still on her, and a gap in the valley where she used to be
+      sky(p, 'dusk', 150, { seed: 17 }); p.ridge(120, 26, 0.007, 12, 'indigo', [3, 2, 2], { to: 160 }); p.gradient(140, 236, [['forest', 3], ['forest', 2], ['forest', 2]], { tex: 1.4, persp: true });
+      for (let y = 142; y < 236; y++) { const x = 92 + Math.sin(y * 0.07) * 16 - (y - 142) * 0.5, w = 5 + (y - 142) * 0.34; for (let q = -w; q < w; q++) p.put(x + q, y, 'water', hash2((x + q) >> 2, y, 4) > 0.86 ? 5 : 3); } // the river, and a road that stops at it on both sides
+      for (const [a, b] of [[-4, 74], [106, 196]]) for (let x = a; x < b; x++) for (let q = 0; q < 4; q++) p.put(x, 162 + q + Math.sin(x * 0.04) * 1.6, 'leather', q === 3 ? 2 : 4);
+      for (const [x, k, r, lit] of [[20, 0.42, 'russet', true], [48, 0.36, 'leather', true], [136, 0.4, 'leather', true], [168, 0.36, 'russet', false]]) hut(p, x, 160, k, { roof: r, lit });
+      const top = (x) => 216 - 26 * Math.exp(-(((x - 330) / 210) ** 2)) + Math.max(0, 200 - x) * 0.1; for (let x = 0; x < W; x++) for (let y = Math.round(top(x)); y < H; y++) { const d = y - top(x), h = hash2(x >> 2, y >> 1, 9), road = d > 10 && d < 34 + h * 2; p.put(x, y, road ? 'leather' : d < 60 + h * 40 ? 'mosstuft' : 'forest', road ? (d < 12 ? 2 : h > 0.86 ? 4 : 3) : d < 2 ? 4 : h > 0.86 ? 3 : 2); }
+      p.tree(590, 214, 1.7, 'forest', { seed: 5, bias: -0.1 }); p.tufts(60, 244, 350, 'mosstuft');
+      drawUnitInto(p, 'patience', 320, 210, 2.15, { anim: 'cast' }); p.glow(280, 48, 110, 80, { lift: 1.5 });
+      const goat = (s) => { for (const x of [-7, -4.6, 4, 6.4]) s.part('shroud', (q) => q.limb(x, -6, 1.2, x + 0.6, 0, 0.9)); s.part('shroud', (q) => { q.ball(0, -8.6, 9, 4.6); q.limb(-8, -10, 1.4, -11, -14, 0.9); }); s.part('shroud', (q) => { q.limb(7, -11, 2.6, 10, -15, 2.2); q.ball(11.6, -15.6, 3.4, 2.7); q.limb(13, -14.6, 2, 16, -12, 1.5); }); s.part('leather', (q) => q.poly([[7.6, -17], [4.6, -16], [7.4, -14.6]], { bevel: 0.7 })); s.part('stone', (q) => { q.chain([[10.4, -18, 1], [8.6, -22, 0.8], [5.6, -23, 0.5]]); q.chain([[12, -18, 1], [11, -22.6, 0.8], [8.4, -24.6, 0.5]]); }, no); s.part('shroud', (q) => q.poly([[13.4, -11.4], [16, -11], [14, -6.6]], { bevel: 0.7 }), no); s.dots([[12, -16], [13, -16]], 'fire', 5).dot(13, -16, 'dark', 0); };
+      p.at(300, 101, 0.04, goat, 1.35); // it was only crossing
+    },
     court_prim_hall(p) { court(p, 'walk'); stand(p, 'prim', 262, 244, 2.1); }, // further from him than anybody has seen her, and he reads on
   };
 }

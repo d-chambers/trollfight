@@ -92,6 +92,9 @@ export const CAST = {
   orla: { y: 1, skin: 'ash', nose: [3.6, 4.6, 3], ear: [7, -4], jaw: 4.2, wide: 0.2, cheek: 1, tusk: 1.6, wart: 1, face: { iris: 'steel', age: 3, browRamp: 'shroud', browThick: 0.75, browSlant: -0.2, smile: -0.1, lid: 0.7, tooth: 'gold' },
     back(s) { bust(s, 'ash', 'leather', { w: 10, slope: 0 }); s.part('shroud', (q) => { q.ball(-6, 9.6, 3.6, 1.2); q.ball(3, 10.6, 3, 1); }, no); at(s, 9, 14, 0.24, (q) => { q.part('wood', (r) => r.limb(0, 6, 0.8, 0, -3, 0.8), no); q.part('stone', (r) => r.poly([[-3.6, -7.6], [3.6, -7.6], [4, -2.6], [-3.8, -2.6]], { bevel: 1 })); }); },
     over(s) { s.part('linen', (q) => q.poly([[5.4, -4.6], [3, -8.6], [-3, -9.4], [-7.4, -5], [-6.8, 0], [-4.2, 1], [-2.6, -3.4]], { bevel: 2.2 })); s.part('linen', (q) => { q.limb(-6.6, -2, 1.2, -10, 2, 0.9); q.limb(-6.6, -2, 1.1, -8.6, 4, 0.7); }); s.line(-4, -7.6, 3, -7, 'linen', 2, { over: true }); s.part('steel', (q) => q.limb(-7, -5.6, 0.7, 1, -8.6, 0.55), no); s.dots([[-1, 3], [2, -6], [-4, -5]], 'shroud', 5); candle(s, 0, -8.8, 1.8, 1); } },
+  plumb: { skin: 'corpse', nose: [4.4, 3.6, 3], ear: [6, 0], jaw: 5.6, wide: 1, cheek: 1.6, tusk: 0.8, face: { iris: 'teal', age: 1, browRamp: 'leather', browThick: 0.45, browSlant: -0.4, smile: 0.5, lid: 0.15 },
+    back(s) { bust(s, 'corpse', 'ash', { w: 12.6 }); s.part('linen', (q) => q.poly([[-4, 10], [6, 10], [7.6, 20], [-6, 20]], { bevel: 1.4 }), no); s.part('leather', (q) => { q.limb(-4, 10.4, 0.8, -7, 8, 0.8); q.limb(6, 10.4, 0.8, 8, 8.4, 0.8); }, no); },
+    over(s) { s.part('leather', (q) => { q.ball(-5, -2, 2, 2.6); q.ball(-3.6, 5.6, 2.4, 1.6); }, { bias: -0.1 }); s.part('shroud', (q) => q.poly([[-7.6, -3.4], [-6, -8], [0, -9.6], [5, -7.6], [6.6, -4.4], [9.4, -3.6], [-1, -3.8]], { bevel: 2.2 })); s.line(-6.6, -4.4, 5.6, -4.8, 'ash', 3); at(s, -6, -1.6, -0.42, (q) => { q.part('mustard', (r) => r.limb(-3.6, 0, 0.7, 3.4, 0, 0.7), no); q.part('linen', (r) => r.limb(3.8, 0, 0.6, 4.8, 0, 0.3), no); }); candle(s, -0.6, -8.8, 2.4, 0.9); } }, // the pencil has been there for years
   townsfolk: { skin: 'clay', nose: [4, 3.2, 2.6], ear: [6, 0], jaw: 4.8, cheek: 1, tusk: 0.8, face: { iris: 'hair', age: 2, browThick: 0.55, browSlant: -0.2, smile: 0.1 },
     back(s) { bust(s, 'clay', 'teal'); s.part('linen', (q) => q.poly([[-6, 9], [3, 9.4], [0, 13]], { bevel: 1.2 })); }, over(s) { s.part('russet', (q) => q.poly([[4.8, -5], [2, -8.4], [-4, -8.6], [-7.6, -4], [-7, 4], [-4.4, 7], [-3.8, 0], [-1.8, -3.4]], { bevel: 2.4 })); for (const [x, y] of [[-3, -6], [0.6, -6.8], [-6, -2], [-5.6, 2.4]]) s.dot(x, y, 'mustard', 5); } },
   parader: { skin: 'corpse', nose: [4, 3, 2.3], ear: [6, -0.6], jaw: 4.4, tusk: 0.8, face: { iris: 'teal', age: 1, browThick: 0.45, browSlant: -0.2, smile: 0.3, lid: 0.4 },
@@ -118,7 +121,7 @@ export function renderPortrait(id, { palette = 'hearth', mood = 'neutral' } = {}
     // Bring the head to the middle and bring the raised arms down out of the face.
     S.push(28 - j.head[0] * k, 31 - j.head[1] * k, 0, k); u.draw(S, j, p); if (pale && u.wick !== 0) S.at(j.head[0], j.head[1], 0, (s) => candle(s, ...(u.wick || [-1, -8]), 3, 0.9)); S.pop();
   } else {
-    const p = poseFor(u.style, 'idle', 0), [x, y, k] = { mossback: [21, -20, 1.9], bridgewyrm: [21, -44, 1.9], cragling: [6, -48, 1.8], gloomgriff: [16, -42, 2.2], bonewagon: [26, -28, 2] }[id] || [0, -30, 1.4];
+    const p = poseFor(u.style, 'idle', 0), [x, y, k] = { mossback: [21, -20, 1.9], bridgewyrm: [21, -44, 1.9], cragling: [6, -48, 1.8], gloomgriff: [16, -42, 2.2], bonewagon: [26, -28, 2], patience: [24, -48, 1.7] }[id] || [0, -30, 1.4];
     S.push(30 - x * k, 32 - y * k, 0, k); u.draw(S, p, { anim: 'idle', frame: 0, pale }); S.pop();
   }
   return { bmp: S.outline().bitmap(), ax: 0, ay: 0 };

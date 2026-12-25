@@ -84,8 +84,8 @@ export const BEASTS = {
   // Dragon of the river spans: it surfaced under a bridge one spring and kept it, toll house and all. Its beard is weed.
   bridgewyrm: {
     large: true, style: 'fist', magic: 'fire',
-    draw(S, p, info) {
-      const b = beast(p, info, 'bridgewyrm'), skin = 'teal', sp = b.sag * 6, w = p.sway;
+    draw(S, p, info, o = {}) { // `o`: skin, a bridge of their own, and what is on their head
+      const b = beast(p, info, 'bridgewyrm'), skin = o.skin || 'teal', sp = b.sag * 6, w = p.sway;
       place(S, b, -8, -14);
       // A whole span of somebody's bridge, with the toll house still on it and a lamp in the window.
       const span = () => {
@@ -102,7 +102,7 @@ export const BEASTS = {
       S.push(0, b.y);
       S.part(skin, (s) => s.chain([[-14, -20, 7], [-26, -13, 5], [-34, -8 + b.sag * 2, 3.4], [-40, -11 + w, 2.2], [-43, -17 + w * 2, 1.2]]));
       S.part('brass', (s) => s.poly([[-42, -16 + w * 2], [-45, -21 + w * 2], [-43, -25 + w * 2], [-39.6, -19 + w * 2]], { bevel: 1.4 }));
-      S.pop(); span(); S.push(0, b.y);
+      S.pop(); if (o.span) { S.push(-3, -30 + b.y, info.anim === 'dead' ? b.sag * 0.05 : 0); o.span(S, b, w); S.pop(); } else span(); S.push(0, b.y);
       S.part(skin, (s) => { s.ball(-11, -22, 12, 11); s.ball(7, -22, 12, 11.4); s.limb(-10, -26, 9, 7, -26, 9); });
       S.part('linen', (s) => s.poly([[-4, -13], [14, -13], [18, -20], [15, -15], [8, -10.4], [-2, -10.6]], { bevel: 2 }), { shade: false });
       for (const [x, y] of [[-20, -24], [-16, -21], [-12, -24], [-8, -20], [-4, -25], [0, -21], [-22, -19]]) S.dots([[x, y], [x + 1, y + 1], [x + 2, y]], skin, 2);
@@ -120,6 +120,7 @@ export const BEASTS = {
         s.part(skin, (q) => { q.ball(0, -1, 6.4, 5.4); q.limb(3, -1, 4.4, 14, 0, 2.8); q.ball(14, -1.6, 2.4, 2.2); }, { bias: 0.05 });
         s.dot(15, -2, skin, 0).dots([[5, 3], [8, 3], [11, 3], [14, 2]], 'bone', 5).line(0, -4, 6, -3.4, 'stone', 4);
         if (b.shut) s.line(2, -2, 5, -2, skin, 0); else s.dots([[3, -2], [4, -2]], 'fire', 5).dots([[5, -2], [2, -3]], 'dark', 0);
+        o.over?.(s, b, w);
         if (b.cast === 3) for (let i = 0; i < 26; i++) { const t = i / 26, y = Math.sin(i * 2.4) * (1 + t * 8); s.part('fire', (q) => q.ball(16 + t * 24, 3 + y + t * 6, 2 + t * 2.6), { flat: t < 0.35 ? 5 : t < 0.7 ? 4 : 3, soft: true, line: false, shade: false }); }
       });
       if (b.cast && b.cast < 3) charge(S, H[0] + 12, H[1] + 4, b.cast, 'fire');

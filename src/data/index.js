@@ -15,10 +15,11 @@ import { finale } from './maps/finale.js';
 import { side1 } from './maps/side1.js';
 import { side2 } from './maps/side2.js';
 import { side3 } from './maps/side3.js';
+import { side4 } from './maps/side4.js';
 import { story } from './story/index.js';
 
 export const content = {
   rules, classes, actions, items, cards, terrain, characters, leaders, squads,
-  maps: { map1, side1, map2, side2, map3, side3, finale },
+  maps: { map1, side1, map2, side2, map3, side3, side4, finale },
   story,
 };

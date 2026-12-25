@@ -73,6 +73,8 @@ The Parade are kept a little too neat. What was somebody's is still there, press
 | `harrow` | A haystack with a man in it |
 | `linnet` | A red coat gone pink and too big, a long braid, holes where the medals were |
 | `prim` | Carries the hour on their back: an hourglass as tall as they are |
+| `patience` | A village's whole bridge on her back, lamp lit and washing out; a duck's nest, a knitted scarf, sorry to have kept you |
+| `plumb` | A builder with a spirit level where others carry a sword, and a plumb line on his belt |
 | `sib`, `mags` | Her boat as a hat and an oar for a staff; a magpie hood and a sack of keepsakes, clock and all |
 | `lull`, `verity`, `orla` | Some of the chain, and a boathook; a head full of quills and one as long as she is; a stone she would rather you did not read |
 
@@ -127,6 +129,7 @@ The Parade are kept a little too neat. What was somebody's is still there, press
 | `drowned_toll`, `toll_ledgers`, `toll_rope`, `step_letters`, `camp_drowned` | side1: the chain house at dusk; its books and one open letter; a knot for every name, the last two lengths in a beginner's hand; the step lifted, at night; the camp |
 | `night_fair`, `night_fair_broken`, `paper_stall`, `camp_fair` | side2: both sides at the same counters; the lamps just out and nobody there; receipts being copied into a book; the camp |
 | `quarry`, `quarry_night`, `quarry_shed`, `camp_quarry` | side3: the names on the cut face; the same with one lamp; Orla among the headstones, one of them turned round; the camp |
+| `bridge_walked` | side4: Patience on the hill road at dusk, with a goat on the bridge, and a road in the valley that stops at the river |
 | `court_roll`, `court_fallen`, `court_queue` | heads drooping; the paper torn; the living in line |
 
 Animations: idle 4 frames, walk 4, attack 16 at 20 fps (the blow lands 0.3 s in), cast 7 at 10 fps (release at 0.3 s), hurt 4, dead 4 (the last holds). Attack, cast and hurt show fewer drawings than frames: `keys` in `rig.js` says which drawing each frame holds, so a wind-up and a follow-through can linger without more images. An attack has eight drawings: dip, wind up, hold, strike, full reach, weight, recover, settle.
