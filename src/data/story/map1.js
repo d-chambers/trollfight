@@ -43,7 +43,7 @@ export const map1 = {
           },
           {
             speaker: 'hodd',
-            text: 'And we lose if you fall, {leader}, or if they take our bridge. I would take either one personally.',
+            text: 'We lose if they take our bridge. If you are laid out, {leader}, we go on, but people will talk. I advise against both.',
           },
         ],
         choices: [

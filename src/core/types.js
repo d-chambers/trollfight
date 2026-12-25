@@ -378,6 +378,7 @@
  * @property {Object<Id, DialogueScene>} scenes
  * @property {Question[]} questionnaire
  * @property {Object<string, string>} text  other strings by key, e.g. tutorial tips
+ * @property {string[]} names           for ordinary units, given name and surname, at most 14 characters
  */
 
 /**

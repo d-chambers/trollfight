@@ -26,7 +26,6 @@ export const text = {
   victory_map2: 'The Turnip Hills are quiet. There is a great deal to pick.',
   victory_map3: 'The white road is clear, all the way to the door.',
   victory_finale: 'The reading has stopped.',
-  defeat_leader: 'The reeve has fallen. Somebody is looking for two pennies.',
   defeat_base: 'The bridge is taken. There is a light step on it, and then a great many.',
   unit_lost: '{unit} is laid out. A temple can still bring them back.',
   unit_paid: '{unit} is paid up.',
