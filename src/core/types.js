@@ -324,12 +324,12 @@
  *   | {type: 'playerDeployed', min: number}
  *   | {type: 'leaderDead'}
  *   | {type: 'battlesFought', min: number}
- *   | {type: 'inBattle'}
+ *   | {type: 'inBattle', squadId?: Id}
  *   | {type: 'armyLiving', max: number}
  *   | {type: 'enemyNear', siteId: Id, radius: number}} Condition
  * flag: `is` defaults to true. min and max are inclusive. time: at or after that day (from 1) and hour.
  * squadDefeated: wiped out or removed. squadNear: any player squad, or the one holding characterId.
- * battlesFought: finished battles in the campaign (game.stats.battles). inBattle: a battle is waiting for its next action.
+ * battlesFought: finished battles in the campaign (game.stats.battles). inBattle: a battle is waiting for its next action, against that enemy squad if squadId is given.
  * enemyNear: any deployed enemy squad that is not routed. armyLiving: at most this many living trolls in the army.
  * From siteOwner to leaderDead, and inBattle and enemyNear, are false when no map is active.
  */
