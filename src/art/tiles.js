@@ -65,7 +65,7 @@ function flood(b, x, y, d, { theme, mask, frame }) {
 const glint = (x, y, frame) => Math.abs((y + (x >> 3) * 3) % 5 - 1.2) < P && (x + frame * 2 + y * 3) % 16 < 4;
 function base(theme, v) {
   const b = new Tile(), g = ground(theme);
-  if (theme === 'snow') { for (let y = 0; y < T; y += P) for (let x = 0; x < T; x += P) b.dab(x, y, hash2(x >> 2, y * D >> 1, v + 60) + (hash2(x * D, y * D, v) - 0.5) * 0.12 > 0.62 ? g[4] : g[3]); return b; }
+  if (theme === 'snow') { for (let y = 0; y < T; y += P) for (let x = 0; x < T; x += P) b.dab(x, y, hash2((x + hash2(y * D >> 1, v, 61) * 8) >> 2, y * D >> 1, v + 60) + (hash2(x * D, y * D, v) - 0.5) * 0.12 > 0.62 ? g[4] : g[3]); return b; }
   for (let y = 0; y < T; y += P) for (let x = 0; x < T; x += P) {
     const h = hash2(x * D >> 1, y * D >> 1, v * 7 + 3), f = hash2(x * D, y * D, v * 13 + 1), wide = hash2(x >> 2, y >> 1, v * 5 + 2);
     b.dab(x, y, h > 0.9 + (wide < 0.5 ? 0.05 : -0.05) ? g[3] : h < (wide < 0.4 ? 0.16 : 0.06) ? g[1] : f > 0.985 ? g[3] : g[2]);
@@ -208,7 +208,7 @@ const PAINT = {
     for (let i = 0; i < 7; i++) put(b, [[3 + i, 5 + ((i * (v + 2)) % 3)]], w[2]);
   },
   snow(b, { theme, v, mask }) {
-    const g = GROUND.snow; for (let y = 0; y < T; y += P) for (let x = 0; x < T; x += P) { const d = theme === 'snow' || theme === 'court' ? 9 : depth(x, y, mask); if (d < 0) continue; const h = hash2(x >> 2, y * D >> 1, v + 60) + (hash2(x * D, y * D, v) - 0.5) * 0.12; b.dab(x, y, d < 1 ? g[1] : h > 0.62 ? g[4] : g[3]); }
+    const g = GROUND.snow; for (let y = 0; y < T; y += P) for (let x = 0; x < T; x += P) { const d = theme === 'snow' || theme === 'court' ? 9 : depth(x, y, mask); if (d < 0) continue; const h = hash2((x + hash2(y * D >> 1, v, 61) * 8) >> 2, y * D >> 1, v + 60) + (hash2(x * D, y * D, v) - 0.5) * 0.12; b.dab(x, y, d < 1 ? g[1] : h > 0.62 ? g[4] : g[3]); }
     for (const [x, y] of v % 2 ? [[3, 5], [9, 11]] : [[8, 4], [2, 12]]) { for (let i = 0; i < 6; i += P) { const rise = Math.round(Math.sin((i / 6) * Math.PI) * 1.5 * D) / D; b.dab(x + i, y - rise, pack('ffffff')); b.dab(x + i, y - rise + P, pack('ffffff')); b.dab(x + i, y - rise + 1, g[2]); } }
   },
   stone(b, { theme, v, mask }) {

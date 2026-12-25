@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { computeLayout } from '../../src/core/screen.js';
+import { backing, computeLayout } from '../../src/core/screen.js';
 
 test('scales by the largest whole number and centres', () => {
   assert.deepEqual(computeLayout(1920, 1080, 1), { scale: 3, left: 0, top: 0 });
@@ -23,6 +23,14 @@ test('page zoom, which rounds the window size down, does not cost a whole step',
 test('a window too small for every canvas pixel is filled, not dropped to half size', () => {
   assert.equal(computeLayout(1279, 720, 1).scale, 1279 / 640);
   assert.equal(computeLayout(960, 540, 1).scale, 1.5);
+});
+
+test('the canvas is never enlarged by an uneven step', () => {
+  assert.deepEqual(backing(2), { density: 2, smooth: false });
+  assert.deepEqual(backing(4), { density: 2, smooth: false });
+  assert.deepEqual(backing(3), { density: 4, smooth: true }, '1920x1080');
+  assert.deepEqual(backing(5), { density: 6, smooth: true });
+  assert.deepEqual(backing(1.5), { density: 2, smooth: true });
 });
 
 test('shrinks to fit a small window', () => {

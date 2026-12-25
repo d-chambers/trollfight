@@ -23,21 +23,33 @@ export function computeLayout(windowWidth, windowHeight, ratio) {
   };
 }
 
+/**
+ * How finely to draw for a number of real pixels per logical one. A whole multiple of DETAIL is enlarged as it is. In between,
+ * as at 1920x1080, the canvas is drawn twice as fine and shrunk to fit: only the seams between pixels soften, not the picture.
+ */
+export function backing(scale) {
+  const step = scale / DETAIL;
+  if (Math.abs(step - Math.round(step)) < 1e-6) return { density: DETAIL, smooth: false };
+  return { density: step > 1 ? DETAIL * Math.ceil(step) : DETAIL, smooth: true };
+}
+
 /** @param {HTMLCanvasElement} canvas */
 export function createScreen(canvas) {
-  canvas.width = WIDTH * DETAIL;
-  canvas.height = HEIGHT * DETAIL;
   const ctx = canvas.getContext('2d', { alpha: false });
-  ctx.imageSmoothingEnabled = false;
-  ctx.scale(DETAIL, DETAIL);
   let layout;
 
   function resize() {
     const ratio = window.devicePixelRatio || 1;
     layout = computeLayout(window.innerWidth, window.innerHeight, ratio);
-    // Whole steps stay crisp. In between, uneven pixels would look worse than soft ones.
-    const step = (layout.scale * ratio) / DETAIL;
-    canvas.style.imageRendering = Math.abs(step - Math.round(step)) < 1e-6 ? 'pixelated' : 'auto';
+    const { density, smooth } = backing(layout.scale * ratio);
+    if (canvas.width !== WIDTH * density) {
+      canvas.width = WIDTH * density;
+      canvas.height = HEIGHT * density;
+      // A new size clears these too.
+      ctx.imageSmoothingEnabled = false;
+      ctx.scale(density, density);
+    }
+    canvas.style.imageRendering = smooth ? 'auto' : 'pixelated';
     canvas.style.width = `${WIDTH * layout.scale}px`;
     canvas.style.height = `${HEIGHT * layout.scale}px`;
     canvas.style.left = `${layout.left}px`;
