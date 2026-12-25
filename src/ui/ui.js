@@ -7,7 +7,7 @@
 import { playSfx } from '../audio/index.js';
 import { bar, buttonFace, focusRing, icon, outline, rect, sideMark, well, windowFrame } from './paint.js';
 import { SFX } from './sound.js';
-import { blockHeight, drawBlock, drawLine, lineHeight, shorten, textWidth, wrap } from './text.js';
+import { fitting, blockHeight, drawBlock, drawLine, lineHeight, shorten, textWidth, wrap } from './text.js';
 import { C } from './theme.js';
 
 const TIP_DELAY = 0.3;
@@ -171,11 +171,12 @@ export function createUi(app, { toast = () => {} } = {}) {
       clip = before;
     },
 
-    button({ x, y, w, h = 18, label = '', icon: iconId, style, active, font = 'body', showKey = true, align = 'center', ...spec }) {
+    button({ x, y, w, h = 18, label = '', icon: iconId, style, active, font: wanted = 'body', showKey = true, align = 'center', ...spec }) {
       const shortcut = spec.key && showKey ? keyName(firstKey(spec.key)) : '';
       const keyWidth = shortcut ? textWidth(shortcut, 'small') + 6 : 0;
       const iconSize = iconId ? Math.min(16, h - 4) : 0;
       const room = w - 8 - (keyWidth ? keyWidth + 2 : 0) - (iconSize && label ? iconSize + 3 : 0);
+      const font = fitting(label, wanted, room);
       const cut = label && textWidth(label, font) > room;
       ui.hot({
         ...spec,
@@ -205,8 +206,10 @@ export function createUi(app, { toast = () => {} } = {}) {
     /** @param {{id: string, label: string, tip?: any, badge?: string}[]} tabs */
     tabs({ id, x, y, w, tabs, current, onSelect, h = 17 }) {
       const each = Math.floor(w / tabs.length);
+      const named = (tab) => (tab.badge ? `${tab.label} (${tab.badge})` : tab.label);
+      const font = tabs.some((tab) => textWidth(named(tab), 'body') > each - 10) ? 'small' : 'body';
       tabs.forEach((tab, i) => ui.button({
-        id: `${id}:${tab.id}`, x: x + i * each, y, w: each - 1, h, label: tab.badge ? `${tab.label} (${tab.badge})` : tab.label,
+        id: `${id}:${tab.id}`, x: x + i * each, y, w: each - 1, h, label: named(tab), font,
         active: tab.id === current, tip: tab.tip, disabled: tab.disabled, key: tab.key, sfx: SFX.tab, onClick: () => onSelect(tab.id),
       }));
       return h;
@@ -478,7 +481,7 @@ export function createUi(app, { toast = () => {} } = {}) {
         if (!seen) continue;
         out.push({
           id: item.id, x: Math.round(seen.x), y: Math.round(seen.y), w: Math.round(seen.w), h: Math.round(seen.h),
-          enabled: !item.disabled, label: item.label ?? '', ...(item.disabled ? { reason: item.disabled } : {}),
+          enabled: !item.disabled, label: item.label ?? '', focused: item.id === focusId, ...(item.disabled ? { reason: item.disabled } : {}),
         });
       }
       return out;

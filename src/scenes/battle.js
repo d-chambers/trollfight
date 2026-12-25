@@ -29,11 +29,15 @@ export function battleScene(app) {
   let age = 0;
 
   function count(events) {
-    const entry = (id) => (tally[id] ??= { dealt: 0, healed: 0, felled: 0 });
+    const entry = (id) => (tally[id] ??= { dealt: 0, healed: 0, felled: 0, fell: false, rose: false });
     for (const event of events) {
       if (event.type === 'hit' && event.source) entry(event.source).dealt += event.amount;
       if (event.type === 'heal' && event.source) entry(event.source).healed += event.amount;
-      if (event.type === 'death' && event.killer) entry(event.killer).felled++;
+      if (event.type === 'death') {
+        entry(event.unitId).fell = true;
+        if (event.killer) entry(event.killer).felled++;
+      }
+      if (event.type === 'raise') entry(event.unitId).rose = true;
     }
   }
 
@@ -60,6 +64,7 @@ export function battleScene(app) {
     count(events);
     field.add(events);
   }
+  const tallyStarted = () => session.game.map.battle.log.some((event) => event.type === 'turn');
   const fighting = () => session.activity() === 'battle';
   function advance() {
     session.step();
@@ -97,6 +102,7 @@ export function battleScene(app) {
     opaque: true,
     enter() {
       setup();
+      if (!tallyStarted()) field.announce(input.attacker === 'left' ? 'We attack' : 'They attack us');
       music();
       playSfx(SFX.encounter);
     },
@@ -117,7 +123,7 @@ export function battleScene(app) {
       age += dt;
       if (result) return field.update(dt);
       if (intro < 1) {
-        intro += dt * 0.8 * settings.battleSpeed;
+        intro = Math.min(1, intro + dt * 2.5);
         return;
       }
       if (paused || hand !== null) return;
@@ -145,7 +151,6 @@ export function battleScene(app) {
     },
     build(ui) {
       if (result) return void (age > 0.3 && battleResult(ui, app, { input, result, tally, before: flow.battle.before, onDone: leave }));
-      if (intro < 1) return void ui.hot({ id: 'start', x: 0, y: 0, w: 640, h: 360, label: 'Begin', focusable: false, sfx: null, key: ['Space', 'Enter'], onClick: () => { intro = 1; } });
       scoreBar(ui);
       hovers(ui);
       controls(ui);
@@ -157,19 +162,11 @@ export function battleScene(app) {
     view: () => ({ score, paused, hand, result: result?.result ?? null, busy: field?.busy ?? false, speed: settings.battleSpeed, round: session.game.map?.battle?.round ?? null }),
   });
 
-  /** Names first, then two curtains part. */
+  /** Two curtains part. */
   function curtain(ctx) {
-    const gap = Math.round(320 * Math.max(0, intro * 3 - 2));
-    rect(ctx, 0, 0, 320 - gap, 360, C.ink);
-    rect(ctx, 320 + gap, 0, 320 - gap, 360, C.ink);
-    if (gap > 0) return;
-    const slide = Math.round(Math.max(0, 1 - intro * 5) * 80);
-    rect(ctx, 0, 132, 640, 100, C.panel);
-    rect(ctx, 0, 132, 640, 1, C.edge);
-    rect(ctx, 0, 231, 640, 1, C.edge);
-    drawLine(ctx, input.left.name, 40 - slide, 144, { font: 'title', color: C.player, w: 560 });
-    drawLine(ctx, input.right.name, 40 + slide, 200, { font: 'title', color: C.enemy, w: 560, align: 'right' });
-    drawLine(ctx, input.attacker === 'left' ? 'marches against' : 'is attacked by', 320, 176, { color: C.text, align: 'center' });
+    const gap = Math.round(320 * intro ** 2);
+    rect(ctx, 0, 43, 320 - gap, 276, C.ink);
+    rect(ctx, 320 + gap, 43, 320 - gap, 276, C.ink);
   }
 
   function scoreBar(ui) {

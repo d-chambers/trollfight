@@ -37,12 +37,20 @@ export function initArt() {
 }
 export function getSprite(id, o = {}) {
   const { palette = 'hearth', anim = 'idle', frame, facing = 'right', size = 'battle' } = o;
-  return fetch('sprite', id, `${palette}:${anim}:${frame}:${facing}:${size}`, () => (id?.startsWith?.('fx_') ? lib.renderEffect?.(id, frame) : lib.renderSprite(id, o)), size === 'map' ? [16, 24, 8, 23] : [32, 40, 16, 39]);
+  const shown = id?.startsWith?.('fx_') ? frame : lib.spriteFrame(anim, frame);
+  return fetch('sprite', id, `${palette}:${anim}:${shown}:${facing}:${size}`, () => (id?.startsWith?.('fx_') ? lib.renderEffect?.(id, frame) : lib.renderSprite(id, o)), size === 'map' ? [16, 24, 8, 23] : [32, 40, 16, 39]);
 }
 export function getAnim(id, anim) { return lib.animOf(id, anim); }
 export { tileEdges } from './tiles.js';
 export function getTile(id, { theme = 'marsh', variant = 0, mask = 15, same = mask, frame = 0 } = {}) {
   return fetch('tile', id, `${theme}:${variant}:${mask}:${same}:${frame}`, () => lib.renderTile?.(id, { theme, variant, mask, same, frame }), [16, 16, 0, 0]);
+}
+/**
+ * Tree clumps, long hills and landmarks to draw over a finished ground, in order: [{ frame, x, y }] in map pixels.
+ * `idAt(x, y)` is a tile's terrain id; `busy(x, y)` is true where there is a road, a bridge or a site.
+ */
+export function getScenery({ theme, width, height, idAt, busy }) {
+  return lib.planScenery({ theme, width, height, idAt, busy }).map(({ id, x, y }) => ({ frame: fetch('scenery', id, '', () => lib.renderScenery(id), [16, 16, 8, 15]), x, y }));
 }
 export function getPortrait(id, { palette = 'hearth', mood = 'neutral' } = {}) {
   return fetch('portrait', id, `${palette}:${mood}`, () => lib.renderPortrait?.(id, { palette, mood }), [64, 64, 0, 0]);

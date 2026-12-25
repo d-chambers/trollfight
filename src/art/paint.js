@@ -91,7 +91,8 @@ export class Picture extends Sculpt {
   /** Coursed stone inside a polygon. */
   masonry(pts, { ramp = 'stone', bh = 8, bw = 16, bias = 0, seed = 2, bevel = 3, moss = 0 } = {}) {
     this.part(ramp, (s) => s.poly(pts, { bevel }), { bias }); const box = [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))], id = this.id(ramp);
-    const inside = (x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    const rows = []; // where the outline crosses each row
+    const inside = (x, y) => { let r = rows[y | 0]; if (!r) { r = rows[y | 0] = []; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if (yi > y !== yj > y) r.push(((xj - xi) * (y - yi)) / (yj - yi) + xi); } } let c = false; for (const q of r) if (x < q) c = !c; return c; };
     for (let y = Math.max(0, Math.floor(box[1])); y < Math.min(H, box[3]); y++) for (let x = Math.max(0, Math.floor(box[0])); x < Math.min(W, box[2]); x++) {
       const i = y * W + x; if (this.mat[i] !== id || !inside(x + 0.5, y + 0.5)) continue; const row = Math.floor((y - box[1]) / bh), X = x + (row & 1 ? bw / 2 : 0) + Math.floor(hash2(row, 1, seed) * 5), col = Math.floor(X / bw), py = Math.floor(y - box[1]) % bh, px = X % bw | 0, h = hash2(col, row, seed);
       if (py === bh - 1 || px === bw - 1) this.lev[i] = Math.max(1, this.lev[i] - 2); else if (py === 0 || px === 0) this.lev[i] = Math.min(5, this.lev[i] + 1); else if (h > 0.78) this.lev[i] = Math.max(1, this.lev[i] - 1); else if (h < 0.1) this.lev[i] = Math.min(5, this.lev[i] + 1);

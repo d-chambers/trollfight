@@ -1,5 +1,5 @@
 // Draws the ground, the sites and the squads of a map. Reads state, changes nothing.
-import { getIcon, getTile, skyTint } from '../art/index.js';
+import { getIcon, getScenery, getTile, skyTint, tileEdges } from '../art/index.js';
 import { bar, rect, sideMark } from '../ui/paint.js';
 import { drawUnit } from '../ui/parts.js';
 import { drawLine, textWidth } from '../ui/text.js';
@@ -25,22 +25,29 @@ export function createGround(content, def) {
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    const put = (id, x, y, near) => {
-      const mask = (near(x, y - 1) ? 1 : 0) + (near(x + 1, y) ? 2 : 0) + (near(x, y + 1) ? 4 : 0) + (near(x - 1, y) ? 8 : 0);
-      const tile = getTile(id, { theme: def.theme, variant: scramble(x, y) % 16, mask, frame });
+    const put = (id, x, y, edges) => {
+      const tile = getTile(id, { theme: def.theme, variant: scramble(x, y) % 48, frame, ...edges });
       ctx.drawImage(tile.image, tile.sx, tile.sy, tile.w, tile.h, x * TILE - tile.ax, y * TILE - tile.ay, tile.w, tile.h);
     };
     for (let y = 0; y < def.height; y++) {
       for (let x = 0; x < def.width; x++) {
-        const char = at(x, y);
-        put(byChar[char].id, x, y, (i, j) => at(i, j) === undefined || at(i, j) === char);
+        const { id } = byChar[at(x, y)];
+        put(id, x, y, tileEdges(id, (dx, dy) => byChar[at(x + dx, y + dy)]?.id));
       }
     }
     for (let y = 0; y < def.height; y++) {
       for (let x = 0; x < def.width; x++) {
         const char = over(x, y);
-        if (char !== '.') put(char === '=' ? 'bridge' : 'road', x, y, (i, j) => over(i, j) !== '.' || siteTiles.has(`${i},${j}`));
+        if (char === '.') continue;
+        const near = (i, j) => over(i, j) !== '.' || siteTiles.has(`${i},${j}`);
+        const mask = (near(x, y - 1) ? 1 : 0) + (near(x + 1, y) ? 2 : 0) + (near(x, y + 1) ? 4 : 0) + (near(x - 1, y) ? 8 : 0);
+        put(char === '=' ? 'bridge' : 'road', x, y, { mask });
       }
+    }
+    // Trees and landmarks keep clear of roads and places.
+    const busy = (x, y) => over(x, y) !== '.' || [-1, 0, 1].some((step) => siteTiles.has(`${x},${y + step}`));
+    for (const { frame: image, x, y } of getScenery({ theme: def.theme, width: def.width, height: def.height, idAt: (i, j) => byChar[at(i, j)]?.id, busy })) {
+      ctx.drawImage(image.image, image.sx, image.sy, image.w, image.h, x - image.ax, y - image.ay, image.w, image.h);
     }
     return canvas;
   }

@@ -52,6 +52,7 @@ function flood(b, x, y, d, { theme, mask, frame }) {
 const glint = (x, y, frame) => (y + (x >> 3) * 3) % 5 === 1 && (x + frame * 2 + y * 3) % 16 < 4;
 function base(theme, v) {
   const b = new Bitmap(T, T), g = ground(theme);
+  if (theme === 'snow') { for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) b.set(x, y, hash2(x >> 2, y >> 1, v + 60) > 0.62 ? g[4] : g[3]); return b; }
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
     const h = hash2(x >> 1, y >> 1, v * 7 + 3), f = hash2(x, y, v * 13 + 1);
     b.set(x, y, h > 0.86 ? g[3] : h < 0.13 ? g[1] : f > 0.97 ? g[3] : g[2]);
@@ -104,30 +105,49 @@ const PAINT = {
       put(b, [[x - 1, y - 1], [x, y - 1]], pack('f0b4c8')); put(b, [[x + 1, y - 1], [x - 1, y], [x, y]], pack('b8628c')); put(b, [[x + 1, y], [x, y + 1]], pack('6e3560'));
     }
   },
-  forest(b, { theme, mask }) {
+  forest(b, { theme, mask, v }) {
     const snow = theme === 'snow', ramp = theme === 'marsh' ? 'forest' : theme === 'hills' ? 'mosstuft' : 'forest', g = ground(theme);
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) if (depth(x, y, mask) > 1.5) b.set(x, y, hash2(x, y, 9) > 0.5 ? g[0] : g[1]);
     if (snow) {
-      scatter(b, mask, [[4, 6], [12, 4], [8, 12], [15.5, 13]], 3, (S, x, y) => {
-        for (const [dy, w] of [[4, 4.4], [1, 3.6], [-2, 2.6]]) S.part('teal', (s) => s.poly([[x - w, y + dy], [x, y + dy - 5], [x + w, y + dy]], { bevel: 1.6 }), { bias: -0.05 });
+      const pine = (S, x, y, k) => {
+        if (k === 2) { S.part('bark', (s) => { s.limb(x, y + 5, 1, x, y - 5, 0.6); s.limb(x, y, 0.6, x - 3, y - 4, 0.4); s.limb(x, y - 1, 0.6, x + 3, y - 4, 0.4); }, { shade: false, bias: -0.15 }); return; } // dead standing
+        for (const [dy, w] of [[4, 4.4], [1, 3.6], [-2, 2.6]]) S.part('teal', (s) => s.poly([[x - w, y + dy], [x, y + dy - 5], [x + w, y + dy]], { bevel: 1.6 }), { bias: -0.12 });
         S.dots([[x, y - 7], [x - 1, y - 4], [x, y - 5], [x - 2, y - 2], [x - 1, y - 2], [x - 3, y + 1], [x - 2, y + 1], [x + 1, y - 1], [x + 2, y + 2]], 'shroud', 5);
-      });
+      };
+      const n = v % 8, inner = [[[4.6, 7], [10.6, 9]], [[7.6, 8, 2]], [], [[5, 9], [10.4, 7.4, 2]], [[7.4, 9]], [[4.6, 8, 2], [10.8, 9.4, 2]], [], [[5, 7.6], [8, 10], [11, 7.6]]][n], solid = mask === 15;
+      if (!inner.length && solid) for (let y = 3; y < 13; y++) for (let x = 2; x < 14; x++) if (Math.hypot((x - 7.5) / 6, (y - 8) / 5) + (hash2(x >> 1, y >> 1, v) - 0.5) * 0.3 < 0.95) b.set(x, y, g[3 + (hash2(x, y >> 1, v) > 0.5)]);
+      scatter(b, mask, [[15.6, 5, 0], [7.8, 15.4, 0]], 3, pine);
+      const S = new Sculpt(T, T); for (const q of inner) if (solid || depth(q[0], q[1], mask) > 3.4) pine(S, ...q); S.outline(); b.draw(S.bitmap(), 0, 0);
       return;
     }
-    scatter(b, mask, [[3.5, 5, 0], [11.5, 3.6, 1], [7.4, 11.4, 2], [15.4, 11, 3]], 3, (S, x, y, k) => {
-      const q = [0.2, 0.6, 0.8, 0][k];
-      S.part('wood', (s) => s.limb(x, y + 3, 1.1, x, y + 5, 1.1), { shade: false });
-      S.part(ramp, (s) => { s.ball(x, y, 4.4 + q, 4 + q * 0.5); s.ball(x - 1.8, y - 2.2, 3); s.ball(x + 1.8, y - 1.6, 2.8); }, { bias: -0.1 + q * 0.08 });
-      S.dots([[x - 2, y + 2], [x + 1, y + 1], [x + 3, y - 1], [x, y - 1]], ramp, 1).dots([[x - 2, y - 4], [x - 3, y - 2], [x + 1, y - 3]], ramp, 4);
-    });
+    // Two trees sit on the seams of every tile; what stands between them is up to the variant.
+    const COPSE = [[[4.6, 6, 0], [10.4, 8.6, 1]], [[7.4, 7.6, 4]], [], [[4.6, 5, 2], [10.6, 5.4, 0], [6.6, 10, 1]], [[7, 6, 5], [11, 10, 2]], [[5, 9.4, 0], [10, 6, 3]], [], [[8.2, 8.4, 4]], [[4.8, 8, 3], [10.8, 9, 5]], [], [[6, 6, 1], [10.8, 10.4, 0]], [[7.6, 7, 5]]], n = v % COPSE.length, solid = mask === 15;
+    const turn = theme === 'hills' ? 'mustard' : theme === 'marsh' ? 'mosstuft' : 'ash';
+    if (!COPSE[n].length && solid) { // a clearing
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const d = Math.hypot((x - 7.5) / 6.4, (y - 8) / 5.4) + (hash2(x >> 1, y >> 1, v) - 0.5) * 0.3; if (d < 1) b.set(x, y, d > 0.85 ? g[1] : hash2(x, y, v) > 0.8 ? g[3] : g[2]); }
+      if (n === 2) { put(b, [[6, 8], [7, 8], [8, 8], [6, 9], [7, 9], [8, 9]], pack('6d4a2e')); put(b, [[6, 7], [7, 7], [8, 7]], pack('c9a06a')); } else if (n === 6) for (const [x, y] of [[5, 7], [9, 6], [11, 9], [7, 11], [4, 10]]) { put(b, [[x, y], [x + 1, y]], pack('cc5236')); put(b, [[x, y + 1]], pack('dccfa8')); } else { for (let i = 0; i < 7; i++) put(b, [[4 + i, 9 - (i >> 2)]], pack('8f6640')), put(b, [[4 + i, 10 - (i >> 2)]], pack('4a3020')); }
+    }
+    scatter(b, mask, [[15.6, 3.4, 0, 1], [7.6, 15, 1, 1]], 3, tree);
+    const S = new Sculpt(T, T); for (const q of COPSE[n].sort((p, o) => p[1] - o[1])) if (solid || depth(q[0], q[1], mask) > 3.4) tree(S, ...q); S.outline(); b.draw(S.bitmap(), 0, 0);
+    function tree(S, x, y, k) {
+      const q = [0.2, 0.6, 0.8, -0.3, 2, 0.5][k], hue = k === 5 ? turn : ramp;
+      S.part('wood', (s) => s.limb(x, y + 3 + q * 0.4, 1.1, x, y + 5 + q * 0.6, 1.1), { shade: false });
+      S.part(hue, (s) => { s.ball(x, y, 4.2 + q, 3.8 + q * 0.6); s.ball(x - 1.8 - q * 0.4, y - 2.2 - q * 0.3, 3 + q * 0.3); s.ball(x + 1.8 + q * 0.4, y - 1.6, 2.8 + q * 0.3); }, { bias: -0.1 + q * 0.04 });
+      S.dots([[x - 2, y + 2], [x + 1, y + 1], [x + 3, y - 1], [x, y - 1]], hue, 1).dots([[x - 2, y - 4], [x - 3, y - 2], [x + 1, y - 3]], hue, 4);
+    }
   },
   hill(b, { theme, mask, v }) {
     const g = ground(theme), c = theme === 'snow' ? cols('8390a6 aebaca d9e0e2 ffffff') : theme === 'hills' ? cols('4a3a22 7a7038 98984e bdb868') : theme === 'marsh' ? cols('2f3c2b 53663a 7a8c4e a3ad66') : cols('201f2a 3a3946 5a5964 85828a');
     const dome = (u) => Math.sqrt(1 - u * u), shade = (u, t, x, y, d) => (d === 1 && u < 0.4 ? 3 : u * 0.9 + t * 0.55 < 0.1 ? 3 : u + t * 0.7 < 0.62 + ((x + y) & 1) * 0.12 ? 2 : u + t * 0.4 < 1 || (x + y) & 1 ? 1 : 0);
-    const k = v % 3;
-    if (mask & 8) rise(b, 0, 8, 5, 4.5, dome, c, shade); if (mask & 2) rise(b, 16, 8, 5, 4.5, dome, c, shade);
-    rise(b, 7 + k, 9, 5.6, 6.4, dome, c, shade); rise(b, 5 + k, 15.6, 6.4, 6.6, dome, c, shade); if (k !== 1) rise(b, 12.4, 14, 3.4, 3.8, dome, c, shade);
-    if (theme !== 'snow') put(b, [[3, 13], [12, 12], [8, 6]], g[0]);
+    const form = v % 8, stone = pack('8a8678'), dark = pack('54525b'), k = v % 3;
+    if (mask & 8) rise(b, 0, 9, 5, 4.5, dome, c, shade); if (mask & 2) rise(b, 16, 9, 5, 4.5, dome, c, shade);
+    if (form < 3) { rise(b, 7 + k, 9, 5.6, 6.4, dome, c, shade); rise(b, 5 + k, 15.6, 6.4, 6.6, dome, c, shade); if (k !== 1) rise(b, 12.4, 14, 3.4, 3.8, dome, c, shade); }
+    else if (form === 3) rise(b, 8, 15.4, 7.8, 11.4, dome, c, shade); // one broad back
+    else if (form === 4) { rise(b, 6, 11, 5.8, 8, dome, c, shade); rise(b, 11, 15.4, 4.8, 5.4, dome, c, shade); }
+    else if (form === 5) { rise(b, 8, 14.6, 7, 6, dome, c, shade); for (const [x, y] of [[4, 9], [8, 7], [11, 10]]) { put(b, [[x, y], [x + 1, y], [x, y - 1]], stone); put(b, [[x, y + 1], [x + 1, y + 1], [x + 2, y + 1]], dark); } }
+    else if (form === 6) { litter(b, theme, v); rise(b, 10.6, 13.4, 5, 5, dome, c, shade); }
+    else { rise(b, 9, 8.4, 6.4, 7, dome, c, shade); rise(b, 7, 12.4, 6.6, 6, dome, c, shade); rise(b, 9, 16, 6, 4.6, dome, c, shade); }
+    if (theme !== 'snow') put(b, [[3, 13], [12, 12]], g[0]);
   },
   mountain(b, { theme, mask, v }) {
     const c = theme === 'snow' ? cols('2a2f42 4c566e 6f7b92 97a2b4 bcc4ce f6f8f4') : theme === 'hills' ? cols('2a1c1a 4e3a34 73594c 977a64 b89c7e efe6cf') : cols('1f1e29 3e3e49 5e5d63 84807a aba493 e9e2cf'), cap = theme === 'snow' ? 0.5 : 0.24, k = v % 4;
@@ -160,7 +180,7 @@ const PAINT = {
       const d = depth(x, y, o.mask); if (!flood(b, x, y, d, o)) continue;
       const deep = Math.min(d - 1, depth(x, y, same)) + rough(x, y, 0) * 0.5 > 4; if (deep) b.set(x, y, w[1]); if (d > 2.6 && glint(x, y, frame)) b.set(x, y, deep ? w[2] : w[3]);
     }
-    if (theme === 'snow') for (const [x, y, l] of [[3, 4, 5], [9, 10, 5], [5, 12, 3]]) if (hash2(x, v, 3) > 0.4 && depth(x, y, o.mask) > 2 && depth(x + l, y, o.mask) > 2) for (let i = 0; i < l; i++) { b.set(x + i, y, pack('edf1ec')); if (i && i < l - 1) b.set(x + i, y - 1, pack('d9e0e2')); b.set(x + i, y + 1, w[1]); }
+    if (theme === 'snow') for (const [x, y, l] of [0, 1, 2].map((i) => [2 + Math.floor(hash2(i, v, 81) * 8), 3 + Math.floor(hash2(i, v, 82) * 10), 2 + Math.floor(hash2(i, v, 83) * 5)])) if (hash2(x, v + y, 3) > 0.55 && depth(x, y, o.mask) > 2 && depth(x + l, y, o.mask) > 2) for (let i = 0; i < l; i++) { b.set(x + i, y, pack('edf1ec')); if (i && i < l - 1) b.set(x + i, y - 1, pack('d9e0e2')); b.set(x + i, y + 1, w[1]); }
   },
   shallows(b, o) {
     const { theme, frame, same, v } = o, w = near(WATER, theme);

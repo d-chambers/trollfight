@@ -69,7 +69,11 @@ export function campScene(app) {
       ui.button({
         id: 'march', x: 380, y: 156, w: w - 20, h: 22, label: `March to ${map.name}`, style: 'primary', key: 'KeyM',
         disabled: ready ? why(session.check({ type: 'startMap', mapId: next })) : 'Make a squad with a living leader first, in Army.',
-        onClick: () => { if (act(app, { type: 'startMap', mapId: next })) flow.sync(); },
+        onClick() {
+          if (!act(app, { type: 'startMap', mapId: next })) return;
+          app.toasts.clear(); // camp news stays in camp
+          flow.sync();
+        },
       });
     },
   });

@@ -4,8 +4,9 @@
 export function robe(S, j, ramp, { flare = 3, lift = 1, folds = 3, trim = null, w = 0, ragged = 0 } = {}) {
   const { chest: c, hip: h, b, p } = j, y1 = -lift, sw = -(p.sway || 0) * 0.8, x = h[0];
   const L = x - b.hip - 1.5 - flare - w + sw, R = x + b.hip + 2 + flare + w + sw * 0.6 + (p.step || 0) * 3;
-  const hem = [], n = ragged ? 7 : 1;
-  for (let i = 0; i <= n; i++) hem.push([R + ((L - R) * i) / n, y1 - (ragged && i % 2 ? ragged : 0)]);
+  const hem = [], limp = p.limp > 0, n = ragged ? 7 : limp ? 6 : 1;
+  // On a fallen body the cloth sinks toward the ground and its edge goes crooked.
+  for (let i = 0; i <= n; i++) { const t = i / n; hem.push([R + (L - R) * t - (limp ? (1 - t) * (flare + 1.5) : 0), y1 - (ragged && i % 2 ? ragged : 0) - (limp ? (1 - t) * 5 + (i % 2) * 1.6 : 0)]); }
   S.part(ramp, (s) => {
     s.ball(c[0], c[1] + 3.2, b.chest + 1 + w, 4.6, j.lean);
     s.poly([[c[0] - b.chest * 0.9 - w, c[1] + 2], [c[0] + b.chest * 0.9 + w, c[1] + 2], [h[0] + b.hip + 1.5 + w, h[1] - 1], ...hem, [h[0] - b.hip - 1.5 - w, h[1] - 1]], { bevel: 5, puff: 0.95 });

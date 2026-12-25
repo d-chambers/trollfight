@@ -184,7 +184,7 @@ export const PARADE = {
   // Osk Underspan. Half again as tall as anyone, stooped only at the neck, crowned with broken pier chain,
   // the roll of names wound round one arm like a bandage.
   white_king: {
-    parade: true, large: true, style: 'staff', magic: 'frost', reach: 46, arcW: 12, arc: 'frost', tall: 1.9,
+    parade: true, large: true, style: 'lash', magic: 'frost', reach: 46, arcW: 9, arc: 'frost', tall: 1.9,
     build: { leg: 24, torso: 21, chest: 9.4, hip: 6, legR: 3, armR: 2.7, hand: 4.2, headX: 4, headY: -8.4, head: 1.4, stance: 5, upper: 12, fore: 12, reach: 1.9, reachY: 2.6 },
     draw(S, j, p) {
       const skin = 'pale', c = j.chest, h = j.hip, w = p.sway;
@@ -214,6 +214,10 @@ export const PARADE = {
         chain(q, [[6, y - 4], [8, y + 3], [7, y + 10]]);
       } }), j.ang * 0.7);
       arm(S, j, true, { skin, sleeve: 'shroud', long: 'bell' });
+      if (p.anim === 'attack' && p.key > 0 && p.key < 7) { // the chain of candles, a beat behind the staff
+        const a = j.ang * 0.7, x = j.nearH[0] + Math.sin(a) * 24, y = j.nearH[1] - Math.cos(a) * 24, at = [[[-8, 6], [-18, 4], [-26, 12]], [[-10, -4], [-22, -4], [-32, 6]], [[-2, -16], [8, -26], [22, -24]], [[14, -6], [26, 2], [38, 14]], [[10, 8], [20, 20], [32, 26]], [[4, 12], [6, 22], [4, 32]]][p.key - 1].map(([u, v]) => [Math.min(76, x + u), Math.min(-3, y + v)]);
+        chain(S, [[x, y], ...at], 'steel'); for (const [u, v] of at) candle(S, u, v, 4, 1.3);
+      }
     },
   },
 };

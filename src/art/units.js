@@ -2,7 +2,7 @@
 import { Sculpt } from './raster.js';
 import { PALE_SWAP } from './palette.js';
 import { ANIMS, poseFor, solve } from './rig.js';
-import { smear, charge } from './gear.js';
+import { smear, streak, charge } from './gear.js';
 import { candle } from './dress.js';
 import { HEARTH } from './units_hearth.js';
 import { PARADE } from './units_parade.js';
@@ -24,13 +24,14 @@ export function drawUnit(id, { anim = 'idle', frame = 0, palette = 'hearth', mir
   p.pale = pale;
   S.push(box.ax, box.ay);
   if (!u.build) { u.draw(S, p, { anim, frame, pale }); S.pop(); return S.outline(); }
-  if (p.fall) S.push([4, 12, 17][frame] * (u.tall || 1), [0, -1, -5][frame], p.fall);
+  if (p.fall) S.push([2, 10, 17, 17][frame] * (u.tall || 1), [0, -1, -6, -5][frame], p.fall);
   const j = solve(pale ? upright(u.build) : u.build, p);
   u.draw(S, j, p);
   if (pale && !p.fall && u.wick !== 0) S.at(j.head[0], j.head[1], j.lean * 0.5, (s) => candle(s, ...(u.wick || [-1, -8]), 3, 0.9));
   if (p.fall) S.pop();
   S.pop(); S.outline(); S.push(box.ax, box.ay);
   if (p.smear) smear(S, j.chest[0] + 1, j.chest[1] + 1, u.reach || 25, p.smear === 1 ? -0.7 : 0.5, p.smear === 1 ? 1.15 : 2.15, u.arc || 'steel', u.arcW || 6);
+  if (p.thrust === 2) streak(S, j.nearH[0] + (u.style === 'pole' ? 20 : 3), j.nearH[1], u.tall ? 40 : 26);
   if (p.charge && u.magic) {
     const near = u.focus === 'near', h = near ? j.nearH : j.farH;
     charge(S, h[0] + (near ? Math.sin(p.ang) * u.top : 3), h[1] - (near ? Math.cos(p.ang) * u.top : 2), p.charge, u.magic);

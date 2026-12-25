@@ -128,25 +128,36 @@ export class Sculpt {
     const P = pts.map((q) => this.pt(q[0], q[1])), n = P.length; bevel *= this.scale;
     let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9;
     for (const [x, y] of P) { ax = Math.min(ax, x); bx = Math.max(bx, x); ay = Math.min(ay, y); by = Math.max(by, y); }
-    const [x0, y0, x1, y1] = this.bounds(ax, ay, bx, by);
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      const px = x + 0.5, py = y + 0.5; let inside = false, sx = 0, sy = 0, sw = 0, best = 1e9;
+    const [x0, y0, x1, y1] = this.bounds(ax, ay, bx, by), cross = [], close = [];
+    for (let y = y0; y < y1; y++) {
+      // Once per row: where the outline crosses it, and which edges can reach it with their bevel.
+      const py = y + 0.5; cross.length = close.length = 0;
       for (let i = 0, j = n - 1; i < n; j = i++) {
-        const [xi, yi] = P[i], [xj, yj] = P[j];
-        if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
-        const dx = xj - xi, dy = yj - yi, t = clamp(((px - xi) * dx + (py - yi) * dy) / (dx * dx + dy * dy || 1e-6), 0, 1);
-        const ex = xi + dx * t - px, ey = yi + dy * t - py, D = Math.hypot(ex, ey);
-        best = Math.min(best, D);
-        if (D < bevel) { const w = (1 - D / bevel) ** 2 / (D + 0.35); sx += ex * w; sy += ey * w; sw += w; }
+        const yi = P[i][1], yj = P[j][1];
+        if (yi > py !== yj > py) cross.push(((P[j][0] - P[i][0]) * (py - yi)) / (yj - yi) + P[i][0]);
+        if (Math.min(yi, yj) - bevel < py && Math.max(yi, yj) + bevel > py) close.push(i, j);
       }
-      if (!inside) continue;
-      let nx = tilt[0], ny = tilt[1], h = 1;
-      if (sw) {
-        const m = Math.hypot(sx, sy) || 1, k = (1 - best / bevel) * puff;
-        nx += (sx / m) * k; ny += (sy / m) * k; h = best / bevel;
+      if (!cross.length) continue;
+      for (let x = x0; x < x1; x++) {
+        const px = x + 0.5; let inside = false, sx = 0, sy = 0, sw = 0, best = 1e9;
+        for (const q of cross) if (px < q) inside = !inside;
+        if (!inside) continue;
+        for (let e = 0; e < close.length; e += 2) {
+          const [xi, yi] = P[close[e]], [xj, yj] = P[close[e + 1]];
+          if (Math.min(xi, xj) - bevel > px || Math.max(xi, xj) + bevel < px) continue;
+          const dx = xj - xi, dy = yj - yi, t = clamp(((px - xi) * dx + (py - yi) * dy) / (dx * dx + dy * dy || 1e-6), 0, 1);
+          const ex = xi + dx * t - px, ey = yi + dy * t - py, D = Math.hypot(ex, ey);
+          best = Math.min(best, D);
+          if (D < bevel) { const w = (1 - D / bevel) ** 2 / (D + 0.35); sx += ex * w; sy += ey * w; sw += w; }
+        }
+        let nx = tilt[0], ny = tilt[1], h = 1;
+        if (sw) {
+          const m = Math.hypot(sx, sy) || 1, k = (1 - best / bevel) * puff;
+          nx += (sx / m) * k; ny += (sy / m) * k; h = best / bevel;
+        }
+        const q = nx * nx + ny * ny, nz = Math.sqrt(Math.max(0.05, 1 - q)), m = Math.hypot(nx, ny, nz);
+        this.plot(y * this.w + x, z + h * bevel * 0.6, nx / m, ny / m, nz / m);
       }
-      const q = nx * nx + ny * ny, nz = Math.sqrt(Math.max(0.05, 1 - q)), m = Math.hypot(nx, ny, nz);
-      this.plot(y * this.w + x, z + h * bevel * 0.6, nx / m, ny / m, nz / m);
     }
     return this;
   }

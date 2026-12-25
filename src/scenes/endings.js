@@ -25,7 +25,7 @@ export function victoryScene(app) {
     name: 'victory',
     music: 'victory',
     under: (ctx, ui) => {
-      dim(ctx, 0.6);
+      dim(ctx, 0.75);
       bigTitle(ctx, 'The land is free', 40);
       const best = Object.values(session.game.units).filter((unit) => unit.hp > 0).sort((a, b) => b.kills - a.kills).slice(0, 5);
       best.forEach((unit, i) => drawUnit(ctx, unit, 200 + i * 60, 152, { time: ui.time + i * 0.2 }));

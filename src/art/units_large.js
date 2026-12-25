@@ -1,21 +1,36 @@
 // Two-slot units. Quadrupeds and constructs are posed directly; the giant uses the troll skeleton at scale.
 import { leg, arm, torso, head } from './body.js';
-import { charge } from './gear.js';
+import { charge, debris } from './gear.js';
 import { shroom, tufts, seams, candle } from './dress.js';
 
 const TAU = Math.PI * 2;
+// Eight drawings each: dip, wind up, hold, strike, full reach, weight, recover, settle.
+const ATTACKS = {
+  // Paws the ground, then runs its tusks under you and up.
+  mossback: [{ x: -2, y: 1, hy: 4, hr: 0.25, legs: [0, 0, 1, 0] }, { x: -5, y: 2, hx: -3, hy: 6, hr: 0.4, legs: [0, 0, -1, 0], scrape: 1 }, { x: -9, y: 3, hx: -5, hy: 7, hr: 0.5, legs: [0, 0, -0.4, 0], scrape: 2 }, { x: 9, y: -1, hx: 6, hy: 5, hr: 0.25, legs: [1, -1, -1, 1] },
+    { x: 15, y: -1, tilt: -0.1, hx: 7, hy: -8, hr: -0.7, jaw: 1, toss: 1 }, { x: 15, y: 0, tilt: -0.13, hx: 5, hy: -11, hr: -0.9, jaw: 1, toss: 2 }, { x: 7, y: 1, hx: 3, hy: -2, hr: -0.2, jaw: 0.4 }, { x: 2 }],
+  // Draws its neck back like a spring and strikes low.
+  bridgewyrm: [{ x: -2, y: 1, hx: -5, hy: 1, hr: 0.1 }, { x: -5, y: 2, hx: -11, hy: -1, hr: 0.05, jaw: 0.3 }, { x: -7, y: 3, hx: -15, hy: 1, hr: -0.15, jaw: 0.7 }, { x: 5, y: 0, hx: 9, hy: 9, hr: 0.2, jaw: 1.6 },
+    { x: 9, y: 1, hx: 16, hy: 15, hr: 0.35, jaw: 0.3 }, { x: 9, y: 1, hx: 14, hy: 13, hr: -0.1 }, { x: 5, y: 1, hx: 5, hy: 4 }, { x: 1 }],
+  // Climbs, folds, and comes down feet first.
+  gloomgriff: [{ x: -2, y: 1, hy: 2, hr: 0.1 }, { x: -5, hy: -1, hr: 0.1, tilt: -0.1 }, { x: -7, hx: -1, hy: 1, hr: 0.4, tilt: -0.2 }, { x: 8, hx: 3, hy: 3, hr: 0.3, tilt: 0.24, jaw: 1 },
+    { x: 15, hx: 0, hy: -3, hr: 0.1, tilt: -0.3, jaw: 1 }, { x: 14, hx: 2, hy: 1, hr: 0.4, tilt: -0.22, jaw: 1 }, { x: 7, tilt: -0.06 }, { x: 2 }],
+  // Rears on its back wheels and drops the whole load.
+  bonewagon: [{ x: -3, y: 1, hy: 2, hr: 0.1 }, { x: -6, tilt: -0.2, hy: -3, hr: -0.2, jaw: 0.4 }, { x: -7, tilt: -0.36, hy: -6, hr: -0.35, jaw: 1 }, { x: 5, tilt: -0.14, hx: 4, hy: -2, hr: -0.1, jaw: 1.8 },
+    { x: 13, y: 2, tilt: 0.05, hx: 9, hy: 5, hr: 0.2, jaw: 2.2, slam: 1 }, { x: 13, y: 1, hx: 8, hy: 3, hr: 0.1, jaw: 1.6, slam: 2 }, { x: 7, hx: 3, hy: 1, jaw: 0.6 }, { x: 2 }],
+};
 /** Beast pose: body offset, head reach, jaw, and the gait phase of each leg. */
-function beast(p, { anim, frame }) {
-  const b = { x: 0, y: p.breath || 0, hx: 0, hy: (p.breath || 0) * 0.6, hr: 0, jaw: 0, legs: [0, 0, 0, 0], shut: false, cast: 0, sag: 0 };
+function beast(p, { anim, frame }, id) {
+  const b = { x: 0, y: p.breath || 0, hx: 0, hy: (p.breath || 0) * 0.6, hr: 0, jaw: 0, legs: [0, 0, 0, 0], shut: false, cast: 0, sag: 0, tilt: 0 };
   if (anim === 'walk') { const g = [1, 0, -1, 0][frame]; b.legs = [g, -g, -g, g]; b.y = frame % 2 ? -1 : 0; b.hy = frame % 2 ? 1 : 0; }
-  if (anim === 'attack') Object.assign(b, [
-    { x: -4, y: 2, hx: -3, hy: 4, hr: 0.25 }, { x: -6, y: 2, hx: -4, hy: 5, hr: 0.35 }, { x: 8, y: -1, hx: 6, hy: -2, hr: -0.35, jaw: 1 },
-    { x: 11, y: 0, hx: 7, hy: -6, hr: -0.5, jaw: 1 }, { x: 6, y: 1, hx: 3, hy: -1, hr: -0.15, jaw: 0.4 }, { x: 1, y: 0, hx: 0, hy: 0 }][frame]);
+  if (anim === 'attack') Object.assign(b, ATTACKS[id][frame]);
   if (anim === 'cast') Object.assign(b, [{ y: 1, hy: 3, hr: 0.15 }, { y: 0, hx: -2, hy: -3, hr: -0.2, cast: 1 }, { y: -1, hx: -3, hy: -6, hr: -0.4, cast: 2 }, { x: 3, y: 0, hx: 5, hy: 0, hr: 0.05, jaw: 1.3, cast: 3 }, { hx: 1 }][frame]);
-  if (anim === 'hurt') Object.assign(b, { x: -5 + frame * 2, y: 2, hx: -3, hy: -3, hr: -0.35, jaw: 1, shut: true });
-  if (anim === 'dead') Object.assign(b, [{ x: -3, y: 4, hy: 3, hr: 0.1, jaw: 1, sag: 0.4 }, { x: -3, y: 9, hx: 1, hy: 7, hr: 0.2, sag: 0.8 }, { x: -3, y: 12, hx: 2, hy: 10, hr: 0.28, sag: 1 }][frame], { shut: true });
+  if (anim === 'hurt') Object.assign(b, [{ x: -7, y: 2, hx: -5, hy: -4, hr: -0.5, jaw: 1.2, shut: true, tilt: -0.07 }, { x: -5, y: 3, hx: -3, hy: -1, hr: -0.3, jaw: 0.8, shut: true, tilt: -0.03 }, { x: -2, y: 1, hx: -1, hr: -0.1, shut: true }][frame]);
+  if (anim === 'dead') Object.assign(b, [{ x: -4, y: 4, hy: -2, hr: -0.3, jaw: 1, sag: 0.3 }, { x: -3, y: 9, hx: 2, hy: 5, hr: 0.1, jaw: 0.6, sag: 0.8 }, { x: -3, y: 13, hx: 4, hy: 11, hr: 0.4, sag: 1 }, { x: -3, y: 12, hx: 4, hy: 10, hr: 0.3, sag: 1 }][frame], { shut: true });
   return b;
 }
+/** Moves to the beast's place, tipped about its hind feet at `px`. */
+const place = (S, b, x, px) => { S.push(b.x + x + px, 0, b.tilt); S.push(-px, 0); };
 function pillar(S, x, top, r, ramp, o, k, { far = false, splay = 0 } = {}) {
   const fx = x + k * 5 + splay;
   S.part(ramp, (s) => { s.limb(x, top + o.y, r + 1, fx, -4, r); s.ball(fx + 1, -2.6, r + 1.6, 2.9); }, { bias: far ? -0.2 : 0 });
@@ -27,8 +42,8 @@ export const BEASTS = {
   mossback: {
     large: true, style: 'fist', magic: 'earth',
     draw(S, p, info) {
-      const b = beast(p, info), skin = 'bark', sp = b.sag * 5;
-      S.push(b.x - 4, 0);
+      const b = beast(p, info, 'mossback'), skin = 'bark', sp = b.sag * 5;
+      place(S, b, -4, -14);
       pillar(S, 14, -14, 4, skin, b, b.legs[0], { far: true, splay: sp }); pillar(S, -18, -14, 4, skin, b, b.legs[1], { far: true, splay: -sp });
       S.push(0, b.y);
       S.part(skin, (s) => s.chain([[-24, -14, 3], [-31, -10 - p.sway, 2], [-35, -12 + p.sway, 1]]));
@@ -62,16 +77,17 @@ export const BEASTS = {
       S.pop();
       if (b.cast === 3) for (let i = 0; i < 9; i++) { const x = 18 + i * 3.6, h = 3 + ((i * 7) % 5) * 2; S.part('earth', (s) => s.poly([[x - 2.4, 0], [x, -h - 3], [x + 2.4, 0]], { bevel: 1.5 }), { shade: false }); }
       else if (b.cast) charge(S, 20, -4, b.cast, 'earth');
-      S.pop();
+      S.pop(); S.pop();
+      if (b.scrape) debris(S, 2, 0, 5, b.scrape - 1, 'earth', -1); if (b.toss) debris(S, 46, 0, 9, b.toss - 1, 'earth', 0, 1.4);
     },
   },
   // Dragon of the river spans: its back is a masonry arch, its beard is weed, its wings are torn as old sails.
   bridgewyrm: {
     large: true, style: 'fist', magic: 'fire',
     draw(S, p, info) {
-      const b = beast(p, info), skin = 'teal', sp = b.sag * 6, w = p.sway;
-      const flap = info.anim === 'cast' ? [0, 6, 12, 3, 0][info.frame] : info.anim === 'attack' ? [4, 8, -4, -6, 0, 0][info.frame] : -b.sag * 22 - w * 1.4;
-      S.push(b.x - 8, 0);
+      const b = beast(p, info, 'bridgewyrm'), skin = 'teal', sp = b.sag * 6, w = p.sway;
+      const flap = info.anim === 'cast' ? [0, 6, 12, 3, 0][info.frame] : info.anim === 'attack' ? [4, 10, 16, 20, 14, 6, 0, 0][info.frame] : -b.sag * 22 - w * 1.4;
+      place(S, b, -8, -14);
       const wing = (ox, oy, bias) => {
         const tip = [[-10, -26 - flap], [-24, -27 - flap * 0.8], [-34, -17 - flap * 0.4]];
         S.push(ox, oy + b.y);
@@ -94,8 +110,8 @@ export const BEASTS = {
       pillar(S, 10, -16, 4.2, skin, b, b.legs[2], { splay: sp }); pillar(S, -16, -16, 5, skin, b, b.legs[3], { splay: -sp });
       wing(0, -33, 0);
       S.push(0, b.y);
-      const H = [27 + b.hx * 1.3, -45 + b.hy * 1.6 + b.sag * 26];
-      const neck = [[12, -26, 7.4], [21, -30 + b.sag * 10, 6], [22 + b.hx * 0.5, -39 + b.hy * 0.7 + b.sag * 18, 5], [H[0] - 2, H[1] + 1, 4.8]];
+      const H = [27 + b.hx * 1.3 + b.sag * 5, -45 + b.hy * 1.6 + b.sag * 11];
+      const neck = [[12, -26, 7.4], [21, -30 + b.sag * 7, 6], [22 + b.hx * 0.5 + b.sag * 5, -39 + b.hy * 0.7 + b.sag * 16, 5], [H[0] - 2, H[1] + 1, 4.8]];
       S.part(skin, (s) => s.chain(neck));
       for (let i = 1; i < 9; i++) { const k = i / 3, q = Math.min(2, Math.floor(k)), f = k - q, x = neck[q][0] + (neck[q + 1][0] - neck[q][0]) * f + 4, y = neck[q][1] + (neck[q + 1][1] - neck[q][1]) * f; S.line(x - 1, y, x + 2, y + 0.6, 'linen', i % 2 ? 4 : 3, { over: true }); }
       S.at(H[0], H[1], b.hr * 0.8, (s) => {
@@ -108,14 +124,14 @@ export const BEASTS = {
         if (b.cast === 3) for (let i = 0; i < 26; i++) { const t = i / 26, y = Math.sin(i * 2.4) * (1 + t * 8); s.part('fire', (q) => q.ball(16 + t * 24, 3 + y + t * 6, 2 + t * 2.6), { flat: t < 0.35 ? 5 : t < 0.7 ? 4 : 3, soft: true, line: false, shade: false }); }
       });
       if (b.cast && b.cast < 3) charge(S, H[0] + 12, H[1] + 4, b.cast, 'fire');
-      S.pop(); S.pop();
+      S.pop(); S.pop(); S.pop();
     },
   },
   // Golem: dressed stone and field stone stacked in the shape of a temper.
   cragling: {
-    large: true, style: 'fist', magic: 'earth',
+    large: true, style: 'pound', magic: 'earth',
     draw(S, p, { anim, frame }) {
-      const dead = anim === 'dead' ? [0.35, 0.8, 1][frame] : 0, x = p.x * 1.4, rk = 'stone';
+      const dead = anim === 'dead' ? [0.3, 0.8, 1, 1][frame] : 0, x = p.x * 1.4, rk = 'stone';
       const rock = (pts, o = {}) => S.part(rk, (s) => s.poly(pts, { bevel: o.bevel || 4, puff: 0.9 }), o);
       const block = (cx, cy, r, a, sq = 1, o = {}) => S.at(cx, cy, a, () => {
         rock([[-r, -r * 0.6 * sq], [-r * 0.5, -r * sq], [r * 0.6, -r * 0.95 * sq], [r, -r * 0.35 * sq], [r * 0.9, r * 0.6 * sq], [r * 0.3, r * sq], [-r * 0.7, r * 0.85 * sq]], o);
@@ -156,7 +172,7 @@ export const BEASTS = {
         tufts(s, 'mosstuft', [[-4, -8, -0.5, 5, 1.6], [-1, -9, 0, 6, 1.6], [2, -9, 0.4, 5, 1.4]]);
       });
       drawArm(true);
-      if (anim === 'attack' && (frame === 3 || frame === 2)) for (const [dx, dy] of [[12, -4], [14, 2], [10, 8], [15, -9]]) S.raw(...S.pt(arms.near[0] + dx, arms.near[1] + dy), S.id('earth'), 5, 1);
+      if (anim === 'attack' && (frame === 4 || frame === 5)) debris(S, Math.min(52, arms.far[0]), 0, 12, frame - 4, 'stone', 0, 1.7);
       if (p.charge === 3) for (let i = 0; i < 4; i++) block(cx + 24 + i * 5, -4 - ((i * 5) % 9), 3.4, i);
       else if (p.charge) charge(S, cx + 2, cy - 38, p.charge, 'earth');
     },
@@ -165,10 +181,10 @@ export const BEASTS = {
   gloomgriff: {
     large: true, flying: true, style: 'fist', magic: 'storm',
     draw(S, p, info) {
-      const b = beast(p, info), { anim, frame } = info, f = 'indigo', fur = 'plum', sw = p.sway;
-      const beat = { dead: [-6, -16, -24], hurt: [10, 6], attack: [14, 18, -8, -14, 0, 8], cast: [6, 14, 20, -12, 0], walk: [12, 2, -9, 1], idle: [12, 2, -9, 1] }[anim][frame];
-      const down = anim === 'dead', alt = down ? [-14, -5, 1][frame] : -17 + beat * 0.14;
-      S.push(b.x - 2, alt);
+      const b = beast(p, info, 'gloomgriff'), { anim, frame } = info, f = 'indigo', fur = 'plum', sw = p.sway;
+      const beat = { dead: [6, -10, -26, -24], hurt: [14, 8, 2], attack: [10, 12, 12, -10, 16, 4, -8, 6], cast: [6, 14, 20, -12, 0], walk: [12, 2, -9, 1], idle: [12, 2, -9, 1] }[anim][frame];
+      const down = anim === 'dead', alt = down ? [-15, -6, 2, 1][frame] : anim === 'attack' ? [-14, -22, -26, -14, -12, -9, -14, -17][frame] : -17 + beat * 0.14;
+      S.push(b.x - 2, alt, b.tilt);
       const wing = (ox, oy, near) => {
         const bias = near ? 0 : -0.24, k = near ? 1 : 0.86, dir = near ? -1 : 0.7, tipx = dir * 38 * k, tipy = -26 - beat;
         S.push(ox, oy);
@@ -186,7 +202,7 @@ export const BEASTS = {
       S.part(fur, (s) => s.chain([[-14, -8, 4.6], [-19, -2, 3.4], [-15, hang, 2.2], [-11, hang + 1, 1.8]]), { bias: -0.18 });
       S.part(fur, (s) => { s.ball(-12, -12, 10.4, 8.4); s.limb(-10, -13, 8, 6, -17, 9); });
       S.part(fur, (s) => s.chain([[-10, -8, 5.4], [-14, -1, 4], [-9, hang + 1, 2.6], [-4, hang + 2, 2]])); S.dots([[-3, hang + 3], [-1, hang + 2]], 'bone', 5);
-      const claw = anim === 'attack' && (frame === 2 || frame === 3) ? 8 : 0;
+      const claw = anim === 'attack' ? [0, 0, 2, 7, 11, 9, 2, 0][frame] : 0;
       for (const [ox, bias] of [[11, -0.16], [6, 0]]) {
         S.part('brass', (s) => s.chain([[ox, -8, 2.6], [ox + 3 + claw, -2 - claw * 0.3, 1.7], [ox + 4 + claw * 1.5, hang - 1 - claw * 0.6, 1.4]]), { bias });
         for (const q of [-2, 1, 4]) S.part('bone', (s) => s.limb(ox + 4 + claw * 1.5, hang - claw * 0.6, 1, ox + 4 + q + claw * 1.6, hang + 4 - claw * 0.5, 0.7), { bias, shade: false });
@@ -209,7 +225,7 @@ export const BEASTS = {
   },
   // Giant: a hillside that sat up. Turf hair, a real tree, and another tree to hit people with.
   barrow_giant: {
-    large: true, style: 'swing', reach: 50, arcW: 14, arc: 'earth', tall: 1.8, wick: [-2, -10],
+    large: true, style: 'fell', reach: 50, arcW: 14, arc: 'earth', tall: 1.8, wick: [-2, -10],
     build: { leg: 15, torso: 22, chest: 15, hip: 11, legR: 6, armR: 5, hand: 7.6, headX: 8, headY: -5, head: 1.85, stance: 10, upper: 13, fore: 13, foot: 6, reach: 2, reachY: 2 },
     draw(S, j) {
       const skin = 'bark', c = j.chest, h = j.hip, mid = (t) => [j.nearE[0] + (j.nearH[0] - j.nearE[0]) * t, j.nearE[1] + (j.nearH[1] - j.nearE[1]) * t];
@@ -234,13 +250,14 @@ export const BEASTS = {
         s.part('linen', (q) => q.ball(1.4, -27, 4.6, 2.2), { shade: false }); s.line(0, -27, 3, -27, 'wood', 3).line(-1, -8, 0, -20, 'wood', 1, { over: true }).line(2, -10, 3, -22, 'wood', 2, { over: true });
       });
       arm(S, j, true, { skin }); S.part('leather', (s) => s.limb(...mid(0.45), 5.6, ...mid(0.75), 5.6));
+      if (j.p.anim === 'attack' && (j.p.key === 4 || j.p.key === 5)) debris(S, Math.min(52, j.nearH[0] + 24), 0, 12, j.p.key - 4, 'earth', 0, 1.8);
     },
   },
   // Ossuary on wheels: ribs for a roof, long bones for spokes, its own dead for a team.
   bonewagon: {
     large: true, parade: true, style: 'fist', magic: 'shadow',
     draw(S, p, info) {
-      const { anim, frame } = info, b = beast(p, info), dead = b.sag, roll = anim === 'walk' ? frame * 0.4 : p.x * 0.12 + 0.2, y = b.y * (dead ? 0.6 : 0.8);
+      const { anim, frame } = info, b = beast(p, info, 'bonewagon'), dead = b.sag, roll = anim === 'walk' ? frame * 0.4 : p.x * 0.12 + 0.2, y = b.y * (dead ? 0.6 : 0.8);
       const wheel = (x, yy, r, bias, tilt = 0) => S.at(x, yy, roll + tilt, (s) => {
         for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; s.part('bone', (q) => q.limb(0, 0, 1, Math.sin(a) * (r - 1), Math.cos(a) * (r - 1), 1), { shade: false, bias }); }
         for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, c = ((i + 1) / 12) * TAU; s.part('bone', (q) => q.limb(Math.sin(a) * r, Math.cos(a) * r, 1.7, Math.sin(c) * r, Math.cos(c) * r, 1.7), { shade: false, line: false, bias: bias + (i & 1 ? -0.1 : 0) }); }
@@ -250,7 +267,7 @@ export const BEASTS = {
         s.part('bone', (q) => q.limb(-0.6, 4 + open * 2, 1.6, 3.4, 4 + open * 2, 1.4)); s.part('bone', (q) => { q.ball(0, -0.6, 4.8, 4.6); q.limb(1, 2, 2.4, 4, 2.4, 1.7); });
         s.dots([[1, -1], [2, -1], [1, 0], [2, 0], [5, -1], [5, 0], [4, 2]], 'dark', 0).dots([[1, 0], [5, 0]], b.shut ? 'dark' : 'frost', b.shut ? 1 : 5).dots([[1, 4], [3, 4]], 'dark', 1);
       }, k);
-      S.push(b.x - 2, 0);
+      place(S, b, -2, -19);
       wheel(20, -11, 10, -0.24, dead);
       S.push(0, y, dead * -0.12);
       S.part('wood', (s) => s.limb(14, -16, 1.8, 40 + b.hx, -13 + b.hy * 0.5 - b.hr * 10, 1.3));
@@ -267,13 +284,14 @@ export const BEASTS = {
       // Lantern skull on the prow.
       skull(27 + b.hx, -26 + b.hy, 1.5, b.hr, b.jaw); S.part('bone', (s) => s.limb(18, -19, 1.8, 24 + b.hx, -20 + b.hy, 1.6));
       candle(S, 25 + b.hx, -33 + b.hy, 4, 1.4, !dead);
-      const reach = anim === 'attack' && frame > 1 && frame < 4 ? 12 : 0;
+      const reach = anim === 'attack' ? [0, -3, -5, 6, 12, 10, 3, 0][frame] : 0;
       S.part('bone', (s) => s.chain([[20, -20, 1.5], [30 + reach * 0.6, -14 - reach * 0.5, 1.3], [36 + reach, -17 - reach * 0.6, 1.2]]));
       for (const a of [-3, 0, 3]) S.part('bone', (s) => s.limb(36 + reach, -17 - reach * 0.6, 0.8, 41 + reach, -17 + a - reach * 0.6, 0.6), { shade: false });
       S.pop();
       wheel(-19, -11, 11, 0, -dead); wheel(11, -10.5, 10.5, 0, dead * 0.5);
       if (b.cast) charge(S, -3, -30, b.cast, 'shadow');
-      S.pop();
+      S.pop(); S.pop();
+      if (b.slam) debris(S, 34, 0, 10, b.slam - 1, 'stone', 0, 1.3);
     },
   },
 };

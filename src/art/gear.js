@@ -81,6 +81,22 @@ export function smear(S, x, y, r, a0, a1, ramp = 'steel', w = 4) {
     }
   }
 }
+/** Speed lines trailing back from the point of a thrust, only where nothing is drawn. */
+export function streak(S, x, y, len, ramp = 'steel') {
+  for (const [dy, l, o] of [[-5, 0.6, 4], [-2, 1, 0], [2, 0.85, 1], [6, 0.5, 6]]) for (let i = 0; i < len * l; i++) {
+    const [px, py] = S.pt(x - o - i, y + dy), ix = Math.floor(px), iy = Math.floor(py);
+    if (ix < 0 || iy < 0 || ix >= S.w || iy >= S.h || S.mat[iy * S.w + ix] || (i > len * l * 0.6 && i & 1)) continue;
+    S.raw(ix, iy, S.id(ramp), i < len * l * 0.4 ? 5 : 4, 1);
+  }
+}
+/** Lumps thrown up from the ground: `t` 0 at the blow, 1 when they come down. */
+export function debris(S, x, y, n, t, ramp = 'earth', dir = 1, size = 1) {
+  for (let i = 0; i < n; i++) {
+    const a = 0.35 + (((i * 7) % n) / n) * (dir ? 1.1 : 2.4), v = 14 + ((i * 5) % 7) * 3, k = 0.45 + t * 0.55, px = x + (dir || 1) * Math.cos(a) * v * k * 0.9, py = y - Math.max(0, Math.sin(a) * v * k * 1.5 - 12 * t * t), r = (1 + (i % 3) * 0.7) * size;
+    S.part(ramp, (s) => s.poly([[px - r, py], [px - r * 0.3, py - r * 1.3], [px + r, py - r * 0.4], [px + r * 0.4, py + r]], { bevel: 1 }), { shade: false });
+  }
+  S.part('ash', (s) => { for (let i = -2; i <= 2; i++) s.ball(x + i * 6 * size, y - 1, (4 - Math.abs(i)) * size * (1 + t * 0.4), (2.6 - Math.abs(i) * 0.4) * size); }, { flat: 4 - Math.round(t), line: false, shade: false, behind: true });
+}
 /** Gathering motes and a flare at a point while casting. */
 export function charge(S, x, y, level, ramp) {
   if (!level) return;

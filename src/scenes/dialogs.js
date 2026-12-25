@@ -173,7 +173,8 @@ export function saves(app, mode) {
           ui.text(ago(save.savedAt), box.x + 8, y + 6 + lineHeight(), { font: 'small', color: C.dim, w: 90 });
           ui.text(leaderName, box.x + 104, y + 5, { w: 130 });
           ui.text(mapId ? `${app.content.maps[mapId]?.name ?? mapId}, day ${day}` : 'In camp', box.x + 104, y + 6 + lineHeight(), { font: 'small', color: C.dim, w: 150 });
-          ui.icon('reputation', box.x + 236, y + 2, { size: 16, tip: `Reputation ${reputation}` });
+          ui.icon('reputation', box.x + 230, y + 9, { size: 16, tip: `Reputation ${reputation}` });
+          ui.text(String(reputation), box.x + 249, y + 12, { w: 26 });
         } else ui.text(save ? 'Damaged' : 'Empty', box.x + 104, y + 10, { color: C.faint });
         ui.button({
           id: `slot:${slot}`, x: box.x + 278, y: y + 9, w: 58, h: 18, label: mode === 'save' ? 'Save' : 'Load', style: 'primary',
@@ -226,11 +227,12 @@ export function menu(app) {
 // ---------------------------------------------------------------- help
 
 const HELP = [
-  ['The goal', 'The Parade holds this land. Send squads from your base, free the towns, and beat the commander who holds the far end. If your base falls, or you do, the map is lost.'],
+  ['The goal', 'The Parade holds this land. Send squads from your base, free the towns, and beat the commander who holds the far end. If your base falls, the map is lost. If you fall, you are back on your feet in the morning.'],
   ['The map', 'Click a base to deploy a squad. Click a squad, then a place, to send it there. Drag the map or push its edges to look around. Space pauses, and you can give orders while the clock is stopped.'],
   ['Battle', 'Squads fight on their own when they meet. You choose whom they aim for, when to play a tarot card and when to retreat. The side that deals more damage wins and pushes the other back.'],
   ['Rows', 'Where a unit stands decides what it does. Fighters hit hardest in front, archers and casters at the back. The unit sheet shows all three rows for everyone.'],
   ['Night and day', 'The risen are stronger at night. Kindly units are stronger by day.'],
+  ['The risen', 'They are weak to fire and light. Felled by anything else, most stand up again after the battle, as long as one of their squad still stands.'],
   ['Kindness', 'Towns warm to a liberator as kind as they are. Killing the weak darkens a troll. Reputation is what people think of you, and it decides how this ends.'],
 ];
 export function help(app) {

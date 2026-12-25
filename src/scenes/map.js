@@ -328,21 +328,43 @@ export function mapScene(app) {
     if (dark > 0.2) for (const { entry, at } of sites) if (map.sites[entry.id].owner !== 'enemy') drawGlow(ctx, at.x, at.y - 4, 34, dark * (0.9 + 0.1 * Math.sin(time * 5 + entry.x)));
     for (const { entry, at } of sites) drawSiteName(ctx, entry, at.x, at.y, site === entry.id);
     if (plan) drawPlan(ctx, ui, plan);
+    drawGround(ctx, ui);
     ctx.restore();
+  }
+
+  /** What the ground under the mouse means for a movement type. */
+  function groundLine({ x, y }, move) {
+    const terrain = ground.terrainAt(x, y);
+    if (!terrain) return '';
+    const speed = terrain.speed[move];
+    const pace = !speed ? 'no way through' : speed === 100 ? 'full speed' : `${speed}% speed`;
+    return `${terrain.name}: ${pace} ${MOVES[move].toLowerCase()}${terrain.defence ? `, defence +${terrain.defence}%` : ''}`;
+  }
+
+  /** With nothing chosen, a line at the foot of the map names the ground. */
+  function drawGround(ctx, ui) {
+    const { x, y } = ui.mouse;
+    if (selected || site || notice || !inView(x, y) || app.scenes.top?.name !== 'map') return;
+    const text = groundLine(toMap(x, y), 'foot');
+    const top = VIEW.y + VIEW.h - 13;
+    rect(ctx, VIEW.x, top, textWidth(text, 'small') + 10, 13, 'rgba(13,10,20,0.8)');
+    drawLine(ctx, text, VIEW.x + 5, top + 2, { font: 'small', color: C.text });
   }
 
   function drawPlan(ctx, ui, { point, over, found }) {
     const { x, y } = ui.mouse;
     const lines = [];
+    const terrain = groundLine(point, ask.squad(selected).move);
     if (found) {
       const { hour, minute, day } = ask.clock();
       const at = hour + minute / 60 + found.hours;
       const arrive = Math.floor(at) % 24;
       const later = Math.floor(at / 24);
-      lines.push([over ? over.name : ground.terrainAt(point.x, point.y)?.name ?? '', C.gold]);
+      if (over) lines.push([over.name, C.gold]);
       lines.push([`${found.hours < 1 ? 'Under an hour' : plural(Math.round(found.hours), 'hour')}, about ${hhmm({ hour: arrive })}${later ? ` on day ${day + later}` : ''}`, C.text]);
       if (arrive < content.rules.dawnHour || arrive >= content.rules.duskHour) lines.push(['After dark: the risen are stronger', C.bad]);
     } else lines.push([reason('unreachable'), C.bad]);
+    lines.push([terrain, C.info]);
     const w = Math.max(...lines.map(([text]) => textWidth(text, 'small'))) + 10;
     const left = Math.min(x + 14, VIEW.w - w - 2);
     const top = Math.min(y + 12, VIEW.y + VIEW.h - lines.length * 10 - 8);

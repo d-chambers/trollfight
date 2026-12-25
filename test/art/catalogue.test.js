@@ -62,3 +62,20 @@ test('effects used by actions, on every frame', () => {
 test('an unknown id gives nothing', () => {
   for (const fn of [lib.renderSprite, lib.renderTile, lib.renderIcon, lib.renderPortrait, lib.renderBackground]) assert.equal(fn('nobody'), null);
 });
+
+test('every piece of scenery has a picture, and none lands on a road, a site or the wrong ground', () => {
+  for (const id of lib.catalogue().scenery) assert.ok(lib.renderScenery(id).bmp.px.some((c) => c >>> 24), id);
+  const idAt = (x, y) => (x < 0 || y < 0 || x > 39 || y > 29 ? undefined : x < 12 ? 'forest' : x < 24 ? 'hill' : 'plain'), busy = (x, y) => y === 14 || x === 30;
+  for (const theme of ['marsh', 'hills', 'snow']) {
+    const plan = lib.planScenery({ theme, width: 40, height: 30, idAt, busy });
+    assert.ok(plan.length > 20, theme); assert.deepEqual(plan, lib.planScenery({ theme, width: 40, height: 30, idAt, busy }));
+    for (const { id, x, y } of plan) { const foot = Math.floor(y / 16); assert.ok(!busy(Math.floor(x / 16), foot) && !busy(Math.floor(x / 16) - 1, foot), `${theme} ${id}`); }
+  }
+});
+
+test('held frames share a drawing and the blow lands at 0.3 seconds', () => {
+  assert.equal(lib.spriteFrame('attack', 1), lib.spriteFrame('attack', 2));
+  const { fps } = lib.animOf('bridgehand', 'attack'), at = Math.round(0.3 * fps);
+  assert.notEqual(lib.spriteFrame('attack', at), lib.spriteFrame('attack', at - 2));
+  assert.equal(lib.spriteFrame('dead'), 3);
+});

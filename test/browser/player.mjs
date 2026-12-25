@@ -1,14 +1,47 @@
 // Plays the real interface: every action is a mouse click or key press on something the scene offers.
 // The loop is stopped and frames are run by hand, so tests are quick and repeatable.
 import { mkdirSync } from 'node:fs';
+import { createStorage } from '../../src/core/storage.js';
+import { content } from '../../src/data/index.js';
+import * as sim from '../../src/sim/index.js';
 import { openGame } from './harness.mjs';
 
-/** @param {{query?: string, viewport?: {width: number, height: number}, settings?: object}} [options] */
-export async function startPlayer({ query = '&seed=7', viewport, settings } = {}) {
+/** The localStorage entries of a game saved in a slot, made by the game's own code. */
+function saved(slot, game) {
+  const items = new Map();
+  const storage = createStorage({
+    getItem: (key) => items.get(key) ?? null,
+    setItem: (key, value) => void items.set(key, value),
+    removeItem: (key) => void items.delete(key),
+  });
+  const result = storage.save(slot, { version: sim.SAVE_VERSION, data: game, meta: { leaderName: game.leaderName, mapId: game.map?.id ?? null, day: 1, reputation: 50, activity: sim.activity(game) } });
+  if (!result.ok) throw new Error(result.reason);
+  return [...items];
+}
+
+/** Take the first choice until nobody is talking. */
+export function talkThrough(game) {
+  while (sim.activity(game) === 'dialogue') {
+    const { choices } = sim.dialogueView(content, game);
+    const result = sim.issue(content, game, choices.length ? { type: 'dialogueChoose', choiceId: choices[0].id } : { type: 'dialogueNext' });
+    if (!result.ok) throw new Error(result.reason);
+  }
+  return game;
+}
+/** A game led to its first camp without anyone at the keyboard. */
+export const gameInCamp = (seed = 7) => talkThrough(sim.createGame(content, { seed, leaderName: 'Moss', answers: content.story.questionnaire.map((question) => question.answers[0].id) }));
+
+
+/**
+ * @param {{query?: string, viewport?: {width: number, height: number}, settings?: object, game?: object}} [options]
+ *   game: a state to load from the first save slot before the test begins
+ */
+export async function startPlayer({ query = '&seed=7', viewport, settings, game: state } = {}) {
   const game = await openGame({ query, ...(viewport && { viewport }) });
   const { page } = game;
-  if (settings) {
-    await page.evaluate((values) => localStorage.setItem('trollfight.settings', JSON.stringify(values)), settings);
+  if (settings || state) {
+    const items = [...(state ? saved('1', state) : []), ...(settings ? [['trollfight.settings', JSON.stringify(settings)]] : [])];
+    await page.evaluate((entries) => entries.forEach(([key, value]) => localStorage.setItem(key, value)), items);
     await page.reload();
     await page.waitForFunction(() => window.__game?.scene);
   }
@@ -70,13 +103,18 @@ export async function startPlayer({ query = '&seed=7', viewport, settings } = {}
       const { scenes, activity, view } = await player.look();
       throw new Error(`Never happened: ${what}. In ${scenes} (${activity}): ${JSON.stringify(view)}`);
     },
-    /** Read a story scene to its end with clicks, taking the first choice, or the one named. */
+    /** Read a story scene to its end with clicks, taking the first choice not taken yet, or one named. */
     async read(choices = []) {
+      const taken = new Set();
       for (let i = 0; i < 400; i++) {
         const { scene, view, targets } = await player.look();
         if (scene !== 'dialogue') return;
         const offered = targets.filter((t) => t.id.startsWith('choice:'));
-        if (offered.length) await player.click((offered.find((t) => choices.includes(t.id.slice(7))) ?? offered[0]).id);
+        if (offered.length) {
+          const { id } = offered.find((t) => choices.includes(t.id.slice(7))) ?? offered.find((t) => !taken.has(t.id)) ?? offered.at(-1);
+          taken.add(id);
+          await player.click(id);
+        }
         else await player.clickAt(320, view.typed ? 300 : 250);
       }
       throw new Error('The story never ended');
@@ -128,15 +166,19 @@ export async function startPlayer({ query = '&seed=7', viewport, settings } = {}
         if (scene === 'dialogue') await player.story();
         else if (scene === 'battle') await player.fight();
         else if (scene === 'liberation') {
-          if (targets.some((t) => t.id === 'draw')) await player.click('draw');
-          await player.until((now) => now.targets.some((t) => t.id === 'continue' && t.enabled), { what: 'the card to turn' });
-          await player.click('continue');
+          await player.takeCard();
         } else if (scene === 'map' && targets.some((t) => t.id === 'continue')) await player.click('continue');
         else if (scene === 'map' && view.paused) await player.click('pause');
         await player.frames(frames);
       }
       const { scenes, activity } = await player.look();
       throw new Error(`Never reached ${wanted}. In ${scenes} (${activity})`);
+    },
+    /** At a freed town: turn the card, if there is one, and go on. */
+    async takeCard() {
+      if ((await player.look()).targets.some((t) => t.id === 'draw')) await player.click('draw');
+      await player.until(({ targets }) => targets.some((t) => t.id === 'continue'), { what: 'the card to turn' });
+      await player.click('continue');
     },
     /** Watch a battle to its result, then carry on. */
     async fight({ skip = false } = {}) {
@@ -152,6 +194,25 @@ export async function startPlayer({ query = '&seed=7', viewport, settings } = {}
       }
       throw new Error('The battle never ended');
     },
+    /** Leave and come back, as if the tab had been closed. */
+    async reload() {
+      await page.reload();
+      await page.waitForFunction(() => window.__game?.scene);
+      await page.evaluate(() => window.__game.setLoop(false));
+      await player.frames(2);
+    },
+    /** Load a slot from the title, a menu or a defeat. */
+    async load(slot) {
+      await player.click('load');
+      await player.click(`slot:${slot}`);
+      if ((await player.look()).scene === 'confirm') await player.click('yes');
+      await player.frames(10);
+    },
+    async save(slot) {
+      await player.click('save');
+      await player.click(`slot:${slot}`);
+      if ((await player.look()).scene === 'confirm') await player.click('yes');
+    },
     async shot(name) {
       mkdirSync('.scratch/ui', { recursive: true });
       await page.screenshot({ path: `.scratch/ui/${name}.png` });
@@ -161,5 +222,6 @@ export async function startPlayer({ query = '&seed=7', viewport, settings } = {}
       return [...game.problems, ...await page.evaluate(() => window.__game.errors)];
     },
   };
+  if (state) await player.load('1');
   return player;
 }

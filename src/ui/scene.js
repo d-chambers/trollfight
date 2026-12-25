@@ -1,6 +1,7 @@
 // Turns a description of a screen into a scene for the platform's scene stack.
 import { playMusic, playSfx } from '../audio/index.js';
 import { SFX } from './sound.js';
+import { cutText } from './text.js';
 import { createUi } from './ui.js';
 
 const FADE = 0.25;
@@ -92,7 +93,7 @@ export function createScene(app, spec) {
       }
     },
     targets: () => ui.targets(),
-    view: () => ({ ...spec.view?.(), toasts: app.toasts.texts }),
+    view: () => ({ ...spec.view?.(), toasts: app.toasts.texts, cut: [...cutText] }),
     resync() {
       spec.resync?.();
       refresh();

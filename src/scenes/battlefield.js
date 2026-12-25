@@ -19,8 +19,9 @@ export const BAD_STATUS = new Set(['poison', 'sleep', 'stun', 'charm', 'weaken']
 function spot(side, row, col, size) {
   const across = col + (size === 2 ? 0.5 : 0);
   const lane = side === 'left' ? across : 2 - across;
-  const x = 262 - row * 78 - lane * 9;
-  return { x: side === 'left' ? x : 640 - x, y: 172 + lane * 48 };
+  const x = 266 - row * 86 - lane * 12;
+  // Far enough apart that a health bar clears the head of whoever stands in front.
+  return { x: side === 'left' ? x : 640 - x, y: 176 + lane * 61 };
 }
 
 export function createField(app, input, fighters) {
@@ -218,6 +219,10 @@ export function createField(app, input, fighters) {
   return {
     units,
     add,
+    /** Words across the middle before the first blow. */
+    announce(text) {
+      beats.push({ time: 0.7, start() { banner = { text, side: null, age: 0 }; }, tick() {}, end() { banner = null; } });
+    },
     get busy() {
       return beat !== null || beats.length > 0;
     },

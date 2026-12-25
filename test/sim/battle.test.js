@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as sim from '../../src/sim/index.js';
+import { changeTactic, playCard, retreatFrom } from '../../src/sim/battle.js';
+import { duel, side, world } from './fixture.js';
+
+const content = world();
+const { base } = content.classes.thug;
+const of = (battle, type) => battle.log.filter((event) => event.type === type);
+const rowOf = (action, count = 2) => [0, 1, 2].map(() => ({ action, count }));
+const stats = (changes) => ({ stats: { ...base, ...changes } });
+/** Plays one battle for each seed and returns them all. */
+const many = (count, make) => Array.from({ length: count }, (_, index) => sim.resolveBattle(content, { ...make(), seed: index + 1 }));
+const totalDamage = (battles) => battles.reduce((sum, battle) => sum + battle.result.damage.left, 0);
+const pair = (left = {}, right = {}) => duel(side(content, 'l', [['thug', 0, 1, left]]), side(content, 'r', [['thug', 0, 1, right]]));
+const firstStep = (left, right) => {
+  const battle = sim.createBattle(content, duel(left, right));
+  sim.stepBattle(content, battle);
+  return battle;
+};
+
+test('each unit acts as often as its row allows, over three rounds at most', () => {
+  const battle = sim.resolveBattle(content, duel(side(content, 'l', [['thug', 0, 0], ['thug', 1, 1]]), side(content, 'r', [['giant', 0, 1]])));
+  const turns = (id) => of(battle, 'turn').filter((event) => event.unitId === id).length;
+  assert.deepEqual([turns('l0'), turns('l1')], [2, 1]);
+  assert.ok(battle.result.rounds <= 3);
+  assert.equal(of(battle, 'end').length, 1);
+});
+
+test('more damage wins, and equal damage is a draw', () => {
+  assert.equal(sim.resolveBattle(content, pair(stats({ str: 60 }))).result.winner, 'left');
+  assert.equal(sim.resolveBattle(content, pair({}, stats({ str: 60 }))).result.winner, 'right');
+  const proof = { resist: { physical: 100 } };
+  const { result } = sim.resolveBattle(content, pair(proof, proof));
+  assert.deepEqual([result.winner, result.damage], ['draw', { left: 0, right: 0 }]);
+});
+
+test('killing everyone ends the battle at once and credits the killer', () => {
+  const battle = sim.resolveBattle(content, pair(stats({ str: 300, dex: 99 }), { hp: 5 }));
+  assert.equal(battle.result.reason, 'wiped_out');
+  assert.deepEqual(battle.result.dead, ['r0']);
+  assert.deepEqual(battle.result.kills, { l0: ['r0'] });
+  assert.equal(battle.result.damage.left, 5, 'damage counts only hit points that were there');
+});
+
+test('defence, resistance and a lost leader change damage by the rules\' share', () => {
+  const plain = totalDamage(many(200, () => pair()));
+  const about = (make, share, what) => {
+    const actual = totalDamage(many(200, make)) / plain;
+    assert.ok(Math.abs(actual - share) < 0.08, `${what}: ${actual.toFixed(2)}, not ${share}`);
+  };
+  about(() => ({ ...pair(), defence: 20 }), 0.8, 'defended ground');
+  about(() => ({ ...pair(), defence: 20, attacker: 'right' }), 1, 'only the defender gains');
+  about(() => pair({}, { resist: { physical: 50 } }), 0.5, 'resistance');
+  about(() => ({ ...pair(), left: side(content, 'l', [['thug', 0, 1], ['thug', 0, 2, { hp: 0 }]], { leaderId: 'l1' }) }), 0.85, 'no leader');
+});
+
+test('melee is weaker against a covered unit than against one in the open', () => {
+  const line = (front) => duel(side(content, 'l', [['thug', 0, 1]], { tactic: 'leader' }), side(content, 'r', [['thug', 2, 1], ['thug', 0, front]]));
+  const taken = (front) => many(100, () => line(front)).reduce((sum, battle) => sum + 100 - battle.result.hp.r0, 0);
+  assert.ok(taken(1) < taken(0) * 0.75);
+});
+
+test('each tactic picks the target it promises', () => {
+  const foes = side(content, 'r', [['thug', 0, 0], ['thug', 0, 1, { hp: 70 }], ['thug', 0, 2, stats({ str: 60 })]]);
+  const first = (tactic) => of(firstStep(side(content, 'l', [['thug', 0, 1, stats({ agi: 99 })]], { tactic }), foes), 'turn')[0].targets[0];
+  assert.deepEqual(['leader', 'weak', 'strong'].map(first), ['r0', 'r1', 'r2']);
+});
+
+test('a row attack reaches the whole row and nobody else', () => {
+  const battle = firstStep(
+    side(content, 'l', [['thug', 0, 1, { rows: rowOf('sweep'), ...stats({ agi: 99 }) }]]),
+    side(content, 'r', [['thug', 0, 0], ['thug', 0, 2], ['thug', 2, 1]]),
+  );
+  assert.deepEqual(of(battle, 'turn')[0].targets.toSorted(), ['r0', 'r1']);
+});
+
+test('a stunned unit loses its next action', () => {
+  let seen = 0;
+  for (const battle of many(30, () => pair({ rows: rowOf('trip'), ...stats({ agi: 99, dex: 99 }) }))) {
+    const at = battle.log.findIndex((event) => event.type === 'status' && event.target === 'r0' && event.on);
+    const next = battle.log.slice(at).find((event) => event.unitId === 'r0');
+    if (at === -1 || !next) continue;
+    seen++;
+    assert.deepEqual([next.type, next.reason], ['skip', 'stun']);
+  }
+  assert.ok(seen > 10);
+});
+
+test('healers mend the worst hurt first, never past full, and attack when nobody is hurt', () => {
+  const healer = ['monk', 2, 1, stats({ agi: 99 })];
+  const foe = side(content, 'r', [['thug', 0, 1]]);
+  const hurt = side(content, 'l', [['thug', 0, 0, { hp: 10 }], ['thug', 0, 1, { hp: 60 }], healer]);
+  assert.equal(of(firstStep(hurt, foe), 'heal')[0].target, 'l0');
+  assert.equal(of(firstStep(side(content, 'l', [['thug', 0, 0], healer]), foe), 'turn')[0].actionId, 'spark');
+  for (const battle of many(50, () => duel(hurt, foe))) for (const event of of(battle, 'heal')) assert.ok(event.hpAfter <= 100);
+});
+
+test('the dead are raised, but not after fire', () => {
+  const raised = (action) => many(20, () => duel(
+    side(content, 'l', [['thug', 0, 1, { rows: rowOf(action, 1), ...stats({ str: 500, int: 500, agi: 99, dex: 99 }) }]], { tactic: 'leader' }),
+    side(content, 'r', [['mage', 2, 1, { rows: rowOf('call'), ...stats({ agi: 0 }) }], ['ghoul', 0, 1, { hp: 1 }]], { leaderId: 'r1' }),
+  )).filter((battle) => of(battle, 'raise').some((event) => event.source === 'r0')).length;
+  assert.ok(raised('hit') > 10);
+  assert.equal(raised('spark'), 0);
+});
+
+test('the unquiet stand up after a battle their side survives', () => {
+  const battle = sim.resolveBattle(content, duel(
+    side(content, 'l', [['thug', 0, 1, stats({ str: 60, agi: 99, dex: 99 })]], { tactic: 'weak' }),
+    side(content, 'r', [['giant', 0, 1], ['ghoul', 0, 0, { hp: 1 }]]),
+  ));
+  assert.equal(of(battle, 'death')[0].unitId, 'r1');
+  assert.equal(battle.result.hp.r1, 25);
+  assert.deepEqual(battle.result.dead, []);
+});
+
+test('retreat gives up the field; a stop card settles it on damage so far', () => {
+  const lost = sim.createBattle(content, pair());
+  retreatFrom(content, lost, 'left');
+  assert.deepEqual([lost.result.winner, lost.result.reason], ['right', 'retreat']);
+  const stopped = sim.createBattle(content, pair(stats({ agi: 99, dex: 99 })));
+  while (stopped.damage.left === 0) sim.stepBattle(content, stopped);
+  playCard(content, stopped, 'left', 'stop');
+  assert.deepEqual([stopped.result.winner, stopped.result.reason], ['left', 'card']);
+});
+
+test('a damage card hurts every enemy and nobody else, and its kills have no killer', () => {
+  const battle = sim.createBattle(content, duel(side(content, 'l', [['thug', 0, 1]]), side(content, 'r', [['thug', 0, 0], ['thug', 0, 2, { hp: 1 }]])));
+  playCard(content, battle, 'left', 'fire');
+  assert.deepEqual(of(battle, 'hit').map((event) => event.target), ['r0', 'r1']);
+  assert.equal(of(battle, 'death')[0].killer, null);
+});
+
+test('a swap card turns the enemy round for one round, and they keep their actions', () => {
+  const battle = sim.createBattle(content, duel(side(content, 'l', [['thug', 0, 1]]), side(content, 'r', [['thug', 0, 1], ['thug', 2, 0]])));
+  playCard(content, battle, 'left', 'turn');
+  assert.deepEqual(['r0', 'r1'].map((id) => battle.fighters[id].row), [2, 0]);
+  assert.equal(battle.fighters.r0.actionsLeft, 2);
+  while (battle.round < 2) assert.ok(sim.stepBattle(content, battle));
+  assert.deepEqual(['r0', 'r1'].map((id) => battle.fighters[id].row), [0, 2]);
+});
+
+test('a new tactic applies from then on', () => {
+  const battle = sim.createBattle(content, pair());
+  changeTactic(battle, 'left', 'weak');
+  assert.equal(battle.tactics.left, 'weak');
+  assert.deepEqual(of(battle, 'tactic'), [{ type: 'tactic', side: 'left', tactic: 'weak' }]);
+});
+
+test('the log alone gives the final hit points, seeds repeat, and the input never changes', () => {
+  const kinds = ['thug', 'mage', 'monk', 'ghoul', 'bird'];
+  const cells = [[0, 1], [0, 0], [2, 0], [2, 2], [1, 1]];
+  const line = (shift) => cells.map(([row, col], index) => [kinds[(index + shift) % 5], row, col]);
+  for (let seed = 0; seed < 60; seed++) {
+    const input = duel(side(content, 'l', line(seed)), side(content, 'r', line(seed * 3 + 1)), { seed });
+    const copy = structuredClone(input);
+    const battle = sim.resolveBattle(content, input);
+    assert.deepEqual(input, copy);
+    const hp = Object.fromEntries([...input.left.units, ...input.right.units].map((unit) => [unit.id, unit.hp]));
+    for (const event of battle.log) if (event.hpAfter !== undefined) hp[event.target] = event.hpAfter;
+    assert.deepEqual(hp, battle.result.hp);
+    assert.deepEqual(sim.resolveBattle(content, copy), battle);
+  }
+});

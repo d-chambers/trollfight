@@ -58,14 +58,18 @@ export function shorten(text, font, width) {
   });
 }
 
-/** One line. With `w`, the text is shortened to fit; `align` is within that width. */
-export function drawLine(ctx, text, x, y, { font = 'body', color, align = 'left', w, shadow } = {}) {
+/** The small font when the wanted one is too wide. */
+export const fitting = (text, font, w) => (font !== 'small' && textWidth(text, font) > w ? 'small' : font);
+
+/** One line. With `w`, the text takes the small font, or at worst is shortened, to fit; `align` is within that width. */
+export function drawLine(ctx, text, x, y, { font: wanted = 'body', color, align = 'left', w, shadow } = {}) {
+  const font = w === undefined ? wanted : fitting(text, wanted, w);
   const shown = w === undefined ? String(text) : shorten(text, font, w);
   const width = align === 'left' ? 0 : textWidth(shown, font);
   let left = x;
   if (align === 'center') left = w === undefined ? x - width / 2 : x + (w - width) / 2;
   if (align === 'right') left = w === undefined ? x - width : x + w - width;
-  drawText(ctx, shown, Math.round(left), Math.round(y), { font, color, shadow });
+  drawText(ctx, shown, Math.round(left), Math.round(y + (lineHeight(wanted) - lineHeight(font)) / 2), { font, color, shadow });
 }
 
 /** Wrapped text, at most `lines` lines. Returns the height used. */
