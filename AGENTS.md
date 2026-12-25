@@ -1,0 +1,17 @@
+# Trollfight: Parade of the White King
+
+An original real-time strategy RPG using the mechanics of the Ogre Battle family. Plain JavaScript ES modules and Canvas, no runtime dependencies, desktop with a mouse.
+
+Read `docs/VISION.md` first. It is the PM's brief and wins over other docs. `docs/ARCHITECTURE.md` owns module boundaries and data shapes.
+
+## Rules
+
+- Mechanics and troop archetypes may closely follow the genre. Names, story, dialogue, art and music must be original: never copy text, characters, sprites or melodies from an existing game.
+- Simulation code is deterministic (seeded RNG, fixed timestep) and never touches the DOM, so it runs headless in Node.
+- Game content lives in data files, not in engine code.
+- Edit only the files your task owns. If another module needs a change, report it to the PM.
+- Run every browser, simulator batch or other heavy command through `tools/limited.sh <command>`. It enforces a shared memory cap and at most three at once. Always close browsers and servers you start, and stop only processes you started.
+- Do not commit unless your task says so; the PM commits. Never push. Never add AI attribution anywhere.
+- Do not hard-wrap Markdown prose.
+- Temporary output (screenshots, reports, logs) goes in `.scratch/`.
+- All work stops at 16:00 local time on 2026-12-25.
