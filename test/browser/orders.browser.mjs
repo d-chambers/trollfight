@@ -1,6 +1,7 @@
 // Giving orders on the map: towns with friends in them, messages that keep out of the way, sieges, and squads on one spot.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { content } from '../../src/data/index.js';
 import { gameOnMap, startPlayer } from './player.mjs';
 
 const crosses = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -135,3 +136,58 @@ test('waiting for morning runs the night quickly and stops at dawn, or at any ne
 });
 
 test('nothing went wrong', async () => assert.deepEqual(await p.trouble(), []));
+
+test('Shift adds a place as a stop, and does not give up the way for a chase', async () => {
+  const game = gameOnMap([null, { x: 9.5, y: 16.5 }], { ticks: 200 });
+  const away = Object.keys(game.map.deployed).filter((id) => game.squads[id])[1];
+  for (const id of Object.keys(game.map.deployed)) if (game.map.squads[id] && !['pennywade_walkers', 'soakham_watch'].includes(id)) delete game.map.deployed[id];
+  Object.assign(game.map.deployed.pennywade_walkers, { x: 13.5, y: 19.5, siteId: null, path: [], order: { type: 'hold' } });
+  const soakham = content.maps.map1.sites.find(({ id }) => id === 'soakham');
+  Object.assign(game.map.deployed.soakham_watch, { x: soakham.x + 0.5, y: soakham.y + 0.5, siteId: 'soakham', path: [], order: { type: 'guard' } });
+  game.map.sites.soakham.found = true;
+  const q = await startPlayer({ game });
+  try {
+    await q.until(({ scene }) => scene === 'map', { what: 'the map' });
+    await q.story();
+    for (let i = 0; i < 5 && (await q.look()).targets.some((t) => t.id === 'continue'); i++) await q.click('continue');
+    if (!(await q.look()).view.paused) await q.press('Space');
+    await q.click(`roster:${away}`);
+    await q.frames(60);
+    const march = async () => (await q.state()).map.deployed[away];
+    const { points } = (await q.look()).view;
+    const first = { x: points[away].x + 40, y: points[away].y };
+    const base = content.maps.map1.sites.find(({ id }) => id === 'mudwick_span');
+    // Each time: a first goal, and then a place, by its building, its name, or whoever stands in it.
+    for (const [id, dx, dy, at] of [['mudwick_span', 12, -12, base], ['mudwick_span', 0, 15, base], ['soakham', 0, -6, soakham], ['soakham', 14, -14, soakham], ['soakham', 0, 15, soakham]]) {
+      await q.clickAt(first.x, first.y);
+      const goal = (await march()).path.at(-1);
+      await q.page.keyboard.down('Shift');
+      await q.clickAt(points[id].x + dx, points[id].y + dy);
+      const { plan } = (await q.look()).view;
+      await q.page.keyboard.up('Shift');
+      const { path, pursuing } = await march();
+      const where = `${id} ${dx},${dy}`;
+      assert.equal(pursuing, null, where);
+      assert.ok(path.some(({ x, y }) => Math.hypot(x - goal.x, y - goal.y) < 0.01), `${where}: the first goal stays on the way`);
+      assert.ok(Math.hypot(path.at(-1).x - at.x - 0.5, path.at(-1).y - at.y - 0.5) < 0.01, `${where}: and the place is the last stop`);
+      assert.match(plan[0], /^Then on to /, where);
+    }
+    // An enemy in the open.
+    const before = (await march()).path;
+    await q.page.keyboard.down('Shift');
+    await q.clickAt(points.pennywade_walkers.x, points.pennywade_walkers.y - 5);
+    const { plan, toasts } = (await q.look()).view;
+    await q.shot('shift-chase');
+    await q.page.keyboard.up('Shift');
+    assert.deepEqual((await march()).path, before);
+    assert.equal((await march()).pursuing, null);
+    assert.ok(toasts.some((text) => /chase cannot be a stop/.test(text)), toasts.join());
+    assert.match(plan.join(), /chase cannot be a stop/);
+    // Without Shift the chase begins.
+    await q.clickAt(points.pennywade_walkers.x, points.pennywade_walkers.y - 5);
+    assert.equal((await march()).pursuing, 'pennywade_walkers');
+    assert.deepEqual(await q.trouble(), []);
+  } finally {
+    await q.close();
+  }
+});

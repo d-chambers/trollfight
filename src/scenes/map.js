@@ -102,6 +102,9 @@ export function mapScene(app) {
   }
   /** Whether Shift was held for the click or key being handled; by now it may have been let go. */
   let shift = false;
+  /** Whether an order given now is one more stop on the way of the chosen squad. */
+  const adding = () => shift && Boolean(selected) && mine(selected) && state().deployed[selected].path.length > 0;
+  const NO_CHASE = 'A chase cannot be a stop on the way.';
   function order(point) {
     if (!act(app, { type: 'move', squadId: selected, to: point, ...(shift ? { append: true } : {}) })) return;
     playSfx(SFX.order);
@@ -109,10 +112,15 @@ export function mapScene(app) {
     dismiss();
   }
   function pursue(targetId) {
+    if (adding()) return void deny(NO_CHASE);
     if (!act(app, { type: 'pursue', squadId: selected, targetId })) return;
     playSfx(SFX.order);
     known.add('move');
     dismiss();
+  }
+  function deny(text) {
+    playSfx(SFX.deny);
+    app.toasts.add(text, 'bad');
   }
   function togglePause() {
     if (waiting) {
@@ -398,6 +406,8 @@ export function mapScene(app) {
     const near = Object.values(state().deployed).filter((entry) => under(entry, x, y)).sort((a, b) => Math.abs(tokenAt(a).x - x) - Math.abs(tokenAt(b).x - x) || b.y - a.y);
     const foe = near.find((entry) => entry.side !== 'player');
     const over = siteUnder(x, y);
+    // One more stop can only be a place, so there whoever stands in it does not count.
+    if (over && adding()) return { over };
     if (foe && (!over || (Math.abs(tokenAt(foe).x - x) < 8 && y < tokenAt(foe).y + 3))) return { foe };
     if (over && over.id !== state().deployed[selected]?.siteId) return { over };
     return { friend: near[0] };
@@ -412,11 +422,20 @@ export function mapScene(app) {
     // A click on one of your own squads picks it, and sends nobody.
     if (friend) return null;
     const point = over ? centre(over) : foe ? { x: foe.x, y: foe.y } : toMap(x, y);
+    if (foe && adding()) return { point, foe, found: null };
     const from = state().deployed[selected];
     const { move, speed } = ask.squad(selected); // these change when somebody falls
-    const key = `${selected}:${Math.floor(point.x)}:${Math.floor(point.y)}:${Math.floor(from.x)}:${Math.floor(from.y)}:${move}:${speed}`;
-    if (route.key !== key) route = { key, found: ask.path(selected, point) };
+    const more = adding();
+    const end = more && from.path.at(-1);
+    const key = `${more ? `${end.x}:${end.y}:` : ''}${selected}:${Math.floor(point.x)}:${Math.floor(point.y)}:${Math.floor(from.x)}:${Math.floor(from.y)}:${move}:${speed}`;
+    if (route.key !== key) route = { key, found: more ? further(point) : ask.path(selected, point) };
     return { point, over, foe, found: route.found };
+  }
+
+  /** The way on from where the chosen squad is going already. */
+  function further(to) {
+    const { ok, path, hours } = session.check({ type: 'move', squadId: selected, to, append: true });
+    return ok ? { path, hours } : null;
   }
 
   function drawMap(ctx, ui) {
@@ -498,12 +517,13 @@ export function mapScene(app) {
     const lines = [];
     const terrain = groundLine(point, ask.squad(selected).move);
     const takes = foe && session.check({ type: 'pursue', squadId: selected, targetId: foe.id }).takes;
-    if (found) {
+    if (foe && adding()) lines.push([NO_CHASE, C.bad], [`Let go of Shift to pursue ${ask.squadData(foe.id).name}`, C.text]);
+    else if (found) {
       const { hour, minute, day } = ask.clock();
       const at = hour + minute / 60 + found.hours;
       const arrive = Math.floor(at) % 24;
       const later = Math.floor(at / 24);
-      lines.push(foe ? [takes ? `Beat ${ask.squadData(foe.id).name} and take ${ask.siteDef(takes).name}` : `Pursue ${ask.squadData(foe.id).name}`, C.bad] : [`Send ${ask.squadData(selected).name}${over ? ` to ${over.name}` : ' here'}`, C.gold]);
+      lines.push(foe ? [takes ? `Beat ${ask.squadData(foe.id).name} and take ${ask.siteDef(takes).name}` : `Pursue ${ask.squadData(foe.id).name}`, C.bad] : [adding() ? `Then on to ${over ? over.name : 'here'}` : `Send ${ask.squadData(selected).name}${over ? ` to ${over.name}` : ' here'}`, C.gold]);
       const town = over ?? siteUnder(x, y); // an enemy may be standing in it
       const fit = town && ask.fit(selected, town.id);
       if (fit) lines.push([`${foe && !takes ? `${town.name}, ` : ''}${FITS[fit.grade][0]}: ${fit.income} gold a day${fit.cards === null ? '' : `, ${fit.cards ? plural(fit.cards, 'card') : 'no card'}`}`, C[FITS[fit.grade][2]]]);
