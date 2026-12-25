@@ -146,11 +146,13 @@ test('whoever holds five cards is told once how to play one', async () => {
     const game = gameOnMap([], { ticks: 60 });
     const cards = Object.keys(content.cards);
     game.cards = cards.slice(0, n);
+    game.deck = cards.slice(n);
     game.events = [{ type: 'cardDrawn', cardId: cards[n - 1] }];
     return game;
   };
   for (const [n, told] of [[4, 0], [5, 1]]) await play(drawn(n), async (p) => {
-    await quiet(p);
+    await p.until(({ scene, view }) => scene === 'map' && view.log, { what: 'the map' });
+    await p.frames(5);
     const { log } = (await p.look()).view;
     assert.equal(log.filter((text) => /press Tarot/.test(text)).length, told, log.join('\n'));
   });

@@ -14,7 +14,7 @@ import { plural, reputationWord, why } from '../ui/words.js';
 
 const BACKDROPS = { map1: 'camp_marsh', map2: 'camp_hills', map3: 'camp_snow' };
 
-/** What waits on a map: how strong they are, and what they carry. */
+/** What waits on a map: how strong they are, and what winning brings. */
 function expect(content, map) {
   const foes = map.enemies.filter((squad) => (squad.side ?? 'enemy') === 'enemy');
   const levels = (squads) => squads.flatMap(({ members }) => members.map(({ level, character }) => level ?? content.characters[character]?.level)).filter(Number.isFinite);
@@ -23,7 +23,8 @@ function expect(content, map) {
   const [low, high] = [Math.min(...all), Math.max(...all)];
   return {
     foes: `${plural(foes.length, 'enemy squad')}, level ${low === high ? low : `${low} to ${high}`}${boss.length ? `, commander ${Math.max(...boss)}` : ''}`,
-    offer: map.offer ?? `${foes.reduce((sum, { gold = 0 }) => sum + gold, 0)} gold in all`,
+    // What winning brings for certain; what the squads carry comes on top.
+    offer: map.offer ?? (map.onWin ?? []).flatMap((effect) => (effect.type === 'gold' ? [`${effect.amount} gold`] : effect.type === 'item' ? [content.items[effect.itemId].name] : [])).join(' and '),
   };
 }
 
@@ -115,7 +116,7 @@ export function campScene(app) {
       // What else there is to know stands above the button, and the briefing has the rest.
       const facts = [
         [foes, C.text],
-        ...(map.opens ? [['You come back to this camp afterwards.', C.info], [`Reward: ${offer}`, C.gold], [`Closes when you march to ${content.maps[map.opens.before]?.name ?? 'the next map'}.`, C.dim]] : []),
+        ...(map.opens ? [['You come back to this camp afterwards.', C.info], [`For winning: ${offer}`, C.gold], [`Closes when you march to ${content.maps[map.opens.before]?.name ?? 'the next map'}.`, C.dim]] : []),
         ...lost.map((name) => [`Marching now closes ${name}.`, C.bad]),
       ];
       const tall = facts.reduce((sum, [text]) => sum + blockHeight(text, 'small', w - 20) + 1, 0);
@@ -135,18 +136,14 @@ export function campScene(app) {
         id: 'march', x: 380, y: foot - 28, w: w - 20, h: 22, label: `March to ${map.name}`, style: 'primary', key: 'KeyM',
         disabled: ready ? why(session.check({ type: 'startMap', mapId: next })) : 'Make a squad with a living leader first, in Army.',
         onClick() {
-          if (fallen && !reminded) {
-            reminded = true;
-            return confirm(app, { title: `${plural(fallen, 'troll')} still down`, text: `${fallen === 1 ? 'One of you has' : `${fallen} of you have`} fallen, and cannot fight as they are. ${app.ask.wayBack()}`, yes: 'March on', no: 'Stay in camp', onYes: leave });
-          }
-          leave();
+          // Everything to be said comes in one question.
+          const down = fallen && !reminded ? `${fallen === 1 ? 'One of you has' : `${fallen} of you have`} fallen, and cannot fight as they are. ${app.ask.wayBack()}` : '';
+          const gone = lost.length ? `Once you march to ${map.name}, you cannot go to ${lost.join(' or ')} any more. It is optional, and the story goes on without it.` : '';
+          if (!down && !gone) return march();
+          reminded = true;
+          confirm(app, { title: gone ? `Leave ${lost[0]} behind?` : `${plural(fallen, 'troll')} still down`, text: [gone, down].filter(Boolean).join(' '), yes: 'March on', no: 'Stay in camp', onYes: march });
         },
       });
-      /** The main road closes the optional one, so that is said too. */
-      function leave() {
-        if (!lost.length) return march();
-        confirm(app, { title: `Leave ${lost[0]} behind?`, text: `Once you march to ${map.name}, you cannot go to ${lost.join(' or ')} any more. It is optional, and the story goes on without it.`, yes: 'March on', no: 'Stay in camp', onYes: march });
-      }
     },
     view: () => ({ next }),
   });
