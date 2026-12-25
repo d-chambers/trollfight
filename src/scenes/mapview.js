@@ -122,8 +122,10 @@ export function drawSite(ctx, def, state, x, y, { selected, night, time }) {
   sideMark(ctx, state.owner, x + 13, y - 24 + (Math.floor(time * 3 + def.x) % 2));
 }
 
-export function drawSiteName(ctx, def, x, y, lit) {
+export function drawSiteName(ctx, def, centre, y, lit) {
   const w = textWidth(def.name, 'small') + 6;
+  // At the edge of the view the whole name is still shown.
+  const x = Math.max(VIEW.x + w / 2 + 1, Math.min(VIEW.x + VIEW.w - w / 2 - 1, centre));
   rect(ctx, Math.round(x - w / 2), y + 11, w, 10, lit ? 'rgba(83,51,26,0.95)' : 'rgba(13,10,20,0.72)');
   drawLine(ctx, def.name, x, y + 13, { font: 'small', color: lit ? C.gold : C.text, align: 'center' });
 }

@@ -97,6 +97,16 @@ function brink(game, id) {
   for (const { unitId } of game.map.squads[id].members) game.map.units[unitId].hp = 1;
 }
 
+/** From the battle to its result. */
+async function result(p) {
+  for (let i = 0; i < 200 && !(await p.look()).view.report; i++) {
+    const { targets } = await p.look();
+    if (targets.some((t) => t.id === 'skip' && t.enabled)) await p.click('skip');
+    await p.frames(10);
+  }
+  await p.frames(60);
+}
+
 test('beating a commander is a triumph', async () => {
   const boss = content.maps.map1.enemies.find((entry) => entry.boss).id;
   const game = calm([boss]);
@@ -137,12 +147,7 @@ test('the damage adds up with a card played, and with another enemy near there i
     await p.openCards();
     await p.click(`card:${card}`);
     await p.press('Enter');
-    for (let i = 0; i < 200 && !(await p.look()).view.report; i++) {
-      const { targets } = await p.look();
-      if (targets.some((t) => t.id === 'skip' && t.enabled)) await p.click('skip');
-      await p.frames(10);
-    }
-    await p.frames(60);
+    await result(p);
     const { view, targets } = await p.look();
     assert.ok(view.report.sum.byCard > 0, 'the card has its share');
     assert.ok(Math.abs(view.report.sum.other) <= 2, `nothing is missing: ${JSON.stringify(view.report)}`);
@@ -210,5 +215,140 @@ test('with a squad chosen, a click on an enemy in a town goes after the enemy', 
     const { points } = (await p.look()).view;
     await p.clickAt(points.soakham_watch.x, points.soakham_watch.y - 5);
     assert.equal((await p.state()).map.deployed[own].pursuing, 'soakham_watch');
+  });
+});
+
+test('a base is not guarded by a squad that is leaving, and a guard that leaves is missed', async () => {
+  const base = site('mudwick_span');
+  for (const leaving of [true, false]) {
+    const game = calm(['soakham_watch']);
+    delete game.map.events.watch;
+    const own = placeSquad(game, base.x + 0.5, base.y + 0.5);
+    game.map.deployed[own].siteId = base.id;
+    if (leaving) Object.assign(game.map.deployed[own], { state: 'moving', path: [{ x: base.x + 0.5, y: base.y + 8.5 }] });
+    put(game, 'soakham_watch', base.x + 6.5, base.y - 4.5);
+    await play(game, async (p) => {
+      await p.until(({ scene }) => scene === 'map' || scene === 'dialogue', { what: 'the map' });
+      await p.story();
+      const heard = async (stop) => {
+        for (let i = 0; i < 40; i++) {
+          const { scene, view } = await p.look();
+          if (scene === 'map' && stop(view)) return view;
+          if (scene === 'dialogue') await p.story();
+          else if (view.paused && !view.notice) await p.press('Space');
+          await p.frames(5);
+        }
+        const { scenes, view } = await p.look();
+        throw new Error(`Never said: ${stop} in ${scenes} ${JSON.stringify([leaving, view.notice, view.whispers, view.log, view.paused, view.selected])}`);
+      };
+      if (leaving) {
+        await heard((view) => /is close to Mudwick Span/.test(view.notice ?? ''));
+        return;
+      }
+      const quiet = await heard((view) => view.whispers.some((text) => /is close to Mudwick Span/.test(text)));
+      assert.equal(quiet.notice, null);
+      await p.click(`roster:${own}`);
+      await p.frames(40);
+      const { points } = (await p.look()).view;
+      await p.clickAt(points[own].x, points[own].y + 90);
+      assert.ok((await p.state()).map.deployed[own].path.length > 0, 'it leaves');
+      // By the map's own warning, told again and aloud, or by ours.
+      await heard((view) => /Nobody stays at Mudwick Span|is close to Mudwick Span/.test(view.notice ?? ''));
+    });
+  }
+});
+
+test('a wild beast on the move is a danger too, to the weak and after a battle', async () => {
+  const beast = 'wild_mossback';
+  const game = calm([beast]);
+  const own = placeSquad(game, 9.5, 16.5);
+  for (const { unitId } of game.squads[own].members) game.units[unitId].hp = 5;
+  put(game, beast, 12.3, 16.5, { state: 'moving', order: { type: 'patrol', path: [{ x: 14.5, y: 16.5 }] }, path: [{ x: 14.5, y: 16.5 }] });
+  await play(game, async (p) => {
+    await run(p);
+    const { view } = await p.until(({ view: now }) => now.notice, { frames: 2, what: 'the warning' });
+    assert.match(view.notice, /Mossback.* is close/);
+  });
+  const fight = calm(['soakham_watch', beast]);
+  placeSquad(fight, 9.5, 16.5);
+  put(fight, 'soakham_watch', 9.5, 16.5);
+  put(fight, beast, 12.5, 16.5);
+  brink(fight, 'soakham_watch');
+  await play(fight, async (p) => {
+    await p.marchToBattle();
+    await result(p);
+    assert.ok((await p.look()).targets.some((t) => t.id === 'fallBack'));
+  });
+});
+
+test('a warning is shown before arrivals, and none grows old unseen', async () => {
+  const { createWhispers } = await import('../../src/scenes/whispers.js');
+  const whispers = createWhispers();
+  const drawn = [];
+  const ui = { hot: ({ label }) => drawn.push(label) };
+  const frame = (dt) => {
+    whispers.update(dt);
+    drawn.length = 0;
+    whispers.build(ui, () => {});
+    return [...drawn];
+  };
+  const long = (who) => `${who} is standing at the end of a very long road, waiting to be told where else it might go today.`;
+  whispers.add({ text: long('The warning'), kind: 'bad' });
+  for (const name of ['One', 'Two', 'Three']) whispers.add({ text: long(name), kind: 'info', squadId: name });
+  assert.equal(frame(0)[0], long('The warning'));
+  const seen = new Set();
+  for (let i = 0; i < 80; i++) for (const text of frame(1)) seen.add(text);
+  assert.equal(seen.size, 4, 'everything had its turn');
+  assert.deepEqual(whispers.texts, []);
+});
+
+test('healing by a card is credited to the card', async () => {
+  const game = calm(['soakham_watch']);
+  const own = placeSquad(game, 9.5, 16.5);
+  put(game, 'soakham_watch', 9.5, 16.5);
+  for (const { unitId } of game.squads[own].members) game.units[unitId].hp = Math.round(game.units[unitId].hp * 0.6);
+  const card = Object.keys(content.cards).find((id) => content.cards[id].battle.type === 'heal');
+  game.cards = [card];
+  game.deck = game.deck.filter((id) => id !== card);
+  await play(game, async (p) => {
+    await p.marchToBattle();
+    await p.openCards();
+    await p.click(`card:${card}`);
+    await p.press('Enter');
+    await result(p);
+    const { report } = (await p.look()).view;
+    assert.ok(report.sum.byCard > 0, 'the card has its share');
+    assert.ok(Math.abs(report.sum.other) <= 2, `nothing is missing: ${JSON.stringify(report)}`);
+    assert.ok(!/however many/.test(report.said) || /Narrow/.test(report.heading));
+    await p.shot('card-heals');
+  });
+});
+
+test('a save made in a scene that has been rewritten still loads, and the scene starts again', async () => {
+  const game = gameInCamp();
+  const [id, scene] = Object.entries(content.story.scenes).find(([, { background }]) => background);
+  game.dialogue = { sceneId: id, nodeId: 'a_part_long_gone', line: 3, background: null, music: null, squadId: null };
+  await play(game, async (p) => {
+    await p.load('1').catch(() => {});
+    await p.until(({ scene: now }) => now === 'dialogue', { what: 'the scene' });
+    const { dialogue } = await p.state();
+    assert.equal(dialogue.sceneId, id);
+    assert.equal(dialogue.nodeId, scene.start);
+  });
+});
+
+test('only those off the map are counted as ready for promotion', async () => {
+  const game = calm();
+  const own = placeSquad(game, 9.5, 16.5);
+  for (const unit of Object.values(game.units)) if (content.classes[unit.class].promotions.length) Object.assign(unit, { level: 12, alignment: 50, charisma: 60 });
+  const now = Object.values(game.units).filter((unit) => {
+    const onward = content.classes[unit.class].promotions.map(({ to }) => to);
+    return onward.some((classId) => sim.check(content, game, { type: 'promote', unitId: unit.id, classId }).ok);
+  });
+  assert.ok(now.length > 0);
+  assert.ok(game.squads[own].members.some(({ unitId }) => sim.promotions(content, game, unitId).some(({ ok }) => ok)), 'somebody on the map would be ready');
+  await play(game, async (p) => {
+    await run(p);
+    assert.equal((await p.look()).targets.find((t) => t.id === 'army').label, `Army +${now.length}`);
   });
 });

@@ -10,7 +10,12 @@ import { LOAD_REASONS, SLOT_NAMES } from '../ui/words.js';
  */
 export function createSaving(app, begin) {
   const { content, session, storage, toasts } = app;
-  const options = { version: sim.SAVE_VERSION, migrations: sim.migrations, validate: (data) => sim.validateGame(content, data) };
+  /** A scene rewritten since the save was made starts again; the rest is only looked at. */
+  function validate(data) {
+    sim.repairDialogue(content, data);
+    return sim.validateGame(content, data);
+  }
+  const options = { version: sim.SAVE_VERSION, migrations: sim.migrations, validate };
   /** The player has been told that autosaving fails. */
   let warned = false;
   /** `session.changes` when the autosave was last up to date. */

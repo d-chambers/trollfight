@@ -19,8 +19,6 @@ import { alignmentWord, FITS, hhmm, MOVES, plural, reason, reputationWord, SITES
 
 const SIDEBAR = { x: 508, w: 132 };
 const PANEL = { x: 4, y: 291, w: 398, h: 67 };
-/** Room for words beside a face in the squad list. */
-const ROSTER_TEXT = 94;
 /** Ticks between looks for danger. */
 const WATCH_EVERY = 10;
 const PAN = 260;
@@ -370,16 +368,6 @@ export function mapScene(app) {
 
   // ---------------------------------------------------------------- the ground
 
-  function health(id) {
-    let now = 0;
-    let max = 0;
-    for (const { unitId } of ask.squadData(id).members) {
-      now += ask.unit(unitId).hp;
-      max += ask.stats(unitId).hp;
-    }
-    return { now, max };
-  }
-
   function under(entry, x, y) {
     const at = tokenAt(entry);
     return x >= at.x - 11 && x < at.x + 11 && y >= at.y - 28 && y < at.y + 6;
@@ -442,7 +430,7 @@ export function mapScene(app) {
       const at = tokenAt(squad);
       if (at.x < -40 || at.y < -10 || at.x > VIEW.w + 40 || at.y > VIEW.y + VIEW.h + 50) continue;
       drawSquad(ctx, {
-        leader: face(squad.id), entry: squad, health: health(squad.id), resting: squad.captureTick > map.tick, boss: isBoss(squad.id),
+        leader: face(squad.id), entry: squad, health: ask.health(squad.id), resting: squad.captureTick > map.tick, boss: isBoss(squad.id),
       }, at.x, at.y, { time, moving: !clock.paused && squad.path.length > 0, selected: selected === squad.id, hunted: hunted === squad.id });
     }
     for (const [id, { group }] of fan) {
@@ -455,7 +443,7 @@ export function mapScene(app) {
       drawLine(ctx, `x${group.length}`, right + 8, top + 1, { font: 'small', color: C.text, align: 'center' });
     }
     if (dark > 0.2) for (const { entry, at } of sites) if (map.sites[entry.id].owner !== 'enemy') drawGlow(ctx, at.x, at.y - 4, 34, dark * (0.9 + 0.1 * Math.sin(time * 5 + entry.x)));
-    for (const { entry, at } of sites) drawSiteName(ctx, entry, at.x, at.y, site === entry.id);
+    for (const { entry, at } of sites) if (inView(at.x, Math.max(at.y, VIEW.y))) drawSiteName(ctx, entry, at.x, at.y, site === entry.id);
     if (plan) drawPlan(ctx, ui, plan);
     drawGround(ctx, ui);
     ctx.restore();
@@ -561,13 +549,14 @@ export function mapScene(app) {
   }
 
   /** Short enough for the list of squads. */
-  function status(entry, brief = false) {
-    /** "To Mile Nine". A long name keeps only its last part in the squad list: "At the Good Spade". */
+  /** What a squad is doing. With `room`, in pixels, short enough for the squad list. */
+  function status(entry, room = Infinity) {
+    const brief = room < Infinity;
+    /** "To Mile Nine". A long name keeps only its last part when there is little room: "At the Good Spade", then "At Good Spade". */
     const place = (word, { name }) => {
-      const whole = `${word} ${name.replace(/^The /, '')}`;
-      if (!brief || textWidth(whole, 'small') <= ROSTER_TEXT) return whole;
       const last = name.replace(/^.* of /, '');
-      return `${word} ${last}`;
+      const ways = [name.replace(/^The /, ''), last, last.replace(/^the /i, '')].map((way) => `${word} ${way}`);
+      return ways.find((way) => textWidth(way, 'small') <= room) ?? ways.at(-1);
     };
     if (entry.routed) return 'Nobody can lead';
     if (entry.state === 'pushed') return 'Falling back';
@@ -664,8 +653,8 @@ export function mapScene(app) {
             const leader = face(entry.id);
             frameIn(ctx, getPortrait(ask.portraitId(leader), { palette: leader.palette }), left + 1, top + 1, 22, 22, { scale: 0.5 });
             drawLine(ctx, squad.name, left + 26, top + 2, { font: 'small', color: selected === entry.id ? C.gold : C.text, w: width - 28 });
-            drawLine(ctx, status(entry, true), left + 26, top + 11, { font: 'small', color: waiting ? C.bad : C.dim, w: width - 28 });
-            const { now, max } = health(entry.id);
+            drawLine(ctx, status(entry, width - 28), left + 26, top + 11, { font: 'small', color: waiting ? C.bad : C.dim, w: width - 28 });
+            const { now, max } = ask.health(entry.id);
             rect(ctx, left + 26, top + 20, width - 30, 3, C.ink);
             rect(ctx, left + 26, top + 20, Math.round(((width - 30) * now) / max), 3, now * 2 <= max ? C.hpMid : C.hp);
           },
@@ -765,7 +754,7 @@ export function mapScene(app) {
     const beaten = Math.ceil(ask.beatenFor(entry));
     if (beaten) ui.text(`Beaten: no towns for ${plural(beaten, 'hour')}`, x + 62, y + 30, { font: 'small', color: C.info, w: 142, tip: 'A beaten squad needs a few hours before it can take a place. It can still march and fight.' });
     else ui.text(`${MOVES[info.move]}, ${alignmentWord(info.alignment).toLowerCase()}`, x + 62, y + 30, { font: 'small', color: C.dim, w: 142, tip: `Average alignment ${Math.round(info.alignment)} of 100.` });
-    const { now, max } = health(selected);
+    const { now, max } = ask.health(selected);
     ui.text(`Health ${now} of ${max}`, x + 62, y + 40, { font: 'small', color: C.dim, w: 142 });
     ui.button({ id: 'details', x: x + 60, y: y + 50, w: 70, h: 12, label: own ? 'Inspect' : 'Scout', font: 'small', style: 'plain', key: 'KeyI', showKey: false, tip: own ? 'See everyone in this squad.' : 'Look closely at who is in this squad.', onClick: () => open(app, scoutScene(app, selected)) });
     const right = x + 210;

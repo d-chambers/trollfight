@@ -25,6 +25,8 @@ export function createFlow(app, make) {
     cues: [],
     /** News that does not stop the map. */
     whispers: createWhispers(),
+    /** Bases whose warning was told quietly, because somebody stood there. */
+    hushed: new Set(),
     /** Whoever fought last. For a moment after the battle the map runs slowly for them. */
     fought: null,
     /** Interrupted marches that can be taken up again, by squad. */
@@ -40,6 +42,7 @@ export function createFlow(app, make) {
 
     ...createSaving(app, () => flow.begin()),
     begin() {
+      flow.hushed.clear();
       warned.clear();
       flow.log = [];
       flow.whispers.clear();
@@ -204,6 +207,7 @@ export function createFlow(app, make) {
 
   const handlers = {
     mapStarted() {
+      flow.hushed.clear();
       plans.clear();
       warned.clear();
       flow.resumes.clear();
@@ -355,7 +359,7 @@ export function createFlow(app, make) {
     },
     levelUp({ unitId, level }) {
       if (!session.game.units[unitId]) return;
-      tell(`${unitName(unitId)} reaches level ${level}${app.ask.canRise(unitId) ? ' and can be promoted, in Army' : ''}.`, 'good');
+      tell(`${unitName(unitId)} reaches level ${level}${!app.ask.canRise(unitId) ? '' : app.ask.isOut(unitId) ? ' and can be promoted once their squad is off the map' : ' and can be promoted, in Army'}.`, 'good');
     },
     promoted({ unitId, to }) {
       tell(`${unitName(unitId)} is now a ${content.classes[to].name}.`, 'good');
@@ -413,14 +417,20 @@ export function createFlow(app, make) {
     message({ text }) {
       const told = text.replaceAll('{leader}', session.game.leaderName);
       // Somebody already stands where the danger is, so there is nothing to decide.
-      const watched = session.game.map && app.ask.mapDef().sites.find((site) => site.type === 'base' && text.includes(site.name) && sent().some((squad) => squad.siteId === site.id));
+      const watched = session.game.map && app.ask.mapDef().sites.find((site) => site.type === 'base' && text.includes(site.name) && app.ask.guard(site.id));
       // The same warning again within half a day is no news.
       const now = session.game.map?.tick ?? 0;
       const again = now - (warned.get(told) ?? -Infinity) < 12 * content.rules.ticksPerHour;
+      if (watched) {
+        flow.hushed.add(watched.id);
+        warned.delete(told); // if they leave, it is news once more
+        flow.whisper(told, 'info', siteAt(watched.id), { siteId: watched.id });
+        return;
+      }
       warned.set(told, now);
-      if (watched) flow.whisper(told, 'info', siteAt(watched.id), { siteId: watched.id });
-      else if (again) flow.whisper(told, 'info');
-      else notice(told, 'info');
+      if (again) return void flow.whisper(told, 'info');
+      flow.hushed.clear(); // told aloud now
+      notice(told, 'info');
     },
   };
 

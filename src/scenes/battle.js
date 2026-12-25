@@ -27,7 +27,7 @@ export function battleScene(app) {
   let wanted = false; // the cards have been asked for, and come once this turn has played out
   let score = { left: 0, right: 0 };
   let tally = {};
-  let cards = null; // the card played, and the damage it did itself
+  let cards = null; // the card played, and what it did itself
   let fromCard = false;
   let result = null;
   let age = 0;
@@ -36,13 +36,14 @@ export function battleScene(app) {
     const entry = (id) => (tally[id] ??= { dealt: 0, healed: 0, felled: 0, fell: false, rose: false });
     const sideOf = (id) => field.units[id]?.side;
     for (const event of events) {
-      if (event.type === 'card') cards = { id: event.cardId, dealt: 0 };
+      if (event.type === 'card') cards = { id: event.cardId, dealt: 0, healed: [] };
       if (event.type === 'card') fromCard = true;
       else if (event.type === 'turn' || event.type === 'round') fromCard = false;
       // Only what is done to the other side counts for ours.
       if (event.type === 'hit' && event.source && sideOf(event.source) !== sideOf(event.target)) entry(event.source).dealt += event.amount;
       // Poison also has no source, and is always physical.
       if (event.type === 'hit' && !event.source && fromCard && event.element !== 'physical' && sideOf(event.target) === 'right') cards.dealt += event.amount;
+      if (event.type === 'heal' && !event.source && fromCard && sideOf(event.target) === 'left') cards.healed.push(event.amount);
       if (event.type === 'heal' && event.source) entry(event.source).healed += event.amount;
       if (event.type === 'death') {
         entry(event.unitId).fell = true;
@@ -190,7 +191,7 @@ export function battleScene(app) {
     over(ctx) {
       if (result && age <= 0.3) dim(ctx, age * 2);
     },
-    view: () => ({ score, paused, hand, wanted, close: isClose(), result: result?.result ?? null, report: result && readResult(content, { input, result, tally, cards, triumph: flow.battle.triumph }), busy: field?.busy ?? false, speed: settings.battleSpeed, round: live()?.round ?? null, fighters: Object.keys(field?.units ?? {}) }),
+    view: () => ({ score, paused, hand, wanted, close: isClose(), result: result?.result ?? null, report: result && readResult(app, { input, result, tally, cards, triumph: flow.battle.triumph }), busy: field?.busy ?? false, speed: settings.battleSpeed, round: live()?.round ?? null, fighters: Object.keys(field?.units ?? {}) }),
   });
 
   /** Neither side is far ahead, and it will soon be over. */

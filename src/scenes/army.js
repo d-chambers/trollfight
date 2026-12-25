@@ -147,9 +147,10 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
         const leader = session.game.units[entry.leaderId];
         const out = deployed(entry.id);
         const ready = entry.members.filter(({ unitId }) => ask.rising().includes(unitId)).length;
+        const later = out ? entry.members.filter(({ unitId }) => ask.canRise(unitId)).length : 0;
         ui.hot({
           id: `squad:${entry.id}`, x, y, w, h: 33, label: entry.name, onClick: () => { current = entry.id; selected = null; creating = null; moving = false; },
-          tip: { title: entry.name, lines: [{ text: `Led by ${leader?.name ?? 'nobody'}` }, { text: `${info.slots} of 5 slots, costs ${info.cost} to deploy` }, ready && { text: `${ready} can be promoted`, color: C.gold }, ...info.problems.map((code) => ({ text: reason(code), color: C.bad }))] },
+          tip: { title: entry.name, lines: [{ text: `Led by ${leader?.name ?? 'nobody'}` }, { text: `${info.slots} of 5 slots, costs ${info.cost} to deploy` }, ready && { text: `${ready} can be promoted`, color: C.gold }, later && { text: `${later} can be promoted once this squad is off the map`, color: C.gold }, ...info.problems.map((code) => ({ text: reason(code), color: C.bad }))] },
           drop: (payload) => (payload.unitId ? (ask.squadOfUnit(payload.unitId)?.id === entry.id ? null : 'Pick the squad first, then drag onto its grid.') : null),
           draw(ctx, look) {
             rect(ctx, x, y, w, 33, entry.id === current ? '#53331a' : look.hover ? C.panelLit : C.panel);

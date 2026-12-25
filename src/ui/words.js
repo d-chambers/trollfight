@@ -113,4 +113,11 @@ export const LOAD_REASONS = {
 
 export const signed = (n) => (n > 0 ? `+${n}` : String(n));
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** A stretch of time: "3 hours", "2 h 20 min" or "45 min". */
+export function lasting(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!rest) return plural(hours, 'hour');
+  return hours ? `${hours} h ${rest} min` : `${rest} min`;
+}
 export const hhmm = ({ hour, minute = 0 }) => `${String(hour).padStart(2, '0')}:${String(Math.floor(minute)).padStart(2, '0')}`;

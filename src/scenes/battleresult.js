@@ -8,8 +8,16 @@ import { ROWS, signed } from '../ui/words.js';
 /** Whether damage decided it, and only just. */
 const isNarrow = ({ winner, reason, damage }) => winner !== 'draw' && !['wiped_out', 'retreat', 'leader_lost'].includes(reason) && Math.abs(damage.left - damage.right) <= (damage.left + damage.right) * 0.08;
 
+/** Whether a result needs explaining: it was close, or more of the losers still stand. */
+function looksOdd(input, outcome) {
+  const standing = (side) => input[side].units.filter(({ id }) => outcome.hp[id] > 0).length;
+  const [won, lost] = outcome.winner === 'left' ? ['left', 'right'] : ['right', 'left'];
+  return isNarrow(outcome) || standing(lost) > standing(won);
+}
+
 /** One or two sentences on who won and why. */
-function explain(app, input, { winner, reason, damage }, triumph) {
+function explain(app, input, outcome, triumph) {
+  const { winner, reason, damage } = outcome;
   const { left: { name: ours }, right: { name: theirs } } = input;
   if (triumph) return `${triumph.name} will not get up again${damage.left > damage.right ? '' : ', and that settles it, whatever the damage says'}.${triumph.won ? ' The Parade here is finished.' : ''}`;
   if (winner === 'draw') return `Neither side did better: ${damage.left} to ${damage.right}. Both fall back a little.`;
@@ -21,7 +29,7 @@ function explain(app, input, { winner, reason, damage }, triumph) {
   const because = {
     card: `A card ended the fight with ${best} ahead, ${numbers}.`,
     leader_lost: `${rest} lost its leader.`,
-  }[reason] ?? `Whoever deals more damage wins, however many still stand: ${numbers}.`;
+  }[reason] ?? (looksOdd(input, outcome) ? `Whoever deals more damage wins, however many still stand: ${numbers}.` : `${numbers}.`);
   return `${because} ${rest} is pushed back.`;
 }
 
@@ -70,7 +78,7 @@ function nextSteps({ ask, session }, input) {
   const own = map?.deployed[input.left.squadId];
   if (!own || session.activity() !== 'march' || own.state === 'pushed' || own.routed) return null;
   const gap = (other) => Math.hypot(other.x - own.x, other.y - own.y);
-  const foe = Object.values(map.deployed).filter((squad) => squad.side === 'enemy' && squad.id !== input.right.squadId && gap(squad) <= NEAR).sort((a, b) => gap(a) - gap(b))[0];
+  const foe = Object.values(map.deployed).filter((squad) => squad.side !== 'player' && squad.id !== input.right.squadId && gap(squad) <= NEAR).sort((a, b) => gap(a) - gap(b))[0];
   if (!foe) return null;
   const towns = ask.mapDef().sites.filter((site) => map.sites[site.id].owner === 'player' && site.type !== 'hidden').map((site) => {
     const command = { type: 'move', squadId: own.id, to: { x: site.x + 0.5, y: site.y + 0.5 } };
@@ -83,15 +91,17 @@ function nextSteps({ ask, session }, input) {
 const steps = new WeakMap();
 
 /** What the screen says at the top, and what our damage is made of. */
-export function readResult(content, { input, result, tally, cards, triumph }) {
+export function readResult(app, { input, result, tally, cards, triumph }) {
+  const { content } = app;
   const { winner, damage } = result.result;
   const narrow = isNarrow(result.result);
   const heading = triumph ? `${triumph.name} is beaten!` : { left: narrow ? 'Narrow victory' : 'Victory', right: narrow ? 'Narrowly driven back' : 'Driven back', draw: 'Nobody gives way' }[winner];
   const add = (what) => input.left.units.reduce((total, unit) => total + (tally[unit.id]?.[what] ?? 0), 0);
   const units = add('dealt');
   const healing = Math.round(add('healed') * content.rules.battle.healScore);
-  const byCard = cards?.dealt ?? 0;
-  return { heading, sum: { units, healing, byCard, other: damage.left - units - healing - byCard } };
+  // A card adds its damage, and its healing as the score counts it.
+  const byCard = cards ? cards.dealt + cards.healed.reduce((total, amount) => total + Math.round(amount * content.rules.battle.healScore), 0) : 0;
+  return { heading, said: explain(app, input, result.result, triumph), sum: { units, healing, byCard, other: damage.left - units - healing - byCard } };
 }
 
 export function battleResult(ui, app, { input, result, tally, cards, before, triumph, onDone }) {
@@ -101,9 +111,9 @@ export function battleResult(ui, app, { input, result, tally, cards, before, tri
   ui.paint((ctx) => dim(ctx, 0.6));
   ui.window(50, 12, 540, 336);
   const { winner, damage } = outcome;
-  const { heading, sum } = readResult(content, { input, result, tally, cards, triumph });
+  const { heading, said, sum } = readResult(app, { input, result, tally, cards, triumph });
   ui.text(heading, 50, 20, { font: 'title', color: triumph ? C.gold : { left: C.gold, right: C.bad, draw: C.info }[winner], w: 540, align: 'center' });
-  ui.block(explain(app, input, outcome, triumph), 80, 46, 480, { align: 'center', lines: 2 });
+  ui.block(said, 80, 46, 480, { align: 'center', lines: 2 });
 
   let y = 78;
   const at = { name: 92, health: 222, dealt: 306, exp: 372, lean: 436, notes: 500 };

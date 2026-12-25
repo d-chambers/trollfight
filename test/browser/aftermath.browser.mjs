@@ -63,7 +63,9 @@ for (const map of Object.values(content.maps)) {
         const to = placeSquad(game, base.x + 0.5, base.y + 0.5);
         Object.assign(game.map.deployed[to], { path: [centre], state: 'moving' });
       }
+      // Enough of them for the list to scroll, which leaves the least room.
       const own = Object.keys(game.map.deployed);
+      while (Object.keys(game.map.deployed).length < content.rules.maxDeployed) placeSquad(game, map.sites[0].x + 0.5, map.sites[0].y + 0.5);
       await play(game, async (p) => {
         await until(p, ({ scene, view }) => scene === 'map' && !view.notice);
         if (!(await p.look()).view.paused) await p.press('Space');

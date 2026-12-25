@@ -1,18 +1,18 @@
-// The player's base is being taken: the warning, the countdown, and who could still get there.
+// A place the player holds is being taken: the warning, the countdown, and who could still get there.
 import { act } from './army.js';
 import { outline, rect, windowFrame } from '../ui/paint.js';
 import { drawPortrait } from '../ui/parts.js';
 import { SFX } from '../ui/sound.js';
 import { blockHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
-import { hhmm, why } from '../ui/words.js';
+import { hhmm, lasting, plural, why } from '../ui/words.js';
 
-/** "4 h 20 min", and the time of day it means. */
+/** How long is left, and the time of day it means. */
 function countdown(app, hours) {
   const minutes = Math.ceil(hours * 60);
   const { hour, minute } = app.ask.clock();
   const at = Math.floor(hour * 60 + minute + minutes) % (24 * 60);
-  return { left: `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`, at: hhmm({ hour: Math.floor(at / 60), minute: at % 60 }) };
+  return { left: lasting(minutes), at: hhmm({ hour: Math.floor(at / 60), minute: at % 60 }) };
 }
 
 /** The last answer. Finding the ways there is slow, and the warning is drawn many times while the clock is stopped. */
@@ -44,7 +44,7 @@ export function siegeBanner(ui, app, { show }) {
     const y = 28 + i * 20;
     const lit = Math.floor(ui.time * 2) % 2 === 0;
     ui.hot({
-      id: `siege:${siteId}`, x: 4, y, w: 300, h: 18, label: 'Base under attack', sfx: null, onClick: () => show(siteId),
+      id: `siege:${siteId}`, x: 4, y, w: 300, h: 18, label: `${app.ask.siteDef(siteId).name} under attack`, sfx: null, onClick: () => show(siteId),
       tip: 'Beat the squad at the gate, or get one of yours inside. Click to go there.',
       draw(ctx, { hover }) {
         rect(ctx, 4, y, 300, 18, lit || hover ? '#7c1f26' : '#4a151b');
@@ -100,7 +100,7 @@ export function siegeNotice(ui, app, { siteId, squadId, losesMap = true, onShow,
   for (const { id, name, refused, away, coming, inTime, to } of rows) {
     const line = top;
     ui.text(name, x + 12, line + 3, { w: 136 });
-    const word = refused ? 'cannot come' : `${away < 1 ? 'under 1 h' : `${Math.round(away)} h`}, ${inTime ? 'in time' : 'too late'}`;
+    const word = refused ? 'cannot come' : `${away < 1 ? 'under 1 hour' : plural(Math.round(away), 'hour')}, ${inTime ? 'in time' : 'too late'}`;
     ui.text(word, x + 152, line + 5, { font: 'small', color: inTime ? C.good : C.bad, w: 84 });
     ui.button({
       id: `rescue:${id}`, x: x + w - 100, y: line, w: 90, h: 17, label: coming ? 'On the way' : 'Send', active: coming, sfx: SFX.order,

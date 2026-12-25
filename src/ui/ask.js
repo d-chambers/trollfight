@@ -64,16 +64,30 @@ export function createAsk(app) {
         })
         .sort((a, b) => b.isBase - a.isBase || a.hours - b.hours);
     },
+    /** What is left of a squad's health. */
+    health(squadId) {
+      let now = 0;
+      let max = 0;
+      for (const { unitId } of ask.squadData(squadId).members) {
+        now += ask.unit(unitId).hp;
+        max += ask.stats(unitId).hp;
+      }
+      return { now, max };
+    },
+    /** The squad that stays at a place to hold it, not one about to leave. */
+    guard: (siteId) => Object.values(game().map.deployed).find((squad) => squad.side === 'player' && squad.siteId === siteId && squad.state === 'idle' && !squad.path.length && !squad.pursuing && !squad.routed) ?? null,
     /** Whether a unit has met everything a better trade asks for. */
     canRise(unitId) {
       const unit = game().units[unitId];
       return Boolean(unit) && ask.promotions(unitId).some(({ classId, ok }) => ok && app.content.classes[unit.class].promotions.some(({ to }) => to === classId));
     },
-    /** Everybody who can take up a better trade now. */
+    /** Everybody who can take up a better trade now, which nobody can in a squad on the map. */
     rising() {
-      if (risen.at !== app.session.changes) risen = { at: app.session.changes, ids: Object.keys(game().units).filter(ask.canRise) };
+      if (risen.at !== app.session.changes) risen = { at: app.session.changes, ids: Object.keys(game().units).filter((id) => ask.canRise(id) && !ask.isOut(id)) };
       return risen.ids;
     },
+    /** Whether a unit is with a squad on the map. */
+    isOut: (unitId) => Boolean(game().map?.deployed[ask.squadOfUnit(unitId)?.id]),
     /** What an item would change for everybody who can wear it, most useful first. */
     gains(itemId) {
       const at = `${app.session.changes}:${itemId}`;

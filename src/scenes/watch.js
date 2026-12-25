@@ -3,6 +3,7 @@
 
 const NEAR_TOWN = 2.5; // tiles
 const NEAR_SQUAD = 3;
+const NEAR_BASE = 10; // a little beyond where the maps give their own warning
 const FORGET = 5; // how far away a danger must go before it can be news again
 const WEAK = 0.4; // share of health
 
@@ -16,12 +17,7 @@ export function createWatch(app) {
   const centre = (site) => ({ x: site.x + 0.5, y: site.y + 0.5 });
   /** The share of a squad's health that is left. */
   function fitness(squadId) {
-    let now = 0;
-    let max = 0;
-    for (const { unitId } of ask.squadData(squadId).members) {
-      now += ask.unit(unitId).hp;
-      max += ask.stats(unitId).hp;
-    }
+    const { now, max } = ask.health(squadId);
     return now / max;
   }
 
@@ -32,7 +28,7 @@ export function createWatch(app) {
       const { map } = session.game;
       const out = Object.values(map.deployed);
       const own = out.filter((squad) => squad.side === 'player');
-      const foes = out.filter((squad) => squad.side === 'enemy' && !squad.routed && squad.state !== 'pushed');
+      const foes = out.filter((squad) => squad.side !== 'player' && !squad.routed && squad.state !== 'pushed');
       const still = new Set();
       const news = (key, near, tell) => {
         if (near) still.add(key);
@@ -45,14 +41,25 @@ export function createWatch(app) {
         if (!['town', 'temple'].includes(site.type) || map.sites[site.id].owner !== 'player') continue;
         const at = centre(site);
         for (const foe of foes) {
+          if (foe.side !== 'enemy') continue; // wild ones take no towns
           const goal = foe.path.at(-1);
           const comes = goal && gap(goal, at) < 0.6;
           const far = gap(foe, at);
           news(`${foe.id}>${site.id}`, comes && far <= NEAR_TOWN ? 'close' : far <= FORGET, () => {
-            const guard = own.find((squad) => gap(squad, at) < 0.75);
+            const guard = ask.guard(site.id);
             const who = ask.squadData(foe.id).name;
             flow.whisper(`${who} is coming for ${site.name}. ${guard ? `${ask.squadData(guard.id).name} is there.` : 'Nobody stands there.'}`, 'bad', at, { siteId: site.id });
           });
+        }
+      }
+      // A base was well guarded when its warning came. If it no longer is, that changes everything.
+      for (const siteId of flow.hushed) {
+        const site = ask.siteDef(siteId);
+        const foe = foes.find((other) => other.side === 'enemy' && gap(other, centre(site)) <= NEAR_BASE);
+        if (!foe) flow.hushed.delete(siteId);
+        else if (!ask.guard(siteId)) {
+          flow.hushed.delete(siteId);
+          flow.alert(`Nobody stays at ${site.name} now, and ${ask.squadData(foe.id).name} is close.`, centre(site), { siteId });
         }
       }
       for (const squad of own) {
