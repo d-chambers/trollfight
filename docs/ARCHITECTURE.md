@@ -131,6 +131,10 @@ squadInfo(content, game, squadId) -> SquadInfo
 promotions(content, game, unitId) -> { classId, ok, reasons }[]
 previewPath(content, game, squadId, to) -> { path, hours } | null
 dialogueView(content, game) -> DialogueView | null
+trade(content, game, siteId?) -> { items: { itemId, buy }[], hires: { classId, level, cost }[] }   // no site: camp; final prices
+sellPrice(content, game, itemId) -> number
+reviveCost(content, game, unitId) -> number
+upkeep(content, game) -> { income, upkeep }      // expected at the next pay hour
 ```
 
 `issue` never throws for a bad command from the player: it returns `{ ok: false, reason }`. It throws only on programmer errors such as an unknown command type.
