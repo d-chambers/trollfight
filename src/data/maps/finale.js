@@ -57,7 +57,7 @@ export const finale = {
     ...relief('finale_late', { base: 'court_door', after: 'finale_early', left: 50, level: 18, classes: ['banneret', 'stonefist', 'thornbow', 'hearthmother'], money: 1000 }),
     once('glass', all({ type: 'time', day: 5, hour: 8 }, not(down('prim_guard')), not(down('king_first')), calm), scene('finale_glass')),
     once('king_warning', all({ type: 'time', day: 8, hour: 20 }, not(struck), not(down('prim_guard')), not(down('king_first')), calm), scene('finale_warning')),
-    once('hall_empties', all({ type: 'time', day: 9, hour: 20 }, not(down('prim_guard')), not(down('king_first'))), ...HALL.map(march), { type: 'flag', flag: 'finale_struck', value: true }, say('The reading has stopped. All down the hall the rows have turned round to face the door. They are coming together, and the King is alone with his book.')),
+    once('hall_empties', all({ type: 'time', day: 9, hour: 20 }, not(down('prim_guard')), not(down('king_first'))), ...HALL.map(march), { type: 'flag', flag: 'finale_struck', value: true }, say('The reading has stopped. All down the hall the rows have turned round to face the door. They are coming together. The King has stayed behind, with his paper.')),
     once('king_alone', all({ type: 'time', day: 9, hour: 20 }, down('prim_guard'), not(struck), not(down('king_first')), calm), scene('finale_alone')),
     once('king_walks', all({ type: 'time', day: 10, hour: 20 }, not(down('king_first'))), march('king_first'), { type: 'flag', flag: 'finale_king_out', value: true }, say('The King is walking to the Court Door, reading.')),
     once('king_walks_seen', all({ type: 'time', day: 10, hour: 20 }, not(down('king_first')), calm), scene('finale_walks')),
