@@ -235,7 +235,9 @@ session.replay()              // { initial: GameState, commands: [{ at, command 
 initArt() -> Promise<void>                     // builds sheets; call once before anything else
 getSprite(id, { palette, anim, frame, facing, size }) -> Frame
 getAnim(id, anim) -> { frames, fps, loop }     // to choose a frame from elapsed time
-getTile(terrainId, { theme, variant, mask, frame }) -> Frame
+getTile(terrainId, { theme, variant, mask, same, frame }) -> Frame
+tileEdges(terrainId, near) -> { mask, same }   // near(dx, dy): neighbour's terrain id, or undefined off the map
+skyTint(hour) -> css colour                    // laid over the map with 'multiply' for dusk and night
 getPortrait(id, { palette, mood }) -> Frame
 getIcon(id) -> Frame
 getBackground(id) -> Frame                     // 640x360, battle and dialogue backdrops
@@ -249,7 +251,7 @@ measureText(text, { font }) -> { width, height }
 - Sprite ids are class ids. Default palettes: `hearth` (player), `parade` (enemy), `neutral`. Animations every unit has: `idle`, `walk`, `attack`, `cast`, `hurt`, `dead`. `facing` is `left` or `right`; default `right`. `size` is `battle` (default) or `map`, a token about 24 pixels tall for the 16-pixel tile map, which needs only `idle` and `walk`.
 - Portrait ids are class ids and character ids. Icon ids are item ids, card ids, element ids, site types and UI names listed in `docs/ART.md`. Battle effect sprites are `fx_<element>`, `fx_heal`, `fx_buff`, `fx_status`, `fx_raise`.
 - Backgrounds are the ids in `docs/STORYBOARD.md` plus each terrain's `backdrop`.
-- `mask` is four bits for neighbours of the same terrain: 1 north, 2 east, 4 south, 8 west. `theme` is the map's `theme`. Overlay ids are `road` and `bridge`.
+- `mask` and `same` describe a tile's neighbours, so banks and edges join up. Always take them from `tileEdges`; never build them by hand. `theme` is the map's `theme`. Overlay ids are `road` and `bridge`.
 - Fonts are `small`, `body` and `title`. Do not use `ctx.fillText`: browser text is anti-aliased and looks wrong when scaled. In `drawText`, `y` is the top of the first line, `\n` breaks lines, and `maxWidth` wraps.
 
 ## 8. Audio interface (`src/audio/index.js`)
