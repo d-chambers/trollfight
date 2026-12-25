@@ -1,0 +1,165 @@
+// Plays the real interface: every action is a mouse click or key press on something the scene offers.
+// The loop is stopped and frames are run by hand, so tests are quick and repeatable.
+import { mkdirSync } from 'node:fs';
+import { openGame } from './harness.mjs';
+
+/** @param {{query?: string, viewport?: {width: number, height: number}, settings?: object}} [options] */
+export async function startPlayer({ query = '&seed=7', viewport, settings } = {}) {
+  const game = await openGame({ query, ...(viewport && { viewport }) });
+  const { page } = game;
+  if (settings) {
+    await page.evaluate((values) => localStorage.setItem('trollfight.settings', JSON.stringify(values)), settings);
+    await page.reload();
+    await page.waitForFunction(() => window.__game?.scene);
+  }
+  await page.evaluate(() => window.__game.setLoop(false));
+
+  const player = {
+    ...game,
+    frames: (count = 1) => page.evaluate((n) => window.__game.runFrames(n), count),
+    look: () => page.evaluate(() => {
+      const { scene, scenes, view, activity, targets } = window.__game;
+      return { scene, scenes, view, activity, targets };
+    }),
+    state: () => page.evaluate(() => window.__game.state),
+    async clickAt(x, y, options) {
+      const point = await page.evaluate(([px, py]) => window.__game.toPage(px, py), [x, y]);
+      await page.mouse.move(point.x, point.y);
+      await player.frames(1);
+      await page.mouse.down(options);
+      await page.mouse.up(options);
+      await player.frames(1);
+    },
+    /** Click a widget by id. Fails when it is missing or disabled. */
+    async click(id) {
+      const { scene, targets } = await player.look();
+      const target = targets.find((t) => t.id === id);
+      if (!target) throw new Error(`No "${id}" in ${scene}. There is: ${targets.map((t) => t.id).join(' ')}`);
+      if (!target.enabled) throw new Error(`"${id}" in ${scene} is disabled: ${target.reason}`);
+      await player.clickAt(target.x + target.w / 2, target.y + target.h / 2);
+    },
+    async press(code, frames = 1) {
+      await page.keyboard.press(code);
+      await player.frames(frames);
+    },
+    async drag(from, to) {
+      const { targets } = await player.look();
+      const middle = (id) => {
+        const t = targets.find((entry) => entry.id === id);
+        if (!t) throw new Error(`No "${id}" to drag. There is: ${targets.map((entry) => entry.id).join(' ')}`);
+        return [t.x + t.w / 2, t.y + t.h / 2];
+      };
+      const [a, b] = await page.evaluate(([p, q]) => [window.__game.toPage(...p), window.__game.toPage(...q)], [middle(from), middle(to)]);
+      await page.mouse.move(a.x, a.y);
+      await page.mouse.down();
+      await player.frames(1);
+      await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2);
+      await player.frames(1);
+      await page.mouse.move(b.x, b.y);
+      await player.frames(1);
+      await page.mouse.up();
+      await player.frames(1);
+    },
+    /** Run frames until `test(look)` holds. */
+    async until(test, { tries = 400, frames = 10, what = String(test) } = {}) {
+      for (let i = 0; i < tries; i++) {
+        const now = await player.look();
+        if (test(now)) return now;
+        await player.frames(frames);
+      }
+      const { scenes, activity, view } = await player.look();
+      throw new Error(`Never happened: ${what}. In ${scenes} (${activity}): ${JSON.stringify(view)}`);
+    },
+    /** Read a story scene to its end with clicks, taking the first choice, or the one named. */
+    async read(choices = []) {
+      for (let i = 0; i < 400; i++) {
+        const { scene, view, targets } = await player.look();
+        if (scene !== 'dialogue') return;
+        const offered = targets.filter((t) => t.id.startsWith('choice:'));
+        if (offered.length) await player.click((offered.find((t) => choices.includes(t.id.slice(7))) ?? offered[0]).id);
+        else await player.clickAt(320, view.typed ? 300 : 250);
+      }
+      throw new Error('The story never ended');
+    },
+    /** From the title to camp. */
+    async newGame({ name = 'Moss', skip = true } = {}) {
+      await player.click('new');
+      if ((await player.look()).scene === 'confirm') await player.click('yes');
+      await player.frames(5);
+      await page.keyboard.type(name);
+      await player.frames(1);
+      await player.press('Enter', 5);
+      await player.story(skip);
+      for (let i = 0; i < 6; i++) {
+        await player.until(({ targets }) => targets.some((t) => t.id.startsWith('choice:')), { what: 'answers to choose from' });
+        const { targets } = await player.look();
+        await player.click(targets.filter((t) => t.id.startsWith('choice:'))[i % 4].id);
+      }
+      await player.click('begin');
+      await player.story(skip);
+      await player.until(({ scene }) => scene === 'camp', { what: 'camp' });
+    },
+    /** Get through whatever story is showing. */
+    async story(skip = true) {
+      for (let i = 0; i < 30; i++) {
+        await player.frames(2);
+        const { scene, targets } = await player.look();
+        if (scene !== 'dialogue') return;
+        if (skip && targets.some((t) => t.id === 'skip')) {
+          await player.click('skip');
+          await player.click('yes');
+        } else await player.read();
+      }
+    },
+    /** Send a squad out from the base, then point it at a place. */
+    async sendOut(squadId, siteId) {
+      await player.click('deploy');
+      if (squadId) await player.click(`choose:${squadId}`);
+      await player.click('send');
+      await player.until(({ scene }) => scene === 'map', { what: 'the map after deploying' });
+      await player.frames(40);
+      await player.click(`site:${siteId}`);
+    },
+    /** Let map time run, waving on notices and stories, until the scene is `wanted`. */
+    async marchTo(wanted, { tries = 600, frames = 20 } = {}) {
+      for (let i = 0; i < tries; i++) {
+        const { scene, targets, view } = await player.look();
+        if (scene === wanted) return;
+        if (scene === 'dialogue') await player.story();
+        else if (scene === 'battle') await player.fight();
+        else if (scene === 'liberation') {
+          if (targets.some((t) => t.id === 'draw')) await player.click('draw');
+          await player.until((now) => now.targets.some((t) => t.id === 'continue' && t.enabled), { what: 'the card to turn' });
+          await player.click('continue');
+        } else if (scene === 'map' && targets.some((t) => t.id === 'continue')) await player.click('continue');
+        else if (scene === 'map' && view.paused) await player.click('pause');
+        await player.frames(frames);
+      }
+      const { scenes, activity } = await player.look();
+      throw new Error(`Never reached ${wanted}. In ${scenes} (${activity})`);
+    },
+    /** Watch a battle to its result, then carry on. */
+    async fight({ skip = false } = {}) {
+      for (let i = 0; i < 900; i++) {
+        const { scene, view, targets } = await player.look();
+        if (scene === 'dialogue') await player.story();
+        else if (scene !== 'battle') return;
+        else if (view.result && targets.some((t) => t.id === 'continue')) {
+          await player.click('continue');
+          return;
+        } else if (skip && targets.some((t) => t.id === 'skip' && t.enabled)) await player.click('skip');
+        else await player.frames(20);
+      }
+      throw new Error('The battle never ended');
+    },
+    async shot(name) {
+      mkdirSync('.scratch/ui', { recursive: true });
+      await page.screenshot({ path: `.scratch/ui/${name}.png` });
+    },
+    /** Everything that went wrong. Placeholder art warns, which is not an error. */
+    async trouble() {
+      return [...game.problems, ...await page.evaluate(() => window.__game.errors)];
+    },
+  };
+  return player;
+}

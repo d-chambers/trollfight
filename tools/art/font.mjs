@@ -1,0 +1,10 @@
+import { FONTS, renderLine, wrap } from '../../src/art/font.js';
+import { Bitmap } from '../../src/art/raster.js';
+import { savePng, fill, zoom } from './png.js';
+for (const [n, f] of Object.entries(FONTS)) for (const [c, g] of Object.entries(f.glyphs)) if (new Set(g.map((r) => r?.length)).size !== 1 || g.length !== f.glyphs.A.length) console.log('ragged', n, c, g);
+const out = fill(420, 210, '1d1826'); let y = 4;
+const put = (font, s, c = 'f5eed0') => { for (const l of wrap(font, s, 410)) { const r = renderLine(font, l, c), b = new Bitmap(r.w, r.h); b.px.set(r.px); out.draw(b, 4, y); y += FONTS[font].line; } };
+put('title', 'Trollfight: White King', 'f0cf6c');
+const all = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 !?.,:; \'"()-+/%*=<>#&[]_|~…';
+put('body', all); put('body', "Hodd: “Halt. Two pennies each. There appear to be four hundred of you.” She’s right — it’s onion. Every soup still counts, quick brown jay vexed."); put('small', all); put('small', 'Bridgehand  LV 3  HP 42/60  STR 12  Swift, zealous grudge-keeper. The quick brown fox jumps over 13 lazy dogs.');
+savePng('.scratch/art/font.png', zoom(out, 3));

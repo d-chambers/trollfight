@@ -1,0 +1,10 @@
+// node tools/art/units.mjs [id,id|all] [zoom] [anims|line|sil] [palette] [out]: writes .scratch/art/<out>.png
+import { savePng, sheet, zoom, silhouette } from './png.js';
+import { drawUnit, UNIT_IDS } from '../../src/art/units.js';
+import { ANIMS } from '../../src/art/rig.js';
+const [ids = 'all', k = '4', anims = 'idle,attack', palette = 'hearth', out = 'units', per = '6'] = process.argv.slice(2);
+const list = ids === 'all' ? UNIT_IDS : ids.split(','), bmp = (id, o) => { const b = drawUnit(id, { palette, ...o }).bitmap(); return b.w === 108 ? b.crop(14, 10, 84, 66) : b.crop(8, 14, 130, 90); };
+const chunks = []; for (let i = 0; i < list.length; i += +per) chunks.push(list.slice(i, i + +per));
+const rows = anims === 'line' ? chunks.map((l) => l.map((id) => bmp(id))) : anims === 'sil' ? chunks.map((l) => l.map((id) => silhouette(bmp(id))))
+  : list.flatMap((id) => anims.split(',').map((a) => Array.from({ length: ANIMS[a].frames }, (_, frame) => bmp(id, { anim: a, frame }))));
+savePng(`.scratch/art/${out}.png`, zoom(sheet(rows, { bg: anims === 'sil' ? '8a9a88' : '56664e' }), +k));

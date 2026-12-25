@@ -1,0 +1,100 @@
+// Who won, why, and what it did to everyone.
+import { dim, rect } from '../ui/paint.js';
+import { drawUnit, fallenMark, hpBar, leaderMark } from '../ui/parts.js';
+import { lineHeight } from '../ui/text.js';
+import { C, hpColor } from '../ui/theme.js';
+import { signed } from '../ui/words.js';
+
+/** One or two sentences on who won and why. */
+function explain(app, input, { winner, reason, damage }) {
+  const { left: { name: ours }, right: { name: theirs } } = input;
+  if (winner === 'draw') return `Neither side did better: ${damage.left} to ${damage.right}. Both fall back a little.`;
+  const won = winner === 'left';
+  const [best, rest] = won ? [ours, theirs] : [theirs, ours];
+  const numbers = won ? `${damage.left} to ${damage.right}` : `${damage.right} to ${damage.left}`;
+  if (reason === 'wiped_out') return `${best} left nobody standing.`;
+  if (reason === 'retreat') return won ? `${theirs} left the field.` : app.content.story.text.retreat;
+  const because = {
+    card: `A card ended the fight with ${best} ahead, ${numbers}.`,
+    leader_lost: `${rest} lost its leader.`,
+  }[reason] ?? `${best} did more damage, ${numbers}.`;
+  return `${because} ${rest} is pushed back.`;
+}
+
+export function battleResult(ui, app, { input, result, tally, before, onDone }) {
+  const { content, session } = app;
+  const { result: outcome, exp, gold, items } = result;
+  const left = (id) => outcome.hp[id] ?? 0;
+  ui.paint((ctx) => dim(ctx, 0.6));
+  ui.window(50, 12, 540, 336);
+  ui.text({ left: 'Victory', right: 'Driven back', draw: 'Nobody gives way' }[outcome.winner], 50, 20, { font: 'title', color: { left: C.gold, right: C.bad, draw: C.info }[outcome.winner], w: 540, align: 'center' });
+  ui.block(explain(app, input, outcome), 80, 46, 480, { align: 'center', lines: 2 });
+
+  let y = 78;
+  const at = { name: 92, health: 222, dealt: 306, exp: 372, lean: 436, notes: 500 };
+  const head = (label, x, w, tip) => {
+    ui.text(label, x, y, { font: 'small', color: C.faint, w });
+    if (tip) ui.tip(`head:${label}`, x, y - 2, w, 12, tip);
+  };
+  head(input.left.name, 62, 156);
+  head('Health', at.health, 70);
+  head('Dealt', at.dealt, 50, 'Damage dealt in this battle, and health given back.');
+  head('Experience', at.exp, 60, 'A hundred makes a level.');
+  head('Leaning', at.lean, 56, 'Change in alignment. Killing the weak darkens a troll, laying the dead to rest brightens one.');
+  y += 11;
+  for (const unit of input.left.units) {
+    const top = y;
+    const real = session.game.units[unit.id];
+    const was = before[unit.id] ?? {};
+    const hp = left(unit.id);
+    const did = tally[unit.id] ?? { dealt: 0, healed: 0, felled: 0 };
+    ui.paint((ctx) => {
+      rect(ctx, 60, top, 520, 27, C.shade);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(60, top, 30, 27);
+      ctx.clip();
+      drawUnit(ctx, unit, 76, top + 24, { size: 'map', alpha: hp > 0 ? 1 : 0.5 });
+      ctx.restore();
+      if (hp <= 0) fallenMark(ctx, 71, top + 9, 9);
+      if (unit.id === input.left.leaderId) leaderMark(ctx, 62, top + 2);
+    });
+    ui.text(unit.name, at.name, top + 2, { w: 126 });
+    ui.text(`${content.classes[unit.class].name}${real ? ` Lv ${real.level}` : ''}`, at.name, top + 16, { font: 'small', color: C.dim, w: 126 });
+    hpBar(ui, at.health, top + 5, 72, hp, unit.stats.hp, { label: true });
+    ui.text(String(did.dealt), at.dealt, top + 2, { w: 54 });
+    if (did.healed) ui.text(`${did.healed} healed`, at.dealt, top + 16, { font: 'small', color: C.good, w: 62 });
+    ui.text(exp[unit.id] ? `+${exp[unit.id]}` : '-', at.exp, top + 2, { w: 50, color: exp[unit.id] ? C.text : C.faint });
+    if (real?.level > was.level) ui.text(`Level ${real.level}!`, at.exp, top + 16, { font: 'small', color: C.gold, w: 60 });
+    const lean = real && was.alignment !== undefined ? Math.round((real.alignment - was.alignment) * 10) / 10 : 0;
+    ui.text(lean ? signed(lean) : '-', at.lean, top + 2, { w: 50, color: lean > 0 ? C.good : lean < 0 ? C.bad : C.faint });
+    if (lean) ui.text(lean > 0 ? 'kinder' : 'grimmer', at.lean, top + 16, { font: 'small', color: C.dim, w: 58 });
+    ui.text(hp <= 0 ? 'Fallen' : did.felled ? `Felled ${did.felled}` : '', at.notes, top + 9, { font: 'small', color: hp <= 0 ? C.bad : C.info, w: 76 });
+    y += 29;
+  }
+
+  y = 238;
+  ui.text(input.right.name, 62, y, { font: 'small', color: C.faint, w: 220 });
+  y += 11;
+  input.right.units.forEach((unit, i) => {
+    const x = 62 + i * 46;
+    const hp = left(unit.id);
+    ui.paint((ctx) => {
+      rect(ctx, x, y, 44, 44, C.shade);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, 44, 38);
+      ctx.clip();
+      drawUnit(ctx, unit, x + 22, y + 34, { size: 'map', facing: 'left', alpha: hp > 0 ? 1 : 0.5 });
+      ctx.restore();
+      if (hp <= 0) fallenMark(ctx, x + 17, y + 14, 10);
+    });
+    ui.bar(x + 2, y + 38, 40, 5, hp, unit.stats.hp, hpColor(hp, unit.stats.hp));
+    ui.tip(`foe:${unit.id}`, x, y, 44, 44, `${unit.name}: ${hp > 0 ? `${hp} of ${unit.stats.hp} health left` : 'fallen'}`);
+  });
+  const felled = input.right.units.filter((unit) => left(unit.id) <= 0).length;
+  const prizes = [gold && `${gold} gold`, ...items.map((id) => content.items[id].name)].filter(Boolean);
+  ui.text(`${felled} of ${input.right.units.length} enemies felled`, 330, y + 6, { w: 250, align: 'right', color: C.info });
+  if (prizes.length) ui.text(`Found: ${prizes.join(', ')}`, 300, y + 8 + lineHeight(), { w: 280, align: 'right', color: C.gold });
+  ui.button({ id: 'continue', x: 230, y: 317, w: 180, h: 22, label: 'Carry on', style: 'primary', key: ['Enter', 'Space'], onClick: onDone });
+}

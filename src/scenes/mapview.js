@@ -1,0 +1,165 @@
+// Draws the ground, the sites and the squads of a map. Reads state, changes nothing.
+import { getIcon, getTile, skyTint } from '../art/index.js';
+import { bar, rect, sideMark } from '../ui/paint.js';
+import { drawUnit } from '../ui/parts.js';
+import { drawLine, textWidth } from '../ui/text.js';
+import { C, hpColor } from '../ui/theme.js';
+
+export const TILE = 16;
+export const VIEW = { x: 0, y: 24, w: 506, h: 336 };
+const GROUND_FRAMES = 4;
+
+const scramble = (x, y) => ((x * 73856093) ^ (y * 19349663) ^ ((x + y) * 83492791)) >>> 3;
+
+export function createGround(content, def) {
+  const byChar = Object.fromEntries(Object.values(content.terrain).map((t) => [t.char, t]));
+  const at = (x, y) => def.terrain[y]?.[x];
+  const over = (x, y) => def.overlay[y]?.[x] ?? '.';
+  const layers = [];
+  const width = def.width * TILE;
+  const height = def.height * TILE;
+  const siteTiles = new Set(def.sites.map((site) => `${site.x},${site.y}`));
+
+  function paint(frame) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const put = (id, x, y, near) => {
+      const mask = (near(x, y - 1) ? 1 : 0) + (near(x + 1, y) ? 2 : 0) + (near(x, y + 1) ? 4 : 0) + (near(x - 1, y) ? 8 : 0);
+      const tile = getTile(id, { theme: def.theme, variant: scramble(x, y) % 16, mask, frame });
+      ctx.drawImage(tile.image, tile.sx, tile.sy, tile.w, tile.h, x * TILE - tile.ax, y * TILE - tile.ay, tile.w, tile.h);
+    };
+    for (let y = 0; y < def.height; y++) {
+      for (let x = 0; x < def.width; x++) {
+        const char = at(x, y);
+        put(byChar[char].id, x, y, (i, j) => at(i, j) === undefined || at(i, j) === char);
+      }
+    }
+    for (let y = 0; y < def.height; y++) {
+      for (let x = 0; x < def.width; x++) {
+        const char = over(x, y);
+        if (char !== '.') put(char === '=' ? 'bridge' : 'road', x, y, (i, j) => over(i, j) !== '.' || siteTiles.has(`${i},${j}`));
+      }
+    }
+    return canvas;
+  }
+
+  let small = null;
+  return {
+    width,
+    height,
+    layer: (frame) => (layers[frame % GROUND_FRAMES] ??= paint(frame % GROUND_FRAMES)),
+    terrainAt(x, y) {
+      const char = over(Math.floor(x), Math.floor(y));
+      if (char === '=') return content.terrain.bridge;
+      if (char === '#') return content.terrain.road;
+      return byChar[at(Math.floor(x), Math.floor(y))] ?? null;
+    },
+    /** The whole map shrunk to fit a box. */
+    shrunk(w, h) {
+      if (!small) {
+        small = document.createElement('canvas');
+        small.width = w;
+        small.height = h;
+        const ctx = small.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(this.layer(0), 0, 0, w, h);
+      }
+      return small;
+    },
+  };
+}
+
+/** 0 in full day, 1 in full night. */
+export function darkness({ hour, minute }, { dawnHour, duskHour }) {
+  const time = hour + minute / 60;
+  const ramp = (from, to) => Math.max(0, Math.min(1, (time - from) / (to - from)));
+  return Math.max(1 - ramp(dawnHour - 1, dawnHour + 1), ramp(duskHour - 1, duskHour + 1));
+}
+
+/** Colours the ground for the time of day. */
+export function drawSky(ctx, { hour, minute }) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  rect(ctx, VIEW.x, VIEW.y, VIEW.w, VIEW.h, skyTint(hour + minute / 60));
+  ctx.restore();
+}
+
+export function drawGlow(ctx, x, y, radius, strength) {
+  const glow = ctx.createRadialGradient(x, y, 1, x, y, radius);
+  glow.addColorStop(0, `rgba(253,200,80,${0.5 * strength})`);
+  glow.addColorStop(1, 'rgba(245,138,42,0)');
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  ctx.restore();
+}
+
+export function drawSite(ctx, def, state, x, y, { selected, night, time }) {
+  if (selected) {
+    const out = Math.floor(time * 3) % 2;
+    for (const dx of [-1, 1]) {
+      for (const dy of [-1, 1]) {
+        const cx = x + dx * (19 + out);
+        const cy = y - 6 + dy * (18 + out);
+        rect(ctx, dx > 0 ? cx - 4 : cx, cy, 5, 1, C.gold);
+        rect(ctx, cx, dy > 0 ? cy - 4 : cy, 1, 5, C.gold);
+      }
+    }
+  }
+  const frame = getIcon(`site_${def.type}_${state.owner}${night ? '_night' : ''}`);
+  ctx.drawImage(frame.image, frame.sx, frame.sy, frame.w, frame.h, Math.round(x - frame.w / 2), Math.round(y + 10 - frame.h), frame.w, frame.h);
+  sideMark(ctx, state.owner, x + 13, y - 24 + (Math.floor(time * 3 + def.x) % 2));
+}
+
+export function drawSiteName(ctx, def, x, y, lit) {
+  const w = textWidth(def.name, 'small') + 6;
+  rect(ctx, Math.round(x - w / 2), y + 11, w, 10, lit ? 'rgba(83,51,26,0.95)' : 'rgba(13,10,20,0.72)');
+  drawLine(ctx, def.name, x, y + 13, { font: 'small', color: lit ? C.gold : C.text, align: 'center' });
+}
+
+/** A squad's token: its leader, a side badge, health and what it is up to. */
+export function drawSquad(ctx, { leader, entry, health, resting, boss }, x, y, { time, moving, selected, hover }) {
+  if (selected || hover) {
+    ctx.save();
+    ctx.strokeStyle = selected ? C.gold : C.text;
+    ctx.lineWidth = selected ? 2 : 1;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 14 + (selected ? Math.sin(time * 5) : 0), 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  const hop = entry.state === 'pushed' ? Math.abs(Math.sin(time * 14)) * 3 : 0;
+  drawUnit(ctx, leader, x, y - hop, { size: 'map', anim: moving ? 'walk' : 'idle', time: time + x, facing: entry.facing });
+  bar(ctx, x - 11, y + 5, 22, 5, health.now, health.max, hpColor(health.now, health.max));
+  sideMark(ctx, entry.side, x - 21, y + 3);
+  if (boss) ['#...#', '#.#.#', '#####'].forEach((line, j) => [...line].forEach((c, i) => c === '#' && rect(ctx, x - 5 + i * 2, y - 42 + j * 2, 2, 2, C.gold)));
+  if (resting) {
+    const lift = Math.floor(time * 2) % 3;
+    drawLine(ctx, 'z', x + 9, y - 24 - lift, { font: 'small', color: C.info, shadow: true });
+    drawLine(ctx, 'z', x + 14, y - 30 - lift, { font: 'small', color: C.info, shadow: true });
+  }
+}
+
+/** Marching dots along a route, with a flag at the end. */
+export function drawPath(ctx, points, toScreen, { color, time, flag = true }) {
+  let next = (time * 10) % 8;
+  for (let i = 1; i < points.length; i++) {
+    const a = toScreen(points[i - 1]);
+    const b = toScreen(points[i]);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    for (; next < length; next += 8) {
+      const x = a.x + ((b.x - a.x) * next) / length;
+      const y = a.y + ((b.y - a.y) * next) / length;
+      rect(ctx, x - 2, y - 2, 4, 4, C.ink);
+      rect(ctx, x - 1, y - 1, 2, 2, color);
+    }
+    next -= length;
+  }
+  if (!flag || points.length < 2) return;
+  const end = toScreen(points.at(-1));
+  rect(ctx, end.x - 1, end.y - 12, 2, 13, C.ink);
+  for (let j = 0; j < 7; j++) rect(ctx, end.x + 1, end.y - 12 + j, 8 - Math.abs(3 - j) * 2, 1, color);
+}

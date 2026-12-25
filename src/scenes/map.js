@@ -1,0 +1,694 @@
+// The map: time runs here, squads march, and the player decides where.
+import { getPortrait } from '../art/index.js';
+import { playMusic, playSfx, setNight } from '../audio/index.js';
+import { createClock } from '../core/clock.js';
+import { act, armyScene } from './army.js';
+import { help, menu } from './dialogs.js';
+import { createGround, darkness, drawGlow, drawSky, drawPath, drawSite, drawSiteName, drawSquad, TILE, VIEW } from './mapview.js';
+import { deployScene, liberationScene, logScene, reviveScene, scoutScene } from './mapwindows.js';
+import { shopScene } from './shop.js';
+import { frameIn, outline, rect, windowFrame } from '../ui/paint.js';
+import { createScene, open } from '../ui/scene.js';
+import { SFX } from '../ui/sound.js';
+import { blockHeight, drawLine, textWidth } from '../ui/text.js';
+import { C, SIDE } from '../ui/theme.js';
+import { alignmentWord, hhmm, MOVES, plural, reason, reputationWord, SITES, TACTICS, why } from '../ui/words.js';
+
+const SIDEBAR = { x: 508, w: 132 };
+const PANEL = { x: 4, y: 292, w: 398, h: 65 };
+const PAN = 260;
+const EDGE = 3;
+
+export function mapScene(app) {
+  const { session, content, ask, flow, settings } = app;
+  const def = ask.mapDef();
+  const ground = createGround(content, def);
+  const clock = createClock();
+  clock.speed = settings.mapSpeed;
+  clock.paused = true;
+
+  const cam = { x: 0, y: 0, tx: null, ty: null };
+  let selected = null; // squad id, either side
+  let site = null; // site id
+  let notice = null;
+  let pan = null;
+  const edge = { seen: false, since: 0 };
+  let route = { key: '', found: null };
+  const known = new Set(); // tips already followed
+
+  const state = () => session.game.map;
+  const mine = (id) => state()?.deployed[id]?.side === 'player';
+  const toScreen = (point) => ({ x: Math.round(point.x * TILE - cam.x + VIEW.x), y: Math.round(point.y * TILE - cam.y + VIEW.y) });
+  const toMap = (x, y) => ({ x: (x - VIEW.x + cam.x) / TILE, y: (y - VIEW.y + cam.y) / TILE });
+  const inView = (x, y) => x >= VIEW.x && y >= VIEW.y && x < VIEW.x + VIEW.w && y < VIEW.y + VIEW.h;
+  const siteState = (id) => state().sites[id];
+  const visibleSites = () => def.sites.filter((entry) => siteState(entry.id).found);
+  const playerSquads = () => Object.values(state().deployed).filter((entry) => entry.side === 'player');
+  const bases = () => def.sites.filter((entry) => entry.type === 'base' && siteState(entry.id).owner === 'player');
+  const centre = (entry) => ({ x: entry.x + 0.5, y: entry.y + 0.5 });
+  /** Whoever stands for the squad: its leader, or anyone left when the leader has fallen. */
+  const face = (id) => {
+    const squad = ask.squadData(id);
+    const leader = ask.unit(squad.leaderId);
+    return leader?.hp > 0 ? leader : squad.members.map((m) => ask.unit(m.unitId)).find((unit) => unit.hp > 0) ?? leader;
+  };
+  const isBoss = (id) => def.enemies.some((entry) => entry.id === id && entry.boss);
+
+  function clampCam() {
+    cam.x = ground.width <= VIEW.w ? (ground.width - VIEW.w) / 2 : Math.max(0, Math.min(ground.width - VIEW.w, cam.x));
+    cam.y = ground.height <= VIEW.h ? (ground.height - VIEW.h) / 2 : Math.max(0, Math.min(ground.height - VIEW.h, cam.y));
+  }
+  function look(point, now = false) {
+    const x = point.x * TILE - VIEW.w / 2;
+    const y = point.y * TILE - VIEW.h / 2;
+    if (now) Object.assign(cam, { x, y, tx: null, ty: null });
+    else Object.assign(cam, { tx: x, ty: y });
+    clampCam();
+  }
+
+  function select(id, follow = false) {
+    selected = id;
+    site = null;
+    route = { key: '', found: null };
+    if (!id) return;
+    playSfx(SFX.select);
+    if (follow) look(state().deployed[id]);
+  }
+  function pickSite(id) {
+    site = id;
+    selected = null;
+  }
+  function cycle(direction) {
+    const list = playerSquads().map((entry) => entry.id);
+    if (!list.length) return app.toasts.add('No squad is on the map yet.', 'info');
+    const at = list.indexOf(selected);
+    select(list[at < 0 ? 0 : (at + direction + list.length) % list.length], true);
+  }
+  function order(point) {
+    const append = app.input.isDown('ShiftLeft') || app.input.isDown('ShiftRight');
+    if (!act(app, { type: 'move', squadId: selected, to: point, ...(append ? { append: true } : {}) })) return;
+    playSfx(SFX.order);
+    known.add('move');
+    dismiss();
+  }
+  function togglePause() {
+    if (notice) return dismiss();
+    clock.paused = !clock.paused;
+    if (clock.paused) known.add('pause');
+    playSfx(SFX.click);
+  }
+  function setSpeed(speed) {
+    clock.speed = speed;
+    clock.paused = false;
+    notice = null;
+  }
+  const deploy = (from = bases()[0]?.id) => open(app, deployScene(app, from));
+
+  // ---------------------------------------------------------------- notices
+
+  function dismiss() {
+    if (!notice) return;
+    clock.paused = notice.wasPaused;
+    notice = null;
+  }
+  /** Show the next thing that happened. Returns true when the map must wait. */
+  function present() {
+    const { cues } = flow;
+    while (cues.length) {
+      const cue = cues.shift();
+      if (cue.type === 'liberation') {
+        // Arriving in the town it just freed needs no notice of its own.
+        for (let i = cues.length - 1; i >= 0; i--) if (cues[i].squadId === cue.squadId && cues[i].type === 'notice') cues.splice(i, 1);
+        if (cue.at) look(cue.at, true);
+        known.add('liberate');
+        open(app, liberationScene(app, cue));
+        return true;
+      }
+      if (cue.squadId && (!mine(cue.squadId) || cues.some((other) => other.type === 'liberation' && other.squadId === cue.squadId))) continue;
+      if (!settings.autoPause && !cue.must) {
+        app.toasts.add(cue.text, cue.kind);
+        continue;
+      }
+      notice = { ...cue, wasPaused: notice ? notice.wasPaused : clock.paused };
+      clock.paused = true;
+      if (cue.at) look(cue.at);
+      if (cue.squadId) select(cue.squadId);
+      return true;
+    }
+    return false;
+  }
+
+  // ---------------------------------------------------------------- scene
+
+  let sky = null;
+  /** Night changes the instruments. */
+  function tellNight() {
+    const { night } = ask.clock();
+    if (night !== sky) setNight(night);
+    sky = night;
+  }
+
+  return createScene(app, {
+    name: 'map',
+    toasts: { x: VIEW.x + VIEW.w / 2, top: 62, shown: 3 },
+    enter() {
+      playMusic(def.music);
+      const focus = playerSquads()[0] ?? (bases()[0] && centre(bases()[0]));
+      if (focus) look(focus, true);
+    },
+    uncovered(result) {
+      if (!result?.quiet) playMusic(def.music);
+      if (result?.deployed && mine(result.deployed)) select(result.deployed, true);
+    },
+    back(ui, event) {
+      if (notice) dismiss();
+      else if (selected || site) {
+        selected = null;
+        site = null;
+      } else if (event.type === 'keydown') menu(app);
+    },
+    early(event) {
+      if (event.type === 'move') edge.seen = true;
+      if (event.type === 'cancel') {
+        edge.seen = false;
+        pan = null;
+      }
+      return false;
+    },
+    late(event) {
+      if (event.type === 'down' && event.button < 2 && inView(event.x, event.y)) pan = { x: event.x, y: event.y, cx: cam.x, cy: cam.y, moved: false, button: event.button };
+      if (event.type === 'move' && pan) {
+        if (Math.hypot(event.x - pan.x, event.y - pan.y) > 4) pan.moved = true;
+        if (pan.moved) {
+          Object.assign(cam, { x: pan.cx - (event.x - pan.x), y: pan.cy - (event.y - pan.y), tx: null, ty: null });
+          clampCam();
+        }
+      }
+      if (event.type === 'up' && pan) {
+        const click = !pan.moved && pan.button === 0;
+        pan = null;
+        if (click) clickGround(event);
+      }
+    },
+    update(dt, ui) {
+      flow.pump();
+      if (session.activity() !== 'march') {
+        // Freed towns and other news come before the scene they lead to.
+        if (!notice && !present()) flow.sync();
+        return;
+      }
+      moveCamera(dt, ui);
+      tellNight();
+      if (!notice && present()) return;
+      for (let n = clock.advance(dt); n > 0 && session.activity() === 'march'; n--) {
+        session.step();
+        flow.pump();
+        if (flow.cues.length) break;
+      }
+      if (selected && !state().deployed[selected]) selected = null;
+    },
+    resync() {
+      flow.pump();
+      flow.cues.length = 0;
+      notice = null;
+      if (selected && !state()?.deployed[selected]) selected = null;
+      flow.sync();
+    },
+    under: drawMap,
+    build(ui) {
+      if (!state()) return;
+      markers(ui);
+      topBar(ui);
+      sidebar(ui);
+      if (selected && state().deployed[selected]) squadPanel(ui);
+      else if (site) sitePanel(ui);
+      else logLines(ui);
+      hint(ui);
+      if (notice) noticeBox(ui);
+    },
+    view: () => ({
+      selected, site, paused: clock.paused, speed: clock.speed, notice: notice?.text ?? null, camera: { x: cam.x, y: cam.y },
+      // Where things are on screen, for tests that click the ground.
+      points: state() ? Object.fromEntries([...visibleSites().map((entry) => [entry.id, toScreen(centre(entry))]), ...Object.values(state().deployed).map((entry) => [entry.id, toScreen(entry)])]) : {},
+      tip: tip().text, log: flow.log.slice(-8).map((entry) => entry.text),
+    }),
+  });
+
+  function moveCamera(dt, ui) {
+    const held = (...codes) => codes.some((code) => app.input.isDown(code));
+    const arrows = !ui.usingKeyboard;
+    let dx = (held('KeyD') || (arrows && held('ArrowRight')) ? 1 : 0) - (held('KeyA') || (arrows && held('ArrowLeft')) ? 1 : 0);
+    let dy = (held('KeyS') || (arrows && held('ArrowDown')) ? 1 : 0) - (held('KeyW') || (arrows && held('ArrowUp')) ? 1 : 0);
+    const { x, y } = app.input;
+    const ex = x <= EDGE ? -1 : x >= 639 - EDGE ? 1 : 0;
+    const ey = y <= EDGE ? -1 : y >= 359 - EDGE ? 1 : 0;
+    edge.since = edge.seen && !pan && (ex || ey) ? edge.since + dt : 0;
+    if (edge.since > 0.2) {
+      dx ||= ex;
+      dy ||= ey;
+    }
+    if (dx || dy) {
+      Object.assign(cam, { x: cam.x + dx * PAN * dt, y: cam.y + dy * PAN * dt, tx: null, ty: null });
+    } else if (cam.tx !== null) {
+      const ease = 1 - 0.001 ** dt;
+      cam.x += (cam.tx - cam.x) * ease;
+      cam.y += (cam.ty - cam.y) * ease;
+      if (Math.abs(cam.tx - cam.x) + Math.abs(cam.ty - cam.y) < 1) cam.tx = cam.ty = null;
+    }
+    clampCam();
+  }
+
+  function clickGround({ x, y }) {
+    if (!inView(x, y)) return;
+    if (selected && mine(selected)) return order(toMap(x, y));
+    selected = null;
+    site = null;
+  }
+
+  // ---------------------------------------------------------------- the ground
+
+  function health(id) {
+    let now = 0;
+    let max = 0;
+    for (const { unitId } of ask.squadData(id).members) {
+      now += ask.unit(unitId).hp;
+      max += ask.stats(unitId).hp;
+    }
+    return { now, max };
+  }
+
+  /** The route to whatever is under the mouse, for the selected squad. */
+  function preview(ui) {
+    const { x, y } = ui.mouse;
+    const blocked = app.scenes.top?.name !== 'map' || !selected || !mine(selected) || !inView(x, y) || pan?.moved || notice || y > PANEL.y && x < PANEL.x + PANEL.w;
+    if (blocked) return null;
+    const over = visibleSites().find((entry) => {
+      const at = toScreen(centre(entry));
+      return Math.abs(at.x - x) < 17 && Math.abs(at.y - 5 - y) < 15;
+    });
+    const point = over ? centre(over) : toMap(x, y);
+    const from = state().deployed[selected];
+    const key = `${selected}:${Math.floor(point.x)}:${Math.floor(point.y)}:${Math.floor(from.x)}:${Math.floor(from.y)}`;
+    if (route.key !== key) route = { key, found: ask.path(selected, point) };
+    return { point, over, found: route.found };
+  }
+
+  function drawMap(ctx, ui) {
+    const map = state();
+    if (!map) return;
+    const { time } = ui;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
+    ctx.clip();
+    rect(ctx, VIEW.x, VIEW.y, VIEW.w, VIEW.h, C.ink);
+    ctx.drawImage(ground.layer(Math.floor(time * 3)), VIEW.x - Math.round(cam.x), VIEW.y - Math.round(cam.y));
+
+    const sites = visibleSites().map((entry) => ({ entry, at: toScreen(centre(entry)) }));
+    const now = ask.clock();
+    const dark = darkness(now, content.rules);
+    const night = dark > 0.5;
+    const place = ({ entry, at }) => drawSite(ctx, entry, map.sites[entry.id], at.x, at.y, { selected: site === entry.id, night, time });
+    // By day the light falls on everything; by night lamps and squads stay bright.
+    if (!night) sites.forEach(place);
+    drawSky(ctx, now);
+    if (night) sites.forEach(place);
+    const marching = selected && map.deployed[selected];
+    if (marching?.path.length) drawPath(ctx, [marching, ...marching.path], toScreen, { color: SIDE[marching.side].color, time });
+    const plan = preview(ui);
+    if (plan?.found) drawPath(ctx, [map.deployed[selected], ...plan.found.path], toScreen, { color: C.gold, time });
+
+    for (const squad of Object.values(map.deployed).sort((a, b) => a.y - b.y)) {
+      const at = toScreen(squad);
+      if (at.x < -40 || at.y < -10 || at.x > VIEW.w + 40 || at.y > VIEW.y + VIEW.h + 50) continue;
+      drawSquad(ctx, {
+        leader: face(squad.id), entry: squad, health: health(squad.id), resting: squad.readyTick > map.tick, boss: isBoss(squad.id),
+      }, at.x, at.y, { time, moving: !clock.paused && squad.path.length > 0, selected: selected === squad.id });
+    }
+    if (dark > 0.2) for (const { entry, at } of sites) if (map.sites[entry.id].owner !== 'enemy') drawGlow(ctx, at.x, at.y - 4, 34, dark * (0.9 + 0.1 * Math.sin(time * 5 + entry.x)));
+    for (const { entry, at } of sites) drawSiteName(ctx, entry, at.x, at.y, site === entry.id);
+    if (plan) drawPlan(ctx, ui, plan);
+    ctx.restore();
+  }
+
+  function drawPlan(ctx, ui, { point, over, found }) {
+    const { x, y } = ui.mouse;
+    const lines = [];
+    if (found) {
+      const { hour, minute, day } = ask.clock();
+      const at = hour + minute / 60 + found.hours;
+      const arrive = Math.floor(at) % 24;
+      const later = Math.floor(at / 24);
+      lines.push([over ? over.name : ground.terrainAt(point.x, point.y)?.name ?? '', C.gold]);
+      lines.push([`${found.hours < 1 ? 'Under an hour' : plural(Math.round(found.hours), 'hour')}, about ${hhmm({ hour: arrive })}${later ? ` on day ${day + later}` : ''}`, C.text]);
+      if (arrive < content.rules.dawnHour || arrive >= content.rules.duskHour) lines.push(['After dark: the risen are stronger', C.bad]);
+    } else lines.push([reason('unreachable'), C.bad]);
+    const w = Math.max(...lines.map(([text]) => textWidth(text, 'small'))) + 10;
+    const left = Math.min(x + 14, VIEW.w - w - 2);
+    const top = Math.min(y + 12, VIEW.y + VIEW.h - lines.length * 10 - 8);
+    rect(ctx, left, top, w, lines.length * 10 + 5, 'rgba(13,10,20,0.88)');
+    lines.forEach(([text, color], i) => drawLine(ctx, text, left + 5, top + 4 + i * 10, { font: 'small', color }));
+  }
+
+  // ---------------------------------------------------------------- widgets on the ground
+
+  function markers(ui) {
+    const choosing = selected && mine(selected);
+    ui.clipped(VIEW.x, VIEW.y, VIEW.w, VIEW.h, () => {
+      for (const entry of visibleSites()) {
+        const at = toScreen(centre(entry));
+        const { owner } = siteState(entry.id);
+        ui.hot({
+          id: `site:${entry.id}`, x: at.x - 17, y: at.y - 20, w: 34, h: 30, label: entry.name, sfx: null,
+          tip: choosing ? undefined : { title: entry.name, lines: [{ text: `${SITES[entry.type][0]}, ${holder(owner)}` }, entry.income && { text: `Pays ${entry.income} gold a day` }] },
+          onClick() {
+            if (choosing && state().deployed[selected].siteId !== entry.id) order(centre(entry));
+            else pickSite(entry.id);
+          },
+        });
+      }
+      for (const entry of Object.values(state().deployed).sort((a, b) => a.y - b.y)) {
+        const at = toScreen(entry);
+        const squad = ask.squadData(entry.id);
+        ui.hot({
+          id: `token:${entry.id}`, x: at.x - 11, y: at.y - 28, w: 22, h: 34, label: squad.name, sfx: null,
+          tip: { title: squad.name, lines: [{ text: `${SIDE[entry.side].name}, ${plural(squad.members.filter((m) => ask.unit(m.unitId).hp > 0).length, 'fighter')}` }, { text: status(entry), color: C.dim }] },
+          onClick() {
+            // Sending a squad onto an enemy means going there to fight.
+            if (entry.side !== 'player' && choosing) order({ x: entry.x, y: entry.y });
+            else if (selected === entry.id && entry.siteId) pickSite(entry.siteId);
+            else select(entry.id);
+          },
+        });
+      }
+    });
+  }
+  function holder(owner) {
+    return owner === 'neutral' ? 'held by nobody' : `held by the ${SIDE[owner].name}`;
+  }
+
+  function status(entry) {
+    if (entry.routed) return 'Leader down, walking home';
+    if (entry.state === 'pushed') return 'Falling back';
+    if (entry.side !== 'player') return { hold: 'Holding its ground', guard: 'On guard', patrol: 'On patrol', capture: 'After a town', hunt: 'Hunting your squads' }[entry.order?.type] ?? 'Waiting';
+    const goal = entry.path.at(-1);
+    if (goal) {
+      const target = visibleSites().find((s) => Math.hypot(s.x + 0.5 - goal.x, s.y + 0.5 - goal.y) < 0.6);
+      return target ? `Marching to ${target.name}` : 'Marching';
+    }
+    return entry.siteId ? `At ${ask.siteDef(entry.siteId).name}` : 'Waiting for orders';
+  }
+
+  // ---------------------------------------------------------------- top bar
+
+  function topBar(ui) {
+    const { game } = session;
+    ui.paint((ctx) => {
+      rect(ctx, 0, 0, 640, 23, C.panel);
+      rect(ctx, 0, 23, 640, 1, C.edge);
+    });
+    ui.button({ id: 'menu', x: 3, y: 3, w: 50, h: 17, label: 'Menu', style: 'plain', tip: 'Save, load, options and help. Escape opens it too.', onClick: () => menu(app) });
+    const now = ask.clock();
+    const { dawnHour, duskHour, economy } = content.rules;
+    ui.text(def.name, 60, 6, { color: C.gold, w: 116, tip: def.briefing });
+    ui.icon(now.night ? 'night' : 'day', 180, 4);
+    ui.text(`Day ${now.day}, ${hhmm({ hour: now.hour })}`, 199, 6, { w: 88 });
+    ui.tip('clock', 180, 3, 107, 18, {
+      title: now.night ? 'Night' : 'Day',
+      text: `Day runs from ${hhmm({ hour: dawnHour })} to ${hhmm({ hour: duskHour })}. The risen and grim trolls are stronger at night, kindly trolls by day.`,
+    });
+    const { income, upkeep } = ask.upkeep();
+    const net = income - upkeep;
+    ui.icon('gold', 290, 4);
+    ui.text(String(game.gold), 308, 6, { color: C.gold, w: 44 });
+    ui.tip('gold', 290, 3, 62, 18, { title: `${game.gold} gold`, lines: [{ text: `At ${hhmm({ hour: economy.payHour })} towns pay ${income} and squads on the map cost ${upkeep}.` }, { text: net >= 0 ? `You gain ${net} a day.` : `You lose ${-net} a day.`, color: net >= 0 ? C.good : C.bad }] });
+    ui.icon('reputation', 354, 4);
+    ui.text(reputationWord(game.reputation), 372, 6, { w: 92, color: game.reputation >= 60 ? C.gold : game.reputation < 30 ? C.bad : C.text });
+    ui.tip('reputation', 354, 3, 110, 18, { title: `Reputation ${Math.round(game.reputation)} of 100`, text: content.story.text.tip_reputation });
+    ui.button({ id: 'pause', x: 468, y: 3, w: 62, h: 17, label: clock.paused ? 'Go' : 'Pause', icon: clock.paused ? 'play' : 'pause', style: clock.paused ? 'primary' : 'plain', key: 'Space', showKey: false, tip: clock.paused ? 'Start the clock.' : 'Stop the clock. You can still give orders.', onClick: togglePause, sfx: null });
+    [1, 2, 4].forEach((speed, i) => ui.button({ id: `speed:${speed}`, x: 533 + i * 26, y: 3, w: 25, h: 17, label: `${speed}x`, style: 'plain', key: `Digit${i + 1}`, showKey: false, active: clock.speed === speed, tip: speed === 1 ? 'Normal speed' : `${speed} times as fast`, onClick: () => setSpeed(speed) }));
+    ui.button({ id: 'help', x: 614, y: 3, w: 22, h: 17, label: '?', style: 'plain', key: 'KeyH', showKey: false, tip: 'How to play', onClick: () => help(app) });
+  }
+
+  // ---------------------------------------------------------------- right column
+
+  function sidebar(ui) {
+    const { x, w } = SIDEBAR;
+    ui.paint((ctx) => {
+      rect(ctx, x - 2, 24, 134, 336, C.panel);
+      rect(ctx, x - 2, 24, 1, 336, C.edge);
+    });
+    let y = minimap(ui, x, w) + 7;
+    for (const goal of ask.goals().slice(0, 4)) {
+      const top = y;
+      ui.paint((ctx) => {
+        outline(ctx, x + 4, top, 7, 7, goal.done ? C.good : C.edge);
+        if (goal.done) for (const [i, j] of [[1, 3], [2, 4], [3, 3], [4, 2], [5, 1]]) rect(ctx, x + 4 + i, top + j, 1, 2, C.good);
+      });
+      y += ui.block(goal.text, x + 15, y, w - 20, { font: 'small', color: goal.done ? C.faint : C.text, lines: 3 }) + 2;
+    }
+    ui.rule(x + 2, y + 1, w - 6);
+    y += 5;
+    const list = playerSquads();
+    ui.text(`Squads ${list.length} of ${content.rules.maxDeployed}`, x + 4, y, { font: 'small', color: C.gold, w: 90 });
+    for (const [id, label, key, dir, left] of [['previousSquad', 'Previous squad', 'KeyQ', -1, x + w - 28], ['nextSquad', 'Next squad', 'KeyE', 1, x + w - 15]]) {
+      const top = y - 1;
+      ui.hot({ id, x: left, y: top, w: 11, h: 10, label, key, tip: label, sfx: null, onClick: () => cycle(dir), draw: (ctx, { hover }) => { for (let i = 0; i < 4; i++) rect(ctx, dir > 0 ? left + 3 + i : left + 7 - i, top + 1 + i, 1, 8 - i * 2, hover ? C.gold : C.dim); } });
+    }
+    y += 11;
+    ui.list({
+      id: 'roster', x: x + 1, y, w: w - 4, h: 314 - y, rowH: 25, count: list.length, empty: 'Nobody is out yet. Deploy a squad from your base.',
+      row(i, left, top, width) {
+        const entry = list[i];
+        const squad = ask.squadData(entry.id);
+        const waiting = !entry.path.length && entry.state === 'idle' && !entry.siteId;
+        ui.hot({
+          id: `roster:${entry.id}`, x: left, y: top, w: width, h: 24, label: squad.name, onClick: () => select(entry.id, true), tip: `${squad.name}: ${status(entry)}`, sfx: null,
+          draw(ctx, { hover }) {
+            rect(ctx, left, top, width, 24, selected === entry.id ? '#53331a' : hover ? C.panelLit : C.shade);
+            const leader = face(entry.id);
+            frameIn(ctx, getPortrait(ask.portraitId(leader), { palette: leader.palette }), left + 1, top + 1, 22, 22, { scale: 0.5 });
+            drawLine(ctx, squad.name, left + 26, top + 2, { font: 'small', color: selected === entry.id ? C.gold : C.text, w: width - 28 });
+            drawLine(ctx, status(entry), left + 26, top + 11, { font: 'small', color: waiting ? C.bad : C.dim, w: width - 28 });
+            const { now, max } = health(entry.id);
+            rect(ctx, left + 26, top + 20, width - 30, 3, C.ink);
+            rect(ctx, left + 26, top + 20, Math.round(((width - 30) * now) / max), 3, now * 2 <= max ? C.hpMid : C.hp);
+          },
+        });
+      },
+    });
+    const free = Object.values(session.game.squads).filter((squad) => !state().deployed[squad.id]);
+    ui.button({ id: 'deploy', x: x + 1, y: 318, w: w - 4, h: 19, label: 'Deploy', key: 'KeyB', style: list.length ? 'normal' : 'primary', disabled: !bases().length ? 'You hold no base to deploy from.' : !free.length ? 'Every squad is already on the map.' : false, tip: 'Send a squad out from your base.', onClick: () => deploy() });
+    ui.button({ id: 'army', x: x + 1, y: 339, w: 63, h: 18, label: 'Army', key: 'KeyF', tip: 'Change squads that are not on the map.', onClick: () => open(app, armyScene(app)) });
+    ui.button({ id: 'log', x: x + 65, y: 339, w: 63, h: 18, label: 'Log', key: 'KeyL', tip: 'Everything that has happened on this map.', onClick: () => open(app, logScene(app)) });
+  }
+
+  /** Returns the y below it. */
+  function minimap(ui, x, w) {
+    const scale = Math.min((w - 8) / def.width, 88 / def.height);
+    const mw = Math.round(def.width * scale);
+    const mh = Math.round(def.height * scale);
+    const mx = x + Math.round((w - 2 - mw) / 2);
+    const my = 29;
+    ui.hot({
+      id: 'minimap', x: mx, y: my, w: mw, h: mh, label: 'Minimap', focusable: false, sfx: null, slide: (px, py) => look({ x: (px - mx) / scale, y: (py - my) / scale }, true),
+      draw(ctx) {
+        rect(ctx, mx - 2, my - 2, mw + 4, mh + 4, C.ink);
+        outline(ctx, mx - 2, my - 2, mw + 4, mh + 4, C.edge);
+        ctx.drawImage(ground.shrunk(mw, mh), mx, my);
+        rect(ctx, mx, my, mw, mh, `rgba(20,20,60,${darkness(ask.clock(), content.rules) * 0.4})`);
+        // Places are squares, hollow when the Parade holds them. Squads are diamonds.
+        for (const entry of visibleSites()) {
+          const px = Math.round(mx + (entry.x + 0.5) * scale);
+          const py = Math.round(my + (entry.y + 0.5) * scale);
+          const { owner } = siteState(entry.id);
+          rect(ctx, px - 3, py - 3, 6, 6, C.ink);
+          rect(ctx, px - 2, py - 2, 4, 4, SIDE[owner].color);
+          if (owner === 'enemy') rect(ctx, px - 1, py - 1, 2, 2, C.ink);
+        }
+        const diamond = (px, py, r, color) => { for (let i = -r; i <= r; i++) rect(ctx, px - (r - Math.abs(i)), py + i, (r - Math.abs(i)) * 2 + 1, 1, color); };
+        for (const entry of Object.values(state().deployed)) {
+          const px = Math.round(mx + entry.x * scale);
+          const py = Math.round(my + entry.y * scale);
+          diamond(px, py, 3, C.ink);
+          diamond(px, py, 2, entry.id === selected ? '#ffffff' : SIDE[entry.side].color);
+        }
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(mx, my, mw, mh);
+        ctx.clip();
+        outline(ctx, Math.round(mx + (cam.x / TILE) * scale), Math.round(my + (cam.y / TILE) * scale), Math.round((VIEW.w / TILE) * scale), Math.round((VIEW.h / TILE) * scale), '#ffffff');
+        ctx.restore();
+      },
+    });
+    return my + mh;
+  }
+
+  // ---------------------------------------------------------------- panels at the bottom
+
+  function panelFrame(ui) {
+    ui.hot({ id: 'panel', ...PANEL, label: '', focusable: false, sfx: null, draw: (ctx) => windowFrame(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h) });
+  }
+
+  function squadPanel(ui) {
+    const entry = state().deployed[selected];
+    const squad = ask.squadData(selected);
+    const own = entry.side === 'player';
+    const { x, y } = PANEL;
+    panelFrame(ui);
+    // Tiny formation, front row on top.
+    ui.paint((ctx) => {
+      for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) rect(ctx, x + 8 + col * 16, y + 8 + row * 16, 15, 15, C.shade);
+      for (const member of squad.members) {
+        const unit = ask.unit(member.unitId);
+        const mw = content.classes[unit.class].size * 16 - 1;
+        const max = ask.stats(unit.id).hp;
+        const px = x + 8 + member.col * 16;
+        const py = y + 8 + member.row * 16;
+        rect(ctx, px, py, mw, 15, C.panelLit);
+        if (unit.hp > 0) frameIn(ctx, getPortrait(ask.portraitId(unit), { palette: unit.palette }), px, py, mw, 12, { scale: 0.25 });
+        rect(ctx, px, py + 12, Math.round((mw * unit.hp) / max), 3, unit.hp * 2 <= max ? C.hpMid : C.hp);
+        if (unit.id === squad.leaderId) outline(ctx, px, py, mw, 15, C.gold);
+      }
+    });
+    ui.tip('formation', x + 8, y + 8, 48, 48, 'The front row is on top. The leader has a gold frame.');
+    const info = ask.squad(selected);
+    ui.side(entry.side, x + 62, y + 8, SIDE[entry.side].name);
+    ui.text(squad.name, x + 75, y + 6, { color: C.gold, w: 128 });
+    ui.text(status(entry), x + 62, y + 20, { font: 'small', w: 142 });
+    ui.text(`${MOVES[info.move]}, ${alignmentWord(info.alignment).toLowerCase()}`, x + 62, y + 30, { font: 'small', color: C.dim, w: 142, tip: `Average alignment ${Math.round(info.alignment)} of 100.` });
+    const { now, max } = health(selected);
+    ui.text(`Health ${now} of ${max}`, x + 62, y + 40, { font: 'small', color: C.dim, w: 142 });
+    ui.button({ id: 'details', x: x + 60, y: y + 50, w: 70, h: 12, label: own ? 'Inspect' : 'Scout', font: 'small', style: 'plain', key: 'KeyI', showKey: false, tip: own ? 'See everyone in this squad.' : 'Look closely at who is in this squad.', onClick: () => open(app, scoutScene(app, selected)) });
+    const right = x + 210;
+    if (!own) {
+      ui.block('Pick one of your squads, then click this one to march against it. Ground and time of day matter as much as numbers.', right, y + 8, 156, { font: 'small', color: C.info, lines: 5 });
+      return;
+    }
+        ui.choice({ id: 'tactic', x: right, y: y + 5, w: 182, h: 14, font: 'small', value: squad.tactic, onChange: (tactic) => act(app, { type: 'setTactic', squadId: selected, tactic }), options: TACTICS.map((t) => ({ value: t.id, label: t.short, tip: { title: t.name, text: t.text } })) });
+    const cannotRecall = why(session.check({ type: 'recall', squadId: selected }));
+    ui.button({ id: 'stop', x: right, y: y + 22, w: 89, h: 17, label: 'Halt', key: 'KeyX', disabled: entry.path.length ? why(session.check({ type: 'stop', squadId: selected })) : 'This squad is not marching.', onClick: () => act(app, { type: 'stop', squadId: selected }) });
+    ui.button({ id: 'recall', x: right + 92, y: y + 22, w: 89, h: 17, label: 'Recall', key: 'KeyR', disabled: cannotRecall && 'Bring the squad to a base you hold first.', tip: 'Take this squad off the map. It stops costing money, and you can change it in Army.', onClick: () => act(app, { type: 'recall', squadId: selected }) });
+    const here = entry.siteId && siteState(entry.siteId).owner === 'player' ? ask.siteDef(entry.siteId) : null;
+    ui.button({ id: 'here', x: right, y: y + 42, w: 181, h: 17, label: here ? `See ${here.name}` : 'Not in a town', disabled: here ? false : 'March into a place you hold to trade or rest there.', onClick: () => pickSite(here.id) });
+  }
+
+  function sitePanel(ui) {
+    const entry = ask.siteDef(site);
+    const { owner } = siteState(site);
+    const { x, y } = PANEL;
+    panelFrame(ui);
+    ui.icon(`site_${entry.type}_${owner}`, x + 7, y + 7, { size: 38, tip: SITES[entry.type][1] });
+    ui.side(owner, x + 48, y + 8, SIDE[owner].name);
+    ui.text(entry.name, x + 61, y + 6, { color: C.gold, w: 146 });
+    ui.text(`${SITES[entry.type][0]}, ${holder(owner)}`, x + 48, y + 20, { font: 'small', w: 160 });
+    const facts = [entry.income && `${entry.income} gold a day`, entry.alignment !== undefined && `folk are ${alignmentWord(entry.alignment).toLowerCase()}`].filter(Boolean).join(', ');
+    if (facts) ui.text(facts, x + 48, y + 30, { font: 'small', color: C.dim, w: 160, tip: entry.alignment === undefined ? undefined : `This place leans ${Math.round(entry.alignment)} of 100. A leader of the same leaning is welcomed.` });
+    ui.block(entry.text ?? SITES[entry.type][1], x + 8, y + 43, 200, { font: 'small', color: C.info, lines: 2 });
+    const present_ = playerSquads().find((squad) => squad.siteId === site);
+    const free = 'Free this place first.';
+    const buttons = [];
+    if (entry.type === 'base') buttons.push({ id: 'deployHere', label: 'Deploy a squad', style: 'primary', disabled: owner === 'player' ? false : 'You do not hold this base.', onClick: () => deploy(site) });
+    const stock = ask.trade(site);
+    if (stock.items.length || stock.hires.length) buttons.push({ id: 'trade', label: 'Trade', key: 'KeyT', disabled: owner !== 'player' ? free : present_ || entry.type === 'base' ? false : 'A squad of yours must stand here to trade.', onClick: () => open(app, shopScene(app, site)) });
+    if (entry.type === 'temple') buttons.push({ id: 'revive', label: 'Revive the fallen', key: 'KeyV', disabled: owner !== 'player' ? free : Object.values(session.game.units).some((unit) => unit.hp <= 0) ? false : 'Nobody in the company has fallen.', onClick: () => open(app, reviveScene(app, site)) });
+    if (!present_ && playerSquads().length) {
+      buttons.push({
+        id: 'send', label: 'Send a squad here', onClick() {
+          const pick = playerSquads().find((squad) => !squad.path.length && squad.state === 'idle') ?? playerSquads()[0];
+          select(pick.id);
+          look(centre(entry));
+          app.toasts.add(`${ask.squadData(pick.id).name} is chosen. Click ${entry.name} to send it, or press E for another squad.`, 'info');
+        },
+      });
+    }
+    buttons.slice(0, 3).forEach((button, i) => ui.button({ ...button, x: x + 216, y: y + 5 + i * 19, w: 150, h: 17 }));
+    if (!buttons.length) ui.block(owner === 'player' ? 'It is yours. Nothing more to do here for now.' : 'March a squad in to take it.', x + 216, y + 10, 150, { font: 'small', color: C.dim });
+  }
+
+  function logLines(ui) {
+    const lines = flow.log.slice(-3);
+    if (!lines.length) return;
+    const h = lines.length * 11 + 4;
+    const top = 358 - h;
+    ui.hot({
+      id: 'logLines', x: 4, y: top, w: 330, h, label: 'Log', focusable: false, tip: 'Open the full log', onClick: () => open(app, logScene(app)),
+      draw(ctx, { hover }) {
+        rect(ctx, 4, top, 330, h, hover ? 'rgba(42,36,52,0.92)' : 'rgba(13,10,20,0.75)');
+        lines.forEach((entry, i) => {
+          drawLine(ctx, entry.when, 9, top + 3 + i * 11, { font: 'small', color: C.faint, w: 60 });
+          drawLine(ctx, entry.text, 72, top + 3 + i * 11, { font: 'small', color: { bad: C.bad, good: C.good, gold: C.gold }[entry.kind] ?? C.text, w: 258 });
+        });
+      },
+    });
+  }
+
+  // ---------------------------------------------------------------- what to do next
+
+  /** The most useful next step, from the state alone. */
+  function tip() {
+    const { text } = content.story;
+    if (!state()) return { text: '' };
+    const squads = playerSquads();
+    if (!squads.length) return { text: text.tip_deploy, at: bases()[0]?.id };
+    if (selected && mine(selected)) {
+      const entry = state().deployed[selected];
+      if (entry.routed) return { text: 'Their leader is down, so this squad is walking home. It takes no orders until then.' };
+      if (entry.state === 'pushed') return { text: reason('squad_busy') };
+      if (!entry.path.length) return { text: `Click where ${ask.squadData(selected).name} should go. Hold Shift to add a stop. Right click lets go.` };
+    }
+    if (!squads.some((entry) => entry.path.length)) {
+      if (!known.has('move')) return { text: text.tip_move, at: squads[0].id };
+      const idle = squads.find((entry) => entry.state === 'idle' && !entry.siteId);
+      if (idle) return { text: `${ask.squadData(idle.id).name} is waiting for orders. Click it, then a place.`, at: idle.id };
+    }
+    if (clock.paused) return { text: known.has('move') ? 'The clock is stopped. Press Space, or Go, to let time run.' : text.tip_pause };
+    if (!known.has('liberate')) return { text: text.tip_liberate };
+    const now = ask.clock();
+    if (!bases().some((base) => squads.some((entry) => entry.siteId === base.id))) return { text: text.tip_guard };
+    if (now.night) return { text: text.tip_night };
+    const others = ['tip_temple', 'tip_reputation', 'tip_alignment', 'tip_rows', 'tip_promote', 'tip_cards'];
+    return { text: text[others[Math.floor((now.day * 24 + now.hour) / 4) % others.length]] };
+  }
+
+  function hint(ui) {
+    if (!settings.tips || notice) return;
+    const { text, at } = tip();
+    if (!text) return;
+    const w = 300;
+    const h = blockHeight(text, 'small', w - 26) + 7;
+    ui.paint((ctx) => {
+      rect(ctx, 4, 28, w, h, 'rgba(13,10,20,0.82)');
+      rect(ctx, 4, 28, 2, h, C.gold);
+    });
+    ui.block(text, 12, 32, w - 26, { font: 'small' });
+    ui.button({ id: 'hideTips', x: w - 9, y: 29, w: 12, h: 12, label: 'x', font: 'small', style: 'plain', tip: 'Hide hints. You can bring them back in Options.', onClick: () => { settings.tips = false; app.storage.saveSettings(settings); } });
+    if (!at) return;
+    ui.paint((ctx) => {
+      const p = toScreen(state().deployed[at] ?? centre(ask.siteDef(at)));
+      if (!inView(p.x, p.y)) return;
+      const bob = Math.round(Math.sin(ui.time * 5) * 3);
+      rect(ctx, p.x - 4, p.y - 53 + bob, 8, 9, C.ink);
+      rect(ctx, p.x - 3, p.y - 52 + bob, 6, 8, C.gold);
+      for (let i = 0; i < 7; i++) rect(ctx, p.x - 7 + i, p.y - 44 + i + bob, 14 - i * 2, 1, C.gold);
+    });
+  }
+
+  function noticeBox(ui) {
+    const w = 300;
+    const h = blockHeight(notice.text, 'body', w - 24) + 42;
+    const x = 104;
+    const y = 40;
+    const { kind } = notice;
+    ui.hot({
+      id: 'noticePanel', x, y, w, h, label: '', focusable: false, sfx: null,
+      draw(ctx) {
+        windowFrame(ctx, x, y, w, h);
+        rect(ctx, x + 3, y + 3, 3, h - 6, { bad: C.bad, good: C.good }[kind] ?? C.info);
+      },
+    });
+    ui.block(notice.text, x + 14, y + 9, w - 24);
+    ui.text(notice.squadId ? 'Click where they should go next, or:' : 'The clock is stopped.', x + 14, y + h - 21, { font: 'small', color: C.dim, w: 184 });
+    ui.button({ id: 'continue', x: x + w - 98, y: y + h - 26, w: 90, h: 19, label: 'Carry on', key: ['Enter', 'NumpadEnter'], showKey: false, style: 'primary', onClick: dismiss });
+  }
+}
