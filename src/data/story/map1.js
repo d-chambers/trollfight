@@ -218,8 +218,8 @@ export const map1 = {
         lines: [
           {
             speaker: 'hodd',
-            text: 'The front row strikes most and is struck most. Put iron there. Me, for example.',
-            or: { speaker: null, text: 'The front row strikes most and is struck most. Put iron there.' },
+            text: 'The front row strikes most and is struck most. While anyone stands in it, no club gets past to the back. Put iron there. Me, for example.',
+            or: { speaker: null, text: 'The front row strikes most and is struck most. While anyone stands in it, no club gets past to the back. Put iron there.' },
           },
           {
             speaker: 'pell',
