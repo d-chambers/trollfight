@@ -2,6 +2,7 @@
 import { getPortrait } from '../art/index.js';
 import { playMusic, playSfx, setNight } from '../audio/index.js';
 import { createClock } from '../core/clock.js';
+import { prepareMap } from './ahead.js';
 import { act, armyScene } from './army.js';
 import { createCrowd, CROWD } from './crowd.js';
 import { help, menu } from './dialogs.js';
@@ -266,6 +267,7 @@ export function mapScene(app) {
     fades: true,
     toasts: { x: VIEW.x + VIEW.w / 2, top: 30, highest: 26, shown: 3, hides: hidesName },
     enter() {
+      prepareMap(content, def);
       playMapMusic();
       const focus = playerSquads()[0] ?? (bases()[0] && centre(bases()[0]));
       if (focus) look(focus, true);
@@ -488,7 +490,7 @@ export function mapScene(app) {
     ctx.rect(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
     ctx.clip();
     rect(ctx, VIEW.x, VIEW.y, VIEW.w, VIEW.h, C.ink);
-    ctx.drawImage(ground.layer(Math.floor(time * 3)), VIEW.x - Math.round(cam.x), VIEW.y - Math.round(cam.y));
+    ctx.drawImage(ground.layer(Math.floor(time * 3)), VIEW.x - Math.round(cam.x), VIEW.y - Math.round(cam.y), ground.width, ground.height);
     sign.draw(ctx, toScreen);
 
     const sites = visibleSites().map((entry) => ({ entry, at: toScreen(centre(entry)) }));
@@ -841,7 +843,7 @@ export function mapScene(app) {
       draw(ctx) {
         rect(ctx, mx - 2, my - 2, mw + 4, mh + 4, C.ink);
         outline(ctx, mx - 2, my - 2, mw + 4, mh + 4, C.edge);
-        ctx.drawImage(ground.shrunk(mw, mh), mx, my);
+        ctx.drawImage(ground.shrunk(mw, mh), mx, my, mw, mh);
         rect(ctx, mx, my, mw, mh, `rgba(20,20,60,${darkness(ask.clock(), content.rules) * 0.4})`);
         // Places are squares, hollow when the Parade holds them. Squads are diamonds.
         for (const entry of visibleSites()) {

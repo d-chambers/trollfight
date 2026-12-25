@@ -94,10 +94,10 @@ export const shields = {
 
 /** Crescent left by a swing. phase 1 is the full arc, phase 2 its tail. */
 export function smear(S, x, y, r, a0, a1, ramp = 'steel', w = 4) {
-  const n = 40;
+  const n = Math.ceil(r * Math.abs(a1 - a0) * S.scale);
   for (let i = 0; i <= n; i++) {
     const t = i / n, a = a0 + (a1 - a0) * t, ww = w * Math.sin(Math.PI * Math.min(1, t * 0.55 + 0.45)) * t;
-    for (let k = 0; k < ww; k += 0.5) {
+    for (let k = 0; k < ww; k += 0.4 / S.scale * 2) {
       const [px, py] = S.pt(x + Math.sin(a) * (r - k), y - Math.cos(a) * (r - k));
       const ix = Math.floor(px), iy = Math.floor(py);
       if (ix < 0 || iy < 0 || ix >= S.w || iy >= S.h || S.mat[iy * S.w + ix]) continue;
@@ -108,7 +108,7 @@ export function smear(S, x, y, r, a0, a1, ramp = 'steel', w = 4) {
 }
 /** Speed lines trailing back from the point of a thrust, only where nothing is drawn. */
 export function streak(S, x, y, len, ramp = 'steel') {
-  for (const [dy, l, o] of [[-5, 0.6, 4], [-2, 1, 0], [2, 0.85, 1], [6, 0.5, 6]]) for (let i = 0; i < len * l; i++) {
+  for (const [dy, l, o] of [[-5, 0.6, 4], [-2, 1, 0], [2, 0.85, 1], [6, 0.5, 6]]) for (let i = 0; i < len * l; i += 1 / S.scale) {
     const [px, py] = S.pt(x - o - i, y + dy), ix = Math.floor(px), iy = Math.floor(py);
     if (ix < 0 || iy < 0 || ix >= S.w || iy >= S.h || S.mat[iy * S.w + ix] || (i > len * l * 0.6 && i & 1)) continue;
     S.raw(ix, iy, S.id(ramp), i < len * l * 0.4 ? 5 : 4, 1);
@@ -131,8 +131,8 @@ export function charge(S, x, y, level, ramp) {
   S.part(ramp, (s) => s.ball(x, y, r * 0.55), { flat: 5, soft: true, line: false, shade: false });
   const n = [0, 4, 6, 8][level];
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * 6.283 + level, d = r + 3 + (i % 2) * 2, [px, py] = S.pt(x + Math.cos(a) * d, y + Math.sin(a) * d);
-    S.raw(px, py, S.id(ramp), 4 + (i & 1), 1);
+    const a = (i / n) * 6.283 + level, d = r + 3 + (i % 2) * 2, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+    S.dot(px - 0.5, py - 0.5, ramp, 4 + (i & 1), 1);
     if (level === 3) S.line(x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a) * (r + 2), y + Math.sin(a) * (r + 2), ramp, 5, { soft: 1 });
   }
 }

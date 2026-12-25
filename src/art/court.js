@@ -63,13 +63,13 @@ function small(b, x, y, n) {
 function people(n) {
   const b = new Bitmap(ROW * STEP, 27); box(b, 0, 11, b.w, 27, CLOTH[1]);
   for (let i = 0; i < ROW; i++) small(b, 5 + i * STEP, 24, 7000 + n * ROW + i);
-  return { bmp: b, ax: b.w / 2, ay: 24 };
+  return { bmp: b.doubled(), ax: b.w / 2, ay: 24 };
 }
 export const COURT_IDS = [...Object.keys(PIECES).map((id) => `court_${id}`), 'court_people_0'];
 export function renderCourt(id) {
   const name = id.slice(6); if (name.startsWith('people_')) return people(+name.slice(7));
   if (!Object.hasOwn(PIECES, name)) return null;
-  const [w, h, draw, below = 0] = PIECES[name], b = new Bitmap(w, h); draw(b); return { bmp: b, ax: w >> 1, ay: h - below };
+  const [w, h, draw, below = 0] = PIECES[name], b = new Bitmap(w, h); draw(b); return { bmp: b.doubled(), ax: w >> 1, ay: h - below };
 }
 /** Reads the building out of the terrain: `mountain` is wall or column, `stone` is floor. */
 export function planCourt({ width, height, idAt, busy }) {

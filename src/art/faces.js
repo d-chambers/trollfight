@@ -1,6 +1,8 @@
 // The portrait head: the same anatomy and units as body.js `head`, with real eyes, lids, lips and wrinkles.
 // Because it accepts the same options, any hat or hood made for a sprite also fits a portrait.
 
+import { DETAIL } from '../core/draw.js';
+
 const FLAT = { shade: false, line: false };
 /** face: { mood, age 0-3, iris, lid 0-1, browRamp, browThick, smile -1..1, freckles, tooth, torn, thin } */
 export function bigHead(S, j, o = {}) {
@@ -47,7 +49,7 @@ export function bigHead(S, j, o = {}) {
     if (over) over(s);
   }, scale * (j.b.head || 1));
 }
-const dot1 = (s, x, y, ramp, l) => s.raw(...s.pt(x, y), s.id(ramp), l);
+const dot1 = (s, x, y, ramp, l) => s.block(...s.pt(x, y), DETAIL, s.id(ramp), l);
 function eyeball(s, x, y, rx, ry, f, { eye, alarm, grim, dead, skin, far }) {
   if (eye === 'none') return;
   const open = alarm ? 1.2 : grim ? 0.75 : 1, lid = (f.lid ?? 0.35) * 0.7;

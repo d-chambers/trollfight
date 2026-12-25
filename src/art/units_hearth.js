@@ -301,7 +301,7 @@ export const HEARTH = {
       S.at(c[0] - 10, c[1] + 4, -0.18 + j.lean, (s) => {
         s.part('iron', (q) => q.ball(0, 1.4, 9.4, 8.6)); s.part('iron', (q) => q.limb(-8, -5.4, 1.5, 8, -5.4, 1.5));
         s.part('mustard', (q) => q.ball(0, -6.6, 6.6, 1.7), { line: false, shade: false }); s.dots([[-2, -7], [2, -7]], 'mushroom', 4).dot(0, -7.2, 'mosstuft', 4); s.part('iron', (q) => q.chain([[-8.6, -4, 0.8], [-12, -1, 0.8], [-9.4, 2, 0.8]]), { shade: false });
-        if (!p.fall) for (const [x, y] of [[-2, -10], [-3, -11], [-2, -13], [1, -11], [2, -13], [1, -15], [-3, -16], [-2, -18]]) s.raw(...s.pt(x + (p.sway > 0 ? 1 : 0), y), s.id('shroud'), 4, 1);
+        if (!p.fall) for (const [x, y] of [[-2, -10], [-3, -11], [-2, -13], [1, -11], [2, -13], [1, -15], [-3, -16], [-2, -18]]) s.dot(x + (p.sway > 0 ? 1 : 0), y, 'shroud', 4, 1);
       });
       arm(S, j, false, { skin, sleeve: 'russet' });
       legs(S, j, { skin, cloth: 'wool' });
@@ -324,7 +324,7 @@ export const HEARTH = {
       const skin = o.skin || 'plum', c = j.chest, h = j.hip;
       S.at(c[0] - 9, c[1] + 6, -0.1 + j.lean, (s) => { // the cook's pot has become a stove, with its pipe
         s.part('iron', (q) => q.poly([[-7, -7], [6, -7], [7, 12], [-8, 12]], { bevel: 2.4 })); s.part('iron', (q) => { q.limb(-3, -6, 2.5, -3, -27, 2.5); }); s.part('iron', (q) => q.poly([[-8, -27], [-3, -33], [2, -27]], { bevel: 1.6 })); s.line(-5, -14, -1, -14, 'iron', 1).line(-5, -21, -1, -21, 'iron', 1);
-        if (!p.fall) for (const [x, y] of [[-6, -31], [-8, -33], [-7, -35], [-10, -36], [-9, -38]]) s.raw(...s.pt(x + (p.sway > 0 ? 1 : 0), y), s.id('shroud'), 4, 1);
+        if (!p.fall) for (const [x, y] of [[-6, -31], [-8, -33], [-7, -35], [-10, -36], [-9, -38]]) s.dot(x + (p.sway > 0 ? 1 : 0), y, 'shroud', 4, 1);
       });
       arm(S, j, false, { skin, sleeve: 'russet', long: 'bell' });
       robe(S, j, 'russet', { flare: 5, lift: 0, folds: 4, trim: 'mustard', w: 1 });
@@ -340,7 +340,7 @@ export const HEARTH = {
       } });
       near(S, j, (s) => { // the ladle, promoted: it carries the fire now
         W.ladle(s, { len: 21, down: 14, size: 1.7 }); s.part('fire', (r) => { r.ball(2, -24, 4, 3.4); r.poly([[-1.6, -25], [2.6, -32], [5.6, -25]], { bevel: 1.6 }); }, { flat: 3, shade: false }); s.part('fire', (r) => r.ball(2.2, -24.4, 2.6, 3), { flat: 4, shade: false, line: false }); s.dots([[2, -24], [2, -25], [3, -24]], 'fire', 5);
-        const f = p.sway > 0 ? 1 : 0; for (const [a, b, l] of [[1 + f, -32, 4], [3 - f, -34, 3]]) s.raw(...s.pt(a, b), s.id('fire'), l, 1);
+        const f = p.sway > 0 ? 1 : 0; for (const [a, b, l] of [[1 + f, -32, 4], [3 - f, -34, 3]]) s.dot(a, b, 'fire', l, 1);
       });
       arm(S, j, true, { skin, sleeve: 'russet', long: 'bell' });
     },

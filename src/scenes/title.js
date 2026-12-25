@@ -1,4 +1,4 @@
-import { getBackground } from '../art/index.js';
+import { drawText, getBackground } from '../art/index.js';
 import { drawFrame } from '../core/draw.js';
 import { rect } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
@@ -45,7 +45,8 @@ export function titleScene(app) {
       ctx.fillRect(0, 0, 640, 120);
       ctx.save();
       ctx.scale(3, 3);
-      for (const [dx, dy, color] of [[1, 1, C.ink], [0, 1, '#53331a'], [0, 0, C.gold]]) drawLine(ctx, 'TROLLFIGHT', 107 + dx, 10 + dy, { font: 'title', color, align: 'center' });
+      ctx.imageSmoothingEnabled = true;
+      for (const [dx, dy, color] of [[1, 1, C.ink], [0, 1, '#53331a'], [0, 0, C.gold]]) drawText(ctx, 'TROLLFIGHT', 107 + dx, 10 + dy, { font: 'title', color, align: 'center', detail: 8 });
       ctx.restore();
       const text = 'Parade of the White King';
       const w = textWidth(text, 'body') + 28;

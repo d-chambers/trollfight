@@ -18,8 +18,11 @@ test('page zoom, which rounds the window size down, does not cost a whole step',
     assert.equal(Math.round(layout.scale * ratio * 1000) / 1000, width / 640, `${width} at ${ratio}`);
     assert.ok(layout.left >= 0 && layout.top >= 0);
   }
-  assert.equal(computeLayout(1279, 720, 1).scale, 1, 'a window that really is too small');
-  assert.equal(computeLayout(852, 480, 1.5).scale * 1.5, 1);
+});
+
+test('a window too small for every canvas pixel is filled, not dropped to half size', () => {
+  assert.equal(computeLayout(1279, 720, 1).scale, 1279 / 640);
+  assert.equal(computeLayout(960, 540, 1).scale, 1.5);
 });
 
 test('shrinks to fit a small window', () => {

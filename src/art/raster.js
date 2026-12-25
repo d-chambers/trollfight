@@ -1,12 +1,16 @@
 // A tiny software sculptor. Parts are unions of balls, limbs and bevelled polygons, lit per pixel and snapped to a
 // six-step ramp. Overlapping parts get a coloured line and a contact shadow; the finished sprite gets an ink outline.
+import { DETAIL } from '../core/draw.js';
 import { MAT, PACKED, INK } from './palette.js';
+
+/** Shapes and anchors are in logical pixels; pictures have `D` image pixels to each, every way. */
+const D = DETAIL;
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-/** An RGBA image that needs no DOM. `px` is one packed little-endian RGBA value per pixel. */
+/** An RGBA image that needs no DOM. `px` is one packed little-endian RGBA value per pixel; `density` of them make a logical pixel. */
 export class Bitmap {
-  constructor(w, h) { this.w = w; this.h = h; this.px = new Uint32Array(w * h); }
+  constructor(w, h, density = 1) { this.w = w; this.h = h; this.density = density; this.px = new Uint32Array(w * h); }
   get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 0 : this.px[y * this.w + x]; }
   set(x, y, c) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c; }
   /** Copies `src` over this one, skipping transparent pixels. */
@@ -17,20 +21,37 @@ export class Bitmap {
     }
     return this;
   }
-  crop(x, y, w, h) { const b = new Bitmap(w, h); b.draw(this, 0, 0, x, y, w, h); return b; }
+  crop(x, y, w, h) { const b = new Bitmap(w, h, this.density); b.draw(this, 0, 0, x, y, w, h); return b; }
   flip() {
-    const b = new Bitmap(this.w, this.h);
+    const b = new Bitmap(this.w, this.h, this.density);
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) b.px[y * this.w + x] = this.px[y * this.w + this.w - 1 - x];
     return b;
   }
   map(fn) {
-    const b = new Bitmap(this.w, this.h);
+    const b = new Bitmap(this.w, this.h, this.density);
     for (let i = 0; i < this.px.length; i++) if (this.px[i] >>> 24) b.px[i] = fn(this.px[i], i % this.w, (i / this.w) | 0);
     return b;
   }
   count() { let n = 0; for (const c of this.px) if (c >>> 24) n++; return n; }
+  /** Twice the pixels each way, with stair steps cut into slopes. For pictures set by hand, pixel by pixel. */
+  doubled() {
+    const b = new Bitmap(this.w * 2, this.h * 2, this.density * 2);
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) quarters((i, j) => this.get(x + i, y + j)).forEach((c, k) => { b.px[(y * 2 + (k >> 1)) * b.w + x * 2 + (k & 1)] = c; });
+    return b;
+  }
+}
+/**
+ * The four quarters of a pixel, given its neighbours. Where an edge runs aslant past a corner, the corner takes the colour
+ * from across it; a square corner stays square, or a D would turn into an O.
+ */
+export function quarters(at) {
+  const c = at(0, 0), n = at(0, -1), w = at(-1, 0), e = at(1, 0), s = at(0, 1);
+  const pick = (a, b, p, q, i, j) => (a === b && a !== p && b !== q && (at(-i, j) === c || at(i, -j) === c || at(i, j) !== a) ? a : c);
+  return [pick(w, n, e, s, -1, -1), pick(n, e, w, s, 1, -1), pick(w, s, n, e, -1, 1), pick(s, e, n, w, 1, 1)];
 }
 
+/** Width of a drawn line, in logical pixels. */
+const LINE = 0.75;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const hash2 = (x, y, s = 0) => {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177);
@@ -41,14 +62,15 @@ export const hash2 = (x, y, s = 0) => {
 export class Sculpt {
   /** `mirror` draws for a sprite that will be flipped, keeping the light on the viewer's left. */
   constructor(w, h, { mirror = false, swap = null, dither = 0 } = {}) {
-    this.w = w; this.h = h; this.n = w * h;
+    w = Math.round(w * D); h = Math.round(h * D);
+    this.w = w; this.h = h; this.n = w * h; // in image pixels
     this.mat = new Uint8Array(this.n); this.lev = new Uint8Array(this.n);
     this.soft = new Uint8Array(this.n); // 1: glow pixel, never outlined
     this.mirror = mirror; this.dither = dither;
     this.swap = swap;
     const lx = mirror ? 0.42 : -0.42, ly = -0.72, lz = 0.55, m = Math.hypot(lx, ly, lz);
     this.L = [lx / m, ly / m, lz / m];
-    this.m = [1, 0, 0, 1, 0, 0]; this.stack = [];
+    this.m = [D, 0, 0, D, 0, 0]; this.stack = [];
     this.tz = new Float32Array(this.n); this.tl = new Float32Array(this.n); this.tm = new Uint8Array(this.n);
     this.tz.fill(-1e9); this.bb = [w, h, 0, 0]; // area touched by the current part
   }
@@ -122,35 +144,34 @@ export class Sculpt {
     const P = pts.map((q) => this.pt(q[0], q[1])), n = P.length; bevel *= this.scale;
     let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9;
     for (const [x, y] of P) { ax = Math.min(ax, x); bx = Math.max(bx, x); ay = Math.min(ay, y); by = Math.max(by, y); }
-    const [x0, y0, x1, y1] = this.bounds(ax, ay, bx, by), cross = [], close = [];
+    const [x0, y0, x1, y1] = this.bounds(ax, ay, bx, by), cross = [], near = new Float64Array(n * 7);
+    const flat = Math.hypot(tilt[0], tilt[1], Math.sqrt(Math.max(0.05, 1 - tilt[0] ** 2 - tilt[1] ** 2))), fz = Math.sqrt(Math.max(0.05, 1 - tilt[0] ** 2 - tilt[1] ** 2)) / flat;
     for (let y = y0; y < y1; y++) {
       // Once per row: where the outline crosses it, and which edges can reach it with their bevel.
-      const py = y + 0.5; cross.length = close.length = 0;
+      const py = y + 0.5; let edges = 0; cross.length = 0;
       for (let i = 0, j = n - 1; i < n; j = i++) {
-        const yi = P[i][1], yj = P[j][1];
-        if (yi > py !== yj > py) cross.push(((P[j][0] - P[i][0]) * (py - yi)) / (yj - yi) + P[i][0]);
-        if (Math.min(yi, yj) - bevel < py && Math.max(yi, yj) + bevel > py) close.push(i, j);
+        const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1];
+        if (yi > py !== yj > py) cross.push(((xj - xi) * (py - yi)) / (yj - yi) + xi);
+        if (Math.min(yi, yj) - bevel < py && Math.max(yi, yj) + bevel > py) {
+          const dx = xj - xi, dy = yj - yi;
+          near[edges] = xi; near[edges + 1] = yi; near[edges + 2] = dx; near[edges + 3] = dy; near[edges + 4] = dx * dx + dy * dy || 1e-6;
+          near[edges + 5] = Math.min(xi, xj) - bevel; near[edges + 6] = Math.max(xi, xj) + bevel; edges += 7;
+        }
       }
-      if (!cross.length) continue;
-      for (let x = x0; x < x1; x++) {
-        const px = x + 0.5; let inside = false, sx = 0, sy = 0, sw = 0, best = 1e9;
-        for (const q of cross) if (px < q) inside = !inside;
-        if (!inside) continue;
-        for (let e = 0; e < close.length; e += 2) {
-          const [xi, yi] = P[close[e]], [xj, yj] = P[close[e + 1]];
-          if (Math.min(xi, xj) - bevel > px || Math.max(xi, xj) + bevel < px) continue;
-          const dx = xj - xi, dy = yj - yi, t = clamp(((px - xi) * dx + (py - yi) * dy) / (dx * dx + dy * dy || 1e-6), 0, 1);
-          const ex = xi + dx * t - px, ey = yi + dy * t - py, D = Math.hypot(ex, ey);
-          best = Math.min(best, D);
-          if (D < bevel) { const w = (1 - D / bevel) ** 2 / (D + 0.35); sx += ex * w; sy += ey * w; sw += w; }
+      cross.sort((p, q) => p - q);
+      for (let c = 0; c + 1 < cross.length; c += 2) for (let x = Math.max(x0, Math.ceil(cross[c] - 0.5)); x < x1 && x + 0.5 < cross[c + 1]; x++) {
+        const px = x + 0.5; let sx = 0, sy = 0, sw = 0, best = 1e9;
+        for (let e = 0; e < edges; e += 7) {
+          if (near[e + 5] > px || near[e + 6] < px) continue;
+          const xi = near[e], yi = near[e + 1], dx = near[e + 2], dy = near[e + 3], t = clamp(((px - xi) * dx + (py - yi) * dy) / near[e + 4], 0, 1);
+          const ex = xi + dx * t - px, ey = yi + dy * t - py, far = Math.sqrt(ex * ex + ey * ey);
+          if (far < best) best = far;
+          if (far < bevel) { const w = (1 - far / bevel) ** 2 / (far + 0.35); sx += ex * w; sy += ey * w; sw += w; }
         }
-        let nx = tilt[0], ny = tilt[1], h = 1;
-        if (sw) {
-          const m = Math.hypot(sx, sy) || 1, k = (1 - best / bevel) * puff;
-          nx += (sx / m) * k; ny += (sy / m) * k; h = best / bevel;
-        }
-        const q = nx * nx + ny * ny, nz = Math.sqrt(Math.max(0.05, 1 - q)), m = Math.hypot(nx, ny, nz);
-        this.plot(y * this.w + x, z + h * bevel * 0.6, nx / m, ny / m, nz / m);
+        if (!sw) { this.plot(y * this.w + x, z + bevel * 0.6, tilt[0] / flat, tilt[1] / flat, fz); continue; }
+        const l = Math.sqrt(sx * sx + sy * sy) || 1, k = (1 - best / bevel) * puff, nx = tilt[0] + (sx / l) * k, ny = tilt[1] + (sy / l) * k;
+        const q = nx * nx + ny * ny, nz = Math.sqrt(Math.max(0.05, 1 - q)), m = Math.sqrt(q + nz * nz);
+        this.plot(y * this.w + x, z + best * 0.6, nx / m, ny / m, nz / m);
       }
     }
     return this;
@@ -160,7 +181,7 @@ export class Sculpt {
     return l < 0.32 ? 1 : l < 0.53 ? 2 : l < 0.76 ? 3 : l < 0.965 ? 4 : 5;
   }
   commit({ line = true, shade = true, flat = 0, max = 5, min = 1, dither = this.dither, behind = false, soft = false } = {}) {
-    const { w, h, tz, mat, lev } = this, x0 = Math.max(0, this.bb[0] - 2), y0 = Math.max(0, this.bb[1] - 2), x1 = Math.min(w, this.bb[2] + 2), y1 = Math.min(h, this.bb[3] + 3), on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && tz[y * w + x] > -1e8;
+    const { w, h, tz, mat, lev } = this, x0 = Math.max(0, this.bb[0] - 2 * D), y0 = Math.max(0, this.bb[1] - 2), x1 = Math.min(w, this.bb[2] + 2 * D), y1 = Math.min(h, this.bb[3] + 2 * D + 1), side = this.mirror ? 1 : -1, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && tz[y * w + x] > -1e8;
     if (!behind) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const i = y * w + x;
       if (!mat[i] || on(x, y)) continue;
@@ -168,7 +189,7 @@ export class Sculpt {
       if (line && edge) {
         const j = on(x, y - 1) ? i - w : on(x - 1, y) ? i - 1 : on(x + 1, y) ? i + 1 : i + w;
         mat[i] = this.tm[j]; lev[i] = 0; this.soft[i] = 0;
-      } else if (shade && lev[i] > 1 && (on(x, y - 2) || on(x + (this.mirror ? 1 : -1), y - 1))) lev[i]--;
+      } else if (shade && lev[i] > 1 && (on(x, y - 2) || on(x, y - 2 * D) || on(x + side * D, y - D))) lev[i]--;
     }
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const i = y * w + x;
@@ -180,6 +201,7 @@ export class Sculpt {
   }
 
   // Hand-placed detail
+  /** One image pixel, at a point already transformed by `pt`. */
   raw(x, y, m, l, soft = 0) {
     x = Math.floor(x); y = Math.floor(y);
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
@@ -187,22 +209,48 @@ export class Sculpt {
     if (m) this.mat[i] = m; else if (!this.mat[i]) return;
     this.lev[i] = l; this.soft[i] = soft;
   }
-  /** One pixel in ramp step `l`; with ramp null, only the level changes. */
-  dot(x, y, ramp, l) {
-    const k = this.scale, m = ramp && this.id(ramp), [a, b] = this.pt(x, y);
-    if (k < 1.2) { this.raw(a, b, m, l); return this; }
-    const [c, d] = this.pt(x + 1, y + 1); // enlarged parts need every covered pixel, or features break up
-    for (let v = Math.round(Math.min(b, d)); v < Math.round(Math.max(b, d)); v++) for (let u = Math.round(Math.min(a, c)); u < Math.round(Math.max(a, c)); u++) this.raw(u, v, m, l);
+  /** One logical pixel in ramp step `l`; with ramp null, only the level changes. */
+  dot(x, y, ramp, l, soft = 0) {
+    const k = this.scale, [a, b] = this.pt(x + 0.5, y + 0.5);
+    this.block(a - k / 2, b - k / 2, k, ramp && this.id(ramp), l, soft);
     return this;
   }
-  dots(list, ramp, l) { for (const [x, y] of list) this.dot(x, y, ramp, l); return this; }
+  block(x, y, k, m, l, soft = 0) {
+    x = Math.floor(x + 0.01); y = Math.floor(y + 0.01); k = Math.max(1, Math.round(k));
+    for (let v = 0; v < k; v++) for (let u = 0; u < k; u++) this.raw(x + u, y + v, m, l, soft);
+  }
+  /** Pixels that belong together. Slanting edges between them are smoothed. */
+  dots(list, ramp, l) {
+    const [ox, oy] = list[0] || [0, 0], whole = list.every(([x, y]) => Math.abs(x - ox - Math.round(x - ox)) + Math.abs(y - oy - Math.round(y - oy)) < 0.05);
+    if (list.length < 3 || !whole || this.scale < 1.5) { for (const [x, y] of list) this.dot(x, y, ramp, l); return this; }
+    const key = (x, y) => (y + 512) * 1024 + x + 512, cells = new Set(), near = new Set();
+    for (const [x, y] of list) {
+      const c = key(Math.round(x - ox), Math.round(y - oy)); cells.add(c);
+      near.add(c).add(c - 1).add(c + 1).add(c - 1024).add(c + 1024);
+    }
+    const m = ramp && this.id(ramp), k = this.scale / 2;
+    for (const cell of near) {
+      const cx = (cell % 1024) - 512, cy = Math.floor(cell / 1024) - 512;
+      quarters((i, j) => cells.has(cell + j * 1024 + i)).forEach((on, q) => {
+        if (!on) return;
+        const [a, b] = this.pt(ox + cx + (q & 1) / 2 + 0.25, oy + cy + (q >> 1) / 2 + 0.25);
+        this.block(a - k / 2, b - k / 2, k, m, l);
+      });
+    }
+    return this;
+  }
+  /** A drawn line, as fine as the picture allows without fading at small sizes. */
   line(x0, y0, x1, y1, ramp, l, { over = false, soft = 0 } = {}) {
+    const k = Math.max(1, Math.round(this.scale * LINE)), id = ramp && this.id(ramp);
     [x0, y0] = this.pt(x0, y0); [x1, y1] = this.pt(x1, y1);
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
     for (let i = 0; i <= n; i++) {
       const x = Math.floor(x0 + ((x1 - x0) * i) / n), y = Math.floor(y0 + ((y1 - y0) * i) / n);
-      if (over && !(x >= 0 && y >= 0 && x < this.w && y < this.h && this.mat[y * this.w + x])) continue;
-      this.raw(x, y, ramp && this.id(ramp), l, soft);
+      for (let v = 0; v < k; v++) for (let u = 0; u < k; u++) {
+        const X = x + u, Y = y + v;
+        if (over && !(X >= 0 && Y >= 0 && X < this.w && Y < this.h && this.mat[Y * this.w + X])) continue;
+        this.raw(X, Y, id, l, soft);
+      }
     }
     return this;
   }
@@ -211,14 +259,15 @@ export class Sculpt {
     const W = Math.max(...rows.map((r) => r.length)), H = rows.length, [a, b, c, d, e, f] = this.m, det = a * d - b * c;
     const cs = [[x, y], [x + W, y], [x, y + H], [x + W, y + H]].map((q) => this.pt(...q));
     const [x0, y0, x1, y1] = this.bounds(Math.min(...cs.map((q) => q[0])), Math.min(...cs.map((q) => q[1])), Math.max(...cs.map((q) => q[0])), Math.max(...cs.map((q) => q[1])));
+    const at = (u, v) => { const ch = rows[v]?.[u]; return ch && ch !== ' ' && key[ch] ? ch : '.'; }, fine = this.scale >= 1.5;
     for (let py = y0; py < y1; py++) for (let px = x0; px < x1; px++) {
-      const ox = px + 0.5 - e, oy = py + 0.5 - f, u = Math.floor((d * ox - c * oy) / det - x), v = Math.floor((a * oy - b * ox) / det - y);
-      const ch = v >= 0 && v < H && u >= 0 ? rows[v][u] : null;
-      if (ch && ch !== ' ' && ch !== '.' && key[ch]) this.raw(px, py, this.id(key[ch][0]), key[ch][1], key[ch][2] || 0);
+      const ox = px + 0.5 - e, oy = py + 0.5 - f, U = (d * ox - c * oy) / det - x, V = (a * oy - b * ox) / det - y, u = Math.floor(U), v = Math.floor(V);
+      const ch = fine ? quarters((i, j) => at(u + i, v + j))[(V - v >= 0.5 ? 2 : 0) + (U - u >= 0.5 ? 1 : 0)] : at(u, v);
+      if (ch !== '.') this.raw(px, py, this.id(key[ch][0]), key[ch][1], key[ch][2] || 0);
     }
     return this;
   }
-  /** Shifts the level of already drawn pixels in local shape space: fn(x, y, level, mat) returns a new level or undefined. */
+  /** Shifts the level of already drawn image pixels: fn(x, y, level, mat) returns a new level or undefined. */
   touch(fn) {
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
       const i = y * this.w + x; if (!this.mat[i]) continue;
@@ -239,7 +288,7 @@ export class Sculpt {
     return this;
   }
   bitmap() {
-    const b = new Bitmap(this.w, this.h);
+    const b = new Bitmap(this.w, this.h, D);
     for (let i = 0; i < this.n; i++) if (this.mat[i]) b.px[i] = this.mat[i] === MAT.ink && !this.lev[i] ? INK : PACKED[this.mat[i]][this.lev[i]];
     return this.mirror ? b.flip() : b;
   }

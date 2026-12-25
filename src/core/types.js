@@ -760,9 +760,11 @@
  * @property {CanvasImageSource} image
  * @property {number} sx
  * @property {number} sy
- * @property {number} w
+ * @property {number} sw                size in the image, in image pixels
+ * @property {number} sh
+ * @property {number} w                 size on the screen, in logical pixels
  * @property {number} h
- * @property {number} ax                anchor inside the frame
+ * @property {number} ax                anchor inside the frame, in logical pixels
  * @property {number} ay
  */
 

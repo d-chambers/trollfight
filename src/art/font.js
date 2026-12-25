@@ -1,5 +1,7 @@
 // Hand-drawn proportional bitmap fonts. Strips are read column by column between bars, so they can be edited by eye.
 import { pack } from './palette.js';
+import { quarters } from './raster.js';
+import { DETAIL } from '../core/draw.js';
 
 const SMALL = [
   ['A B C D E F G H I J K L M', `
@@ -143,16 +145,10 @@ function parse(strips) {
 }
 /** Doubles a glyph with corner smoothing (Scale2x), for headings. */
 function double(rows) {
-  const at = (x, y) => rows[y]?.[x] === '#', out = [];
+  const out = [];
   for (let y = 0; y < rows.length; y++) {
-    let a = '', b = '';
-    for (let x = 0; x < rows[y].length; x++) {
-      const E = at(x, y), B = at(x, y - 1), D = at(x - 1, y), F = at(x + 1, y), H = at(x, y + 1);
-      const pick = (c1, c2, o1, o2) => (c1 === c2 && c1 !== o1 && c2 !== o2 ? c1 : E);
-      a += (pick(D, B, F, H) ? '#' : '.') + (pick(B, F, D, H) ? '#' : '.');
-      b += (pick(D, H, B, F) ? '#' : '.') + (pick(H, F, D, B) ? '#' : '.');
-    }
-    out.push(a, b);
+    const four = [...rows[y]].map((_, x) => quarters((i, j) => rows[y + j]?.[x + i] === '#')), half = (k) => four.map((q) => (q[k] ? '#' : '.') + (q[k + 1] ? '#' : '.')).join('');
+    out.push(half(0), half(2));
   }
   return out;
 }
@@ -186,14 +182,22 @@ export function wrap(font, text, maxWidth) {
   }
   return out;
 }
-/** Rasterises one line. `shade` tints the lower half of headings. */
-export function renderLine(font, text, color, shade = null) {
-  const f = FONTS[font] || FONTS.body, w = Math.max(1, lineWidth(f, text)), rows = f.glyphs.A.length, px = new Uint32Array(w * rows), c = pack(color), d = shade ? pack(shade) : c;
+const fine = new Map();
+/** A glyph at the density of the pictures, its slopes smoothed. */
+function glyphAt(g, detail) {
+  if (!fine.has(detail)) fine.set(detail, new Map());
+  const made = fine.get(detail);
+  if (!made.has(g)) made.set(g, detail > 1 ? double(glyphAt(g, detail / 2)) : g);
+  return made.get(g);
+}
+/** Rasterises one line. `shade` tints the lower half of headings; `detail`, a power of two, is higher for text that will be enlarged. */
+export function renderLine(font, text, color, shade = null, detail = DETAIL) {
+  const f = FONTS[font] || FONTS.body, w = Math.max(1, lineWidth(f, text)) * detail, rows = f.glyphs.A.length * detail, px = new Uint32Array(w * rows), c = pack(color), d = shade ? pack(shade) : c;
   let x = 0;
   for (const ch of text) {
     const g = glyph(f, ch) || (/\s/.test(ALIAS[ch] || ch) ? null : f.glyphs['?']);
-    if (g) for (let r = 0; r < rows; r++) for (let i = 0; i < g[r].length; i++) if (g[r][i] === '#') px[r * w + x + i] = r >= f.cap / 2 ? d : c;
+    if (g) glyphAt(g, detail).forEach((row, r) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') px[r * w + x * detail + i] = r >= (f.cap / 2) * detail ? d : c; });
     x += advance(f, ch);
   }
-  return { w, h: rows, px };
+  return { w, h: rows, px, density: detail };
 }

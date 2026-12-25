@@ -1,11 +1,13 @@
-// The 640x360 canvas and its whole-number scaling.
+// The canvas and its scaling. The game is laid out in 640x360 logical pixels and drawn with DETAIL canvas pixels to each.
+import { DETAIL } from './draw.js';
 
 export const WIDTH = 640;
 export const HEIGHT = 360;
 
 /**
  * Where the canvas goes, in CSS pixels. Works in device pixels so that each logical pixel
- * covers a whole number of real ones even when the browser is zoomed.
+ * covers a whole number of real ones even when the browser is zoomed. A window too small to show every
+ * canvas pixel gets the whole picture shrunk to fit instead.
  */
 export function computeLayout(windowWidth, windowHeight, ratio) {
   // The browser rounds the window size down to whole CSS pixels, so when zoomed the real one can be a little larger.
@@ -13,7 +15,7 @@ export function computeLayout(windowWidth, windowHeight, ratio) {
   const deviceWidth = Math.max(windowWidth * ratio, real(windowWidth));
   const deviceHeight = Math.max(windowHeight * ratio, real(windowHeight));
   const fit = Math.min(deviceWidth / WIDTH, deviceHeight / HEIGHT);
-  const scale = fit >= 1 ? Math.floor(fit) : Math.min(windowWidth / WIDTH, windowHeight / HEIGHT) * ratio;
+  const scale = fit >= DETAIL ? Math.floor(fit) : Math.min(windowWidth / WIDTH, windowHeight / HEIGHT) * ratio;
   return {
     scale: scale / ratio,
     left: Math.floor((deviceWidth - WIDTH * scale) / 2) / ratio,
@@ -23,14 +25,19 @@ export function computeLayout(windowWidth, windowHeight, ratio) {
 
 /** @param {HTMLCanvasElement} canvas */
 export function createScreen(canvas) {
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
+  canvas.width = WIDTH * DETAIL;
+  canvas.height = HEIGHT * DETAIL;
   const ctx = canvas.getContext('2d', { alpha: false });
   ctx.imageSmoothingEnabled = false;
+  ctx.scale(DETAIL, DETAIL);
   let layout;
 
   function resize() {
-    layout = computeLayout(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+    const ratio = window.devicePixelRatio || 1;
+    layout = computeLayout(window.innerWidth, window.innerHeight, ratio);
+    // Whole steps stay crisp. In between, uneven pixels would look worse than soft ones.
+    const step = (layout.scale * ratio) / DETAIL;
+    canvas.style.imageRendering = Math.abs(step - Math.round(step)) < 1e-6 ? 'pixelated' : 'auto';
     canvas.style.width = `${WIDTH * layout.scale}px`;
     canvas.style.height = `${HEIGHT * layout.scale}px`;
     canvas.style.left = `${layout.left}px`;

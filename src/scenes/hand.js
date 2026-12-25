@@ -1,5 +1,6 @@
 // More cards than a hand can hold: compare them all, and give up one at a time until the rest fit.
 import { getIcon } from '../art/index.js';
+import { blit } from '../core/draw.js';
 import { act } from './army.js';
 import { dim, outline, rect } from '../ui/paint.js';
 import { createScene } from '../ui/scene.js';
@@ -47,7 +48,7 @@ export function giveUpScene(app, { onClose } = {}) {
                 const frame = getIcon(id);
                 rect(ctx, left + 4, y + 3, 26, 41, '#dccfa8');
                 const scale = Math.min(24 / frame.w, 39 / frame.h);
-                ctx.drawImage(frame.image, frame.sx, frame.sy, frame.w, frame.h, left + 5, y + 4, Math.round(frame.w * scale), Math.round(frame.h * scale));
+                blit(ctx, frame, left + 5, y + 4, Math.round(frame.w * scale), Math.round(frame.h * scale));
               },
             });
             ui.text(card.name, left + 36, y + 4, { color: C.gold, w: wide - 80 });

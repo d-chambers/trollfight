@@ -95,7 +95,7 @@ export const BEASTS = {
         S.part('linen', (s) => s.chain(deck.map(([x, y]) => [x, y, 2.8]))); for (let i = 1; i < deck.length; i++) for (const t of [0.25, 0.75]) { const x = deck[i - 1][0] + (deck[i][0] - deck[i - 1][0]) * t, y = deck[i - 1][1] + (deck[i][1] - deck[i - 1][1]) * t; S.line(x, y - 2.4, x, y + 2, 'linen', 2, { over: true }); }
         S.part('mosstuft', (s) => { s.ball(-19, -9, 4, 1.8); s.limb(-20, -9, 1.6, -21, -2, 0.8); s.ball(12, -11, 3.4, 1.5); }, { shade: false });
         for (const [x, y] of deck.slice(0, 5)) S.part('wood', (s) => s.limb(x, y - 2, 0.8, x, y - 8, 0.8), { shade: false }); S.part('wood', (s) => s.chain(deck.slice(0, 3).map(([x, y]) => [x, y - 7, 0.8])), { shade: false });
-        S.at(3, -18, 0.08, (s) => { s.part('linen', (q) => q.poly([[-6, 0], [-6, -9], [6, -9], [6, 0]], { bevel: 1.4 })); s.line(-2, -9, -2, 0, 'wood', 2).line(-6, -5, 6, -5, 'wood', 2, { over: true }); s.part('fire', (q) => q.poly([[1, -7], [4, -7], [4, -3], [1, -3]], { bevel: 0.6 }), { flat: b.shut ? 1 : 4, shade: false }); s.part('russet', (q) => q.poly([[-9, -8], [-4, -16.6], [3.6, -17], [9, -8.6]], { bevel: 2 })); s.line(-6, -12, 6, -12.4, 'russet', 2, { over: true }); s.part('stone', (q) => q.limb(-3, -15, 1.4, -3, -20, 1.4), { shade: false }); if (!b.shut) for (const [x, y] of [[-3, -23], [-5, -25], [-4, -27]]) s.raw(...s.pt(x - w, y), s.id('shroud'), 4, 1); }, 1.25);
+        S.at(3, -18, 0.08, (s) => { s.part('linen', (q) => q.poly([[-6, 0], [-6, -9], [6, -9], [6, 0]], { bevel: 1.4 })); s.line(-2, -9, -2, 0, 'wood', 2).line(-6, -5, 6, -5, 'wood', 2, { over: true }); s.part('fire', (q) => q.poly([[1, -7], [4, -7], [4, -3], [1, -3]], { bevel: 0.6 }), { flat: b.shut ? 1 : 4, shade: false }); s.part('russet', (q) => q.poly([[-9, -8], [-4, -16.6], [3.6, -17], [9, -8.6]], { bevel: 2 })); s.line(-6, -12, 6, -12.4, 'russet', 2, { over: true }); s.part('stone', (q) => q.limb(-3, -15, 1.4, -3, -20, 1.4), { shade: false }); if (!b.shut) for (const [x, y] of [[-3, -23], [-5, -25], [-4, -27]]) s.dot(x - w, y, 'shroud', 4, 1); }, 1.25);
         S.pop();
       };
       pillar(S, 16, -18, 3.6, skin, b, b.legs[0], { far: true, splay: sp }); pillar(S, -12, -18, 4, skin, b, b.legs[1], { far: true, splay: -sp });
@@ -167,7 +167,7 @@ export const BEASTS = {
       });
       S.at(cx - 13 + sh, cy - 15, -0.12 + p.lean * 0.4, (s) => { // it was a cottage, until the rent went up
         s.part('clay', (q) => q.poly([[-4, 2], [-3.6, -17], [4, -17], [4.4, 2]], { bevel: 1.6 })); s.part(rk, (q) => q.limb(-4.6, -17.6, 1.6, 5, -17.6, 1.6)); for (const [a, b] of [[-3, -13], [0, -10], [-3, -7], [1, -14], [1, -5]]) s.line(a, b, a + 2.4, b, 'clay', 1, { over: true });
-        if (!dead) for (const [a, b] of [[0, -21], [-2, -23], [-1, -25], [-4, -26], [-3, -28]]) s.raw(...s.pt(a - p.sway, b), s.id('shroud'), 4, 1);
+        if (!dead) for (const [a, b] of [[0, -21], [-2, -23], [-1, -25], [-4, -26], [-3, -28]]) s.dot(a - p.sway, b, 'shroud', 4, 1);
       });
       S.part('mosstuft', (s) => { s.ball(cx - 15 + sh, cy - 16, 8, 4); s.ball(cx - 18 + sh, cy - 12, 4, 6); s.limb(cx + 14 + sh, cy - 13, 3, cx + 17 + sh, cy - 6, 1.4); });
       S.dots([[cx - 18 + sh, cy - 18], [cx - 12 + sh, cy - 18], [cx - 20 + sh, cy - 11]], 'mosstuft', 5);

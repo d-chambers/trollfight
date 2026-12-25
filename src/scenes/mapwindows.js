@@ -1,5 +1,6 @@
 // Windows over the map: deploying, a freed town and its card, the log, reviving, and looking closely at a squad.
 import { getIcon } from '../art/index.js';
+import { blit } from '../core/draw.js';
 import { playMusic, playSfx } from '../audio/index.js';
 import { act, armyScene } from './army.js';
 import { drawCard } from './newgame.js';
@@ -171,7 +172,7 @@ export function liberationScene(app, cue) {
     ui.paint((ctx) => {
       const frame = getIcon(`site_${site.type}_player`);
       rect(ctx, x + 14, picture, 84, 76, C.shade);
-      ctx.drawImage(frame.image, frame.sx, frame.sy, frame.w, frame.h, x + 18, picture + 4, frame.w * 2, frame.h * 2);
+      blit(ctx, frame, x + 18, picture + 4, frame.w * 2, frame.h * 2);
     });
     if (site.income) y += ui.text(`Pays ${ask.income(site.id)} gold a day while you hold it.`, x + 112, y, { w: w - 130, color: C.gold }) + 4;
     if (fit) y += ui.block(fit[1], x + 112, y, w - 130, { color: C[fit[2]] }) + 4;

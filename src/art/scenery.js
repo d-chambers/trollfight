@@ -80,7 +80,7 @@ export function renderScenery(id) {
   if (slope) { const c = (SLOPE[id] || SLOPE.other).split(' ').map((q) => pack(q)), ground = new Set([MAT.mosstuft, MAT.forest, id === 'snow_hill' ? MAT.shroud : -1]); bmp.px.forEach((q, i) => { if (q && ground.has(S.mat[i])) bmp.px[i] = c[Math.max(0, S.lev[i] - 1)]; }); } else if (id !== 'crag') {
     // A see-through shadow to the lower right.
     const w = id.includes('grove') || id.includes('copse') || id === 'thicket' || id === 'pines' ? 17 : 12;
-    for (let y = 42; y < 50; y++) for (let x = 0; x < 64; x++) if (!bmp.px[y * 64 + x] && ((x - 34) / w) ** 2 + ((y - 45.6) / 2.8) ** 2 < 1) bmp.px[y * 64 + x] = 0x50140a0d;
+    for (let y = 42 * bmp.density; y < bmp.h; y++) for (let x = 0; x < bmp.w; x++) if (!bmp.get(x, y) && ((x / bmp.density - 34) / w) ** 2 + ((y / bmp.density - 45.6) / 2.8) ** 2 < 1) bmp.set(x, y, 0x50140a0d);
   }
   return { bmp, ax: 32, ay: 46 };
 }

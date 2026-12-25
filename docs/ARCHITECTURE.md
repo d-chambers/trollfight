@@ -24,7 +24,7 @@ Rules and numbers (damage, income, promotion levels) belong to `docs/GDD.md`. If
 | `src/core/` | RNG, loop, clock, scenes, input, screen, storage, session, test hook, typedefs | `src/core/` | import any other module |
 | `src/data/` | Plain content objects, `src/data/story/` for text | `src/data/` | contain functions, dates or randomness |
 | `src/sim/` | All game rules | `src/core/rng.js`, `src/sim/` | touch the DOM, `Date`, `Math.random`, timers, storage, `src/data/` |
-| `src/art/` | Sprites, tiles, portraits, icons, fonts | `src/art/`, `src/core/rng.js` | read game state |
+| `src/art/` | Sprites, tiles, portraits, icons, fonts | `src/art/`, `src/core/rng.js`, `src/core/draw.js` | read game state |
 | `src/audio/` | Music and effects | `src/audio/`, `src/core/rng.js` | read game state |
 | `src/ui/` | Widgets, HUD helpers | `src/core/`, `src/art/index.js`, `src/audio/index.js`, `src/sim/index.js` | mutate `GameState` |
 | `src/scenes/` | One file per scene, `index.js` boots the game | any `src/ui/` file, and everything else above through its `index.js` | mutate `GameState`, compute rules |
@@ -247,12 +247,15 @@ tileEdges(terrainId, near) -> { mask, same }   // near(dx, dy): neighbour's terr
 skyTint(hour) -> css colour                    // laid over the map with 'multiply' for dusk and night
 getPortrait(id, { palette, mood }) -> Frame
 getIcon(id) -> Frame
-getBackground(id) -> Frame                     // 640x360, battle and dialogue backdrops
+getBackground(id) -> Frame                     // 640x360, battle and dialogue backdrops; the latest 24 are kept
+prepareBackgrounds(ids) -> void                // draws pictures that will soon be wanted in a worker; only saves a wait
 drawText(ctx, text, x, y, { font, color, align, shadow, maxWidth }) -> void
 measureText(text, { font }) -> { width, height }
 ```
 
-`Frame` is `{ image, sx, sy, w, h, ax, ay }`. `ax, ay` is the anchor inside the frame (feet for sprites, 0,0 otherwise). `drawFrame(ctx, frame, x, y, { flip, alpha, scale })` in `src/core/draw.js` puts the anchor at x, y.
+The game is laid out in 640x360 logical pixels. The canvas and every picture have `DETAIL` (2, in `src/core/draw.js`) image pixels to each, every way. Shapes, anchors and positions are always in logical pixels, so only code that sets single pixels needs to know.
+
+`Frame` is `{ image, sx, sy, sw, sh, w, h, ax, ay }`. `sw, sh` is its size in the image, `w, h` its size in logical pixels; draw it with `drawFrame` or `blit`, never with a bare `drawImage`. `ax, ay` is the anchor inside the frame (feet for sprites, 0,0 otherwise). `drawFrame(ctx, frame, x, y, { flip, alpha, scale })` in `src/core/draw.js` puts the anchor at x, y.
 
 - Every function is synchronous after `initArt`, cheap enough to call each frame, and safe to call with an unknown id: it returns a visible placeholder and warns once with `console.warn`.
 - Sprite ids are class ids. Default palettes: `hearth` (player), `parade` (enemy), `neutral`. Animations every unit has: `idle`, `walk`, `attack`, `cast`, `hurt`, `dead`. `facing` is `left` or `right`; default `right`. `size` is `battle` (default) or `map`, a token about 24 pixels tall for the 16-pixel tile map, which needs only `idle` and `walk`.

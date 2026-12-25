@@ -19,7 +19,10 @@ export async function openGame({ query = '', viewport = { width: 1280, height: 7
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error.stack}`));
-    page.on('requestfailed', (request) => problems.push(`request: ${request.url()}`));
+    // Leaving the page cancels what its picture worker was still loading, which is no fault.
+    page.on('requestfailed', (request) => {
+      if (request.failure()?.errorText !== 'net::ERR_ABORTED') problems.push(`request: ${request.url()}`);
+    });
     page.on('response', (response) => {
       if (response.status() >= 400) problems.push(`${response.status()}: ${response.url()}`);
     });

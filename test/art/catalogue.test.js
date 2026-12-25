@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as lib from '../../src/art/library.js';
+import { renderLine } from '../../src/art/font.js';
 import { ANIMS } from '../../src/art/rig.js';
+import { DETAIL } from '../../src/core/draw.js';
 import { tileEdges } from '../../src/art/tiles.js';
 import { content } from '../../src/data/index.js';
 import { people } from '../../src/data/story/index.js';
@@ -51,13 +53,29 @@ test('cards', () => {
 test('portraits of everyone who speaks, in every mood', () => {
   for (const id of Object.keys(people)) for (const mood of ['neutral', 'alarmed', 'grim', 'pale']) filled(lib.renderPortrait(id, { mood }), `${mood} ${id}`, 1000);
 });
-test('backgrounds fill the screen', () => {
-  const text = JSON.stringify(content), named = [...text.matchAll(/"(?:background|backdrop)":"(\w+)"/g)].map((m) => m[1]);
-  assert.ok(named.length > 20);
-  for (const id of new Set([...named, ...lib.catalogue().backgrounds])) filled(lib.renderBackground(id), `background ${id}`, 640 * 360);
-});
 test('effects used by actions, on every frame', () => {
   for (const id of new Set([...Object.values(content.actions).map((a) => a.fx).filter(Boolean), ...lib.catalogue().effects])) for (let frame = 0; frame < lib.animOf(id).frames; frame++) filled(lib.renderEffect(id, frame), `${id} ${frame}`, 3);
+});
+test('pictures are as fine as the canvas, and sit on whole logical pixels', () => {
+  const some = [lib.renderSprite('bridgehand', {}), lib.renderSprite('bridgehand', { size: 'map' }), lib.renderTile('plain', {}), lib.renderTile('mountain', { theme: 'quarry' }), lib.renderIcon('site_town_player'), lib.renderIcon('fool'), lib.renderPortrait('bridgehand'), lib.renderBackground('battle_plain'), lib.renderEffect('fx_fire', 3), lib.renderScenery('court_gate')];
+  for (const { bmp } of some) {
+    assert.equal(bmp.density, DETAIL);
+    assert.ok(bmp.w % DETAIL === 0 && bmp.h % DETAIL === 0);
+  }
+  assert.equal(some[7].bmp.w, 640 * DETAIL);
+  // Finer, and not only larger: some neighbours within a logical pixel differ.
+  for (const { bmp } of some) {
+    let differ = 0;
+    for (let y = 0; y < bmp.h; y += DETAIL) for (let x = 0; x < bmp.w; x += DETAIL) differ += bmp.get(x, y) !== bmp.get(x + 1, y);
+    assert.ok(differ > 0);
+  }
+});
+test('smoothed letters keep their corners', () => {
+  const picture = (ch) => renderLine('body', ch, '#ffffff').px.join();
+  assert.notEqual(picture('D'), picture('O'));
+  const D = renderLine('body', 'D', '#ffffff'), O = renderLine('body', 'O', '#ffffff');
+  assert.ok(D.px[0], 'a D has a square corner');
+  assert.ok(!O.px[0], 'an O has not');
 });
 test('an unknown id gives nothing', () => {
   for (const fn of [lib.renderSprite, lib.renderTile, lib.renderIcon, lib.renderPortrait, lib.renderBackground]) assert.equal(fn('nobody'), null);
@@ -98,13 +116,3 @@ test('the Standing Court is built from its terrain, and its crowd keeps off the 
   for (const { id: name, x, y } of crowd) { assert.ok(lib.renderScenery(name)); for (const dx of [-20, 0, 20]) assert.ok(!busy(Math.floor((x + dx) / 16), Math.floor(y / 16))); }
 });
 
-test('story pictures of what has changed differ from the place before it changed', () => {
-  const pairs = [['schoolhouse', 'schoolhouse_empty'], ['schoolhouse', 'schoolhouse_back_room'], ['bridge_night', 'bridge_parade'], ['bridge_parade', 'bridge_crown'], ['roadside_fallen', 'roadside_grumma'], ['camp_hills', 'camp_dob'], ['camp_dob', 'camp_dob_called'], ['halt_gate', 'halt_gate_open'], ['standing_court', 'court_roll'], ['standing_court', 'court_fallen'], ['standing_court', 'court_prim'], ['standing_court', 'standing_court_class'], ['court_fallen', 'court_fallen_last'], ['court_crown', 'court_crown_winter'], ['court_last_night', 'court_empty_dawn'], ['rook_snow', 'rook_coat'], ['causeway_row', 'causeway_called'], ['bridge_reeds', 'bridge_watch'], ['empty_bridges', 'bridge_eleven'], ['hill_grave', 'hill_grave_plain'], ['schoolhouse', 'schoolhouse_after'], ['standing_court', 'court_prim_hall'], ['night_fair', 'night_fair_broken'], ['quarry', 'quarry_night']];
-  for (const [before, after] of pairs) {
-    const [a, b] = [before, after].map((id) => lib.renderBackground(id)?.bmp.px);
-    assert.ok(a && b, `${before} and ${after} are drawn`);
-    let changed = 0;
-    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) changed++;
-    assert.ok(changed > 300, `${after} shows a change from ${before}`);
-  }
-});

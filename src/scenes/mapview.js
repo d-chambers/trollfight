@@ -1,5 +1,6 @@
 // Draws the ground, the sites and the squads of a map. Reads state, changes nothing.
 import { getIcon, getScenery, getTile, skyTint, tileEdges } from '../art/index.js';
+import { blit, DETAIL } from '../core/draw.js';
 import { bar, rect, sideMark } from '../ui/paint.js';
 import { drawUnit } from '../ui/parts.js';
 import { drawLine, textWidth } from '../ui/text.js';
@@ -22,12 +23,14 @@ export function createGround(content, def) {
 
   function paint(frame) {
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = width * DETAIL;
+    canvas.height = height * DETAIL;
     const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.scale(DETAIL, DETAIL);
     const put = (id, x, y, edges) => {
       const tile = getTile(id, { theme: def.theme, variant: scramble(x, y) % 48, frame, ...edges });
-      ctx.drawImage(tile.image, tile.sx, tile.sy, tile.w, tile.h, x * TILE - tile.ax, y * TILE - tile.ay, tile.w, tile.h);
+      blit(ctx, tile, x * TILE - tile.ax, y * TILE - tile.ay);
     };
     for (let y = 0; y < def.height; y++) {
       for (let x = 0; x < def.width; x++) {
@@ -47,7 +50,7 @@ export function createGround(content, def) {
     // Trees and landmarks keep clear of roads and places.
     const busy = (x, y) => over(x, y) !== '.' || [-1, 0, 1].some((step) => siteTiles.has(`${x},${y + step}`));
     for (const { frame: image, x, y } of getScenery({ theme: def.theme, width: def.width, height: def.height, idAt: (i, j) => byChar[at(i, j)]?.id, busy })) {
-      ctx.drawImage(image.image, image.sx, image.sy, image.w, image.h, x - image.ax, y - image.ay, image.w, image.h);
+      blit(ctx, image, x - image.ax, y - image.ay);
     }
     return canvas;
   }
@@ -68,11 +71,11 @@ export function createGround(content, def) {
     shrunk(w, h) {
       if (!small) {
         small = document.createElement('canvas');
-        small.width = w;
-        small.height = h;
+        small.width = w * DETAIL;
+        small.height = h * DETAIL;
         const ctx = small.getContext('2d');
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(this.layer(0), 0, 0, w, h);
+        ctx.drawImage(this.layer(0), 0, 0, small.width, small.height);
       }
       return small;
     },
@@ -118,7 +121,7 @@ export function drawSite(ctx, def, state, x, y, { selected, night, time }) {
     }
   }
   const frame = getIcon(`site_${def.look ?? def.type}_${state.owner}${night ? '_night' : ''}`);
-  ctx.drawImage(frame.image, frame.sx, frame.sy, frame.w, frame.h, Math.round(x - frame.w / 2), Math.round(y + 10 - frame.h), frame.w, frame.h);
+  blit(ctx, frame, Math.round(x - frame.w / 2), Math.round(y + 10 - frame.h), frame.w, frame.h);
   sideMark(ctx, state.owner, x + 13, y - 24 + (Math.floor(time * 3 + def.x) % 2));
 }
 

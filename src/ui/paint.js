@@ -1,5 +1,6 @@
 // Window frames, bars and marks drawn straight on the canvas.
 import { getIcon } from '../art/index.js';
+import { blit } from '../core/draw.js';
 import { C, SIDE } from './theme.js';
 
 export function rect(ctx, x, y, w, h, color) {
@@ -129,7 +130,7 @@ export function icon(ctx, id, x, y, size = 16, alpha = 1) {
   const h = Math.round(frame.h * scale);
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.drawImage(frame.image, frame.sx, frame.sy, frame.w, frame.h, Math.round(x + (size - w) / 2), Math.round(y + (size - h) / 2), w, h);
+  blit(ctx, frame, Math.round(x + (size - w) / 2), Math.round(y + (size - h) / 2), w, h);
   ctx.restore();
 }
 
@@ -142,7 +143,7 @@ export function frameIn(ctx, frame, x, y, w, h, { scale = 1, flip = false, alpha
   ctx.globalAlpha *= alpha;
   ctx.translate(Math.round(x + w / 2), Math.round(y + h / 2));
   ctx.scale(flip ? -scale : scale, scale);
-  ctx.drawImage(frame.image, frame.sx, frame.sy, frame.w, frame.h, -Math.round(frame.w / 2), -Math.round(frame.h / 2), frame.w, frame.h);
+  blit(ctx, frame, -Math.round(frame.w / 2), -Math.round(frame.h / 2), frame.w, frame.h);
   ctx.restore();
 }
 

@@ -1,5 +1,6 @@
 // Pictures of one moment: who is there, what they are doing, and what the sky is doing while the words are on screen.
 // The same rule as places.js: what matters stays above y 200, and left of x 480, where the speaker's portrait stands.
+import { DETAIL as D } from '../core/draw.js';
 import { W, H } from './paint.js';
 import { hash2 } from './raster.js';
 import { lying, person, row } from './crowd.js';
@@ -45,7 +46,7 @@ export function moments({ PIC, no, flat, sky, hut, vault, flags, lantern, furrow
     vault(p, { x0: -74, x1: 714, n: 5, top: -60, base: 184, ramp: dawn ? 'linen' : 'ash' });
     p.gradient(180, H, dawn ? [['linen', 3], ['linen', 4], ['linen', 4], ['linen', 3]] : [['ash', 1], ['ash', 2], ['ash', 1], ['ash', 1]], { tex: 0.6, persp: true }); flags(p, 182, H, dawn ? 'linen' : 'ash');
     for (const [w, y, h] of [[232, 196, 16], [204, 180, 16]]) p.masonry([[300 - w, y], [300 + w, y], [300 + w + 8, y + h], [300 - w - 8, y + h]], { ramp: dawn ? 'linen' : 'pale', bw: 46, bh: 16, bias: dawn ? 0 : -0.24 });
-    if (dawn) { for (let y = 184; y < H; y++) for (const x0 of [-20, 330]) for (let q = 0; q < 104; q++) { const X = x0 + q + (y - 184) * 0.9; if ((((X | 0) + y) & 1) === 0) p.put(X, y, 'light', 5); } }
+    if (dawn) { for (let y = 184; y < H; y += 1 / D) for (const x0 of [-20, 330]) for (let q = 0; q < 104; q += 1 / D) { const X = x0 + q + (y - 184) * 0.9; if (((Math.floor(X * D) + y * D) & 1) === 0) p.dab(X, y, 'light', 5); } }
     const trail = Array.from({ length: 34 }, (_, i) => { const t = i / 33; return [262 + t * 330 + Math.sin(t * 5) * 26, 224 + Math.sin(t * 8.5) * 13 + t * 26, 5 + t * 5]; });
     if (dawn) { // he went before it got light; his paper is rolled up, and the two pennies are on the step
       p.part('wool', (s) => s.ball(150, 216, 34, 12)); osk(p, 146, 226, 2.5, { pose: 'rest', crown: false }); crownDown(p, 468, 232, 2.3);

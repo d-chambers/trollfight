@@ -12,6 +12,7 @@ import { EFFECT_IDS, FX } from './effects.js';
 export { renderTile } from './tiles.js';
 export { renderPortrait } from './portraits.js';
 export { renderBackground } from './backgrounds.js';
+export const hasBackground = (id) => BACKGROUND_IDS.includes(id);
 export { renderEffect } from './effects.js';
 export { renderScenery, planScenery } from './scenery.js';
 import { SCENERY_IDS } from './scenery.js';

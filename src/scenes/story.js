@@ -2,6 +2,7 @@
 import { playMusic, stopMusic } from '../audio/index.js';
 import { createScene } from '../ui/scene.js';
 import { choiceList, createSpeech } from '../ui/speech.js';
+import { prepareScene } from './ahead.js';
 import { confirm, menu } from './dialogs.js';
 
 /** The player knows what Skip does. */
@@ -57,7 +58,10 @@ export function dialogueScene(app) {
     name: 'dialogue',
     toasts: false,
     opaque: Boolean(ask.dialogue()?.background),
-    enter: read,
+    enter() {
+      prepareScene(app.content, session.game.dialogue.sceneId);
+      read();
+    },
     resync() {
       if (session.activity() === 'dialogue') read();
       else flow.sync();

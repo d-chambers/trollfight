@@ -12,7 +12,7 @@ const ALLOWED = {
   core: ['src/core/'],
   data: ['src/data/'],
   sim: ['src/sim/', 'src/core/rng.js'],
-  art: ['src/art/', 'src/core/rng.js'],
+  art: ['src/art/', 'src/core/rng.js', 'src/core/draw.js'],
   audio: ['src/audio/', 'src/core/rng.js'],
   ui: ['src/ui/', 'src/core/', ...INDEXES],
   scenes: ['src/scenes/', 'src/ui/', 'src/core/', 'src/data/index.js', ...INDEXES],

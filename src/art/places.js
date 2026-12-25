@@ -1,6 +1,6 @@
 // Pictures for particular moments of the story: the same places after something has happened, and the towns by name.
 // What matters stays between y 40 and y 200: the text box covers the bottom, and choices cover the middle down to y 206.
-import { W, H } from './paint.js';
+import { W, H, noise } from './paint.js';
 import { hash2 } from './raster.js';
 import { lying, person, row } from './crowd.js';
 import { drawUnitInto } from './units.js';
@@ -71,14 +71,14 @@ export function places({ PIC, no, flat, sky, arches, hut, fire, pot, flags, lant
     },
     grudge_island(p) {
       sky(p, 'overcast', 150, { seed: 9 }); p.ridge(138, 8, 0.012, 9, 'teal', [3, 2, 2], { to: 152 }); p.water(148, H, 'water', [3, 2, 2], { glint: 4 });
-      for (let y = 158; y < 214; y++) for (let x = 170; x < 470; x++) { const q = Math.hypot((x - 320) / 146, (y - 180) / 24), r = Math.hypot((x - 320) / 146, (y - 187) / 24); if (q < 1) p.put(x, y, 'mosstuft', hash2(x >> 2, y >> 1, 4) > 0.7 ? 3 : 2); else if (r < 1) p.put(x, y, 'leather', 1); }
+      p.each(170, 158, 470, 214, (x, y) => { const q = Math.hypot((x - 320) / 146, (y - 180) / 24), r = Math.hypot((x - 320) / 146, (y - 187) / 24); if (q < 1) p.dab(x, y, 'mosstuft', noise(x * 0.07, y * 0.22, 4) + (hash2(x * 2, y * 2, 4) - 0.5) * 0.25 > 0.58 ? 3 : 2); else if (r < 1) p.dab(x, y, 'leather', 1); });
       hut(p, 330, 180, 1.35, { roof: 'leather' }); p.tree(238, 180, 0.9, 'forest', { bare: true, seed: 3 }); drawUnitInto(p, 'bridgehand', 264, 192, 1.05, { face: -1 });
       p.part('wood', (s) => s.limb(206, 196, 2, 206, 166, 2)); p.part('wood', (s) => s.poly([[184, 154], [230, 152], [231, 170], [185, 172]], { bevel: 1.4 })); p.line(190, 159, 224, 157, 'dark', 0).line(190, 165, 214, 164, 'dark', 0);
       for (let i = 0; i < 5; i++) p.part('wood', (s) => s.limb(60 + i * 17, 230, 2.4, 60 + i * 17, 206 + (i > 2 ? 10 : 0), 2.4)); p.planks([[40, 206], [112, 206], [116, 214], [36, 214]], { size: 6 }); p.tufts(80, 190, 350, 'mosstuft', { h: 18, tip: 'leather', avoid: (x, y) => y < 214 && x > 170 && x < 470 });
     },
     roadside_fallen(p) {
       sky(p, 'overcast', 140, { seed: 6 }); p.ridge(124, 10, 0.012, 9, 'teal', [3, 2, 2], { to: 142 }); p.water(138, 170, 'water', [3, 2, 2], { glint: 3 }); for (const [x, k] of [[60, 1.2], [590, 1.4]]) p.tree(x, 170, k, 'forest', { bare: true, seed: x }); p.gradient(164, H, [['mosstuft', 2], ['mosstuft', 2], ['forest', 2]], { tex: 1.8, persp: true });
-      for (let y = 206; y < 290; y++) for (let x = 0; x < W; x++) { const e = Math.sin(x * 0.02) * 4, h = hash2(x >> 2, y >> 1, 7); if (y > 212 + e && y < 282 + e) p.put(x, y, 'leather', h > 0.92 ? 4 : y < 215 + e ? 1 : h < 0.06 ? 2 : 3); }
+      p.each(0, 206, W, 290, (x, y) => { const e = Math.sin(x * 0.02) * 4, h = hash2(x >> 1, y, 7); if (y > 212 + e && y < 282 + e) p.dab(x, y, 'leather', h > 0.92 ? 4 : y < 215 + e ? 1 : h < 0.06 ? 2 : 3); });
       p.tufts(70, 172, 350, 'mosstuft', { h: 10, tip: 'leather', avoid: (x, y) => y > 204 && y < 288 }); for (const [x, y, k, n] of [[90, 186, 0.8, 3], [170, 200, 0.95, 4], [470, 188, 0.84, 5], [545, 202, 0.98, 6], [232, 184, 0.76, 7]]) lying(p, x, y, k, 600 + n);
       person(p, 330, 200, 1.05, 14, { living: true, hat: 'cap', tool: 'none' }); p.part('blood', (s) => s.ball(334, 184, 3, 2.4), no); p.part('shroud', (s) => s.limb(337, 184, 1.8, 341, 185, 1.8), no);
     },

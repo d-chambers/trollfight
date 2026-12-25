@@ -1,5 +1,6 @@
 // Naming the troll, and Pell's tarot reading.
 import { getIcon } from '../art/index.js';
+import { blit } from '../core/draw.js';
 import { playSfx, setIntensity } from '../audio/index.js';
 import { startingLeader } from '../sim/index.js';
 import { outline, rect, windowFrame } from '../ui/paint.js';
@@ -33,7 +34,7 @@ export function drawCard(ctx, card, x, y, open = 1, { w = 104, h = 186 } = {}) {
   outline(ctx, left + 3, y + 3, wide - 6, h - 6, '#887862');
   const frame = getIcon(card.id);
   const scale = Math.max(1, Math.floor(Math.min((w - 8) / frame.w, (h - 26) / frame.h)));
-  ctx.drawImage(frame.image, frame.sx, frame.sy, frame.w, frame.h, Math.round(x + (w - frame.w * scale) / 2), Math.round(y + 4 + (h - 26 - frame.h * scale) / 2), frame.w * scale, frame.h * scale);
+  blit(ctx, frame, Math.round(x + (w - frame.w * scale) / 2), Math.round(y + 4 + (h - 26 - frame.h * scale) / 2), frame.w * scale, frame.h * scale);
   rect(ctx, left + 4, y + h - 20, wide - 8, 1, '#887862');
   drawBlock(ctx, card.name, x + 5, y + h - 15, w - 10, { font: 'small', color: '#2b2222', align: 'center', lines: 1 });
 }
