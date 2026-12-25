@@ -95,7 +95,7 @@ export const map1 = {
           },
           {
             speaker: 'nettle',
-            text: "Roads are quick. Reeds are slow. The river's very slow, unless you can fly, and I've checked, none of us can.",
+            text: "Roads are quick. Reeds are slow. The river's very slow, unless you can fly. Grumma's asked me not to try it again.",
           },
           {
             speaker: 'nettle',
