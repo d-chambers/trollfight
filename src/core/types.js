@@ -325,11 +325,12 @@
  *   | {type: 'leaderDead'}
  *   | {type: 'battlesFought', min: number}
  *   | {type: 'inBattle'}
+ *   | {type: 'armyLiving', max: number}
  *   | {type: 'enemyNear', siteId: Id, radius: number}} Condition
  * flag: `is` defaults to true. min and max are inclusive. time: at or after that day (from 1) and hour.
  * squadDefeated: wiped out or removed. squadNear: any player squad, or the one holding characterId.
  * battlesFought: finished battles in the campaign (game.stats.battles). inBattle: a battle is waiting for its next action.
- * enemyNear: any deployed enemy squad that is not routed.
+ * enemyNear: any deployed enemy squad that is not routed. armyLiving: at most this many living trolls in the army.
  * From siteOwner to leaderDead, and inBattle and enemyNear, are false when no map is active.
  */
 
@@ -503,6 +504,7 @@
  * @property {number} tick              since the map began; hour = startHour + tick / ticksPerHour
  * @property {'running'|'won'|'lost'} status
  * @property {'boss_defeated'|'base_lost'|null} reason  why the map ended
+ * @property {number} setbacks          reputation already lost to setbacks on this map, capped by rules.reputation.setbackLimit
  * @property {Object<Id, SiteState>} sites
  * @property {Object<Id, Unit>} units   enemy and neutral units
  * @property {Object<Id, Squad>} squads enemy and neutral squads
@@ -514,7 +516,11 @@
  * @property {{left: Id, right: Id, siteId: Id|null}|null} contact  squads in the current battle
  */
 
-/** @typedef {{owner: Side, found: boolean, liberated: boolean}} SiteState liberated: the player has taken it at least once */
+/**
+ * @typedef {{owner: Side, found: boolean, liberated: boolean, siegeTick: number|null, lost: number}} SiteState
+ * liberated: the player has taken it at least once. siegeTick: when enemies began taking the player's base, or null.
+ * lost: times the player has lost it.
+ */
 
 /**
  * @typedef {Object} MapSquad
@@ -660,6 +666,7 @@
  * Commands also produce events, in the order things happened.
  * @typedef {{type: 'mapStarted', mapId: Id}
  *   | {type: 'mapWon', mapId: Id, reason: 'boss_defeated'}
+ *   | {type: 'siege', siteId: Id, squadId: Id}
  *   | {type: 'mapLost', mapId: Id, reason: 'base_lost'}
  *   | {type: 'hour', day: number, hour: number}
  *   | {type: 'dawn', day: number}

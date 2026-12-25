@@ -174,6 +174,7 @@ export const map1 = {
             speaker: 'hodd',
             text: 'The squad that did more harm won, and the other was pushed back. I realise that is a bleak sort of sum. It is the one used.',
           },
+          { speaker: 'pell', text: "Some of theirs get up again afterwards. Fire keeps them down, or a good strong light. I find it best not to watch." },
           {
             speaker: 'grumma',
             text: "Look at who's hurt before you send them on. A town or a temple will see to them if they stop a while.",
