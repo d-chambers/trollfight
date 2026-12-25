@@ -9,6 +9,12 @@ const blade = (ramp, w, len, tip = 2, hilt = 'brass', grip = 'leather') => (s) =
   q.part(hilt, (r) => r.limb(-2.8, 3.4, 0.9, 2.8, 3.4, 0.9), no); q.part(grip, (r) => r.limb(0, 4.6, 0.9, 0, 7, 0.9), no); q.dot(0, 7, hilt, 5);
 });
 const hammer = (head, k = 1) => (s) => tilt(s, (q) => { q.part('wood', (r) => r.limb(0, 8, 0.9, 0, -4, 0.9), no); q.part(head, (r) => r.poly([[-5 * k, -7], [5 * k, -7], [5 * k, -2], [-5 * k, -2]], { bevel: 1.6 }), no); q.line(-3 * k, -6, -3 * k, -3, 'iron', 1).line(3 * k, -6, 3 * k, -3, 'iron', 1); });
+/** A stonecutter's maul: an iron-bound block, one end worn round, on a handle mended with cord. */
+const maul = (s) => tilt(s, (q) => {
+  q.part('wood', (r) => r.limb(0, 9, 1.2, 0, -3, 1.2), no); for (const y of [2, 4]) q.line(-1.4, y, 1.4, y - 1, 'linen', 5);
+  q.part('stone', (r) => { r.poly([[-7.4, -8], [4, -8], [4, -0.6], [-7.4, -0.6]], { bevel: 1.8 }); r.ball(4, -4.3, 2.6, 3.8); }, { bias: 0.1 });
+  for (const x of [-4.6, 2.4]) q.part('iron', (r) => r.limb(x, -7.6, 0.8, x, -1, 0.8), no); q.dots([[-7, -7], [-7, -8]], 'dark', 1);
+});
 const bow = (ramp, dot) => (s) => tilt(s, (q) => { q.line(-1, -7, -1, 7, 'linen', 5); q.part(ramp, (r) => r.chain([[-1, -8, 0.8], [2.4, -5, 1.1], [4, 0, 1.3], [2.4, 5, 1.1], [-1, 8, 0.8]]), no); if (dot) q.dots([[2, -5], [4, 1], [2, 5]], dot, 5); q.line(-4, 0, 6, 0, 'wood', 4).dots([[6, 0], [7, 0]], 'steel', 5); }, -D);
 const staff = (top, o = {}) => (s) => tilt(s, (q) => { q.part('wood', (r) => r.chain([[0, 9, 0.8], [0.6, 2, 0.9], [0, -3, 1]]), no); if (o.fork) q.part('wood', (r) => { r.limb(0, -3, 0.9, -2.6, -6, 0.7); r.limb(0, -3, 0.9, 2.6, -6, 0.7); }, no); if (top) q.part(top, (r) => r.ball(0, -5.6, 2.7), no); if (top) q.dot(-1, -7, top, 5); if (o.leaf) q.dots([[2, 0], [3, -1], [-2, -2], [-3, -3], [1, -5], [-1, -6], [2, -6]], 'sap', 4); });
 const ladle = (bowl, handle) => (s) => tilt(s, (q) => { q.part(handle, (r) => r.limb(0, 8, 0.9, 0, -2, 0.9), no); q.part(bowl, (r) => r.ball(0.6, -4.6, 3.8, 3.4), no); q.part(bowl, (r) => r.ball(0.6, -5.2, 2.6, 1.7), { ...no, line: false, flat: 1 }); q.dots([[-2, -5]], bowl, 5); });
@@ -43,7 +49,7 @@ const ICONS = {
   ash_staff: staff(null, { fork: 1 }), good_ladle: ladle('iron', 'wood'), knuckle_rags: claw('linen'),
   hill_axe: (s) => tilt(s, (q) => { q.part('wood', (r) => r.limb(0, 9, 0.9, 0, -6, 0.9), no); q.part('steel', (r) => r.poly([[0, -6], [4, -8], [7, -3], [4, 1], [0, -1]], { bevel: 1.4 }), no); }),
   pier_hammer: hammer('steel', 1.1), thorn_bow: bow('forest', 'mushroom'), willow_staff: staff(null, { fork: 1, leaf: 1 }), silver_ladle: ladle('steel', 'steel'), iron_knuckles: claw('iron'),
-  ember_staff: staff('fire'), sky_staff: staff('storm', { fork: 1 }), pier_maul: hammer('stone', 1.35), causeway_blade: blade('steel', 1.8, 8), moon_bow: bow('frost', 'shroud'),
+  ember_staff: staff('fire'), sky_staff: staff('storm', { fork: 1 }), pier_maul: hammer('stone', 1.35), orlas_maul: maul, causeway_blade: blade('steel', 1.8, 8), moon_bow: bow('frost', 'shroud'),
   star_staff: (s) => { staff(null)(s); s.at(4, -4, 0, star, 0.55); }, grandmothers_ladle: ladle('gold', 'gold'), hearth_blade: blade('fire', 1.8, 8, 3, 'gold'),
   sextons_spade: (s) => tilt(s, (q) => { q.part('wood', (r) => { r.limb(0, 8, 0.8, 0, 0, 0.8); r.limb(-2.4, 8, 0.9, 2.4, 8, 0.9); }, no); q.part('steel', (r) => r.poly([[-3, 1], [3, 1], [3, -5], [0, -9], [-3, -5]], { bevel: 1.6 }), no); q.line(0, 0, 0, -3, 'iron', 1); }),
   // Armour, shields, charms

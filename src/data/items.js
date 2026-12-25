@@ -52,4 +52,5 @@ export const items = {
   chalk_slate: { id: 'chalk_slate', name: 'Chalk Slate', description: 'Intelligence +2, mind +2, for good. Somebody was kept in at break.', type: 'consumable', use: [{ type: 'unit', scope: 'target', change: { stats: { int: 2, men: 2 } } }], price: 0 },
   grave_ribbon: { id: 'grave_ribbon', name: 'Grave Ribbon', description: 'Black, and never tied in a bow. Needed to become a Gravedancer.', type: 'key', price: 600 },
   old_banner: { id: 'old_banner', name: 'Old Banner', description: 'More patch than banner. Needed to become a Banneret.', type: 'key', price: 700 },
+  orlas_maul: { id: 'orlas_maul', name: "Orla's Maul", description: 'It has split a hill, and never once a name.', type: 'equipment', kind: 'hammer', slot: 'weapon', stats: { str: 12, vit: 2, agi: -1 }, price: 0 },
 };

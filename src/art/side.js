@@ -110,7 +110,8 @@ export function sides({ no, flat, sky, lantern, drifts, camp, court }) {
       const loops = [[52, 226, 58], [52, 226, 92], [52, 226, 126], [274, 448, 58], [274, 448, 92], [274, 448, 126]];
       loops.forEach(([x0, x1, y], n) => { // small and hard for four lengths; then a beginner's, which get better as they go
         const late = n > 3, at = (t) => [x0 + (x1 - x0) * t, y + Math.sin(t * Math.PI) * 26]; for (const x of [x0, x1]) p.part('iron', (s) => s.limb(x, y - 4, 2.4, x, y + 3, 2.4), no); p.part('linen', (s) => s.chain(Array.from({ length: 17 }, (_, i) => [...at(i / 16), 2.2])), no);
-        const count = late ? 9 : 16; for (let i = 1; i < count; i++) { const [x, q] = at(i / count), r = late ? 7.6 - (n - 4) * 1.8 - i * 0.2 : 3.6; p.part('linen', (s) => { s.ball(x, q, r, r * 0.9); if (r > 5) { s.ball(x + (i % 2 ? 3 : -3), q + 3, r * 0.7, r * 0.6); s.limb(x - 2, q + 3, 1.2, x + (i % 2 ? -6 : 5), q + r + 5, 1); } }); p.line(x - r * 0.5, q - r * 0.5, x + r * 0.5, q + r * 0.5, 'linen', 1); if (r > 5) p.line(x + r * 0.5, q - r * 0.4, x - r * 0.3, q + r * 0.5, 'linen', 2); }
+        const count = late ? 9 : 16, seven = n === 3; for (let i = 1; i < count + (seven ? 1 : 0); i++) { if (seven && i === 9) continue; const [x, q] = at(seven && i > 9 ? 0.6 + (i - 10) * 0.036 : i / count), r = late ? 7.6 - (n - 4) * 1.8 - i * 0.2 : seven && i > 9 ? 2.4 : 3.6; // seven together, tied smaller than the rest
+          p.part('linen', (s) => { s.ball(x, q, r, r * 0.9); if (r > 5) { s.ball(x + (i % 2 ? 3 : -3), q + 3, r * 0.7, r * 0.6); s.limb(x - 2, q + 3, 1.2, x + (i % 2 ? -6 : 5), q + r + 5, 1); } }); p.line(x - r * 0.5, q - r * 0.5, x + r * 0.5, q + r * 0.5, 'linen', 1); if (r > 5) p.line(x + r * 0.5, q - r * 0.4, x - r * 0.3, q + r * 0.5, 'linen', 2); }
       });
       p.part('linen', (s) => s.chain([[448, 124, 2.2], [454, 160, 2.2], [448, 196, 2.2], [440, 214, 2.2]]), no); p.part('iron', (s) => { s.limb(361, -6, 1.4, 361, 34, 1.4); s.poly([[346, 48], [354, 34], [368, 34], [376, 48]], { bevel: 2 }); }); p.part('fire', (s) => s.ball(361, 50, 5, 4), flat(5)); p.glow(361, 100, 190, 110, { lift: 1.7 });
       table(p, 140, 190, 56, 0.9); p.part('linen', (s) => { for (let i = 0; i < 4; i++) s.ball(140, 184 - i * 4, 24 - i * 3, 5); }); p.vignette(1.3, 0.66);
@@ -155,9 +156,9 @@ export function sides({ no, flat, sky, lantern, drifts, camp, court }) {
     },
     quarry(p) { cutting(p, false); },
     quarry_night(p) { cutting(p, true); },
-    quarry_shed(p) { // stones for people who have not needed them yet, and one turned to the wall
+    quarry_shed(p) { // stones for people who have not needed them yet, and one turned to the wall. In the front row there is a gap, and a small one after it
       p.gradient(0, 60, [['ink', 1], ['bark', 1]], {}); p.planks([[0, 40], [W, 40], [W, 190], [0, 190]], { size: 22, vertical: true, bias: -0.3 }); p.gradient(184, H, [['earth', 1], ['earth', 2], ['earth', 2], ['earth', 1]], { tex: 1.2, persp: true });
-      for (const [y, k, n, b] of [[108, 0.7, 40, -0.3], [130, 0.82, 34, -0.24], [156, 0.98, 28, -0.16], [188, 1.2, 23, -0.08]]) for (let i = 0; i < n; i++) { const x = 6 + (i * (W - 6)) / (n - 1); if (!(y > 150 && x > 180 && x < 392)) headstone(p, x, y + hash2(i, y, 3) * 3, k, { bias: b - hash2(i, y, 5) * 0.12 }); }
+      for (const [y, k, n, b] of [[108, 0.7, 40, -0.3], [130, 0.82, 34, -0.24], [156, 0.98, 28, -0.16], [188, 1.2, 23, -0.08]]) for (let i = 0; i < n; i++) { const x = 6 + (i * (W - 6)) / (n - 1); if (!(y > 150 && x > 180 && x < 392) && !(y === 188 && i === 2)) headstone(p, x, y + hash2(i, y, 3) * 3, y === 188 && i === 3 ? 0.74 : k, { bias: b - hash2(i, y, 5) * 0.12 }); }
       p.part('wood', (s) => { s.limb(-6, 42, 6, 646, 42, 6); for (const x of [120, 440]) { s.limb(x, 200, 5, x, 0, 5); s.limb(x, 74, 3, x + 34, 42, 3); s.limb(x, 74, 3, x - 34, 42, 3); } });
       headstone(p, 344, 196, 2.3, { bias: 0.02 }); p.part('stone', (s) => { for (const [x, y] of [[334, 160], [350, 172], [340, 184]]) s.ball(x, y, 5, 3); }, { flat: 2, line: false }); // its rough back is all there is to see
       p.part('stone', (s) => s.poly([[206, 214], [206, 190], [266, 190], [266, 214]], { bevel: 4 })); sitter(p, 236, 214, 1.7, { ramp: 'slate', hair: 'shroud' }); lantern(p, 284, 216, 1.7); p.glow(292, 160, 190, 110, { lift: 1.5 }); p.vignette(1.4, 0.6);

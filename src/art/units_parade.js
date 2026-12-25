@@ -86,7 +86,7 @@ export const PARADE = {
       arm(S, j, true, { skin, sleeve: 'shroud', long: 'bell' });
     },
   },
-  // Keeps the step: a drum as wide as he is, tall white shako, two bone beaters.
+  // Keeps the step: a drum as wide as he is, two bone beaters, and a metronome for a hat.
   drummer: {
     parade: true, style: 'drum', build: { leg: 11, torso: 11, chest: 5.8, hip: 4, headX: 0.8, headY: -6, head: 0.9, armR: 1.9, hand: 2.6, stance: 3.4, upper: 7, fore: 7 },
     draw(S, j, p) {
@@ -96,9 +96,10 @@ export const PARADE = {
       torso(S, j, 'shroud', { hem: 2 }); belt(S, j, 'ash', { buckle: 'gold' });
       for (const y of [2, 4.4, 6.8]) S.line(c[0] - 3, c[1] + y, c[0] + 4, c[1] + y, 'gold', 4, { over: true });
       head(S, j, { skin, nose: [4, 3.4, 2.3], ear: [5, -2], jaw: 4, over: (s) => {
-        s.part('shroud', (q) => q.poly([[-5.6, -4], [-6.4, -14], [6, -15], [5, -5]], { bevel: 2.6 }));
-        s.part('ash', (q) => q.limb(-6, -3.8, 1, 8, -4.6, 1)); s.line(-6, -12.4, 5.4, -13, 'gold', 4, { over: true }); s.dots([[1, -9], [2, -9], [1, -8], [2, -8], [1, -10]], 'gold', 5);
-        candle(s, -0.4, -14.4, 3, 1.2, lit(j));
+        // A metronome. Somebody has to keep the drummer in time.
+        s.part('bone', (q) => q.poly([[-7, -4], [-3.4, -19], [3, -19.4], [6.6, -5]], { bevel: 2 })); s.part('dark', (q) => q.poly([[-3.4, -6], [-1.6, -16.6], [1.6, -16.8], [3.4, -6.4]], { bevel: 1 }), { flat: 1, shade: false });
+        s.part('ash', (q) => q.limb(-7.4, -3.8, 1.2, 8, -4.8, 1.2)); candle(s, 0, -19, 3, 1.2, lit(j));
+        s.at(0, -5.4, p.beat ? (p.beat === 1 ? 0.6 : -0.6) : j.p.sway * 0.55, (q) => { q.part('gold', (r) => r.limb(0, 0, 0.6, 0, -12, 0.6), { shade: false }); q.part('gold', (r) => r.poly([[-2.2, -7], [2.2, -7], [1.6, -10], [-1.6, -10]], { bevel: 0.8 }), { shade: false }); });
       } });
       S.line(c[0] - 5, c[1] + 1, h[0] + 9, h[1] - 5, 'ash', 1, { over: true }).line(c[0] - 5, c[1] + 2, h[0] + 9, h[1] - 4, 'ash', 4, { over: true });
       far(S, j, stick, p.beat ? j.ang : j.ang + 0.2); arm(S, j, false, { skin, sleeve: 'shroud', cuff: 'ash' });
@@ -112,11 +113,15 @@ export const PARADE = {
       near(S, j, stick, j.ang); arm(S, j, true, { skin, sleeve: 'shroud', cuff: 'ash' });
     },
   },
-  // Keening ghost: a veil with nobody's feet beneath it.
+  // Keening ghost: a veil with nobody's feet beneath it, and everybody's handkerchiefs.
   mourner: {
     parade: true, style: 'grasp', magic: 'frost', build: { leg: 16, torso: 10, chest: 4.6, hip: 3, headX: 1.6, headY: -5.4, head: 0.9, armR: 1.4, hand: 2.4, stance: 2, upper: 7, fore: 7 },
     draw(S, j, p) {
       const c = j.chest, h = j.hip, w = p.sway * 1.6 - p.x * 0.4;
+      if (!p.fall) { // every handkerchief she was lent, knotted corner to corner
+        const f = j.farH, at = [[f[0], f[1]], [f[0] + 4, f[1] + 8], [f[0] + 1 + w * 0.4, f[1] + 16], [f[0] + 6 + w * 0.6, -4], [f[0] + 14 + w * 0.8, -3]];
+        at.slice(1).forEach(([x, y], i) => { const [a, b] = at[i]; S.part(['linen', 'shroud', 'turnip', 'linen'][i], (s) => s.poly([[a, b], [(a + x) / 2 + 3.4, (b + y) / 2 - 1], [x, y], [(a + x) / 2 - 3.4, (b + y) / 2 + 1]], { bevel: 1 })); S.dot(x, y, 'linen', 2); });
+      }
       arm(S, j, false, { skin: 'pale' });
       S.part('shroud', (s) => s.poly([[c[0] - 5, c[1]], [c[0] + 5, c[1]], [h[0] + 5, h[1]], [h[0] + 6 + w, -9], [h[0] + 2 + w, -5], [h[0] + 1 + w * 1.4, -1], [h[0] - 3 + w, -6], [h[0] - 6 + w * 1.6, 0], [h[0] - 9 + w * 1.3, -7], [h[0] - 14 + w * 2, -4], [h[0] - 9 + w, -12], [h[0] - 5, h[1]]], { bevel: 4 }));
       for (const [a, b] of [[-3, -8], [0, -3], [3, 2]]) S.line(c[0] + a, c[1] + 6, h[0] + b + w, -7, 'shroud', 2, { over: true });

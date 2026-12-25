@@ -114,7 +114,7 @@ export const HEARTH = {
         hood(s, 'indigo', { peak: 1 });
         // A scout's ears, bandaged down so that they make no noise.
         const w = p.sway * 1.4; for (const [a, b, r] of [[-9, 5, 'indigo'], [0, 0, 'indigo']]) s.part(r, (q) => q.poly([[-4, -5 + b * 0.4], [-13, -8 + a * 0.5 + w], [-24, -5 + a * 0.4 - w], [-14, -1 + a * 0.4 + w], [-4, 1 + b * 0.4]], { bevel: 1.8 }), { bias: a ? -0.18 : 0.04 });
-        for (const x of [-8, -12, -16, -20]) s.line(x, -8 + w, x - 1.4, 1 + w, 'turnip', 4, { over: true });
+        for (const x of [-8, -13, -18]) s.line(x, -8 + w, x - 1.4, 1 + w, 'linen', 5, { over: true }).line(x - 1, -8 + w, x - 2.4, 1 + w, 'linen', 4, { over: true });
       }) });
       scarf(S, j, 'turnip', { tail: 6, up: -2 });
       near(S, j, knife); arm(S, j, true, { skin, sleeve: 'indigo', long: true, cuff: 'dark' });
@@ -130,7 +130,7 @@ export const HEARTH = {
         s.part('stone', (q) => q.poly([[-7.4, 13], [-7.4, -11], [-4, -15.4], [3, -15.4], [6.6, -11], [6.6, 13]], { bevel: 2.4 })); s.line(-5, -9, 1, -9, 'stone', 1).line(-5, -6, 0, -6, 'stone', 1).part('mosstuft', (q) => { q.ball(-5, 11, 3.4, 2); q.ball(-6, -11.6, 2, 1.4); }, { shade: false });
       });
       cloak(S, j, 'dark', { w: 1, len: 4, sweep: o.hat ? 9 : 3, ragged: 4 });
-      arm(S, j, false, { skin, sleeve: 'dark', long: true });
+      arm(S, j, false, { skin, sleeve: 'dark', long: true, cuff: 'linen' });
       legs(S, j, { skin, cloth: 'ash', boot: 'dark' });
       robe(S, j, 'dark', { flare: 0.6, lift: 7, folds: 1, w: -0.2 });
       S.part('linen', (s) => s.poly([[c[0] + 0.6, c[1] + 0.6], [c[0] + 4.6, c[1] + 0.8], [c[0] + 3, c[1] + 6]], { bevel: 1 }), { shade: false });
@@ -139,14 +139,14 @@ export const HEARTH = {
         hair(s, 'shroud', [[-5, 1, 1.8, 3.4], [-4.4, 4.4, 1.4, 2]]);
         s.part('dark', (q) => q.poly([[-5.6, -4.6], [-4.8, -16], [4.4, -16.6], [4.2, -5]], { bevel: 2.4 }));
         s.part('dark', (q) => q.limb(-9, -4, 1.1, 8.4, -5, 1.1));
-        s.line(-5, -7, 4, -7.4, 'turnip', 4, { over: true }).line(-5, -6.2, 4, -6.6, 'turnip', 2, { over: true }).line(-3, -15, -3.4, -8.6, 'dark', 5, { over: true });
+        s.line(-5, -8, 4, -8.4, 'linen', 5, { over: true }).line(-5, -7, 4, -7.4, 'linen', 4, { over: true }).line(-5, -6.2, 4, -6.6, 'linen', 3, { over: true }).line(-3, -15, -3.4, -8.6, 'dark', 5, { over: true });
       }) });
       near(S, j, (s) => {
         s.part('wood', (q) => { q.limb(0, 6, 0.8, 0, -6, 0.8); q.limb(-2.4, 6, 0.9, 2.4, 6, 0.9); }, { shade: false });
         s.part('steel', (q) => q.poly([[-2.6, -5], [2.6, -5], [3, -17], [0, -23], [-3, -17]], { bevel: 1.8 }), { shade: false });
         s.line(0, -6, 0, -13, 'iron', 2);
       });
-      arm(S, j, true, { skin, sleeve: 'dark', long: true });
+      arm(S, j, true, { skin, sleeve: 'dark', long: true, cuff: 'linen' });
     },
   },
   // Scout: ears as long as an arm, for hearing who is on the other bank, and a net of river stones that outweighs the scout.

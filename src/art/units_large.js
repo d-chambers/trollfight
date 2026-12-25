@@ -126,7 +126,7 @@ export const BEASTS = {
       S.pop(); S.pop(); S.pop();
     },
   },
-  // Golem: dressed stone and field stone stacked in the shape of a temper.
+  // Golem: dressed stone and field stone stacked in the shape of a temper. It used to be a cottage.
   cragling: {
     large: true, style: 'pound', magic: 'earth',
     draw(S, p, { anim, frame }) {
@@ -160,8 +160,14 @@ export const BEASTS = {
       // The torso is a bridge arch with a light burning under it.
       rock([[cx - 18 + sh, cy - 8], [cx - 13 + sh, cy - 18], [cx + 8 + sh, cy - 19], [cx + 18 + sh, cy - 9], [cx + 14, cy + 8], [cx + 4, cy + 13], [cx - 13, cy + 8]], { bevel: 6 });
       seams(S, [[cx - 14, cy - 4, cx - 5, cy - 2], [cx - 5, cy - 2, cx - 6, cy + 7], [cx + 6, cy - 3, cx + 15, cy - 5], [cx + 6, cy - 3, cx + 7, cy + 8], [cx - 5, cy - 2, cx + 6, cy - 3], [cx - 9, cy - 14, cx - 7, cy - 8]], rk, 1);
-      S.part('dark', (s) => s.poly([[cx - 2, cy + 6], [cx - 2, cy + 1], [cx + 1, cy - 1], [cx + 4, cy + 1], [cx + 4, cy + 6]], { bevel: 1 }), { flat: 1, shade: false });
-      S.dots([[cx, cy + 2], [cx + 1, cy + 2], [cx, cy + 4], [cx + 1, cy + 4]], 'storm', dead ? 2 : 4).dot(cx + 1, cy + 3, 'storm', 5);
+      S.at(cx + 1, cy + 1, 0.04, (s) => { // the front door, with somebody's lamp still on behind it
+        s.part('wood', (q) => q.poly([[-6.4, 9], [-6.4, -5], [-3, -9], [3, -9], [6.4, -5], [6.4, 9]], { bevel: 1.4 }), { shade: false }); s.part('storm', (q) => q.poly([[-4.4, 8], [-4.4, -4], [-2, -7], [2, -7], [4.4, -4], [4.4, 8]], { bevel: 1 }), { flat: dead ? 1 : 4, shade: false, line: false });
+        s.part('russet', (q) => q.poly([[-4.4, 8.4], [-4.4, -4], [-1.6, -7], [1.6, -5], [1.6, 10]], { bevel: 1 }), { shade: false }); s.dot(0.4, 2, 'brass', 5).line(-3, -2, 0, -1, 'russet', 1).line(-3, 3, 0, 4, 'russet', 1);
+      });
+      S.at(cx - 13 + sh, cy - 15, -0.12 + p.lean * 0.4, (s) => { // it was a cottage, until the rent went up
+        s.part('clay', (q) => q.poly([[-4, 2], [-3.6, -17], [4, -17], [4.4, 2]], { bevel: 1.6 })); s.part(rk, (q) => q.limb(-4.6, -17.6, 1.6, 5, -17.6, 1.6)); for (const [a, b] of [[-3, -13], [0, -10], [-3, -7], [1, -14], [1, -5]]) s.line(a, b, a + 2.4, b, 'clay', 1, { over: true });
+        if (!dead) for (const [a, b] of [[0, -21], [-2, -23], [-1, -25], [-4, -26], [-3, -28]]) s.raw(...s.pt(a - p.sway, b), s.id('shroud'), 4, 1);
+      });
       S.part('mosstuft', (s) => { s.ball(cx - 15 + sh, cy - 16, 8, 4); s.ball(cx - 18 + sh, cy - 12, 4, 6); s.limb(cx + 14 + sh, cy - 13, 3, cx + 17 + sh, cy - 6, 1.4); });
       S.dots([[cx - 18 + sh, cy - 18], [cx - 12 + sh, cy - 18], [cx - 20 + sh, cy - 11]], 'mosstuft', 5);
       S.at(cx + 8 + sh * 1.6 + p.head[0], cy - 20 + p.head[1], p.lean * 0.4, (s) => {

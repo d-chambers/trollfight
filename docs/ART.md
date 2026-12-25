@@ -39,7 +39,8 @@ One idea each, taken from their trade and story, that nobody else has and that s
 | `banneret` | A quilt everybody gave a square for; the best saucepan as a helm | |
 | `dollwright` | A rack of spare clay limbs | |
 | `hearthlord` | Sou'wester, and the lamp off Mudwick Span on its bracket | |
-| `mossback`, `cragling`, `barrow_giant` | A garden, a temper, a hillside | |
+| `mossback`, `barrow_giant` | A garden on a shell; a hillside that sat up | |
+| `cragling` | It was a cottage: front door ajar in its chest, chimney on its shoulder | |
 | `bridgewyrm` | Surfaced under a bridge and kept it, toll house and all | |
 | `gloomgriff` | A laundry basket with two passengers | |
 
@@ -50,7 +51,9 @@ The Parade are kept a little too neat. What was somebody's is still there, press
 | `paleling` | Wrapped like a present: ironed sheet, bow, label on the wrist |
 | `pale_guard` | Guards the front door they were carried out of; its old paint is the only colour allowed. Helm: a candle snuffer |
 | `candlebearer` | Wears somebody's chandelier; the wax has made a cape |
-| `drummer`, `mourner`, `bonewagon` | A drum wider than the drummer; nobody's feet; its own dead for a team |
+| `drummer` | A metronome for a hat, so that somebody keeps the drummer in time |
+| `mourner` | Every handkerchief she was ever lent, knotted corner to corner |
+| `bonewagon` | Its own dead for a team |
 | `paradesman` | A good coat on a pole, for whoever comes along next |
 | `parade_marshal` | A collar starched until it stands up without them |
 
