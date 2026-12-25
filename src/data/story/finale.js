@@ -678,7 +678,7 @@ export const finale = {
           { speaker: 'white_king', text: "Grumma Sedge isn't with you. I'd hoped she might be. How's her knee?" },
           {
             speaker: null,
-            text: "You tell him that she couldn't come. He closes his eyes for a moment, and marks his place.",
+            text: "You tell him that she's laid out, by the door. He closes his eyes for a moment, and marks his place.",
           },
           {
             speaker: 'white_king',
@@ -956,7 +956,7 @@ export const finale = {
             text: "I'll do that one. That one's mine.",
             or: {
               speaker: null,
-              text: "You do that one first. You say it's from his mum, who would have come. Then people start to put their hands out for a page.",
+              text: "Somebody takes the paper out of your hand. It's Grumma, who was laid out by the door. She has heard whose name is next, and she has got up.",
             },
           },
         ],
@@ -1122,7 +1122,10 @@ export const finale = {
             speaker: null,
             text: 'The voice is getting nearer. The King is walking down the hall to your door, reading as he comes.',
           },
-          { speaker: 'white_king', text: "Arlo Adder. Bette Adder. I'm on my way. Tam Ashby. I'm so sorry to have kept you waiting." },
+          {
+            speaker: 'white_king',
+            text: "Arlo Adder. Bette Adder. I'm on my way. Tam Ashby. I'm so sorry to have kept you waiting.",
+          },
           {
             speaker: 'hodd',
             text: 'He is coming to our door in person. I would like there to be somebody standing on it.',

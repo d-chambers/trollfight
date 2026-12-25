@@ -425,9 +425,11 @@ export const endings = {
       },
       father_you: {
         lines: [
+          { speaker: null, text: 'Nettle has been looking along the third row since the first morning.' },
           {
-            speaker: null,
-            text: "There's a Crake in the third row. His children ought to be here to do it. You do it for them, slowly, and in full.",
+            speaker: 'nettle',
+            text: "Aldous Crake. Dad. Rush can't be here, so I'm doing both parts. He's told me how his goes.",
+            or: { speaker: null, text: "There's a Crake in that row. You do it for his children, slowly, and in full." },
           },
         ],
         branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
@@ -462,16 +464,51 @@ export const endings = {
           { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'home_kept' },
           {
             when: {
-              type: 'not',
-              of: {
-                type: 'all',
-                of: [
-                  { type: 'hasCharacter', characterId: 'grumma', alive: true },
-                  { type: 'hasCharacter', characterId: 'hodd', alive: true },
-                  { type: 'hasCharacter', characterId: 'nettle', alive: true },
-                  { type: 'hasCharacter', characterId: 'pell', alive: true },
-                ],
-              },
+              type: 'any',
+              of: [
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'tansy' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'tansy', alive: true } },
+                  ],
+                },
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'isk' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'isk', alive: true } },
+                  ],
+                },
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'mump' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'mump', alive: true } },
+                  ],
+                },
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'rush' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'rush', alive: true } },
+                  ],
+                },
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'ottoline' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'ottoline', alive: true } },
+                  ],
+                },
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'olm' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'olm', alive: true } },
+                  ],
+                },
+              ],
             },
             next: 'mended',
           },
@@ -489,16 +526,51 @@ export const endings = {
         branches: [
           {
             when: {
-              type: 'not',
-              of: {
-                type: 'all',
-                of: [
-                  { type: 'hasCharacter', characterId: 'grumma', alive: true },
-                  { type: 'hasCharacter', characterId: 'hodd', alive: true },
-                  { type: 'hasCharacter', characterId: 'nettle', alive: true },
-                  { type: 'hasCharacter', characterId: 'pell', alive: true },
-                ],
-              },
+              type: 'any',
+              of: [
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'tansy' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'tansy', alive: true } },
+                  ],
+                },
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'isk' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'isk', alive: true } },
+                  ],
+                },
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'mump' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'mump', alive: true } },
+                  ],
+                },
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'rush' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'rush', alive: true } },
+                  ],
+                },
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'ottoline' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'ottoline', alive: true } },
+                  ],
+                },
+                {
+                  type: 'all',
+                  of: [
+                    { type: 'hasCharacter', characterId: 'olm' },
+                    { type: 'not', of: { type: 'hasCharacter', characterId: 'olm', alive: true } },
+                  ],
+                },
+              ],
             },
             next: 'mended',
           },
@@ -525,7 +597,7 @@ export const endings = {
         lines: [
           {
             speaker: null,
-            text: 'The ones who were laid out are on their feet, and home. The temples have not sent anybody a bill.',
+            text: 'The last of those who were laid out are on their feet again. The temples have not sent anybody a bill.',
           },
         ],
         next: 'home2',
@@ -878,11 +950,21 @@ export const endings = {
               of: [
                 { type: 'flag', flag: 'story_rush_joined' },
                 { type: 'hasCharacter', characterId: 'nettle', alive: true },
+                { type: 'hasCharacter', characterId: 'rush' },
               ],
             },
             next: 'rush_out',
           },
-          { when: { type: 'hasCharacter', characterId: 'nettle', alive: true }, next: 'nettle' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'not', of: { type: 'flag', flag: 'story_rush_joined' } },
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+              ],
+            },
+            next: 'nettle',
+          },
           {
             when: {
               type: 'any',
@@ -1047,11 +1129,21 @@ export const endings = {
               of: [
                 { type: 'flag', flag: 'story_rush_joined' },
                 { type: 'hasCharacter', characterId: 'nettle', alive: true },
+                { type: 'hasCharacter', characterId: 'rush' },
               ],
             },
             next: 'rush_out',
           },
-          { when: { type: 'hasCharacter', characterId: 'nettle', alive: true }, next: 'nettle' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'not', of: { type: 'flag', flag: 'story_rush_joined' } },
+                { type: 'hasCharacter', characterId: 'nettle', alive: true },
+              ],
+            },
+            next: 'nettle',
+          },
           {
             when: {
               type: 'any',
