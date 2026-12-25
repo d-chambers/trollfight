@@ -67,8 +67,9 @@ export function siegeNotice(ui, app, { siteId, squadId, losesMap = true, onShow,
   const news = `${ask.squadData(squadId)?.name ?? 'The Parade'} is at the gate of ${site.name}. It falls in ${left}, at ${at}${losesMap ? ', and the map is lost with it' : ''}. Beat them, or get a squad there first.`;
   const { text } = app.content.story;
   const mapId = session.game.map.id;
-  const isBase = site.type === 'base';
-  const plea = isBase && losesMap && text[`siege_${mapId}`];
+  // The last base the player has, not a hall taken from the enemy.
+  const isHome = site.type === 'base' && losesMap;
+  const plea = isHome && text[`siege_${mapId}`];
   const speaker = text[`siege_${mapId}_speaker`];
   const w = 340;
   const said = plea ? Math.max(38, blockHeight(plea, 'body', w - 72)) + 8 : 0;
@@ -88,7 +89,7 @@ export function siegeNotice(ui, app, { siteId, squadId, losesMap = true, onShow,
     },
   });
   ui.icon('warning', x + 8, y + 5, { size: 16 });
-  ui.text(isBase ? 'Your base is under attack' : `${site.name} is under attack`, x + 30, y + 7, { w: w - 40 });
+  ui.text(isHome ? 'Your base is under attack' : `${site.name} is under attack`, x + 30, y + 7, { w: w - 40 });
   if (plea) {
     ui.paint((ctx) => drawPortrait(ctx, speaker, x + 12, y + 28, 38));
     ui.block(plea, x + 58, y + 30, w - 72, { color: C.gold });
