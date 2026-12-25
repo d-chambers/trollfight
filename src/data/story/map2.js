@@ -25,6 +25,52 @@ export const map2 = {
             speaker: 'hodd',
             text: 'The towns here are divided. Some will be glad to see us. Some have full cellars for the first time, and will want to know what we are for.',
           },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_courier_left' }, next: 'boy' },
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'letter' },
+        ],
+        next: 'ask',
+      },
+      boy: {
+        effects: [{ type: 'reputation', amount: -3 }],
+        lines: [
+          {
+            speaker: null,
+            text: 'In the third row is a boy with his hat on straight. He is hoeing beside a woman, and the two of them are in perfect step.',
+          },
+          { speaker: 'nettle', text: "That's him from the road. He found her, then." },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'story_class_walks' }, next: 'letter' }],
+        next: 'ask',
+      },
+      letter: {
+        lines: [{ speaker: 'hodd', text: 'Before we go on. There is news of the school.' }],
+        next: 'letter_road',
+        branches: [{ when: { type: 'flag', flag: 'story_marrable_spared' }, next: 'letter_open' }],
+      },
+      letter_open: {
+        effects: [{ type: 'reputation', amount: -3 }],
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'Miss Marrable writes that attendance is full. The other parents are keeping theirs at home, until they get used to it.',
+          },
+        ],
+        next: 'ask',
+      },
+      letter_road: {
+        effects: [{ type: 'reputation', amount: -3 }],
+        lines: [
+          {
+            speaker: 'nettle',
+            text: 'Somebody saw a teacher going north, with seven. People came out to wave. Then they went in again.',
+          },
+        ],
+        next: 'ask',
+      },
+      ask: {
+        lines: [
           {
             speaker: 'nettle',
             text: "Rush is with this lot. He drums. If it comes to a fight with the drummers, I'd like to be there. I'd like not to be late.",
@@ -311,7 +357,27 @@ export const map2 = {
             text: 'Forty-one years of work. They walked out of it in a quarter of an hour. Several of them left the flowers.',
           },
         ],
-        branches: [{ when: { type: 'reputation', max: 39 }, next: 'refuse' }],
+        branches: [
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'reputation', max: 39 },
+                {
+                  type: 'any',
+                  of: [
+                    { type: 'flag', flag: 'story_kept', is: 2 },
+                    { type: 'flag', flag: 'story_kept', is: 3 },
+                    { type: 'flag', flag: 'story_kept', is: 4 },
+                    { type: 'flag', flag: 'story_kept', is: 5 },
+                    { type: 'flag', flag: 'story_kept', is: 6 },
+                  ],
+                },
+              ],
+            },
+            next: 'refuse',
+          },
+        ],
         next: 'willing',
       },
       refuse: {
@@ -435,6 +501,29 @@ export const map2 = {
           {
             speaker: null,
             text: 'Under the sacks is what the farmer was really worried about: a purse, and something wrapped in oilcloth.',
+          },
+        ],
+        choices: [
+          {
+            id: 'send',
+            text: 'Send the corn down to Hollowell, for spring.',
+            effects: [{ type: 'flag', flag: 'story_corn_sent', value: true }, { type: 'reputation', amount: 1 }],
+            next: 'send',
+          },
+          {
+            id: 'sell',
+            text: 'Sell it. There are wages to pay. (400)',
+            effects: [{ type: 'flag', flag: 'story_corn_sold', value: true }, { type: 'gold', amount: 400 }],
+            next: 'sell',
+          },
+        ],
+      },
+      send: { lines: [{ speaker: 'nettle', text: 'Half a mile. It took them thirty-one years to get it half a mile.' }] },
+      sell: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'Four hundred. It is a fair price, and we are eleven days behind with the wages. I have checked both.',
           },
         ],
       },
@@ -576,7 +665,7 @@ export const map2 = {
           },
           {
             speaker: 'hodd',
-            text: 'I have done the sum. He is not lying about it. Without the late crop, the hills will be short by a third.',
+            text: 'I have done the sum. He is not lying about it. Without the late crop, the hills are short by a third. That is three thousand suppers.',
           },
           { speaker: 'nettle', text: "They're people." },
           { speaker: 'hodd', text: 'Yes. I did not have a column for that, so I am saying it aloud.' },
@@ -587,19 +676,18 @@ export const map2 = {
             text: "Let them go. We'll be short together.",
             effects: [
               { type: 'flag', flag: 'story_harvest_released', value: true },
-              { type: 'reputation', amount: 6 },
+              { type: 'reputation', amount: 2 },
               { type: 'unit', scope: 'leader', change: { alignment: 4 } },
             ],
             next: 'release',
           },
           {
             id: 'keep',
-            text: "Until the crop is in. Then we'll let them go.",
+            text: 'Just until the crop is in. Then we let them go.',
             effects: [
               { type: 'flag', flag: 'story_harvest_kept', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: 1 },
               { type: 'gold', amount: 600 },
-              { type: 'reputation', amount: -6 },
-              { type: 'unit', scope: 'leader', change: { alignment: -4 } },
             ],
             next: 'keep',
           },
@@ -709,7 +797,7 @@ export const map2 = {
             text: '"Dob Fennel. You\'re paid up. Cross over."',
             effects: [
               { type: 'flag', flag: 'story_dob_paid', value: true },
-              { type: 'reputation', amount: 4 },
+              { type: 'reputation', amount: 2 },
               { type: 'unit', scope: 'leader', change: { alignment: 3 } },
             ],
             next: 'pay',
@@ -719,8 +807,7 @@ export const map2 = {
             text: '"Dob Fennel." And nothing else.',
             effects: [
               { type: 'flag', flag: 'story_dob_called', value: true },
-              { type: 'reputation', amount: -8 },
-              { type: 'unit', scope: 'leader', change: { alignment: -8 } },
+              { type: 'addFlag', flag: 'story_kept', amount: 1 },
             ],
             next: 'call',
           },
@@ -792,8 +879,8 @@ export const map2 = {
             speaker: null,
             text: 'He gets up. He looks at you, politely, like someone waiting to be told which way the kitchen is.',
           },
-          { speaker: 'nettle', text: 'No. No, no. What did you do?', mood: 'alarmed' },
-          { speaker: 'pell', text: 'Put it back. Can you put it back?' },
+          { speaker: 'nettle', text: "Dob? He said it. Did you hear? That's him. That's his voice." },
+          { speaker: 'pell', text: "That's... It is, isn't it? It sounds just like him." },
           {
             speaker: 'grumma',
             text: 'That\'s just how he sounded. The first one. "Here." Clear as a bell.',
@@ -804,8 +891,7 @@ export const map2 = {
             text: 'He reaches for the pot. Grumma gets to it first. He lets her have it. He does not ask what was in it.',
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_isk_joined' }, next: 'isk_go' }],
-        next: 'mump',
+        next: 'flasks',
       },
       isk_go: {
         effects: [{ type: 'leave', characterId: 'isk' }, { type: 'flag', flag: 'story_isk_left', value: true }],
@@ -931,6 +1017,15 @@ export const map2 = {
             effects: [{ type: 'flag', flag: 'story_camp2_mump', value: true }],
             next: 'mump_sit',
           },
+          {
+            id: 'accounts',
+            text: "Go over Hodd's open receipts.",
+            when: {
+              type: 'any',
+              of: [{ type: 'flag', flag: 'story_night_watch' }, { type: 'flag', flag: 'story_class_walks' }],
+            },
+            next: 'accounts',
+          },
           { id: 'sleep', text: 'Try to sleep.', next: 'sleep' },
         ],
       },
@@ -1045,6 +1140,80 @@ export const map2 = {
             text: 'You wake twice. Both times he is standing where you left him, facing north, moving his feet a very little.',
           },
         ],
+      },
+      flasks: {
+        effects: [{ type: 'item', itemId: 'soup_flask', count: 6 }],
+        lines: [
+          {
+            speaker: null,
+            text: 'When you next look round he has filled six flasks and stoppered them, and set them in a row. Nobody had asked him to.',
+          },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'story_isk_joined' }, next: 'isk_go' }],
+        next: 'mump',
+      },
+      accounts: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'These are still open. Each of them can be closed. It takes money, and somebody has to walk there and say it.',
+          },
+        ],
+        choices: [
+          {
+            id: 'watch',
+            text: 'The night watch at Mudwick. (200)',
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_night_watch' }, { type: 'gold', min: 200 }] },
+            effects: [
+              { type: 'gold', amount: -200 },
+              { type: 'flag', flag: 'story_night_watch', value: false },
+              { type: 'flag', flag: 'story_watch_paid', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: -1 },
+              { type: 'reputation', amount: 1 },
+            ],
+            next: 'closed_watch',
+          },
+          {
+            id: 'class',
+            text: "Marrable's seven. (400)",
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_class_walks' }, { type: 'gold', min: 400 }] },
+            effects: [
+              { type: 'gold', amount: -400 },
+              { type: 'flag', flag: 'story_class_walks', value: false },
+              { type: 'flag', flag: 'story_class_paid', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: -1 },
+              { type: 'reputation', amount: 2 },
+            ],
+            next: 'closed_class',
+          },
+          { id: 'back', text: 'Leave them for tonight.', next: 'hub' },
+        ],
+      },
+      closed_watch: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Hodd sends three living trolls to the bridge, with wages, and a list. Eleven receipts come back with the next carter.',
+          },
+          {
+            speaker: 'hodd',
+            text: 'Mrs. Pilcher asked if the scarf could go with him. There is no rule against it.',
+          },
+        ],
+        next: 'hub',
+      },
+      closed_class: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "I'll go. I ran home from that school every day for six years. I can run back.",
+          },
+          {
+            speaker: null,
+            text: "She takes the money for horses, and is gone two nights. She says that Bo took two goes. She doesn't say anything else until supper.",
+          },
+        ],
+        next: 'hub',
       },
     },
   },

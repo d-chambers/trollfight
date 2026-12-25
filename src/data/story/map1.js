@@ -71,7 +71,10 @@ export const map1 = {
             speaker: null,
             text: 'Nettle points, straight along the road from the bridge: over one river, over the next, and there, on stilts, a roof with a bell on it.',
           },
-          { speaker: 'nettle', text: "That's the school. Keep the sun behind you after dinner and you can't miss it." },
+          {
+            speaker: 'nettle',
+            text: "That's the school. Keep the sun behind you after dinner and you can't miss it.",
+          },
           { speaker: 'grumma', text: 'Off you go, then. Mind the step.' },
         ],
       },
@@ -187,7 +190,10 @@ export const map1 = {
             speaker: 'grumma',
             text: "The dead ones get up again after, dear. So long as one of their squad's left standing, the ones we felled come back.",
           },
-          { speaker: 'pell', text: "So fell every one, or finish them with fire, or a good strong light. Then they stay down. I've checked. From behind Hodd." },
+          {
+            speaker: 'pell',
+            text: "So fell every one, or finish them with fire, or a good strong light. Then they stay down. I've checked. From behind Hodd.",
+          },
           {
             speaker: 'hodd',
             text: 'The squad that did more harm won, and the other was pushed back. I realise that is a bleak sort of sum. It is the one used.',
@@ -290,7 +296,10 @@ export const map1 = {
     nodes: {
       open: {
         lines: [
-          { speaker: 'hodd', text: 'I must object. There is nobody on our bridge. If they take it, we have lost, and I will have to write that down.' },
+          {
+            speaker: 'hodd',
+            text: 'I must object. There is nobody on our bridge. If they take it, we have lost, and I will have to write that down.',
+          },
           {
             speaker: 'nettle',
             text: "A squad sat inside having its tea doesn't count. Send one out to stand on the bridge, or call somebody back.",
@@ -484,24 +493,29 @@ export const map1 = {
           },
           {
             speaker: 'parader',
-            text: "Could you leave me where the drums'll find me? Only my mum's walking. She'll look round for me.",
+            text: "I've the pay satchel. Two hundred and fifty. It's no use to me. You can have it, if you'd put me where the drums'll find me.",
           },
+          { speaker: 'parader', text: "Only my mum's walking. She'll look round for me." },
         ],
         choices: [
           {
             id: 'grumma',
-            text: 'Fetch Grumma.',
+            text: '"Grumma! Over here."',
             effects: [
-              { type: 'reputation', amount: 3 },
-              { type: 'unit', scope: 'leader', change: { alignment: 2 } },
+              { type: 'reputation', amount: 1 },
+              { type: 'unit', scope: 'leader', change: { alignment: 1 } },
               { type: 'flag', flag: 'story_helped_courier', value: true },
             ],
             next: 'grumma',
           },
           {
             id: 'leave',
-            text: "Leave him where they'll find him.",
-            effects: [{ type: 'unit', scope: 'leader', change: { alignment: -2 } }],
+            text: 'Put him where he asks, and take the satchel.',
+            effects: [
+              { type: 'gold', amount: 250 },
+              { type: 'flag', flag: 'story_courier_left', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: 1 },
+            ],
             next: 'leave',
           },
         ],
@@ -512,7 +526,7 @@ export const map1 = {
           { speaker: 'grumma', text: "Hold still. It's a small hole. I've seen worse on a sieve." },
           {
             speaker: 'grumma',
-            text: "You can go and find your mum when you can walk. The ordinary way. She'll like that better, if there's any of her in there to like it.",
+            text: "Keep your satchel. You'll want the fare. You can go and find your mum when you can walk.",
           },
         ],
       },
@@ -520,6 +534,72 @@ export const map1 = {
         lines: [
           { speaker: null, text: 'You move him to the side of the road and put his hat straight. He thanks you.' },
           { speaker: null, text: 'You are a good way off before you realise you have been walking in step.' },
+        ],
+      },
+    },
+  },
+  map1_night_watch: {
+    id: 'map1_night_watch',
+    start: 'open',
+    background: 'bridge_night',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Word from Mudwick Span. Eleven of the steady are standing in the reeds, past the lamp. Their drummer fell, and nobody has told them what to do.',
+          },
+          {
+            speaker: 'hodd',
+            text: 'I know them. Mr. Pilcher is third along. His wife has been down with his scarf.',
+          },
+          {
+            speaker: 'nettle',
+            text: "If somebody stood them on the bridge, the school's second squad wouldn't come. They won't march on their own. And we'd all get some sleep.",
+          },
+          { speaker: 'grumma', text: "There's rain coming in." },
+        ],
+        choices: [
+          {
+            id: 'post',
+            text: 'Put them on the bridge, until the school falls.',
+            effects: [
+              { type: 'flag', flag: 'story_night_watch', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: 1 },
+            ],
+            next: 'post',
+          },
+          {
+            id: 'names',
+            text: 'Read me their names, Hodd.',
+            effects: [{ type: 'flag', flag: 'story_watch_paid', value: true }, { type: 'reputation', amount: 1 }],
+            next: 'names',
+          },
+        ],
+      },
+      post: {
+        lines: [
+          {
+            speaker: null,
+            text: "They go up when they're asked, and stand very straight. In Mudwick they sleep with the shutters open, for the first time in a week.",
+          },
+          {
+            speaker: 'hodd',
+            text: 'No wages. No relief. I have looked for the drawback, and it is not in the accounts.',
+          },
+        ],
+      },
+      names: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Hodd reads, and you say the words into the reeds eleven times. Mrs. Pilcher does her own.',
+          },
+          {
+            speaker: 'nettle',
+            text: "That second squad'll come, then. Tomorrow, about ten. I'd have somebody on the bridge.",
+          },
         ],
       },
     },
@@ -630,6 +710,10 @@ export const map1 = {
             speaker: 'marrable',
             text: "I know what you do. I know the words. If you mean to do it, please don't make me choose the order.",
           },
+          {
+            speaker: 'marrable',
+            text: "Or you might leave them with me. The King sends us coal money, four hundred, and we don't feel the cold. I'd like you to have it.",
+          },
         ],
         choices: [
           {
@@ -637,7 +721,7 @@ export const map1 = {
             text: 'Say it for them, one by one.',
             effects: [
               { type: 'flag', flag: 'story_class_paid', value: true },
-              { type: 'reputation', amount: 5 },
+              { type: 'reputation', amount: 3 },
               { type: 'unit', scope: 'leader', change: { alignment: 3 } },
             ],
             next: 'pay',
@@ -651,15 +735,19 @@ export const map1 = {
             },
             effects: [
               { type: 'flag', flag: 'story_class_paid', value: true },
-              { type: 'reputation', amount: 7 },
+              { type: 'reputation', amount: 4 },
               { type: 'unit', scope: 'leader', change: { alignment: 4 } },
             ],
             next: 'together',
           },
           {
             id: 'leave',
-            text: 'Leave them with her.',
-            effects: [{ type: 'flag', flag: 'story_class_walks', value: true }, { type: 'reputation', amount: -3 }],
+            text: 'Leave them with her. Just for now.',
+            effects: [
+              { type: 'flag', flag: 'story_class_walks', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: 1 },
+              { type: 'gold', amount: 400 },
+            ],
             next: 'leave',
           },
         ],
@@ -821,6 +909,7 @@ export const map1 = {
           { speaker: 'nettle', text: 'Us?' },
           { speaker: 'grumma', text: 'Pass me that pan.' },
         ],
+        branches: [{ when: { type: 'flag', flag: 'story_night_watch' }, next: 'watch' }],
         next: 'hub',
       },
       hub: {
@@ -877,6 +966,19 @@ export const map1 = {
             },
             effects: [{ type: 'flag', flag: 'story_camp1_tansy', value: true }],
             next: 'tansy',
+          },
+          {
+            id: 'relieve',
+            text: 'Relieve the night watch at the bridge. (200)',
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_night_watch' }, { type: 'gold', min: 200 }] },
+            effects: [
+              { type: 'gold', amount: -200 },
+              { type: 'flag', flag: 'story_night_watch', value: false },
+              { type: 'flag', flag: 'story_watch_paid', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: -1 },
+              { type: 'reputation', amount: 1 },
+            ],
+            next: 'relieved',
           },
           { id: 'sleep', text: 'Get some sleep.', next: 'sleep' },
         ],
@@ -974,6 +1076,30 @@ export const map1 = {
             text: 'Grumma is still up when you lie down. She is saying something under her breath, slowly, like someone reading a list.',
           },
         ],
+      },
+      watch: {
+        effects: [{ type: 'reputation', amount: -2 }],
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'The night watch at the bridge has given no trouble. People have begun going round by the ford.',
+          },
+          { speaker: 'hodd', text: 'I asked them why. They said it was only that nobody up there had coughed.' },
+        ],
+        next: 'hub',
+      },
+      relieved: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Hodd goes himself, and hires three living trolls on the way. He is back by morning with wet boots and eleven receipts.',
+          },
+          {
+            speaker: 'hodd',
+            text: 'Mrs. Pilcher asked if the scarf could go with him. There is no rule against it.',
+          },
+        ],
+        next: 'hub',
       },
     },
   },

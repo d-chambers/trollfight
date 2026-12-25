@@ -110,10 +110,10 @@ Speech habits are load-bearing: a line should be attributable with the name cove
 | Id | Name | Class | Where and condition | Personality and speech | Visual |
 | --- | --- | --- | --- | --- | --- |
 | `tansy` | Tansy Mire, she/her | `beastkeeper` | `map1`, liberate Eelmarket. Always willing, and the mossback (a level 3 `mossback`) comes too. | Talks to people the way she talks to cattle, calmly and with one hand on them. Trusts a troll by how they stand near an animal. | Big shoulders, reed hat, a mossback calf asleep on her boots. |
-| `isk` | Isk Sexton, they/them | `gravedancer` | `map2`, find Sexton's Rest. **Refuses below reputation 40.** If refused, comes to camp 2 on their own if Dob is paid up and reputation has reached 40. Leaves at camp 2 if Dob was called, and returns at camp 3 if he is then let go. | Out of work, professionally offended by the Parade. Precise and courteous. Measures people by eye. | Long, charcoal skin, a black coat brushed clean; spade ground to a sword edge. |
+| `isk` | Isk Sexton, they/them | `gravedancer` | `map2`, find Sexton's Rest. **Refuses below reputation 40, or with two or more deals open.** If refused, comes to camp 2 on their own if Dob is paid up and reputation has reached 40. Leaves at camp 2 if Dob was called, and returns at camp 3 if he is then let go. | Out of work, professionally offended by the Parade. Precise and courteous. Measures people by eye. | Long, charcoal skin, a black coat brushed clean; spade ground to a sword edge. |
 | `mump` | Mump Tarrow, he/him | `dollwright` | `map2`, liberate Rootmarket and pay his bill (300), or half at reputation 60. Any reputation. Asks again at camp 2. | Sells to both sides and says so. Finds conviction embarrassing. Is kind only when he thinks it looks like business. | Round, ochre, waxed moustache, clay to the elbows, a doll the size of a hand on his shoulder. |
 | `rush` | Rush Crake, he/him | `stonefist` | `map2`, meet him at Hollowell. Defects at reputation 45 or more, **or** if Marrable was spared. Parader drummer. | Nettle's older brother. Careful sentences, as if carrying something full. Joined because their father was dying. | Nettle's face, better fed; white wrist strip, drumsticks in belt, knuckles bandaged. |
-| `ottoline` | Ottoline Kerb, she/her | `banneret` | `map3`, liberate Coldkettle. Needs the old tally cuff, the sexton's ledger, or reputation 55. | Osk's quartermaster in the Breaking. Drily furious for three decades. Speaks in inventories. | Iron-haired, one arm, faded red war-banner worn as a shawl. |
+| `ottoline` | Ottoline Kerb, she/her | `banneret` | `map3`, liberate Coldkettle. Needs the old tally cuff, the sexton's ledger, or reputation 55. Refuses with three or more deals open. | Osk's quartermaster in the Breaking. Drily furious for three decades. Speaks in inventories. | Iron-haired, one arm, faded red war-banner worn as a shawl. |
 | `olm` | Olm, he/him | `barrow_giant` | `map3`, find Olm's Barrow. Joins if the player says to let the drums pass quietly, not if they try to order him. | Asleep since before the Pier Years. The drums woke him. Wants them stopped. Three to five words at a time. | Hill-sized, turf hair with a small tree in it, stone teeth, a nightcap made from a sail. |
 
 ### Parade commanders
@@ -142,26 +142,37 @@ Ids are for map data. Flavour text is in `src/data/story/towns.js`.
 
 ## Branches
 
-Reputation drifts with play. These choices set flags, and most are remembered aloud by somebody later.
+Kindness goes wrong a step at a time. Each map offers a deal a sensible, struggling player would take. It pays at once and in full, and most of its price comes later, when somebody notices. No choice announces a loss when it is made, because that would mark the right answer.
 
-| Choice | Where | Flags | What it does |
-| --- | --- | --- | --- |
-| Say Dunnock's last toll, or wait | Opening | `dunnock_paid` / `hesitated` | The King quotes it back at the end. |
-| Marrable's class | `map1` aftermath | `class_paid` / `class_walks` | Paying the seven raises reputation. Leaving them is kind to her and shows them again in the finale. |
-| Marrable herself | `map1` aftermath | `marrable_spared` / `marrable_banished` | Spared: Rush will hear Nettle out, and Marrable helps read in `hearth`. |
-| Rush | `map2` | `rush_joined` / `rush_refused` | Recruit. Refused, he is drumming at Halt. |
-| Harrow's harvest | `map2` aftermath | `harvest_kept` / `harvest_released` | Keep the steady picking and be paid well, or let them go and have a lean winter. The sensible choice is the King's choice. |
-| Dob | Camp 2 | `dob_paid` / `dob_called` | Say the toll, or read his name again. If called, he answers. Isk leaves. Dob carries the pot and no longer asks what is in it. |
-| Dob again | Camp 3, only if called | `dob_paid` / `dob_kept` | A second chance to let him go. |
-| Linnet | `map3` aftermath | `linnet_paid` / `linnet_sent` | Pay her up, or ask her to carry a message to Osk first. Sent, she stands with the player before the King. |
-| The roll | `finale` | `end_hearth` / `end_crown` / `end_ashes` | See below. |
+**`story_kept`** counts the "just until" deals still open, from 0 to 6. Every deal marked * below adds one. Closing it takes one away. Three or more closes `hearth`, turns Ottoline away, and makes the King, the finale and the `crown` ending speak of it as a habit. Two or more when the player meets Isk turns them away too.
+
+| Choice | Temptation, paid now | Price, paid later | Where it echoes | Way back |
+| --- | --- | --- | --- | --- |
+| Dunnock's last toll: say it, or wait | A moment longer | None | The King quotes it | None needed |
+| * The wounded boy (`map1_rout`): fetch Grumma, or do as he asks | 250 gold | Reputation -3 at `map2_intro` | He is hoeing beside his mother; the King; if helped, he is in the line in `hearth` | None |
+| * The night watch (`map1_night_watch`): eleven of the dead guard the base, or are paid up | Second Bell never comes | Reputation -2 in `camp1` | People go round by the ford; the King; the bridge in `ashes` | 200 gold, any camp |
+| * Marrable's class: pay them up, or leave them "just for now" | 400 gold | Reputation -3 at `map2_intro` | A letter; `pupils` squad in the finale; the King; `hearth` | 400 gold, `camp2` or `camp3` |
+| Marrable: spare or banish | None | None | Rush listens if she is spared; `hearth` | None needed |
+| Rush: go to his father, take him, or send him home | A recruit | Refused, he drums at Halt | `rush_drums` squad; endings | None |
+| The seed corn (`map2_dry_cellar`): send it on, or sell it | 400 gold | Reputation -2 in `camp3` | Ottoline counts forty sacks | None |
+| * Harrow's harvest: release them, or "just until the crop is in" | 600 gold | Reputation -6 and alignment -4 at `map3_intro`. Released, a cart of bread comes instead: reputation +4 | Bread nobody will take; the King; `hearth`, `ashes` | 900 gold, `camp3` |
+| * Dob: say the toll, or say his name | Dob back, and 6 soup flasks | Isk leaves at once. Reputation -4 and alignment -6 at `map3_intro` | `camp3`, the King, `crown`. `hearth` needs him released | Free, `camp3` |
+| The Frostpenny tray (`lib_frostpenny`): spend it, or carry it to the King | 700 gold | None | The King; who has pennies in `hearth` | None needed |
+| * The fallen (`map3_call`): read the list, or carry them to a temple | Every fallen troll stands at 50% | Reputation -4 in `camp3` | They never ask for seconds; the King | 1200 gold, `camp3` |
+| Linnet: pay her up, or ask her to come | The left aisle stands aside in the finale | She has to get up again | She tells the King; `hearth` | None needed |
+
+The kind answers give a little reputation at once (1 to 4).
+
+**Closing deals.** `camp1` offers the night watch alone. In `camp2` and `camp3`, "Go over Hodd's open receipts" lists every open deal the player can pay for. Ottoline comes to `camp3` by herself if she was put off by `story_kept` and it has fallen below 3.
+
+**Changing a price.** Closing prices are in the `accounts` node of `camp2` and `camp3`, and in the `relieve` choice of `camp1`'s `hub`. Each appears three times in its choice: the text, the `gold` condition and the `gold` effect.
 
 ### Endings
 
 After the King falls to one knee, the roll is on the floor and the next hour is due.
 
-- **`hearth`**, "Ask them to help you read." Needs reputation 60 or more, leader alignment 35 or more, and Dob not still walking. Otherwise the player can still ask, and sees why nobody can help before choosing again. The people the player freed come up the road. It takes three days to read everyone out. The last name is Osk's.
-- **`crown`**, "Read the next name. Just this hour." Always offered. Below reputation 30 it is the only option other than breaking the roll, and nobody is in the hall to object. Years later a small company with a soup pot crosses a bridge toward the player.
+- **`hearth`**, "Ask them to help you read." Needs reputation 60 or more, leader alignment 35 or more, Dob released, and `story_kept` of 2 or less. Otherwise the player can still ask, and sees why it cannot be done before choosing again. The people the player freed come up the road. It takes three days to read everyone out. The last name is Osk's.
+- **`crown`**, "Read the next name. Just this hour." Always offered. After three or more open deals the text treats it as what the player always does; after none, as a surprise. Below reputation 30 it is the only option other than breaking the roll, and nobody is in the hall to object. Years later a small company with a soup pot crosses a bridge toward the player.
 - **`ashes`**, "Tear the roll." Always offered. The drums stop everywhere at once. The steady lie down in fields, doorways and rivers, and nobody got to say anything. The war is won. The Hearthfolk and Paraders cannot look at each other, and the bridges stand empty.
 
 The player should be able to defend each choice at the moment they make it.
@@ -170,7 +181,7 @@ All story flags carry the prefix `story_` in data (`story_dob_paid`). The ending
 
 ## Wiring
 
-Scenes hold their own recruits, reputation, alignment and gold effects. Maps only need to start them.
+`story_kept` is a number. Scenes hold their own recruits, reputation, alignment and gold effects. Maps only need to start them.
 
 | Scene | Start it when |
 | --- | --- |
@@ -183,7 +194,9 @@ Scenes hold their own recruits, reputation, alignment and gold effects. Maps onl
 | `map1_toll_house`, `map1_grudge_island`, `map2_isk`, `map2_dry_cellar`, `map3_olm`, `map3_first_camp` | `onReveal` of `toll_house_under` (add 300 gold), `grudge_island` (add a card), `sextons_rest`, `dry_cellar` (add gold and an item), `olms_barrow`, `first_camp` |
 | `map1_rout` | One small living-Parader squad on `map1` is defeated |
 | `map2_dob` | `map2`, day 2, at dusk. If the map is won first, `camp2` covers it. |
-| `finale_prim` | Prim's squad is defeated |
+| `map1_night_watch` | `map1`, once, day 1 at 21:00, not in battle. `second_bell` and its message appear only without `story_night_watch`. |
+| `map3_call` | `map3`, once, when a large share of the army has fallen, not in battle |
+| `finale_prim` | Prim's squad is defeated. The `left_aisle` squad appears only without `story_linnet_sent`. |
 | `ending_hearth`, `ending_crown`, `ending_ashes` | `rules.endings`, on `story_end`, with `ashes` as the last always-matching entry. Each queues its own last scene. |
 | `tut_deploy`, `tut_move`, `tut_liberate`, `tut_card`, `tut_battle`, `tut_result`, `tut_formation`, `tut_night`, `tut_income`, `tut_temple`, `tut_shop`, `tut_enemy_near`, `tut_base_empty` | `map1` only, one at a time. See `src/data/story/map1.js`. |
 

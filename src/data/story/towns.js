@@ -811,8 +811,9 @@ export const liberations = {
         lines: [
           {
             speaker: null,
-            text: 'The mint is still warm. Every penny in the tray has been struck with the same face on both sides, and it is not a face you know.',
+            text: "The mint is still warm. In the tray are eleven hundred and four new pennies, each with a different name on the back. It's the first line.",
           },
+          { speaker: 'townsfolk', text: "He ordered those in spring. He's never sent for them." },
         ],
         branches: [
           { when: { type: 'reputation', min: 60 }, next: 'welcome' },
@@ -824,26 +825,55 @@ export const liberations = {
         lines: [
           {
             speaker: 'townsfolk',
-            text: "He asked us to do one for each of the first line. There's their names on the back, small. Would you take them up to him?",
+            text: "You're going up there. You could take them to him. Or, well, they're good silver. We'd understand it.",
           },
         ],
+        next: 'tray',
       },
       plain: {
         lines: [
           {
             speaker: 'townsfolk',
-            text: "You'll be wanting money. Everybody does, it's a mint. Take what's in the tray.",
+            text: "Take them up to him, or spend them. They're no use to us. You can't give change in somebody's name.",
           },
         ],
+        next: 'tray',
       },
       wary: {
+        lines: [{ speaker: 'townsfolk', text: "You'll be taking the tray, I expect. I thought that was how you did it." }],
+        next: 'tray',
+      },
+      tray: {
         lines: [
           {
-            speaker: 'townsfolk',
-            text: "Take it and go. That's how it's done, isn't it? I thought that was how you did it.",
+            speaker: 'hodd',
+            text: 'As silver, seven hundred. That would put a coat on everybody before the snow gets worse.',
+          },
+        ],
+        choices: [
+          {
+            id: 'spend',
+            text: 'Buy the coats. (700)',
+            effects: [{ type: 'flag', flag: 'story_pennies_spent', value: true }, { type: 'gold', amount: 700 }],
+            next: 'spend',
+          },
+          {
+            id: 'carry',
+            text: "Pack them. We'll take them up.",
+            effects: [{ type: 'flag', flag: 'story_pennies_carried', value: true }],
+            next: 'carry',
           },
         ],
       },
+      spend: {
+        lines: [
+          {
+            speaker: null,
+            text: "The mint master tips the tray into a sack, so that you needn't look at the names. It's kindly meant.",
+          },
+        ],
+      },
+      carry: { lines: [{ speaker: null, text: 'They weigh about as much as a child. People take turns.' }] },
     },
   },
   lib_sledgewright: {

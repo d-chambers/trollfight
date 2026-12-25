@@ -30,6 +30,22 @@ export const endings = {
           },
         ],
         branches: [
+          { when: { type: 'flag', flag: 'story_pennies_carried' }, next: 'pennies' },
+          { when: { type: 'flag', flag: 'story_pennies_spent' }, next: 'hat' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 1 },
+                { type: 'flag', flag: 'story_kept', is: 2 },
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'yours',
+          },
           { when: { type: 'flag', flag: 'story_marrable_spared' }, next: 'marrable' },
           { when: { type: 'flag', flag: 'story_marrable_banished' }, next: 'marrable2' },
         ],
@@ -156,6 +172,74 @@ export const endings = {
           },
         ],
       },
+      pennies: {
+        lines: [
+          {
+            speaker: null,
+            text: "There's a penny for each of the first line, with the right name on it. Prim gives them out. It turns out that Prim knows every face.",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_pennies_spent' }, next: 'hat' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 1 },
+                { type: 'flag', flag: 'story_kept', is: 2 },
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'yours',
+          },
+          { when: { type: 'flag', flag: 'story_marrable_spared' }, next: 'marrable' },
+          { when: { type: 'flag', flag: 'story_marrable_banished' }, next: 'marrable2' },
+        ],
+        next: 'rush',
+      },
+      hat: {
+        lines: [
+          {
+            speaker: null,
+            text: 'They run short of pennies on the first morning. Hodd goes down the line with his helmet. It comes back full, and he goes round again.',
+          },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 1 },
+                { type: 'flag', flag: 'story_kept', is: 2 },
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'yours',
+          },
+          { when: { type: 'flag', flag: 'story_marrable_spared' }, next: 'marrable' },
+          { when: { type: 'flag', flag: 'story_marrable_banished' }, next: 'marrable2' },
+        ],
+        next: 'rush',
+      },
+      yours: {
+        lines: [
+          {
+            speaker: null,
+            text: "Some of the names are yours to bring. You stand in the line for them like anybody else, and Hodd doesn't let you go in front.",
+          },
+        ],
+        next: 'rush',
+        branches: [
+          { when: { type: 'flag', flag: 'story_marrable_spared' }, next: 'marrable' },
+          { when: { type: 'flag', flag: 'story_marrable_banished' }, next: 'marrable2' },
+        ],
+      },
     },
   },
   ending_hearth_home: {
@@ -236,6 +320,35 @@ export const endings = {
         branches: [
           {
             when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'many',
+          },
+          {
+            when: {
+              type: 'not',
+              of: {
+                type: 'any',
+                of: [
+                  { type: 'flag', flag: 'story_kept', is: 1 },
+                  { type: 'flag', flag: 'story_kept', is: 2 },
+                  { type: 'flag', flag: 'story_kept', is: 3 },
+                  { type: 'flag', flag: 'story_kept', is: 4 },
+                  { type: 'flag', flag: 'story_kept', is: 5 },
+                  { type: 'flag', flag: 'story_kept', is: 6 },
+                ],
+              },
+            },
+            next: 'first',
+          },
+          {
+            when: {
               type: 'all',
               of: [
                 { type: 'flag', flag: 'story_dob_called' },
@@ -272,6 +385,65 @@ export const endings = {
           { speaker: null, text: "Nobody has done anything about it. You find that you're on your feet." },
         ],
       },
+      many: {
+        lines: [
+          {
+            speaker: null,
+            text: "Before light the others come up the road, the ones you'd left standing here and there. You don't remember sending. They all know your voice.",
+          },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'not',
+              of: {
+                type: 'any',
+                of: [
+                  { type: 'flag', flag: 'story_kept', is: 1 },
+                  { type: 'flag', flag: 'story_kept', is: 2 },
+                  { type: 'flag', flag: 'story_kept', is: 3 },
+                  { type: 'flag', flag: 'story_kept', is: 4 },
+                  { type: 'flag', flag: 'story_kept', is: 5 },
+                  { type: 'flag', flag: 'story_kept', is: 6 },
+                ],
+              },
+            },
+            next: 'first',
+          },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+        ],
+        next: 'winter',
+      },
+      first: {
+        lines: [
+          {
+            speaker: null,
+            text: "You'd never once done it before today. It surprises you how ready it was, like a coat somebody had been holding out.",
+          },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+        ],
+        next: 'winter',
+      },
     },
   },
   ending_crown_bridge: {
@@ -301,12 +473,7 @@ export const endings = {
     background: 'court_roll',
     music: 'ending_ashes',
     nodes: {
-      open: {
-        lines: [
-          { speaker: 'white_king', text: "Oh. You didn't let me finish." },
-        ],
-        next: 'fallen',
-      },
+      open: { lines: [{ speaker: 'white_king', text: "Oh. You didn't let me finish." }], next: 'fallen' },
       fallen: {
         background: 'court_fallen',
         lines: [
@@ -411,6 +578,7 @@ export const endings = {
           },
         ],
         next: 'lamp',
+        branches: [{ when: { type: 'flag', flag: 'story_night_watch' }, next: 'eleven' }],
       },
       lamp: {
         background: 'bridge_lamp',
@@ -420,6 +588,15 @@ export const endings = {
             text: 'Mudwick Span. Rain. The step is loose. You light the lamp, because somebody might want to cross.',
           },
         ],
+      },
+      eleven: {
+        lines: [
+          {
+            speaker: null,
+            text: "There were eleven of them lying on the bridge at Mudwick, in a very straight row. Mrs. Pilcher won't come to the door.",
+          },
+        ],
+        next: 'lamp',
       },
     },
   },

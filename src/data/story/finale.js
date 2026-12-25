@@ -148,7 +148,14 @@ export const finale = {
           { speaker: 'white_king', text: "Fourth row, on the end. He's very good. He's never missed." },
         ],
         branches: [
+          { when: { type: 'flag', flag: 'story_pennies_carried' }, next: 'pennies' },
+          { when: { type: 'flag', flag: 'story_pennies_spent' }, next: 'no_pennies' },
           { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet' },
+          { when: { type: 'flag', flag: 'story_courier_left' }, next: 'boy' },
+          { when: { type: 'flag', flag: 'story_night_watch' }, next: 'watch' },
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'class' },
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
           {
             when: {
               type: 'all',
@@ -159,7 +166,18 @@ export const finale = {
             },
             next: 'dob',
           },
-          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
         ],
         next: 'count',
       },
@@ -175,6 +193,11 @@ export const finale = {
           { speaker: 'white_king', text: "Not now. Please. I'm late. I'm so sorry, Linnet Rook, not now." },
         ],
         branches: [
+          { when: { type: 'flag', flag: 'story_courier_left' }, next: 'boy' },
+          { when: { type: 'flag', flag: 'story_night_watch' }, next: 'watch' },
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'class' },
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
           {
             when: {
               type: 'all',
@@ -185,7 +208,18 @@ export const finale = {
             },
             next: 'dob',
           },
-          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
         ],
         next: 'count',
       },
@@ -197,6 +231,20 @@ export const finale = {
           },
           { speaker: 'white_king', text: "Then I needn't explain any of this to you." },
         ],
+        branches: [
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
+        ],
         next: 'count',
       },
       harvest: {
@@ -204,6 +252,31 @@ export const finale = {
           {
             speaker: 'white_king',
             text: "You left Jonas his pickers. Just until the crop's in. That was kind. That's all it is, you know. It's just until.",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
           },
         ],
         next: 'count',
@@ -261,6 +334,239 @@ export const finale = {
           },
         ],
       },
+      pennies: {
+        lines: [
+          {
+            speaker: null,
+            text: 'You put the sack of pennies down by him. He opens it, and reads a few of the backs.',
+          },
+          {
+            speaker: 'white_king',
+            text: "I'd meant to. I had them made, and I'd got as far as my coat. Then it was the hour.",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_pennies_spent' }, next: 'no_pennies' },
+          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet' },
+          { when: { type: 'flag', flag: 'story_courier_left' }, next: 'boy' },
+          { when: { type: 'flag', flag: 'story_night_watch' }, next: 'watch' },
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'class' },
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
+        ],
+        next: 'count',
+      },
+      no_pennies: {
+        lines: [
+          {
+            speaker: 'white_king',
+            text: 'I ordered some pennies once, from Frostpenny. I expect that they were needed for something.',
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet' },
+          { when: { type: 'flag', flag: 'story_courier_left' }, next: 'boy' },
+          { when: { type: 'flag', flag: 'story_night_watch' }, next: 'watch' },
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'class' },
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
+        ],
+        next: 'count',
+      },
+      boy: {
+        lines: [
+          {
+            speaker: 'white_king',
+            text: "You put a boy's hat straight, on the marsh road, and left him for his mother. She was so pleased. She'd have been pleased, I mean.",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_night_watch' }, next: 'watch' },
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'class' },
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
+        ],
+        next: 'count',
+      },
+      watch: {
+        lines: [
+          {
+            speaker: 'white_king',
+            text: "You've eleven on the bridge at Mudwick. Just until the school fell. It's been down some weeks now, hasn't it?",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_class_walks' }, next: 'class' },
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
+        ],
+        next: 'count',
+      },
+      class: {
+        lines: [
+          {
+            speaker: 'white_king',
+            text: "And Ebba has her seven. You couldn't, either. I don't think anyone could, who'd seen them.",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'harvest' },
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
+        ],
+        next: 'count',
+      },
+      company: {
+        lines: [
+          {
+            speaker: 'white_king',
+            text: "You read to your own, in the snow, on my road. I could hear it from here. You've a good voice for it.",
+          },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'alike',
+          },
+        ],
+        next: 'count',
+      },
+      alike: {
+        lines: [
+          {
+            speaker: 'white_king',
+            text: "I'm not trying to talk you into anything, {leader}. I only wondered if you'd noticed.",
+          },
+        ],
+        next: 'count',
+      },
     },
   },
   finale_outro: {
@@ -283,7 +589,21 @@ export const finale = {
           },
           { speaker: null, text: 'The paper is by your foot. The next name is Wick Sedge.' },
         ],
-        branches: [{ when: { type: 'reputation', max: 29 }, next: 'alone' }],
+        branches: [
+          { when: { type: 'reputation', max: 29 }, next: 'alone' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'habit',
+          },
+        ],
         next: 'choose',
       },
       alone: {
@@ -294,6 +614,20 @@ export const finale = {
           },
         ],
         next: 'choose',
+        branches: [
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'habit',
+          },
+        ],
       },
       choose: {
         lines: [{ speaker: null, text: 'The hour is due.' }],
@@ -307,6 +641,18 @@ export const finale = {
                 { type: 'reputation', min: 60 },
                 { type: 'leaderAlignment', min: 35 },
                 { type: 'flag', flag: 'story_dob_paid' },
+                {
+                  type: 'not',
+                  of: {
+                    type: 'any',
+                    of: [
+                      { type: 'flag', flag: 'story_kept', is: 3 },
+                      { type: 'flag', flag: 'story_kept', is: 4 },
+                      { type: 'flag', flag: 'story_kept', is: 5 },
+                      { type: 'flag', flag: 'story_kept', is: 6 },
+                    ],
+                  },
+                },
               ],
             },
             effects: [{ type: 'flag', flag: 'story_end', value: 'hearth' }],
@@ -321,6 +667,15 @@ export const finale = {
                 { type: 'reputation', max: 59 },
                 { type: 'leaderAlignment', max: 34 },
                 { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+                {
+                  type: 'any',
+                  of: [
+                    { type: 'flag', flag: 'story_kept', is: 3 },
+                    { type: 'flag', flag: 'story_kept', is: 4 },
+                    { type: 'flag', flag: 'story_kept', is: 5 },
+                    { type: 'flag', flag: 'story_kept', is: 6 },
+                  ],
+                },
               ],
             },
             next: 'try',
@@ -341,7 +696,21 @@ export const finale = {
       },
       try: {
         lines: [{ speaker: null, text: 'You turn round to ask them.' }],
-        branches: [{ when: { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } }, next: 'try_dob' }],
+        branches: [
+          { when: { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } }, next: 'try_dob' },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'try_kept',
+          },
+        ],
         next: 'try_nobody',
       },
       try_dob: {
@@ -394,6 +763,24 @@ export const finale = {
         ],
       },
       ashes: { lines: [{ speaker: null, text: 'It is only paper. It has been folded so often that it tears like cloth.' }] },
+      habit: {
+        lines: [
+          {
+            speaker: null,
+            text: 'You know how this goes. You\'ve stood just here before, and said "just until", and you meant it every time.',
+          },
+        ],
+        next: 'choose',
+      },
+      try_kept: {
+        lines: [
+          {
+            speaker: null,
+            text: "You think of your own, standing here and there down the road where you asked them to. You'd have to begin with those, and there are four minutes.",
+          },
+        ],
+        next: 'choose2',
+      },
     },
   },
 };

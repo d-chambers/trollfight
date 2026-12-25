@@ -13,6 +13,85 @@ export const map3 = {
             text: 'Last Chimney is well named. After it there is only the road, dead straight, and snow on either side as far as anybody has bothered to look.',
           },
           { speaker: 'hodd', text: 'There is no toll on this road. There is nobody to pay it to.' },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_harvest_kept' }, next: 'cart' },
+          { when: { type: 'flag', flag: 'story_harvest_released' }, next: 'loaves' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob_road',
+          },
+        ],
+        next: 'tells',
+      },
+      cart: {
+        effects: [{ type: 'reputation', amount: -6 }, { type: 'unit', scope: 'leader', change: { alignment: -4 } }],
+        lines: [
+          {
+            speaker: 'hodd',
+            text: "Harrow's carts are on time. They have come all night, every night. We have more bread than we can eat.",
+          },
+          {
+            speaker: 'nettle',
+            text: 'I tried to give some away at the last town. They said it was very good of us, and shut the door.',
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'story_harvest_released' }, next: 'loaves' },
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob_road',
+          },
+        ],
+        next: 'tells',
+      },
+      loaves: {
+        effects: [{ type: 'reputation', amount: 4 }],
+        lines: [
+          {
+            speaker: null,
+            text: 'A cart has caught up with you from the hills, two days late and short of a wheel. The loaves are all different sizes.',
+          },
+          { speaker: 'hodd', text: 'There is a note. "Picked by hand. Sorry about the shape."' },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob_road',
+          },
+        ],
+        next: 'tells',
+      },
+      dob_road: {
+        effects: [{ type: 'reputation', amount: -4 }, { type: 'unit', scope: 'leader', change: { alignment: -6 } }],
+        lines: [
+          {
+            speaker: null,
+            text: "Dob walks at the back with the pot. He hasn't asked how far it is. The ones who were walking behind him have moved up. They say it's warmer.",
+          },
+        ],
+        next: 'tells',
+      },
+      tells: {
+        lines: [
           { speaker: 'grumma', text: "Stop here a minute. Before you all get cold and won't listen." },
           {
             speaker: 'grumma',
@@ -94,6 +173,18 @@ export const map3 = {
             when: {
               type: 'any',
               of: [
+                { type: 'flag', flag: 'story_kept', is: 3 },
+                { type: 'flag', flag: 'story_kept', is: 4 },
+                { type: 'flag', flag: 'story_kept', is: 5 },
+                { type: 'flag', flag: 'story_kept', is: 6 },
+              ],
+            },
+            next: 'seen',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
                 { type: 'flag', flag: 'story_tally_cuff' },
                 { type: 'flag', flag: 'story_ledger' },
                 { type: 'reputation', min: 55 },
@@ -155,6 +246,19 @@ export const map3 = {
             speaker: 'ottoline',
             text: "Or go and look at the First Camp, off the road. There's nothing there. Look at it anyway.",
           },
+        ],
+      },
+      seen: {
+        effects: [
+          { type: 'flag', flag: 'story_ottoline_declined', value: true },
+          { type: 'flag', flag: 'story_ottoline_waiting', value: true },
+        ],
+        lines: [
+          {
+            speaker: 'ottoline',
+            text: 'You know, all right. I know this army, too. Very tidy. Nobody grumbling. I supplied one just like it.',
+          },
+          { speaker: 'ottoline', text: "Go on up. He'll be so pleased with you. I'm stopping here." },
         ],
       },
     },
@@ -258,6 +362,74 @@ export const map3 = {
       },
     },
   },
+  map3_call: {
+    id: 'map3_call',
+    start: 'open',
+    background: 'white_road',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: "The causeway, after dark. The ones who've been laid out are lying in the lee of a cart, in a row, under every blanket you have.",
+          },
+          {
+            speaker: 'pell',
+            text: "I've got the list of them. I'm not suggesting anything. It's a list. All anybody would have to do is read it out.",
+          },
+          {
+            speaker: 'grumma',
+            text: "They'd get up. I'll say that for it. You'd have your army back by breakfast.",
+            mood: 'grim',
+          },
+          {
+            speaker: 'nettle',
+            text: "And if we lose up here, he walks down to Mudwick. So I don't know. Don't look at me. I don't know.",
+          },
+        ],
+        choices: [
+          {
+            id: 'read',
+            text: "Read the list. Just until we're over the road.",
+            effects: [
+              { type: 'flag', flag: 'story_company_called', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: 1 },
+              { type: 'unit', scope: 'army', change: { revive: true, heal: 50 } },
+            ],
+            next: 'read',
+          },
+          {
+            id: 'carry',
+            text: "Carry them to a temple. We'll go short.",
+            effects: [{ type: 'reputation', amount: 2 }, { type: 'item', itemId: 'second_helping', count: 1 }],
+            next: 'carry',
+          },
+        ],
+      },
+      read: {
+        lines: [
+          {
+            speaker: null,
+            text: 'You read. One after another, all down the row, they say "Here." It is a very good sound. You find that you\'re smiling.',
+          },
+          { speaker: 'hodd', text: 'All present. I have never once been able to write that.' },
+        ],
+      },
+      carry: {
+        lines: [
+          {
+            speaker: null,
+            text: "It's six to a blanket and slow going, and there are fewer of you on the road in the morning.",
+          },
+          {
+            speaker: 'grumma',
+            text: "I'd one of these put by. That's one of them up, the ordinary way. It's a start.",
+          },
+        ],
+      },
+    },
+  },
   map3_boss: {
     id: 'map3_boss',
     start: 'open',
@@ -337,7 +509,7 @@ export const map3 = {
             text: '"Linnet Rook. You\'re paid up. Cross over."',
             effects: [
               { type: 'flag', flag: 'story_linnet_paid', value: true },
-              { type: 'reputation', amount: 4 },
+              { type: 'reputation', amount: 2 },
               { type: 'unit', scope: 'leader', change: { alignment: 3 } },
             ],
             next: 'pay',
@@ -350,12 +522,7 @@ export const map3 = {
           },
         ],
       },
-      pay: {
-        lines: [
-          { speaker: 'linnet', text: "That's it. That was the word." },
-        ],
-        next: 'coat',
-      },
+      pay: { lines: [{ speaker: 'linnet', text: "That's it. That was the word." }], next: 'coat' },
       coat: {
         background: 'halt_gate_open',
         lines: [
@@ -373,6 +540,10 @@ export const map3 = {
             text: 'It takes her a long time to stand up. Nobody helps, because she puts out a hand to say not to.',
           },
           { speaker: 'linnet', text: 'Yes. All right. That is a thing he has not been told.' },
+          {
+            speaker: 'linnet',
+            text: 'The left side of the hall was mine. I will ask them to let you by. They will do it, if I am standing.',
+          },
         ],
         next: 'close',
       },
@@ -400,6 +571,7 @@ export const map3 = {
           },
         ],
         branches: [
+          { when: { type: 'flag', flag: 'story_company_called' }, next: 'company' },
           {
             when: {
               type: 'all',
@@ -418,7 +590,7 @@ export const map3 = {
         lines: [
           {
             speaker: null,
-            text: 'Dob is standing where the firelight stops. He is holding the pot. Nobody has asked him to.',
+            text: 'Dob is standing where the firelight stops. He has filled four more flasks. Nobody asked him to.',
           },
           {
             speaker: 'grumma',
@@ -432,19 +604,16 @@ export const map3 = {
             text: '"Dob Fennel. You\'re paid up. Cross over."',
             effects: [
               { type: 'flag', flag: 'story_dob_paid', value: true },
-              { type: 'reputation', amount: 6 },
+              { type: 'addFlag', flag: 'story_kept', amount: -1 },
+              { type: 'reputation', amount: 4 },
               { type: 'unit', scope: 'leader', change: { alignment: 6 } },
             ],
             next: 'dob_pay',
           },
           {
             id: 'keep',
-            text: "After Halt. When it's finished.",
-            effects: [
-              { type: 'flag', flag: 'story_dob_kept', value: true },
-              { type: 'reputation', amount: -4 },
-              { type: 'unit', scope: 'leader', change: { alignment: -4 } },
-            ],
+            text: "Just until Halt. We'll need the flasks.",
+            effects: [{ type: 'flag', flag: 'story_dob_kept', value: true }, { type: 'item', itemId: 'soup_flask', count: 4 }],
             next: 'dob_keep',
           },
         ],
@@ -559,6 +728,20 @@ export const map3 = {
             effects: [{ type: 'flag', flag: 'story_camp3_olm', value: true }],
             next: 'olm',
           },
+          {
+            id: 'accounts',
+            text: "Go over Hodd's open receipts.",
+            when: {
+              type: 'any',
+              of: [
+                { type: 'flag', flag: 'story_night_watch' },
+                { type: 'flag', flag: 'story_class_walks' },
+                { type: 'flag', flag: 'story_harvest_kept' },
+                { type: 'flag', flag: 'story_company_called' },
+              ],
+            },
+            next: 'accounts',
+          },
           { id: 'sleep', text: 'Put the fire out.', next: 'sleep' },
         ],
       },
@@ -617,11 +800,9 @@ export const map3 = {
         ],
       },
       otty_sacks: {
-        lines: [
-          { speaker: null, text: "She doesn't answer for so long that you think she hasn't heard." },
-          { speaker: 'ottoline', text: 'Forty. Well, then. I could always count.' },
-        ],
-        next: 'hub',
+        lines: [{ speaker: null, text: "She doesn't answer for so long that you think she hasn't heard." }],
+        branches: [{ when: { type: 'flag', flag: 'story_corn_sold' }, next: 'sacks_sold' }],
+        next: 'sacks_sent',
       },
       olm: {
         lines: [{ speaker: 'olm', text: 'After. I sleep. Someone tell me who won.' }, { speaker: 'olm', text: 'Not soon.' }],
@@ -632,6 +813,195 @@ export const map3 = {
           {
             speaker: null,
             text: 'You lie in the dark and listen to him get to the end, and take a breath, and start again.',
+          },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_ottoline_waiting' },
+                {
+                  type: 'not',
+                  of: {
+                    type: 'any',
+                    of: [
+                      { type: 'flag', flag: 'story_kept', is: 3 },
+                      { type: 'flag', flag: 'story_kept', is: 4 },
+                      { type: 'flag', flag: 'story_kept', is: 5 },
+                      { type: 'flag', flag: 'story_kept', is: 6 },
+                    ],
+                  },
+                },
+              ],
+            },
+            next: 'otty_late',
+          },
+        ],
+      },
+      company: {
+        effects: [{ type: 'reputation', amount: -4 }],
+        lines: [
+          {
+            speaker: null,
+            text: "The ones you called back on the road are sitting together. They pass the bowls along when they're asked to.",
+          },
+          { speaker: 'grumma', text: "Not one of them's come up for seconds." },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+        ],
+        next: 'plans',
+      },
+      accounts: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'These are still open. Each of them can be closed. It takes money, and somebody has to walk there and say it.',
+          },
+        ],
+        choices: [
+          {
+            id: 'watch',
+            text: 'The night watch at Mudwick. (200)',
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_night_watch' }, { type: 'gold', min: 200 }] },
+            effects: [
+              { type: 'gold', amount: -200 },
+              { type: 'flag', flag: 'story_night_watch', value: false },
+              { type: 'flag', flag: 'story_watch_paid', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: -1 },
+              { type: 'reputation', amount: 1 },
+            ],
+            next: 'closed_watch',
+          },
+          {
+            id: 'class',
+            text: "Marrable's seven. (400)",
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_class_walks' }, { type: 'gold', min: 400 }] },
+            effects: [
+              { type: 'gold', amount: -400 },
+              { type: 'flag', flag: 'story_class_walks', value: false },
+              { type: 'flag', flag: 'story_class_paid', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: -1 },
+              { type: 'reputation', amount: 2 },
+            ],
+            next: 'closed_class',
+          },
+          {
+            id: 'harvest',
+            text: "Harrow's pickers. Hire hands instead. (900)",
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_harvest_kept' }, { type: 'gold', min: 900 }] },
+            effects: [
+              { type: 'gold', amount: -900 },
+              { type: 'flag', flag: 'story_harvest_kept', value: false },
+              { type: 'flag', flag: 'story_harvest_released', value: true },
+              { type: 'addFlag', flag: 'story_kept', amount: -1 },
+              { type: 'reputation', amount: 4 },
+              { type: 'unit', scope: 'leader', change: { alignment: 2 } },
+            ],
+            next: 'closed_harvest',
+          },
+          {
+            id: 'company',
+            text: 'The ones you called back on the road. (1200)',
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_company_called' }, { type: 'gold', min: 1200 }] },
+            effects: [
+              { type: 'gold', amount: -1200 },
+              { type: 'flag', flag: 'story_company_called', value: false },
+              { type: 'addFlag', flag: 'story_kept', amount: -1 },
+              { type: 'reputation', amount: 3 },
+            ],
+            next: 'closed_company',
+          },
+          { id: 'back', text: 'Leave them for tonight.', next: 'hub' },
+        ],
+      },
+      closed_watch: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Hodd sends three living trolls to the bridge, with wages, and a list. Eleven receipts come back with the next carter.',
+          },
+          {
+            speaker: 'hodd',
+            text: 'Mrs. Pilcher asked if the scarf could go with him. There is no rule against it.',
+          },
+        ],
+        next: 'hub',
+      },
+      closed_class: {
+        lines: [
+          {
+            speaker: 'nettle',
+            text: "I'll go. I ran home from that school every day for six years. I can run back.",
+          },
+          {
+            speaker: null,
+            text: "She takes the money for horses, and is gone two nights. She says that Bo took two goes. She doesn't say anything else until supper.",
+          },
+        ],
+        next: 'hub',
+      },
+      closed_harvest: {
+        lines: [
+          {
+            speaker: null,
+            text: 'The answer comes up by the bread cart. They got two thirds of it in. Harrow held the lantern while the names were read, and then he took his hat off.',
+          },
+        ],
+        next: 'hub',
+      },
+      closed_company: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Two healers come over from the Folded Hands. You sit with each of the called ones, and ask them something, and wait. It takes all night.',
+          },
+          { speaker: 'grumma', text: "That one's come back for seconds. Look at that. He says it wants salt." },
+        ],
+        next: 'hub',
+      },
+      sacks_sent: {
+        lines: [
+          { speaker: null, text: 'You tell her that they went to Hollowell, for spring.' },
+          { speaker: 'ottoline', text: 'Forty. Well, then. I could always count.' },
+        ],
+        next: 'hub',
+      },
+      sacks_sold: {
+        effects: [{ type: 'reputation', amount: -2 }],
+        lines: [
+          { speaker: 'ottoline', text: 'Forty. And what did you get for them?' },
+          {
+            speaker: null,
+            text: "You tell her. She says it's a fair price. She doesn't say anything else that evening.",
+          },
+        ],
+        next: 'hub',
+      },
+      otty_late: {
+        effects: [
+          { type: 'recruit', characterId: 'ottoline' },
+          { type: 'flag', flag: 'story_ottoline_joined', value: true },
+          { type: 'flag', flag: 'story_ottoline_waiting', value: false },
+        ],
+        lines: [
+          {
+            speaker: null,
+            text: 'Some time after that, somebody lights a candle by the baggage and starts counting the spoons.',
+          },
+          {
+            speaker: 'ottoline',
+            text: "I heard you'd been paying up. It's all down the road. So I've walked. Don't thank me, show me the accounts.",
           },
         ],
       },
