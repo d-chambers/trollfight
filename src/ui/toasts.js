@@ -67,7 +67,8 @@ export function createToasts() {
       for (const toast of list) if (!shown.includes(toast)) toast.at = null;
       for (const toast of shown) {
         const clear = (box) => free(box) && !taken.some((other) => overlaps(box, other));
-        if (!toast.at || !clear(toast.at)) toast.at = place(toast, spot, clear);
+        // One brought along from the last screen may sit where this one wants none.
+        if (!toast.at || !clear(toast.at) || toast.at.y < (spot.highest ?? 0)) toast.at = place(toast, spot, clear);
         if (!toast.at) continue; // No room: it waits for some.
         taken.push(toast.at);
         toast.age += dt;

@@ -334,7 +334,8 @@ export function createUi(app, { toast = () => {} } = {}) {
     /** What the mouse is asking about, for tests. */
     get tooltip() {
       const item = pointedAt();
-      return item && (item.tip || item.disabled) ? item.id : null;
+      const tip = typeof item?.tip === 'function' ? item.tip() : item?.tip;
+      return tip || item?.disabled ? item.id : null;
     },
     /** The scene has been hidden: what lies under the mouse now was not pointed at. */
     forgetHover() {
@@ -559,7 +560,7 @@ export function createUi(app, { toast = () => {} } = {}) {
     if (event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Escape' || event.code === 'Tab') {
       editing = null;
       if (event.code.endsWith('Enter')) onEnter?.();
-      return true;
+      return event.code !== 'Escape'; // Escape leaves the window as well
     }
     if (event.code === 'Backspace') onChange(event.ctrl ? '' : value.slice(0, -1));
     else if (event.key.length === 1 && !event.ctrl && value.length < max && /[\p{L}\p{N} '.-]/u.test(event.key)) {

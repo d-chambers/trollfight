@@ -132,7 +132,7 @@ export function unitTip(app, unit) {
     title: unit.name,
     lines: [
       { text: `${cls.name}, level ${unit.level}` },
-      { text: unit.hp > 0 ? `HP ${unit.hp} of ${stats.hp}` : `Fallen. ${ask.wayBack()}`.trim(), color: unit.hp > 0 ? undefined : C.bad },
+      { text: unit.hp > 0 ? `Health ${unit.hp} of ${stats.hp}` : `Fallen. ${ask.wayBack()}`.trim(), color: unit.hp > 0 ? undefined : C.bad },
       { text: `STR ${stats.str}  VIT ${stats.vit}  INT ${stats.int}` },
       { text: `MEN ${stats.men}  AGI ${stats.agi}  DEX ${stats.dex}` },
       { text: `${alignmentWord(unit.alignment)} ${Math.round(unit.alignment)}, charisma ${Math.round(unit.charisma)}` },

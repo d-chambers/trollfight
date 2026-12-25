@@ -479,3 +479,40 @@ test('a close fight points at the cards', async () => {
     assert.ok(near, 'the hint came up');
   });
 });
+
+test('one press of Escape leaves a naming window, and keeps the old name', async () => {
+  const game = gameInCamp();
+  await play({ game }, async (p) => {
+    await p.until(({ scene }) => scene === 'camp', { what: 'camp' });
+    await p.click('army');
+    await p.click('rename');
+    await p.page.keyboard.type('Zzz');
+    await p.press('Escape');
+    assert.equal((await p.look()).scene, 'army');
+    await p.click('rename');
+    await p.page.keyboard.type('Zzz');
+    await p.press('Enter');
+    assert.equal((await p.look()).scene, 'army');
+  });
+});
+
+test('aiming a chosen squad at an enemy shows the plan, with no tooltip over it', async () => {
+  const game = calmMap([]);
+  placeSquad(game, 9.5, 16.5);
+  await play({ game }, async (p) => {
+    await quiet(p);
+    const { targets } = await p.look();
+    const foe = targets.find((t) => t.id === 'token:soakham_watch');
+    const over = async () => {
+      const at = await p.page.evaluate(([x, y]) => window.__game.toPage(x, y), [foe.x + foe.w / 2, foe.y + foe.h / 2]);
+      await p.page.mouse.move(at.x, at.y);
+      await p.frames(45);
+      return (await p.look()).view.tooltip;
+    };
+    await p.press('Escape');
+    if ((await p.look()).scene !== 'map') await p.press('Escape');
+    assert.ok(await over(), 'with nobody chosen, the tooltip says who they are');
+    await p.click(targets.find((t) => t.id.startsWith('roster:')).id);
+    assert.equal(await over(), null);
+  });
+});

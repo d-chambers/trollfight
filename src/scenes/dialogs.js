@@ -2,6 +2,7 @@
 import { setMuted, setVolumes } from '../audio/index.js';
 import { dim } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
+import { SFX } from '../ui/sound.js';
 import { blockHeight, lineHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { plural, SLOT_NAMES } from '../ui/words.js';
@@ -53,8 +54,8 @@ export function askName(app, { title, value, max = 16, onDone }) {
     build(ui) {
       const box = ui.window(190, 130, 260, 92, { title });
       ui.input({ id: 'name', x: box.x + 4, y: box.y + 6, w: box.w - 8, value: text, max, label: 'Name', onChange: (v) => { text = v; }, onEnter: done });
-      ui.button({ id: 'cancel', x: 200, y: 194, w: 114, h: 20, label: 'Cancel', onClick: () => app.scenes.pop() });
-      ui.button({ id: 'ok', x: 326, y: 194, w: 114, h: 20, label: 'Done', style: 'primary', disabled: text.trim() ? false : 'Type a name first.', onClick: done });
+      ui.button({ id: 'cancel', x: 200, y: 194, w: 114, h: 20, label: 'Cancel', key: 'Escape', sfx: SFX.back, onClick: () => app.scenes.pop() });
+      ui.button({ id: 'ok', x: 326, y: 194, w: 114, h: 20, label: 'Done', style: 'primary', disabled: text.trim() ? false : 'Type a name first.', key: ['Enter', 'NumpadEnter'], onClick: done });
     },
   }));
 }
@@ -120,7 +121,7 @@ export function options(app) {
         ['tips', 'Show hints', 'A line on the map that says what you could do next.'],
         ['screenShake', 'Shake the screen on heavy blows', 'Turn this off if movement bothers you.'],
       ]) y += ui.toggle({ id: key, x: left, y, w, value: s[key], onChange: change(key), label, tip }) + 1;
-      ui.button({ id: 'done', x: 260, y: 321, w: 120, h: 20, label: 'Done', style: 'primary', onClick: () => app.scenes.pop() });
+      ui.button({ id: 'done', x: 260, y: 321, w: 120, h: 20, label: 'Done', style: 'primary', key: ['Enter', 'NumpadEnter'], onClick: () => app.scenes.pop() });
     },
   }));
 }
@@ -167,7 +168,7 @@ export function saves(app, mode) {
         const y = box.y + 2 + i * rowH;
         const save = list.find((entry) => entry.slot === slot);
         ui.well(box.x, y, box.w, rowH - 4);
-        ui.text(SLOT_NAMES[slot], box.x + 8, y + 5, { color: save ? C.gold : C.faint, w: 90 });
+        ui.text(SLOT_NAMES[slot], box.x + 8, y + (save ? 5 : 10), { color: save ? C.gold : C.faint, w: 90 });
         if (save?.ok) {
           const { leaderName, mapId, day, reputation } = save.meta;
           ui.text(ago(save.savedAt), box.x + 8, y + 6 + lineHeight(), { font: 'small', color: C.dim, w: 90 });
@@ -190,7 +191,7 @@ export function saves(app, mode) {
           });
         }
       });
-      ui.button({ id: 'close', x: 260, y: top + h - 28, w: 120, h: 20, label: 'Close', onClick: () => app.scenes.pop() });
+      ui.button({ id: 'close', x: 260, y: top + h - 28, w: 120, h: 20, label: 'Close', key: 'Escape', sfx: SFX.back, onClick: () => app.scenes.pop() });
     },
   }));
 }
@@ -250,7 +251,7 @@ export function help(app) {
       ui.well(box.x + 120, box.y + 4, box.w - 124, 160);
       ui.text(HELP[page][0], box.x + 130, box.y + 12, { color: C.gold });
       ui.block(HELP[page][1], box.x + 130, box.y + 16 + lineHeight(), box.w - 146);
-      ui.button({ id: 'close', x: 260, y: 272, w: 120, h: 20, label: 'Close', style: 'primary', onClick: () => app.scenes.pop() });
+      ui.button({ id: 'close', x: 260, y: 272, w: 120, h: 20, label: 'Close', style: 'primary', key: ['Enter', 'NumpadEnter'], onClick: () => app.scenes.pop() });
     },
   }));
 }

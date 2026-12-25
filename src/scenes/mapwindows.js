@@ -56,7 +56,7 @@ export function deployScene(app, baseId) {
         ui.block(info.cost ? `Costs ${info.cost} gold now, and about ${daily} each day it stays out.` : 'Costs nothing to send or keep out.', 306, 256, 252, { font: 'small', color: C.info, align: 'center' });
         if (refused) ui.block(refused, 306, 276, 252, { font: 'small', color: C.bad, align: 'center' });
       }
-      ui.button({ id: 'cancel', x: 80, y: 298, w: 120, h: 20, label: 'Cancel', onClick: () => app.scenes.pop() });
+      ui.button({ id: 'cancel', x: 80, y: 298, w: 120, h: 20, label: 'Cancel', key: 'Escape', sfx: SFX.back, onClick: () => app.scenes.pop() });
       ui.button({ id: 'send', x: 340, y: 298, w: 218, h: 20, label: squad ? `Send ${squad.name}` : 'Send', style: 'primary', key: 'Enter', disabled: refused, sfx: SFX.deploy, onClick: send });
     },
     view: () => ({ chosen }),
@@ -209,7 +209,7 @@ export function logScene(app) {
           ui.text(entry.text, x + 78, y + 3, { font: 'small', color, w: w - 84 });
         },
       });
-      ui.button({ id: 'close', x: 260, y: 302, w: 120, h: 20, label: 'Close', style: 'primary', key: 'KeyL', showKey: false, onClick: () => app.scenes.pop() });
+      ui.button({ id: 'close', x: 260, y: 302, w: 120, h: 20, label: 'Close', style: 'primary', key: ['Enter', 'NumpadEnter', 'KeyL'], onClick: () => app.scenes.pop() });
     },
   });
 }
@@ -233,7 +233,7 @@ export function reviveScene(app, siteId) {
           ui.button({ id: `revive:${unit.id}`, x: x + w - 116, y: y + 4, w: 112, h: 18, label: `Revive, ${ask.reviveCost(unit.id)} g`, style: 'primary', disabled: why(session.check(command)), sfx: null, onClick: () => act(app, command) });
         },
       });
-      ui.button({ id: 'close', x: 260, y: 282, w: 120, h: 20, label: 'Close', onClick: () => app.scenes.pop() });
+      ui.button({ id: 'close', x: 260, y: 282, w: 120, h: 20, label: 'Close', key: 'Escape', sfx: SFX.back, onClick: () => app.scenes.pop() });
     },
   });
 }
@@ -272,7 +272,7 @@ export function scoutScene(app, squadId) {
       let y = 48 + lineHeight();
       if (cls.name !== unit.name) y += ui.text(cls.name, x, y, { color: C.dim, w });
       y += ui.block(cls.description, x, y + 2, w, { font: 'small', color: C.dim, lines: 3 }) + 7;
-      ui.text(`HP ${unit.hp} of ${stats.hp}`, x, y, { w: 150, color: unit.hp > 0 ? C.text : C.bad });
+      ui.text(`Health ${unit.hp} of ${stats.hp}`, x, y, { w: 150, color: unit.hp > 0 ? C.text : C.bad });
       ui.text(`${alignmentWord(unit.alignment)} ${Math.round(unit.alignment)}`, x + 160, y, { w: w - 160, align: 'right', color: C.dim });
       y += lineHeight() + 4;
       y += statBlock(ui, x, y, w, stats) + 4;
@@ -282,7 +282,7 @@ export function scoutScene(app, squadId) {
       if (weak) y += ui.text(`Weak to ${weak}`, x, y, { font: 'small', color: own ? C.bad : C.good, w }) + 2;
       if (strong) ui.text(`Resists ${strong}`, x, y, { font: 'small', color: own ? C.good : C.bad, w });
       if (own) ui.button({ id: 'sheet', x: x + 60, y: 308, w: 120, h: 20, label: 'Unit sheet', key: 'KeyU', onClick: () => open(app, unitScene(app, chosen)) });
-      ui.button({ id: 'close', x: x + 192, y: 308, w: 120, h: 20, label: 'Close', style: 'primary', onClick: () => app.scenes.pop() });
+      ui.button({ id: 'close', x: x + 192, y: 308, w: 120, h: 20, label: 'Close', style: 'primary', key: ['Enter', 'NumpadEnter'], onClick: () => app.scenes.pop() });
     },
     view: () => ({ squadId, chosen }),
   });

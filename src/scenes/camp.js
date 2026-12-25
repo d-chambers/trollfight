@@ -19,6 +19,7 @@ export function campScene(app) {
 
   return createScene(app, {
     name: 'camp',
+    fades: true,
     music: 'camp',
     toasts: { top: 192, shown: 2 },
     back: () => menu(app),

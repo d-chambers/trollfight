@@ -216,14 +216,15 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
       ['Cost', String(info.cost), 'Gold to deploy this squad.'],
       ['Speed', `${Math.round(info.speed * 10) / 10}`, 'Tiles an hour on a road. The slowest member sets the pace.'],
       ['Travel', MOVES[info.move] ?? info.move, 'Decides which ground is quick or slow.'],
-      ['Leaning', `${alignmentWord(info.alignment)}`, `Average alignment ${Math.round(info.alignment)}. Kind squads fight better by day, grim ones by night.`],
+      ['Alignment', `${alignmentWord(info.alignment)}`, `Average alignment ${Math.round(info.alignment)}. Kind squads fight better by day, grim ones by night.`],
     ];
     facts.forEach(([name, value, tip], i) => {
-      const left = 172 + (i % 2) * 102;
+      const left = 172 + (i % 2) * 96;
+      const inset = i % 2 ? 50 : 38;
       const top = y + Math.floor(i / 2) * 13;
-      ui.text(name, left, top, { font: 'small', color: C.faint, w: 38 });
-      ui.text(value, left + 38, top, { font: 'small', w: 60 });
-      ui.tip(`fact:${name}`, left, top, 98, 12, tip);
+      ui.text(name, left, top, { font: 'small', color: C.faint, w: inset });
+      ui.text(value, left + inset, top, { font: 'small', w: 94 - inset });
+      ui.tip(`fact:${name}`, left, top, 94, 12, tip);
     });
     y += 28;
     ui.text('Whom to attack', 172, y, { font: 'small', color: C.faint, w: 198 });

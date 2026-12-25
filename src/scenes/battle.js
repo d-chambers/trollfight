@@ -248,7 +248,7 @@ export function battleScene(app) {
             title: `${unit.name}${unit.leader ? ', leader' : ''}`,
             lines: [
               { text: `${content.classes[unit.class].name}, level ${unit.level}` },
-              { text: unit.hp > 0 ? `HP ${unit.hp} of ${unit.max}` : 'Fallen', color: unit.hp > 0 ? undefined : C.bad },
+              { text: unit.hp > 0 ? `Health ${unit.hp} of ${unit.max}` : 'Fallen', color: unit.hp > 0 ? undefined : C.bad },
               { text: `${ROWS[unit.row]} row: ${content.actions[action].name}, ${plural(battle?.fighters[unit.id]?.actionsLeft ?? 0, 'action')} left` },
               ...[...unit.statuses].map((status) => ({ text: `${STATUSES[status][0]}: ${STATUSES[status][1]}`, color: BAD_STATUS.has(status) ? C.bad : C.good })),
             ],
@@ -341,7 +341,7 @@ export function battleScene(app) {
     ui.text(card.name, 80, 182, { w: 480, color: C.gold, align: 'center' });
     ui.block(content.story.text[`card_${hand}`] ?? '', 90, 198, 460, { font: 'small', color: C.dim, align: 'center', lines: 2 });
     ui.block(card.battleText, 90, 222, 460, { align: 'center', lines: 2 });
-    ui.button({ id: 'cancelCard', x: 190, y: 268, w: 120, h: 22, label: 'Not now', onClick: () => { hand = null; } });
+    ui.button({ id: 'cancelCard', x: 190, y: 268, w: 120, h: 22, label: 'Not now', key: 'Escape', sfx: SFX.back, onClick: () => { hand = null; } });
     ui.button({
       id: 'playCard', x: 330, y: 268, w: 120, h: 22, label: 'Play it', style: 'primary', key: 'Enter', disabled: why(session.check({ type: 'playCard', cardId: hand })), sfx: null,
       onClick() {

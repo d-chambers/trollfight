@@ -9,6 +9,9 @@ import { createWhispers } from './whispers.js';
 
 const noBattle = () => ({ events: [], input: null, before: {}, ended: null, extras: [] });
 
+/** Messages from the map that speak of the player: the base, whoever leads, or the King on his feet. */
+const URGENT = /\b(your base|the reeve|the King|find you)\b/i;
+
 /**
  * @param {any} app
  * @param {Record<string, () => any>} make  scene factories by name: camp map battle dialogue questionnaire victory defeat ending title
@@ -272,7 +275,7 @@ export function createFlow(app, make) {
         if (reason === 'story') notice(`${name} is off the map: nobody is left in it.`, 'bad', undefined, SFX.lost);
         else notice(`Everyone in ${name} has fallen. They are carried home. ${app.ask.wayBack()}`.trim(), 'bad', squadAt(squadId), SFX.lost);
       } else flow.note({
-        broke: `${name} has been beaten too often, and leaves the map for good.`,
+        broke: `${name} gives up, and leaves the map for good.`, // the result says why
         no_base: `${name} has nowhere left to run to, and leaves the map for good.`,
         commander_fell: `${name} breaks up: its commander is beaten.`,
         story: `${name} has left the map.`,
@@ -314,7 +317,8 @@ export function createFlow(app, make) {
     stronghold({ siteId }) {
       flow.note(`${siteName(siteId)} was their headquarters. No more of them will come, and none can rest.`, 'good', siteAt(siteId));
     },
-    pursuitEnded({ squadId, targetId, reason }) {
+    pursuitEnded({ squadId, targetId, reason, takes }) {
+      if (takes) return; // they walk on into the town, as their orders were
       const who = app.ask.squadData(targetId)?.name ?? 'the squad they were after';
       flow.whisper(`${squadName(squadId)} ${reason === 'gone' ? `has nobody left to pursue: ${who === 'the squad they were after' ? 'the enemy is' : `${who} is`} gone` : `cannot get any closer to ${who}`}.`, 'info', squadAt(squadId), { squadId });
       playSfx(SFX.arrive);
@@ -412,7 +416,7 @@ export function createFlow(app, make) {
       if (amount > 0 && ['dialogue', 'march'].includes(session.activity())) tell(`Received ${amount} gold.`, 'gold', 'gold');
     },
     item({ itemId, count }) {
-      if (count > 0 && session.activity() !== 'camp') tell(`Received ${count > 1 ? `${count} x ` : ''}${content.items[itemId].name}.`, 'gold', itemId);
+      if (count > 0 && session.activity() !== 'camp') tell(`Received ${content.items[itemId].name}${count > 1 ? ` x${count}` : ''}.`, 'gold', itemId);
     },
     message({ text }) {
       const told = text.replaceAll('{leader}', session.game.leaderName);
@@ -429,6 +433,13 @@ export function createFlow(app, make) {
       }
       warned.set(told, now);
       if (again) return void flow.whisper(told, 'info');
+      // Only what is about to happen to the player stops the clock. Other news is a quiet line that leads to the place.
+      const named = session.game.map ? app.ask.mapDef().sites.filter((site) => told.includes(site.name.replace(/^The /, ''))) : [];
+      const ofOurs = named.some((site) => site.type === 'base' && session.game.map.sites[site.id].owner === 'player');
+      if (!ofOurs && !URGENT.test(told)) {
+        const place = named.find((site) => session.game.map.sites[site.id].found);
+        return void flow.whisper(told, 'info', place && siteAt(place.id), place && { siteId: place.id });
+      }
       flow.hushed.clear(); // told aloud now
       notice(told, 'info');
     },

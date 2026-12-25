@@ -56,7 +56,7 @@ export function giveUpScene(app, { onClose } = {}) {
           });
         },
       });
-      ui.button({ id: 'later', x: 180, y: 319, w: 130, h: 20, label: 'Decide later', tip: 'You can come back from the map, or with the Tarot button in a battle.', onClick: close });
+      ui.button({ id: 'later', x: 180, y: 319, w: 130, h: 20, label: 'Decide later', tip: 'You can come back from the map, or with the Tarot button in a battle.', key: 'Escape', sfx: SFX.back, onClick: close });
       ui.button({
         id: 'giveUp', x: 318, y: 319, w: 200, h: 20, label: chosen ? `Give up ${content.cards[chosen].name}` : 'Give up a card', style: 'primary', key: 'Enter', sfx: SFX.card,
         disabled: chosen ? why(session.check({ type: 'giveUpCard', cardId: chosen })) : 'Pick the card you can best do without.', onClick: giveUp,

@@ -5,9 +5,9 @@ import { createClock } from '../core/clock.js';
 import { act, armyScene } from './army.js';
 import { help, menu } from './dialogs.js';
 import { giveUpScene } from './hand.js';
-import { createGround, darkness, drawGlow, drawSky, drawChase, drawPath, drawSite, drawSiteName, drawSquad, TILE, VIEW } from './mapview.js';
+import { createGround, darkness, drawGlow, drawSky, drawChase, drawPath, drawSite, drawSiteName, siteNameSpot, drawSquad, TILE, VIEW } from './mapview.js';
 import { deployScene, liberationScene, logScene, reviveScene, scoutScene } from './mapwindows.js';
-import { createWatch } from './watch.js';
+import { createWatch, NEAR_BASE } from './watch.js';
 import { siegeBanner, siegeNotice } from './siege.js';
 import { shopScene } from './shop.js';
 import { frameIn, outline, rect, windowFrame } from '../ui/paint.js';
@@ -15,7 +15,7 @@ import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { blockHeight, drawLine, textWidth, wrap } from '../ui/text.js';
 import { C, SIDE } from '../ui/theme.js';
-import { alignmentWord, FITS, hhmm, MOVES, plural, reason, reputationWord, SITES, TACTICS, why } from '../ui/words.js';
+import { alignmentWord, backTo, FITS, hhmm, MOVES, plural, reason, reputationWord, SITES, TACTICS, why } from '../ui/words.js';
 
 const SIDEBAR = { x: 508, w: 132 };
 const PANEL = { x: 4, y: 291, w: 398, h: 67 };
@@ -45,6 +45,8 @@ export function mapScene(app) {
   let offered = 0; // how many cards there were when the player was last asked to give some up
   const edge = { seen: false, since: 0 };
   let route = { key: '', found: null };
+  /** What the plan under the mouse says, for tests. */
+  let planned = [];
   const fan = new Map(); // how far each token is drawn from its place, and who shares it
   const known = new Set(); // tips already followed
 
@@ -179,6 +181,7 @@ export function mapScene(app) {
         continue;
       }
       notice = { ...cue, wasPaused: notice ? notice.wasPaused : clock.paused };
+      if (cue.refuge) notice.back = ask.refuge(cue.squadId);
       clock.paused = true;
       if (cue.at) look(cue.at);
       if (cue.squadId) select(cue.squadId);
@@ -194,8 +197,12 @@ export function mapScene(app) {
     const now = ask.sieges().map(({ siteId }) => siteId);
     for (const id of besieged) {
       if (now.includes(id) || siteState(id)?.owner !== 'player') continue;
-      const text = `${ask.siteDef(id).name} is safe. They have been driven off.`;
-      flow.note(text, 'good', centre(ask.siteDef(id)));
+      const at = centre(ask.siteDef(id));
+      const far = (entry) => Math.hypot(entry.x - at.x, entry.y - at.y);
+      const near = Object.values(state().deployed).filter((entry) => entry.side === 'enemy' && !entry.routed && far(entry) <= NEAR_BASE).sort((a, b) => far(a) - far(b))[0];
+      const { name } = ask.siteDef(id);
+      const text = near ? `The siege of ${name} is broken for now. ${ask.squadData(near.id).name} is still near.` : `${name} is safe. They have been driven off.`;
+      flow.note(text, 'good', at);
       app.toasts.add(text, 'good');
       playSfx(SFX.siteTaken);
     }
@@ -219,6 +226,7 @@ export function mapScene(app) {
 
   return createScene(app, {
     name: 'map',
+    fades: true,
     toasts: { x: VIEW.x + VIEW.w / 2, top: 30, highest: 26, shown: 3 },
     enter() {
       playMusic(def.music);
@@ -330,7 +338,7 @@ export function mapScene(app) {
       selected, site, paused: clock.paused, speed: clock.speed, notice: notice ? notice.text || notice.type : null, sieges: ask.sieges(), camera: { x: cam.x, y: cam.y },
       // Where things are on screen, for tests that click the ground.
       points: state() ? Object.fromEntries([...visibleSites().map((entry) => [entry.id, toScreen(centre(entry))]), ...Object.values(state().deployed).map((entry) => [entry.id, tokenAt(entry)])]) : {},
-      whispers: flow.whispers.texts, preview: route.found?.hours ?? null, payday: flow.payday?.text ?? null,
+      whispers: flow.whispers.texts, preview: route.found?.hours ?? null, plan: planned, payday: flow.payday?.text ?? null,
       tip: tip().text, log: flow.log.slice(-8).map((entry) => entry.text),
     }),
   });
@@ -361,7 +369,9 @@ export function mapScene(app) {
 
   function clickGround({ x, y }) {
     if (!inView(x, y)) return;
-    if (selected && mine(selected)) return order(toMap(x, y));
+    const over = siteUnder(x, y);
+    if (selected && mine(selected)) return order(over ? centre(over) : toMap(x, y));
+    if (over) return pickSite(over.id);
     selected = null;
     site = null;
   }
@@ -372,14 +382,25 @@ export function mapScene(app) {
     const at = tokenAt(entry);
     return x >= at.x - 11 && x < at.x + 11 && y >= at.y - 28 && y < at.y + 6;
   }
-  function foeUnder(x, y) {
-    return Object.values(state().deployed).filter((entry) => entry.side !== 'player' && under(entry, x, y)).sort((a, b) => b.y - a.y)[0];
-  }
+  /** A building, or the name below it. */
   function siteUnder(x, y) {
     return visibleSites().find((entry) => {
       const at = toScreen(centre(entry));
-      return Math.abs(at.x - x) < 17 && Math.abs(at.y - 5 - y) < 15;
+      const name = siteNameSpot(entry, at.x);
+      return (Math.abs(at.x - x) < 17 && Math.abs(at.y - 5 - y) < 15) || (y >= at.y + 10 && y < at.y + 21 && Math.abs(name.x - x) < name.w / 2);
     });
+  }
+  /**
+   * What the chosen squad would be sent to by a click here. An enemy's own figure means the enemy. The rest of a building, or its
+   * name, means the place, whoever stands about in it. The plan and the click both ask this, so they always agree.
+   */
+  function aimAt(x, y) {
+    const near = Object.values(state().deployed).filter((entry) => under(entry, x, y)).sort((a, b) => Math.abs(tokenAt(a).x - x) - Math.abs(tokenAt(b).x - x) || b.y - a.y);
+    const foe = near.find((entry) => entry.side !== 'player');
+    const over = siteUnder(x, y);
+    if (foe && (!over || (Math.abs(tokenAt(foe).x - x) < 8 && y < tokenAt(foe).y + 3))) return { foe };
+    if (over && over.id !== state().deployed[selected]?.siteId) return { over };
+    return { friend: near[0] };
   }
 
   /** The route to whatever is under the mouse, for the selected squad. */
@@ -387,8 +408,9 @@ export function mapScene(app) {
     const { x, y } = ui.mouse;
     const blocked = app.scenes.top?.name !== 'map' || !selected || !mine(selected) || !inView(x, y) || pan?.moved || notice || !ui.isFree({ x, y, w: 1, h: 1 });
     if (blocked) return null;
-    const foe = foeUnder(x, y);
-    const over = foe ? undefined : siteUnder(x, y);
+    const { foe, over, friend } = aimAt(x, y);
+    // A click on one of your own squads picks it, and sends nobody.
+    if (friend) return null;
     const point = over ? centre(over) : foe ? { x: foe.x, y: foe.y } : toMap(x, y);
     const from = state().deployed[selected];
     const { move, speed } = ask.squad(selected); // these change when somebody falls
@@ -422,6 +444,7 @@ export function mapScene(app) {
     if (quarry) drawChase(ctx, [marching, ...marching.path.slice(0, -1), quarry], toScreen, time);
     else if (marching?.path.length) drawPath(ctx, [marching, ...marching.path], toScreen, { color: SIDE[marching.side].color, time });
     const plan = preview(ui);
+    planned = [];
     const hunted = plan?.foe?.id ?? quarry?.id;
     if (plan?.found && plan.foe) drawChase(ctx, [map.deployed[selected], ...plan.found.path], toScreen, time);
     else if (plan?.found) drawPath(ctx, [map.deployed[selected], ...plan.found.path], toScreen, { color: C.gold, time });
@@ -474,20 +497,24 @@ export function mapScene(app) {
     const { x, y } = ui.mouse;
     const lines = [];
     const terrain = groundLine(point, ask.squad(selected).move);
+    const takes = foe && session.check({ type: 'pursue', squadId: selected, targetId: foe.id }).takes;
     if (found) {
       const { hour, minute, day } = ask.clock();
       const at = hour + minute / 60 + found.hours;
       const arrive = Math.floor(at) % 24;
       const later = Math.floor(at / 24);
-      lines.push(foe ? [`Pursue ${ask.squadData(foe.id).name}`, C.bad] : [`Send ${ask.squadData(selected).name}${over ? ` to ${over.name}` : ' here'}`, C.gold]);
-      const fit = over && ask.fit(selected, over.id);
-      if (fit) lines.push([`${FITS[fit.grade][0]}: ${fit.income} gold a day${fit.cards === null ? '' : `, ${fit.cards ? plural(fit.cards, 'card') : 'no card'}`}`, C[FITS[fit.grade][2]]]);
-      const other = over && Object.values(state().deployed).find((entry) => entry.id !== selected && under(entry, x, y));
-      if (other) lines.push([`Right click: ${other.side === 'player' ? 'pick' : 'pursue'} ${ask.squadData(other.id).name}`, C.dim]);
+      lines.push(foe ? [takes ? `Beat ${ask.squadData(foe.id).name} and take ${ask.siteDef(takes).name}` : `Pursue ${ask.squadData(foe.id).name}`, C.bad] : [`Send ${ask.squadData(selected).name}${over ? ` to ${over.name}` : ' here'}`, C.gold]);
+      const town = over ?? siteUnder(x, y); // an enemy may be standing in it
+      const fit = town && ask.fit(selected, town.id);
+      if (fit) lines.push([`${foe && !takes ? `${town.name}, ` : ''}${FITS[fit.grade][0]}: ${fit.income} gold a day${fit.cards === null ? '' : `, ${fit.cards ? plural(fit.cards, 'card') : 'no card'}`}`, C[FITS[fit.grade][2]]]);
+      const other = over && Object.values(state().deployed).sort((a, b) => a.y - b.y).findLast((entry) => under(entry, x, y)); // the one on top
+      if (other && other.id !== selected) lines.push([`Right click: ${other.side === 'player' ? 'pick' : 'pursue'} ${ask.squadData(other.id).name}`, C.dim]);
       lines.push([`${found.hours < 1 ? 'Under an hour' : plural(Math.round(found.hours), 'hour')}, about ${hhmm({ hour: arrive })}${later ? ` on day ${day + later}` : ''}`, C.text]);
       if (arrive < content.rules.dawnHour || arrive >= content.rules.duskHour) lines.push(['After dark: the risen are stronger', C.bad]);
     } else lines.push([reason('unreachable'), C.bad]);
+    if (foe) lines.push(...about(foe).map(({ text, color = C.text }) => [text, color]));
     lines.push([terrain, C.info]);
+    planned = lines.map(([text]) => text);
     const w = Math.max(...lines.map(([text]) => textWidth(text, 'small'))) + 10;
     const left = Math.min(x + 14, VIEW.w - w - 2);
     let top = Math.min(y + 12, VIEW.y + VIEW.h - lines.length * 10 - 8);
@@ -501,6 +528,14 @@ export function mapScene(app) {
 
   function markers(ui) {
     const choosing = selected && mine(selected);
+    /** Do what the plan under the mouse says. False when there is none, or the keyboard has picked something itself. */
+    const aimed = () => {
+      if (!choosing || ui.usingKeyboard) return false;
+      const { foe, over } = aimAt(ui.mouse.x, ui.mouse.y);
+      if (foe) pursue(foe.id);
+      else if (over) order(centre(over));
+      return Boolean(foe || over);
+    };
     ui.clipped(VIEW.x, VIEW.y, VIEW.w, VIEW.h, () => {
       for (const entry of visibleSites()) {
         const at = toScreen(centre(entry));
@@ -509,6 +544,7 @@ export function mapScene(app) {
           id: `site:${entry.id}`, ground: true, x: at.x - 17, y: at.y - 20, w: 34, h: 30, label: entry.name, sfx: null,
           tip: choosing ? undefined : { title: entry.name, lines: [{ text: `${SITES[entry.type][0]}, ${holder(owner)}` }, entry.income && { text: `Pays ${ask.income(entry.id)} gold a day` }] },
           onClick() {
+            if (aimed()) return;
             if (choosing && state().deployed[selected].siteId !== entry.id) order(centre(entry));
             else pickSite(entry.id);
           },
@@ -517,18 +553,13 @@ export function mapScene(app) {
       for (const entry of Object.values(state().deployed).sort((a, b) => a.y - b.y)) {
         const at = tokenAt(entry);
         const squad = ask.squadData(entry.id);
-        // While a squad is waiting to hear where to go, a town counts for more than a friend who stands in it, but not than an enemy.
-        const town = () => {
-          const { x, y } = ui.mouse;
-          return choosing && selected !== entry.id && entry.side === 'player' ? siteUnder(x, y) : undefined;
-        };
         ui.hot({
           id: `token:${entry.id}`, ground: true, x: at.x - 11, y: at.y - 28, w: 22, h: 34, label: squad.name, sfx: null,
-          tip: () => !town() && { title: squad.name, lines: [{ text: `${SIDE[entry.side].name}, ${plural(squad.members.filter((m) => ask.unit(m.unitId).hp > 0).length, 'fighter')}` }, { text: entry.routed ? (entry.side === 'player' ? 'Nobody left in it can lead, so it walks home' : 'Their leader is down, so they walk home') : status(entry), color: C.dim }, ask.beatenFor(entry) > 0 && { text: `Beaten: cannot take a town for ${plural(Math.ceil(ask.beatenFor(entry)), 'hour')}`, color: C.info }, entry.side === 'enemy' && entry.losses > 0 && { text: 'Shaken: one more defeat finishes them', color: C.good }] },
+          // Where the plan for the chosen squad is shown, it says it all.
+          tip: () => !(choosing && !ui.usingKeyboard && preview(ui)) && { title: squad.name, lines: about(entry) },
           onClick() {
-            const under = town();
-            if (under && state().deployed[selected].siteId !== under.id) order(centre(under));
-            else if (entry.side !== 'player' && choosing) pursue(entry.id);
+            if (aimed()) return;
+            if (entry.side !== 'player' && choosing) pursue(entry.id);
             else if (selected === entry.id) {
               // Clicking again goes round everyone on this spot, then to the place itself.
               const { group } = fan.get(entry.id) ?? { group: [entry.id] };
@@ -544,11 +575,21 @@ export function mapScene(app) {
       }
     });
   }
+  /** What there is to know about a squad at a glance. */
+  function about(entry) {
+    const { members } = ask.squadData(entry.id);
+    const beaten = ask.beatenFor(entry);
+    return [
+      { text: `${SIDE[entry.side].name}, ${plural(members.filter((m) => ask.unit(m.unitId).hp > 0).length, 'fighter')}` },
+      { text: entry.routed ? (entry.side === 'player' ? 'Nobody left in it can lead, so it walks home' : 'Their leader is down, so they walk home') : status(entry), color: C.dim },
+      beaten > 0 && { text: `Beaten: cannot take a town for ${plural(Math.ceil(beaten), 'hour')}`, color: C.info },
+      entry.side === 'enemy' && entry.losses > 0 && { text: 'Shaken: one more defeat finishes them', color: C.good },
+    ].filter(Boolean);
+  }
   function holder(owner) {
     return owner === 'neutral' ? 'held by nobody' : `held by the ${SIDE[owner].name}`;
   }
 
-  /** Short enough for the list of squads. */
   /** What a squad is doing. With `room`, in pixels, short enough for the squad list. */
   function status(entry, room = Infinity) {
     const brief = room < Infinity;
@@ -561,6 +602,8 @@ export function mapScene(app) {
     if (entry.routed) return 'Nobody can lead';
     if (entry.state === 'pushed') return 'Falling back';
     if (entry.side !== 'player') return { hold: 'Holding its ground', guard: 'On guard', patrol: 'On patrol', capture: 'After a town', hunt: 'Hunting your squads' }[entry.order?.type] ?? 'Waiting';
+    // The town is what they are after; whoever holds it is on the way.
+    if (entry.takes) return brief ? place('To', ask.siteDef(entry.takes)) : `Off to take ${ask.siteDef(entry.takes).name}`;
     if (entry.pursuing) return brief ? 'Pursuing the enemy' : `Pursuing ${ask.squadData(entry.pursuing)?.name ?? 'them'}`;
     const goal = entry.path.at(-1);
     if (goal) {
@@ -652,7 +695,9 @@ export function mapScene(app) {
             rect(ctx, left, top, width, 24, selected === entry.id ? '#53331a' : hover ? C.panelLit : C.shade);
             const leader = face(entry.id);
             frameIn(ctx, getPortrait(ask.portraitId(leader), { palette: leader.palette }), left + 1, top + 1, 22, 22, { scale: 0.5 });
-            drawLine(ctx, squad.name, left + 26, top + 2, { font: 'small', color: selected === entry.id ? C.gold : C.text, w: width - 28 });
+            // In the list of squads, "Pease Lowther's squad" may go by its leader's name.
+            const name = textWidth(squad.name, 'small') <= width - 28 ? squad.name : squad.name.replace(/'s squad$/, '');
+            drawLine(ctx, name, left + 26, top + 2, { font: 'small', color: selected === entry.id ? C.gold : C.text, w: width - 28 });
             drawLine(ctx, status(entry, width - 28), left + 26, top + 11, { font: 'small', color: waiting ? C.bad : C.dim, w: width - 28 });
             const { now, max } = ask.health(entry.id);
             rect(ctx, left + 26, top + 20, width - 30, 3, C.ink);
@@ -783,17 +828,17 @@ export function mapScene(app) {
     const { owner } = siteState(site);
     const { x, y } = PANEL;
     panelFrame(ui);
-    ui.icon(`site_${entry.type}_${owner}`, x + 7, y + 7, { size: 38, tip: SITES[entry.type][1] });
+    ui.icon(`site_${entry.type}_${owner}`, x + 7, y + 3, { size: 38, tip: SITES[entry.type][1] });
     ui.side(owner, x + 48, y + 8, SIDE[owner].name);
     ui.text(entry.name, x + 61, y + 6, { color: C.gold, w: 146 });
     const facts = [entry.income && `${ask.income(site)} gold a day`, entry.alignment !== undefined && `folk are ${alignmentWord(entry.alignment).toLowerCase()}`].filter(Boolean).join(', ');
-    if (facts) ui.text(facts, x + 48, y + 30, { font: 'small', color: C.dim, w: 160, tip: entry.alignment === undefined ? undefined : `This place leans ${Math.round(entry.alignment)} of 100. A leader of the same leaning is welcomed.` });
+    if (facts) ui.text(facts, x + 48, y + 30, { font: 'small', color: C.dim, w: 160, tip: entry.alignment === undefined ? undefined : `Alignment ${Math.round(entry.alignment)} of 100. A leader close to that is welcomed.` });
     const rank = ['great', 'good', 'poor'];
     const best = owner === 'player' ? undefined : Object.keys(session.game.squads).map((id) => ({ id, fit: ask.fit(id, site) })).filter(({ fit }) => fit).sort((a, b) => rank.indexOf(a.fit.grade) - rank.indexOf(b.fit.grade))[0];
     const about = entry.text ?? SITES[entry.type][1];
-    ui.block(about, x + 8, y + 39, 232, { font: 'small', color: C.info });
+    ui.block(about, x + 8, y + 42, 232, { font: 'small', color: C.info });
     if (!best) ui.text(`${SITES[entry.type][0]}, ${holder(owner)}`, x + 48, y + 20, { font: 'small', w: 160 });
-    else ui.text(`Best freed by ${ask.squadData(best.id).name}`, x + 48, y + 20, { font: 'small', color: C[FITS[best.fit.grade][2]], w: 160, tip: `${FITS[best.fit.grade][0]}: ${best.fit.income} gold a day. A leader whose leaning is close to the town's is welcomed, and brings more.` });
+    else ui.text(`Best freed by ${ask.squadData(best.id).name}`, x + 48, y + 20, { font: 'small', color: C[FITS[best.fit.grade][2]], w: 160, tip: `${FITS[best.fit.grade][0]}: ${best.fit.income} gold a day. A leader whose alignment is close to the town's is welcomed, and brings more.` });
     const present_ = playerSquads().find((squad) => squad.siteId === site);
     const free = 'Free this place first.';
     const buttons = [];
@@ -895,7 +940,7 @@ export function mapScene(app) {
 
   function noticeBox(ui) {
     const w = 300;
-    const h = blockHeight(notice.text, 'body', w - 24) + 42;
+    const h = blockHeight(notice.text, 'body', w - 24) + (notice.back ? 64 : 42);
     const { x, y } = spotFor(w, h);
     const { kind } = notice;
     ui.hot({
@@ -906,9 +951,16 @@ export function mapScene(app) {
       },
     });
     ui.block(notice.text, x + 14, y + 9, w - 24);
+    const { back } = notice;
+    if (back) {
+      ui.button({
+        id: 'fallBack', x: x + 14, y: y + h - 49, w: w - 22, h: 19, label: backTo(back.site), key: 'KeyG', sfx: SFX.order, tip: 'The squad goes to the nearest place you hold, to rest.',
+        onClick: () => { if (act(app, back.command)) dismiss(); },
+      });
+    }
     ui.text(notice.squadId ? 'Click where they should go next, or:' : 'The clock is stopped.', x + 14, y + h - 21, { font: 'small', color: C.dim, w: 184 });
-    ui.button({ id: 'continue', x: x + w - 98, y: y + h - 26, w: 90, h: 19, label: 'Carry on', key: ['Enter', 'NumpadEnter'], showKey: false, style: 'primary', onClick: dismiss });
-    nudged(ui, x + w - 98, y + h - 26, 90);
+    ui.button({ id: 'continue', x: x + w - 104, y: y + h - 26, w: 96, h: 19, label: 'Carry on', key: ['Enter', 'NumpadEnter'], style: 'primary', onClick: dismiss });
+    nudged(ui, x + w - 104, y + h - 26, 96);
   }
 
   /** Squads on one spot stand side by side, so each can be seen and clicked. */

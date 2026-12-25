@@ -14,6 +14,7 @@ const FADE = 0.25;
  * @param {(ctx: CanvasRenderingContext2D, ui: any) => void} [spec.under]  drawn first
  * @param {(ctx: CanvasRenderingContext2D, ui: any) => void} [spec.over]   drawn above the widgets
  * @param {boolean} [spec.opaque]       hides the scenes below
+ * @param {boolean} [spec.fades]        comes in with a short fade, as opaque scenes always do
  * @param {string} [spec.music]
  * @param {{top?: number, x?: number, shown?: number}|false} [spec.toasts]  where messages appear; false keeps them for the next scene
  * @param {(params: any) => void} [spec.enter]
@@ -29,6 +30,7 @@ export function createScene(app, spec) {
   let fade = 0;
   // Windows over another scene keep only complaints, so nothing covers what is being read.
   const toastSpot = spec.toasts ?? (spec.opaque ? { overWindows: true } : { only: 'bad' }); // some pages are all windows
+  const fades = spec.fades ?? spec.opaque;
   const isTop = () => app.scenes.top === scene;
   const refresh = () => {
     if (isTop()) ui.rebuild(spec.build);
@@ -39,10 +41,8 @@ export function createScene(app, spec) {
     opaque: spec.opaque ?? false,
     ui,
     enter(params) {
-      if (spec.opaque) {
-        fade = FADE;
-        app.toasts.settle(); // news of the last page has no place on this one
-      }
+      if (fades) fade = FADE;
+      if (spec.opaque) app.toasts.settle(); // news of the last page has no place on this one
       if (spec.music) playMusic(spec.music);
       spec.enter?.(params, ui);
       refresh();
@@ -55,6 +55,7 @@ export function createScene(app, spec) {
     },
     uncovered(result) {
       covered = false;
+      if (hidden && fades) fade = FADE; // back from another page, not from a window
       hidden = false;
       ui.forgetHover();
       if (spec.opaque) app.toasts.settle();

@@ -48,6 +48,15 @@ export function createAsk(app) {
       const up = squad.members.filter(({ unitId }) => ask.unit(unitId).hp > 0);
       return squad.members.length > 1 && up.length === 1 && up[0].unitId === squad.leaderId ? up[0].unitId : null;
     },
+    /** The nearest other place of ours this squad can march to, and the order that sends it there, or null. */
+    refuge(squadId) {
+      const { map } = game();
+      const own = map.deployed[squadId];
+      return app.content.maps[map.id].sites.filter((site) => map.sites[site.id].owner === 'player' && site.type !== 'hidden').map((site) => {
+        const command = { type: 'move', squadId, to: { x: site.x + 0.5, y: site.y + 0.5 } };
+        return { site, command, ...app.session.check(command) };
+      }).filter(({ ok, command: { to } }) => ok && Math.hypot(to.x - own.x, to.y - own.y) > 0.6).sort((a, b) => a.hours - b.hours)[0] ?? null;
+    },
     /** How many cards must be given up before any can be played. */
     tooManyCards: () => Math.max(0, game().cards.length - app.content.rules.handLimit),
     /** Hours until a beaten squad can take a town again; 0 when it can. */

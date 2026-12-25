@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { content } from '../../src/data/index.js';
 import * as sim from '../../src/sim/index.js';
+import { finishMap } from '../../src/sim/mapstate.js';
 import { gameInCamp, gameOnMap, placeSquad, startPlayer } from './player.mjs';
 
 async function play(game, body) {
@@ -89,6 +90,14 @@ test('a weak squad standing about near an enemy stops the clock', async () => {
     const { view } = await p.until(({ view: now }) => now.notice, { frames: 2, what: 'the warning' });
     assert.match(view.notice, /standing still with \d+% of its health/);
     assert.ok(view.paused);
+    const { targets } = await p.look();
+    assert.equal(targets.find((t) => t.id === 'fallBack').label, 'Back to Mudwick Span');
+    await p.shot('weak-notice');
+    await p.click('fallBack');
+    const after = await p.until(({ view: now }) => !now.notice, { frames: 2, what: 'the notice to close' });
+    assert.ok(!after.view.paused);
+    const path = await p.page.evaluate((id) => window.__game.state.map.deployed[id].path, own);
+    assert.ok(Math.hypot(path.at(-1).x - site('mudwick_span').x - 0.5, path.at(-1).y - site('mudwick_span').y - 0.5) < 0.6);
   });
 });
 
@@ -350,5 +359,130 @@ test('only those off the map are counted as ready for promotion', async () => {
   await play(game, async (p) => {
     await run(p);
     assert.equal((await p.look()).targets.find((t) => t.id === 'army').label, `Army +${now.length}`);
+  });
+});
+
+test('aiming at an enemy who stands in a town tells of the pursuit and of the town', async () => {
+  const game = calm(['soakham_watch']);
+  placeSquad(game, 9.5, 16.5);
+  await play(game, async (p) => {
+    await run(p);
+    await p.press('Space');
+    const { targets, view } = await p.look();
+    await p.click(targets.find((t) => t.id.startsWith('roster:')).id);
+    const { soakham } = view.points;
+    const at = await p.page.evaluate(([x, y]) => window.__game.toPage(x, y), [soakham.x, soakham.y - 6]);
+    await p.page.mouse.move(at.x, at.y);
+    const { view: now } = await p.until(({ view: seen }) => seen.plan.length, { frames: 2, what: 'the plan' });
+    assert.match(now.plan.join(' | '), /Beat Soakham Watch and take Soakham.*(Fine|Fair|Poor) match: \d+ gold a day/);
+    await p.shot('pursue-and-match');
+  });
+});
+
+test('a base is only called safe when the enemy has gone', async () => {
+  for (const [x, y, words] of [[8.5, 16.5, /siege of Mudwick Span is broken for now. Soakham Watch is still near/], [30.5, 16.5, /Mudwick Span is safe/]]) {
+    const game = calm(['soakham_watch']);
+    put(game, 'soakham_watch', x, y);
+    game.map.sites.mudwick_span.siegeTick = game.map.tick;
+    await play(game, async (p) => {
+      await p.until(({ scene, view }) => scene === 'map' && view.sieges.length, { frames: 1, what: 'the siege' });
+      await run(p);
+      const { view } = await p.until(({ view: now }) => !now.sieges.length, { frames: 2, what: 'its end' });
+      assert.ok(view.log.some((text) => words.test(text)), view.log.join(' | '));
+    });
+  }
+});
+
+test('nothing covers the title of a defeat or a victory', async () => {
+  for (const status of ['lost', 'won']) {
+    const game = calm();
+    placeSquad(game, 9.5, 16.5);
+    finishMap(content, game, status);
+    game.dialogue = null;
+    game.dialogueQueue = [];
+    game.events = [{ type: 'reputation', amount: -5, value: 45, cause: 'talk' }];
+    await play(game, async (p) => {
+      await p.until(({ scene }) => ['victory', 'defeat'].includes(scene), { what: 'the end' });
+      const { view } = await p.until(({ view: now }) => now.toastBoxes.length, { frames: 2, what: 'the message' });
+      assert.ok(view.toastBoxes.every((box) => box.y >= 300), JSON.stringify(view.toastBoxes));
+      await p.shot(`message-${status}`);
+    });
+  }
+});
+
+test('a click on a crowded place does what the plan says', async () => {
+  const game = calm(['soakham_watch']);
+  const own = placeSquad(game, 9.5, 11.2);
+  game.map.sites.soakham.owner = 'player';
+  game.map.deployed[own].siteId = null;
+  const at = async (p, x, y) => p.page.evaluate(([left, top]) => window.__game.toPage(left, top), [x, y]);
+  put(game, 'soakham_watch', 22.5, 16.5);
+  await play(game, async (p) => {
+    await run(p);
+    await p.press('Space');
+    await p.click((await p.look()).targets.find((t) => t.id.startsWith('roster:')).id);
+    const { points } = (await p.look()).view;
+    // The chosen squad's own figure covers most of the building.
+    const spot = await at(p, points[own].x, points.soakham.y);
+    await p.page.mouse.move(spot.x, spot.y);
+    const { view } = await p.until(({ view: now }) => now.plan.length, { frames: 2, what: 'the plan' });
+    assert.match(view.plan[0], /Send .* to Soakham/);
+    await p.page.mouse.click(spot.x, spot.y);
+    await p.frames(5);
+    const { path } = await p.page.evaluate((id) => window.__game.state.map.deployed[id], own);
+    assert.ok(path.length && Math.hypot(path.at(-1).x - 9.5, path.at(-1).y - 10.5) < 0.6, 'the squad goes in');
+  });
+  // The name below a town where an enemy stands means the town; the enemy's figure means the enemy.
+  const held = calm(['soakham_watch']);
+  const mine = placeSquad(held, 9.5, 16.5);
+  await play(held, async (p) => {
+    await run(p);
+    await p.press('Space');
+    await p.click((await p.look()).targets.find((t) => t.id.startsWith('roster:')).id);
+    const { points } = (await p.look()).view;
+    for (const [dy, pursues] of [[15, false], [-8, true]]) {
+      const spot = await at(p, points.soakham.x, points.soakham.y + dy);
+      await p.page.mouse.move(spot.x, spot.y);
+      await p.frames(3);
+      await p.page.mouse.click(spot.x, spot.y);
+      await p.frames(5);
+      const { pursuing, path } = await p.page.evaluate((id) => window.__game.state.map.deployed[id], mine);
+      assert.equal(Boolean(pursuing), pursues);
+      assert.ok(path.length);
+    }
+  });
+});
+
+test('news that asks nothing of the player leaves the clock running, and leads to its place', async () => {
+  const game = calm();
+  placeSquad(game, 9.5, 16.5);
+  game.events = [{ type: 'message', text: 'Paraders have set out from Eelmarket. They are taking towns back.' }];
+  game.map.sites.eelmarket.found = true;
+  await play(game, async (p) => {
+    const { view, targets } = await p.until(({ view: now }) => now?.whispers?.some((text) => /Eelmarket/.test(text)), { frames: 2, what: 'the line' });
+    assert.equal(view.notice, null);
+    const line = targets.find((t) => t.id === 'whisper:eelmarket');
+    await p.click(line.id);
+  });
+});
+
+test('every loss has a reason, and a rout is not blamed on a detail', async () => {
+  await play(gameInCamp(), async (p) => {
+    const [rout, detail, close] = await p.page.evaluate(async () => {
+      const { mainReason } = await import('/src/scenes/battleresult.js');
+      const { content: data } = await import('/src/data/index.js');
+      const name = Object.keys(data.classes).find((id) => !data.classes[id].tags.includes('undead'));
+      const unit = (id, count = 2) => ({ id, name: id, class: name, level: 5, hp: 100, stats: { hp: 100 }, row: 1, rows: [{ count: 2 }, { count }, { count: 1 }] });
+      const app = { content: data, session: { game: { cards: [] } }, ask: { hasPlace: () => true, tooManyCards: () => 0 } };
+      const lose = (left, damage) => mainReason(app, { left: { leaderId: 'a', units: left }, right: { units: [unit('x'), unit('y')] }, attacker: 'left', defence: 0 }, false, { winner: 'right', dead: [], reason: 'time', damage });
+      return [
+        lose([unit('a', 1), unit('b')], { left: 202, right: 623 }),
+        lose([unit('a', 1), unit('b')], { left: 400, right: 623 }),
+        lose([unit('a'), unit('b')], { left: 198, right: 260 }),
+      ];
+    });
+    assert.match(rout, /simply too strong.*another squad/);
+    assert.match(detail, /got 1 of 2 turns/);
+    assert.match(close, /a little stronger/);
   });
 });

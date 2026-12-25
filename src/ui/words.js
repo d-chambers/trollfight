@@ -41,8 +41,8 @@ export const STATS = {
   hp: ['Health', 'HP', 'How much damage this unit can take.'],
   str: ['Strength', 'STR', 'Power of physical attacks.'],
   vit: ['Vitality', 'VIT', 'Protection from physical attacks.'],
-  int: ['Wits', 'INT', 'Power of magic and healing.'],
-  men: ['Resolve', 'MEN', 'Protection from magic.'],
+  int: ['Intelligence', 'INT', 'Power of magic and healing.'],
+  men: ['Mind', 'MEN', 'Protection from magic.'],
   agi: ['Agility', 'AGI', 'Acts earlier and dodges more.'],
   dex: ['Dexterity', 'DEX', 'Hits more often and lands more critical blows.'],
   luck: ['Luck', 'LCK', 'A small push to agility and dexterity in battle.'],
@@ -57,6 +57,9 @@ export const TACTICS = [
 export const tacticName = (id) => TACTICS.find((t) => t.id === id)?.name ?? id;
 
 export const ROWS = ['Front', 'Middle', 'Back'];
+
+/** On the button that sends a squad to safety. */
+export const backTo = ({ name }) => `Back to ${name.replace(/^The /, '')}`;
 
 export const MOVES = { foot: 'On foot', heavy: 'Heavy', forest: 'Woodwise', water: 'Swimmer', snow: 'Snowshod', mountain: 'Climber', air: 'Flying' };
 

@@ -3,7 +3,7 @@
 
 const NEAR_TOWN = 2.5; // tiles
 const NEAR_SQUAD = 3;
-const NEAR_BASE = 10; // a little beyond where the maps give their own warning
+export const NEAR_BASE = 10; // a little beyond where the maps give their own warning
 const FORGET = 5; // how far away a danger must go before it can be news again
 const WEAK = 0.4; // share of health
 
@@ -67,7 +67,7 @@ export function createWatch(app) {
         const foe = foes.filter((other) => other.path.length > 0).sort((a, b) => gap(a, squad) - gap(b, squad))[0];
         const far = foe ? gap(foe, squad) : Infinity;
         news(squad.id, idle && far <= NEAR_SQUAD && fitness(squad.id) < WEAK ? 'close' : idle && far <= FORGET, () => {
-          flow.alert(`${ask.squadData(squad.id).name} is standing still with ${Math.round(fitness(squad.id) * 100)}% of its health, and ${ask.squadData(foe.id).name} is close.`, { x: squad.x, y: squad.y }, { squadId: squad.id });
+          flow.alert(`${ask.squadData(squad.id).name} is standing still with ${Math.round(fitness(squad.id) * 100)}% of its health, and ${ask.squadData(foe.id).name} is close.`, { x: squad.x, y: squad.y }, { squadId: squad.id, refuge: true });
         });
       }
       for (const key of told) if (!still.has(key)) told.delete(key);

@@ -66,7 +66,7 @@ export function naming(app) {
       ui.window(190, 84, 260, 96, { title: 'Your name' });
       ui.input({ id: 'name', x: 204, y: 112, w: 232, value: name, label: 'Name', max: 14, onChange: (v) => { name = v; }, onEnter: start });
       ui.button({ id: 'suggest', x: 204, y: 148, w: 112, h: 20, label: DEFAULT_NAME, tip: 'Use this name.', onClick: () => { name = DEFAULT_NAME; } });
-      ui.button({ id: 'named', x: 324, y: 148, w: 112, h: 20, label: 'That is me', style: 'primary', disabled: name.trim() ? false : 'Type a name first, or use the one offered.', onClick: start });
+      ui.button({ id: 'named', x: 324, y: 148, w: 112, h: 20, label: 'That is me', style: 'primary', disabled: name.trim() ? false : 'Type a name first, or use the one offered.', key: ['Enter', 'NumpadEnter'], onClick: start });
     },
     view: () => ({ name }),
   });

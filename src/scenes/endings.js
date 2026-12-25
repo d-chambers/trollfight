@@ -19,6 +19,9 @@ function bigTitle(ctx, text, y, color = C.gold) {
   ctx.restore();
 }
 
+/** Complaints appear at the foot of the screen: nothing may cover how it ended. */
+const UNDER = { only: 'bad', top: 334, highest: 300 };
+
 /** Maps whose last scene should not be followed by a fanfare. */
 const QUIET = new Set(['map3', 'finale']);
 
@@ -30,6 +33,7 @@ export function victoryScene(app) {
   let age = 0;
   return createScene(app, {
     name: 'victory',
+    toasts: UNDER,
     // In the quiet form the music of the last scene plays on.
     music: quiet ? undefined : 'victory',
     under: (ctx, ui) => {
@@ -105,10 +109,11 @@ export function defeatScene(app) {
   const mood = content.story.text[`defeat_${mapId}`] ?? (mapId === 'map1' ? content.story.text.defeat_base : '');
   return createScene(app, {
     name: 'defeat',
+    toasts: UNDER,
     music: 'defeat',
     under(ctx) {
-      dim(ctx, 0.75);
-      bigTitle(ctx, 'The Parade goes on', 48, C.bad);
+      dim(ctx, 0.85);
+      bigTitle(ctx, 'The Parade goes on', 40, C.bad);
     },
     build(ui) {
       let y = 92;
@@ -150,13 +155,13 @@ export function endingScene(app) {
       dim(ctx, 0.35);
       ctx.save();
       ctx.globalAlpha = shown;
-      bigTitle(ctx, title, 70);
-      drawBlock(ctx, text[`ending_${ending}_subtitle`] ?? '', 120, 116, 400, { align: 'center', color: C.text });
+      bigTitle(ctx, title, 6); // above the picture's people
+      drawBlock(ctx, text[`ending_${ending}_subtitle`] ?? '', 120, 52, 400, { align: 'center', color: C.text });
       ctx.restore();
     },
     build(ui) {
       const { stats, leaderName, reputation } = session.game;
-      const box = ui.window(180, 150, 280, 100, { title: `${leaderName}, reeve of Mudwick Span` });
+      const box = ui.window(180, 176, 280, 100, { title: `${leaderName}, reeve of Mudwick Span` });
       const rows = [
         `${plural(stats.battles, 'battle')}, ${stats.won} won`,
         `${plural(stats.liberated, 'place')} freed`,
@@ -164,9 +169,9 @@ export function endingScene(app) {
         `Remembered as: ${text[`remembered_${ending}`] ?? reputationWord(reputation).toLowerCase()}`,
       ];
       rows.forEach((row, i) => ui.text(row, box.x + 4, box.y + 3 + i * (lineHeight() + 4), { w: box.w - 8 }));
-      ui.button({ id: 'credits', x: 180, y: 268, w: 136, h: 24, label: 'Credits', style: 'primary', onClick: () => open(app, credits(app, () => app.flow.title())) });
-      ui.button({ id: 'title', x: 324, y: 268, w: 136, h: 24, label: 'To the title', onClick: () => app.flow.title() });
-      ui.text('Other choices lead to other endings.', 180, 300, { font: 'small', color: C.info, w: 280, align: 'center', shadow: true });
+      ui.button({ id: 'credits', x: 180, y: 290, w: 136, h: 24, label: 'Credits', style: 'primary', key: ['Enter', 'NumpadEnter'], onClick: () => open(app, credits(app, () => app.flow.title())) });
+      ui.button({ id: 'title', x: 324, y: 290, w: 136, h: 24, label: 'Leave for the title', onClick: () => app.flow.title() });
+      ui.text('Other choices lead to other endings.', 180, 322, { font: 'small', color: C.info, w: 280, align: 'center', shadow: true });
     },
   });
 }
@@ -204,7 +209,7 @@ export function credits(app, onDone) {
       }
     },
     build(ui) {
-      ui.button({ id: 'back', x: 564, y: 336, w: 70, h: 18, label: 'Close', style: 'plain', onClick: leave });
+      ui.button({ id: 'back', x: 564, y: 336, w: 70, h: 18, label: 'Close', style: 'plain', key: 'Escape', onClick: leave });
     },
   });
 }

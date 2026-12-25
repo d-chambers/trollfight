@@ -114,5 +114,5 @@ export function siegeNotice(ui, app, { siteId, squadId, losesMap = true, onShow,
   const bottom = y + h - 26;
   ui.button({ id: 'defend', x: x + 10, y: bottom, w: 112, h: 19, label: 'Deploy here', style: 'primary', disabled: ready ? false : waiting.length ? why(session.check({ type: 'deploy', squadId: waiting[0].id, siteId })) : 'Every squad is already out.', tip: 'Send a squad out of the base. It meets them at the gate.', onClick: onDeploy });
   ui.button({ id: 'goToBase', x: x + 126, y: bottom, w: 104, h: 19, label: 'Show me', key: 'KeyG', onClick: onShow });
-  ui.button({ id: 'continue', x: x + w - 100, y: bottom, w: 90, h: 19, label: 'Carry on', key: ['Enter', 'NumpadEnter'], showKey: false, onClick: onDone });
+  ui.button({ id: 'continue', x: x + w - 106, y: bottom, w: 96, h: 19, label: 'Carry on', key: ['Enter', 'NumpadEnter'], onClick: onDone });
 }

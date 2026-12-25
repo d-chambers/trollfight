@@ -3,7 +3,7 @@ import { dim, rect } from '../ui/paint.js';
 import { drawUnit, fallenMark, hpBar, leaderMark } from '../ui/parts.js';
 import { drawLine } from '../ui/text.js';
 import { C, hpColor } from '../ui/theme.js';
-import { ROWS, signed } from '../ui/words.js';
+import { backTo, ROWS, signed } from '../ui/words.js';
 
 /** Whether damage decided it, and only just. */
 const isNarrow = ({ winner, reason, damage }) => winner !== 'draw' && !['wiped_out', 'retreat', 'leader_lost'].includes(reason) && Math.abs(damage.left - damage.right) <= (damage.left + damage.right) * 0.08;
@@ -35,7 +35,7 @@ function explain(app, input, outcome, triumph) {
 
 const mean = (list) => list.reduce((sum, n) => sum + n, 0) / list.length;
 /** The one thing that most likely cost the fight, as the player could have seen it beforehand. */
-function mainReason({ content, ask, session }, input, played, { winner, damage, dead, reason }) {
+export function mainReason({ content, ask, session }, input, played, { winner, damage, dead, reason }) {
   if (winner !== 'right' || reason === 'retreat') return '';
   const ours = input.left.units;
   const theirs = input.right.units;
@@ -54,8 +54,14 @@ function mainReason({ content, ask, session }, input, played, { winner, damage, 
   }
   if (input.attacker === 'left' && input.defence >= 15) found.push([input.defence / 10, `the ground gave them ${input.defence}% less damage. Lure them into the open.`]);
   if (isNarrow({ winner, reason, damage })) found.push([5, played ? 'almost nothing. Another choice of whom to attack could have turned it.' : session.game.cards.length && !ask.tooManyCards() ? 'almost nothing. A card, or another choice of whom to attack, could have turned it.' : 'almost nothing. Another choice of whom to attack, or a card if you had one, could have turned it.']);
-  const top = found.sort((a, b) => b[0] - a[0])[0];
-  return top ? `Main reason: ${top[1]}` : '';
+  const [weight, told] = found.sort((a, b) => b[0] - a[0])[0] ?? [0, ''];
+  // A detail does not explain a rout, and a loss with no reason teaches nothing.
+  const rout = damage.right >= damage.left * 2;
+  if (told && (weight >= 4 || !rout)) return `Main reason: ${told}`;
+  const remedy = health < 0.9 ? 'Rest first, and let another squad wear them down.'
+    : !played && session.game.cards.length && !ask.tooManyCards() ? 'Play a card, or let another squad wear them down first.'
+      : 'Let another squad wear them down first, or come back a level or two higher.';
+  return `Main reason: they were ${rout ? 'simply too strong for us here' : 'a little stronger'}. ${remedy}`;
 }
 
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
@@ -80,12 +86,8 @@ function nextSteps({ ask, session }, input) {
   const gap = (other) => Math.hypot(other.x - own.x, other.y - own.y);
   const foe = Object.values(map.deployed).filter((squad) => squad.side !== 'player' && squad.id !== input.right.squadId && gap(squad) <= NEAR).sort((a, b) => gap(a) - gap(b))[0];
   if (!foe) return null;
-  const towns = ask.mapDef().sites.filter((site) => map.sites[site.id].owner === 'player' && site.type !== 'hidden').map((site) => {
-    const command = { type: 'move', squadId: own.id, to: { x: site.x + 0.5, y: site.y + 0.5 } };
-    return { site, command, ...session.check(command) };
-  }).filter((entry) => entry.ok && gap(entry.command.to) > 0.6).sort((a, b) => a.hours - b.hours);
   const hold = { type: 'stop', squadId: own.id };
-  return { foe: ask.squadData(foe.id).name, hold: session.check(hold).ok ? hold : null, back: towns[0] ?? null };
+  return { foe: ask.squadData(foe.id).name, hold: session.check(hold).ok ? hold : null, back: ask.refuge(own.id) };
 }
 /** Looked up once for each result, since it is drawn over and over. */
 const steps = new WeakMap();
@@ -125,7 +127,7 @@ export function battleResult(ui, app, { input, result, tally, cards, before, tri
   head('Health', at.health, 70);
   head('Dealt', at.dealt, 50, 'Damage dealt in this battle, and health given back.');
   head('Experience', at.exp, 60, 'A hundred makes a level.');
-  head('Leaning', at.lean, 56, 'Change in alignment. Killing the weak darkens a troll, laying the dead to rest brightens one.');
+  head('Alignment', at.lean, 56, 'How it changed. Killing the weak darkens a troll, laying the dead to rest brightens one.');
   y += 11;
   for (const unit of input.left.units) {
     const top = y;
@@ -203,7 +205,9 @@ export function battleResult(ui, app, { input, result, tally, cards, before, tri
   const x = 344;
   y += 2;
   y += ui.text(up ? `Felled ${gone + up} of ${foes.length}, but ${up} got up` : `Felled ${gone} of ${foes.length}`, x, y, { w: 236, align: 'right', color: C.info }) + 2;
-  const leaves = { broke: 'They have been beaten too often, and leave the map for good.', wiped_out: 'That squad is gone for good.', commander_fell: 'Their commander is beaten for good.' }[result.gone.right];
+  // A squad that won may still break up, when it lost its leader.
+  const headless = left(input.right.leaderId) <= 0;
+  const leaves = { broke: headless ? 'Their leader fell, so they give up and leave the map for good.' : 'They have been beaten too often, and leave the map for good.', wiped_out: 'That squad is gone for good.', commander_fell: 'Their commander is beaten for good.' }[result.gone.right];
   if (leaves && !triumph) y += ui.block(leaves, x, y, 236, { font: 'small', color: C.good, align: 'right' }) + 2;
   if (up && !leaves) y += ui.block('The risen stand up again after a battle while any of their squad still stands. Those felled by fire or light stay down.', x, y, 236, { font: 'small', color: C.magic, align: 'right' }) + 2;
   if (prizes.length) ui.text(`Found: ${prizes.join(', ')}`, x, y, { w: 236, align: 'right', color: C.gold });
@@ -218,5 +222,5 @@ export function battleResult(ui, app, { input, result, tally, cards, before, tri
   const tip = `${next.foe} is close.`;
   ui.button({ ...go, x: 62, y: 317, w: 130, h: 22, tip: `${tip} The squad goes on with what it was doing.` });
   ui.button({ id: 'hold', x: 198, y: 317, w: 130, h: 22, label: 'Hold here', key: 'KeyX', disabled: next.hold ? false : 'They are already standing still.', tip: `${tip} The squad stops and waits for orders.`, onClick: () => onDone(next.hold) });
-  ui.button({ id: 'fallBack', x: 334, y: 317, w: 244, h: 22, label: next.back ? `Back to ${next.back.site.name.replace(/^The /, '')}` : 'Fall back', key: 'KeyR', disabled: next.back ? false : 'There is no place of ours they can get to.', tip: `${tip} The squad goes to the nearest place you hold, to rest.`, onClick: () => onDone(next.back.command) });
+  ui.button({ id: 'fallBack', x: 334, y: 317, w: 244, h: 22, label: next.back ? backTo(next.back.site) : 'Fall back', key: 'KeyR', disabled: next.back ? false : 'There is no place of ours they can get to.', tip: `${tip} The squad goes to the nearest place you hold, to rest.`, onClick: () => onDone(next.back.command) });
 }

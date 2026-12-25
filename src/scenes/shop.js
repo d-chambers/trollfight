@@ -99,7 +99,7 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
       id: tab, x: 386, y: 326, w: 238, h: 22, label: tab === 'buy' ? 'Buy' : 'Sell', key: 'KeyB', style: 'primary', disabled: refused, sfx: SFX.coin,
       onClick() {
         if (!act(app, command)) return;
-        app.toasts.add(tab === 'buy' ? `Bought ${count > 1 ? `${count} x ` : ''}${item.name}.` : `Sold ${count > 1 ? `${count} x ` : ''}${item.name}.`, 'gold', item.id);
+        app.toasts.add(tab === 'buy' ? `Bought ${item.name}${count > 1 ? ` x${count}` : ''}.` : `Sold ${item.name}${count > 1 ? ` x${count}` : ''}.`, 'gold', item.id);
         count = 1;
       },
     });

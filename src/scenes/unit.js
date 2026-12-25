@@ -198,18 +198,20 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
       ui.block(cls.size === 2 ? `A ${cls.name} is already everything it means to be.` : `A ${cls.name} has no further trade to learn.`, 398, 62, 228, { color: C.dim });
       return;
     }
+    // The row they stand in now is the one that matters to them.
+    const standing = ask.squadOfUnit(id)?.members.find((m) => m.unitId === id)?.row ?? -1;
     ui.list({
-      id: 'promotions', x: 394, y: 58, w: 236, h: 292, rowH: 88, count: paths.length,
+      id: 'promotions', x: 394, y: 58, w: 236, h: 292, rowH: 100, count: paths.length,
       row(i, x, y, w) {
         const { classId, ok, reasons } = paths[i];
         const next = content.classes[classId];
         const needs = cls.promotions.find((p) => p.to === classId);
         ui.paint((ctx) => {
-          rect(ctx, x, y, w, 86, C.panel);
-          rect(ctx, x, y + 86, w, 2, C.ink);
+          rect(ctx, x, y, w, 98, C.panel);
+          rect(ctx, x, y + 98, w, 2, C.ink);
           ctx.save();
           ctx.beginPath();
-          ctx.rect(x, y, w, 86);
+          ctx.rect(x, y, w, 98);
           ctx.clip();
           drawUnit(ctx, { class: classId, palette: u.palette }, x + 30, y + 58, { time: ui.time });
           ctx.restore();
@@ -231,9 +233,13 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
           ui.text(label, x + 73, top, { font: 'small', color: met ? C.dim : C.bad, w: w - 124 });
           ui.text(now, x + w - 50, top, { font: 'small', color: C.faint, w: 46, align: 'right' });
         });
-        ui.text(['F', 'M', 'B'].map((letter, row) => `${letter}: ${content.actions[next.rows[row].action].name}, ${next.rows[row].count === 1 ? '1 turn' : `${next.rows[row].count} turns`}`)[0], x + 5, y + 72, { font: 'small', color: C.faint, w: 130, tip: { title: 'Rows', lines: next.rows.map((entry, row) => ({ text: `${['Front', 'Middle', 'Back'][row]}: ${actionTip(content, entry).title}` })) } });
+        next.rows.forEach((entry, row) => {
+          const here = row === standing;
+          ui.text(['Front', 'Middle', 'Back'][row], x + 5, y + 66 + row * 10, { font: 'small', color: here ? C.gold : C.faint, w: 30 });
+          ui.text(`${content.actions[entry.action].name}, ${plural(entry.count, 'turn')}`, x + 37, y + 66 + row * 10, { font: 'small', color: here ? C.text : C.dim, w: 112, tip: actionTip(content, entry) });
+        });
         const refused = why(session.check({ type: 'promote', unitId: id, classId }));
-        ui.button({ id: `promote:${classId}`, x: x + w - 84, y: y + 67, w: 80, h: 17, label: 'Promote', style: 'primary', disabled: refused, onClick: () => act(app, { type: 'promote', unitId: id, classId }) });
+        ui.button({ id: `promote:${classId}`, x: x + w - 84, y: y + 77, w: 80, h: 17, label: 'Promote', style: 'primary', disabled: refused, onClick: () => act(app, { type: 'promote', unitId: id, classId }) });
       },
     });
   }
