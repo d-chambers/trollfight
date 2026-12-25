@@ -50,10 +50,10 @@ function plan(content, game, command) {
   return entry.where.includes(activity(game)) ? entry.plan(content, game, command) : 'wrong_activity';
 }
 
-/** @returns {import('../core/types.js').CommandResult} */
+/** For `move` and `pursue` the answer also has the `path` and the `hours` it takes. @returns {import('../core/types.js').CommandResult} */
 export function check(content, game, command) {
   const planned = plan(content, game, command);
-  return typeof planned === 'string' ? { ok: false, reason: planned } : { ok: true };
+  return typeof planned === 'string' ? { ok: false, reason: planned } : { ok: true, ...planned.route };
 }
 
 /** @returns {import('../core/types.js').CommandResult} */

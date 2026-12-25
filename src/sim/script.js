@@ -3,7 +3,7 @@
 import { decide } from './ai.js';
 import { drawCard } from './cards.js';
 import { distance } from './path.js';
-import { changeGold, changeItem, changeReputation, characterUnit, clockOf, emit, livingOf, squadHolding } from './state.js';
+import { changeGold, changeItem, changeReputation, characterUnit, clockOf, emit, livingArmy, livingOf, squadHolding } from './state.js';
 import { finishMap, removeSquad, reroute, revealSite, setOwner, siteCentre, spawnSquad, withdraw } from './mapstate.js';
 import { dismissUnit } from './squads.js';
 import { changeUnit, recruitCharacter, recruitClass } from './units.js';
@@ -56,7 +56,7 @@ export function test(content, game, condition) {
       const army = Object.values(game.units);
       return army.length > 0 && (100 * army.filter((unit) => unit.hp <= 0).length) / army.length >= condition.min;
     }
-    case 'armyLeft': return Boolean(map) && (100 * Object.values(game.units).filter((unit) => unit.hp > 0).length) / map.army <= condition.max;
+    case 'armyLeft': return Boolean(map) && (100 * livingArmy(game).length) / map.army <= condition.max;
     case 'battlesFought': return game.stats.battles >= condition.min;
     // Tested as a battle is joined, before the first blow, so a scene can play before the fight.
     case 'inBattle': return Boolean(map?.battle) && (condition.squadId === undefined || map.contact.right === condition.squadId);

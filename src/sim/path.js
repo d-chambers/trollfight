@@ -203,14 +203,28 @@ export function travelTime(content, mapId, move, from, to) {
   return grid.fields[key][tileOf(from)];
 }
 
-/** True when a squad can walk a whole path without crossing ground closed to it. */
+/** True when a squad can walk a whole path without entering a closed tile or brushing past a blocked corner. */
 export function isPassable(content, mapId, move, from, path) {
+  const grid = gridOf(content, mapId);
+  const { width } = grid;
+  const speeds = speedsOf(grid, move);
+  let x = Math.floor(from.x);
+  let y = Math.floor(from.y);
+  if (speeds[y * width + x] === 0) return false;
   let at = from;
   for (const point of path) {
-    const samples = Math.max(1, Math.ceil(distance(at, point) * 4));
-    for (let i = 0; i <= samples; i++) {
-      const here = { x: at.x + ((point.x - at.x) * i) / samples, y: at.y + ((point.y - at.y) * i) / samples };
-      if (speedAt(content, mapId, move, here) === 0) return false;
+    const goalX = Math.floor(point.x);
+    const goalY = Math.floor(point.y);
+    // How far along the line the next tile begins, sideways and up or down. Both at once is a diagonal step.
+    const reach = (tile, goal, start, end) => (tile === goal ? Infinity : (tile + (end > start ? 1 : 0) - start) / (end - start));
+    while (x !== goalX || y !== goalY) {
+      const across = reach(x, goalX, at.x, point.x);
+      const along = reach(y, goalY, at.y, point.y);
+      const dx = across <= along + 1e-9 ? Math.sign(point.x - at.x) : 0;
+      const dy = along <= across + 1e-9 ? Math.sign(point.y - at.y) : 0;
+      if (speeds[(y + dy) * width + x + dx] === 0 || cutsCorner(speeds, width, x, y, dx, dy)) return false;
+      x += dx;
+      y += dy;
     }
     at = point;
   }

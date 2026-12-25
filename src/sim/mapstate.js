@@ -3,7 +3,7 @@
 import { distance, findPath, isPassable, travelTime } from './path.js';
 import { applyEffects, test } from './script.js';
 import { heirOf, paceOf } from './squads.js';
-import { changeGold, changeItem, changeReputation, clamp, emit, nextUnitId, shiftReputation, squadOf, unitOf } from './state.js';
+import { changeGold, changeItem, changeReputation, clamp, emit, livingArmy, nextUnitId, shiftReputation, squadOf, unitOf } from './state.js';
 import { gainExp, makeUnit, maxHp, revive } from './units.js';
 
 export const siteDef = (content, mapId, siteId) => content.maps[mapId].sites.find((site) => site.id === siteId);
@@ -46,7 +46,7 @@ export function startMap(content, game, mapId) {
     battle: null,
     contact: null,
     setbacks: 0,
-    army: Object.values(game.units).filter((unit) => unit.hp > 0).length,
+    army: livingArmy(game).length,
   };
   emit(game, { type: 'mapStarted', mapId });
   if (def.intro) game.dialogueQueue.push({ sceneId: def.intro, squadId: null });
@@ -288,9 +288,13 @@ export function walkTo(content, game, squad, point, anywhere = false) {
   const { move } = paceOf(content, game, squadOf(game, squad.id));
   const found = findPath(content, game.map.id, move, squad, point, anywhere);
   if (!found) return false;
-  squad.path = found.path;
-  squad.state = 'moving';
+  setOff(squad, found.path);
   return true;
+}
+
+export function setOff(squad, path) {
+  squad.path = path;
+  squad.state = 'moving';
 }
 
 /** Finds a new way for a squad that lost whoever carried it over the ground ahead, or stops it where there is none. */

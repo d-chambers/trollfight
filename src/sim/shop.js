@@ -2,7 +2,7 @@
 
 import { applyEffects } from './script.js';
 import { isBaseOrStoodOn, siteDef } from './mapstate.js';
-import { changeGold, changeItem } from './state.js';
+import { changeGold, changeItem, livingArmy } from './state.js';
 import { recruitClass, revive, wouldChange } from './units.js';
 
 const forCamp = (list, game) => list[Math.min(game.mapsWon.length, list.length - 1)];
@@ -21,8 +21,6 @@ export const sellPrice = (content, game, itemId) =>
 
 export const reviveCost = (content, game, unitId) => game.units[unitId].level * content.rules.economy.reviveCostPerLevel;
 
-const livingIn = (game) => Object.values(game.units).filter((unit) => unit.hp > 0);
-
 /** What can be bought and hired in camp, or at a site. Prices are final. */
 export function trade(content, game, siteId) {
   const { rules } = content;
@@ -31,7 +29,7 @@ export function trade(content, game, siteId) {
   const items = isCamp ? forCamp(rules.campShop, game) : site.shop ?? [];
   const hires = isCamp ? forCamp(rules.campHire, game) : site.hire ?? [];
   // Recruits come a little below the army they join.
-  const living = livingIn(game);
+  const living = livingArmy(game);
   const average = living.reduce((sum, unit) => sum + unit.level, 0) / Math.max(1, living.length);
   const level = Math.max(1, Math.round(average) - rules.economy.hireLevelBelow);
   const percent = rules.economy.fitHire[(site && game.map.sites[siteId].fit) ?? 'good'];
@@ -86,7 +84,7 @@ export function planHire(content, game, { classId, siteId }) {
   if (problem) return problem;
   const offer = trade(content, game, siteId).hires.find((entry) => entry.classId === classId);
   if (!offer) return 'not_sold_here';
-  if (livingIn(game).length >= content.rules.maxUnits) return 'army_full';
+  if (livingArmy(game).length >= content.rules.maxUnits) return 'army_full';
   if (game.gold < offer.cost) return 'not_enough_gold';
   return () => {
     changeGold(game, -offer.cost);

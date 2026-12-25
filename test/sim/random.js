@@ -82,7 +82,7 @@ export function playRandomly(content, seed, rounds) {
       const allowed = sim.check(content, game, command);
       assert.equal(JSON.stringify(game), before, `check changed the game: ${command.type}`);
       const result = sim.issue(content, game, command);
-      assert.deepEqual(result, allowed, `check and issue disagree about ${command.type}`);
+      assert.deepEqual([result.ok, result.reason], [allowed.ok, allowed.reason], `check and issue disagree about ${command.type}`);
       if (result.ok) seen[command.type] = (seen[command.type] ?? 0) + 1;
       else assert.equal(JSON.stringify(game), before, `a refused ${command.type} changed the game`);
     }

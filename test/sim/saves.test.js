@@ -86,3 +86,23 @@ test('a leader renamed under the old rules is known by the new name, in camp and
   const early = load({ version, data: { ...data, leaderId: null, units: {} } });
   assert.equal(early.leaderName, 'Bo');
 });
+
+test('the army of a map in progress counts the living only, so an old save gets no help it has not earned', () => {
+  const { version, saves } = JSON.parse(readFileSync(new URL('d572441.json', folder), 'utf8'));
+  const { data } = saves.find((save) => save.when === 'march');
+  const units = Object.values(data.units);
+  for (const unit of units.slice(3)) unit.hp = 0;
+  const game = load({ version, data });
+  assert.equal(game.map.army, 3);
+  for (const unit of units) unit.hp = 0;
+  const lost = load({ version, data });
+  assert.deepEqual(sim.validateGame(content, lost), [], 'with nobody standing the save is still good');
+});
+
+test('a leader renamed in the second build is known by the new name', () => {
+  const { version, saves } = JSON.parse(readFileSync(new URL('d572441.json', folder), 'utf8'));
+  for (const { data } of saves) {
+    data.units[data.leaderId].name = 'Hob';
+    assert.equal(load({ version, data }).leaderName, 'Hob');
+  }
+});

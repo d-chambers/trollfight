@@ -346,3 +346,19 @@ test('no second battle starts with a squad the first one drove off, wiped out, o
   settle(removed, 'left', []);
   assert.deepEqual([removed.game.map.battle, removed.squad('next')], [null, undefined]);
 });
+
+test('checking a move or a pursuit tells the way and the hours, as the preview does', () => {
+  const play = facing({ order: { type: 'hold' } }, at(2, 1));
+  const look = (command) => sim.check(play.content, play.game, { squadId: play.own, ...command });
+  const preview = (to) => sim.previewPath(play.content, play.game, play.own, to);
+  assert.deepEqual(look({ type: 'move', to: at(6, 6) }), { ok: true, ...preview(at(6, 6)) });
+  assert.deepEqual(look({ type: 'pursue', targetId: 'band' }), { ok: true, ...preview('band') });
+  assert.deepEqual(look({ type: 'move', to: at(11, 3) }), { ok: false, reason: 'unreachable' });
+  play.do({ type: 'move', squadId: play.own, to: at(2, 5) });
+  const longer = look({ type: 'move', to: at(6, 5), append: true });
+  assert.deepEqual(longer.path, [at(2, 5), at(6, 5)]);
+  const start = play.game.map.tick;
+  play.do({ type: 'move', squadId: play.own, to: at(6, 5), append: true });
+  assert.ok(play.until(() => play.squad(play.own).state === 'idle'));
+  assert.ok(Math.abs((play.game.map.tick - start) / 200 - longer.hours) < 0.1);
+});

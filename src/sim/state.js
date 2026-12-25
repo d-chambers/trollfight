@@ -16,6 +16,9 @@ export const squadHolding = (game, unitId) =>
 
 export const membersOf = (game, squad) => squad.members.map((member) => unitOf(game, member.unitId));
 
+/** Everybody in the player's army who is still standing. */
+export const livingArmy = (game) => Object.values(game.units).filter((unit) => unit.hp > 0);
+
 export const livingOf = (game, squad) => membersOf(game, squad).filter((unit) => unit.hp > 0);
 
 export const nextUnitId = (game) => `u${game.nextId++}`;

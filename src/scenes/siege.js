@@ -15,13 +15,22 @@ function countdown(app, hours) {
   return { left: `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`, at: hhmm({ hour: Math.floor(at / 60), minute: at % 60 }) };
 }
 
+/** The last answer. Finding the ways there is slow, and the warning is drawn many times while the clock is stopped. */
+let known = { changes: -1, siteId: '', squads: [] };
+
 /** The player's squads by how soon they could be at the gate. */
 function helpers(app, site, hours) {
+  const { changes } = app.session;
+  if (known.changes !== changes || known.siteId !== site.id) known = { changes, siteId: site.id, squads: findHelpers(app, site, hours) };
+  return known.squads;
+}
+function findHelpers(app, site, hours) {
   const { ask, session } = app;
   const to = { x: site.x + 0.5, y: site.y + 0.5 };
   return Object.values(session.game.map.deployed).filter((squad) => squad.side === 'player').map((squad) => {
-    const refused = why(session.check({ type: 'move', squadId: squad.id, to }));
-    const away = (!refused && ask.path(squad.id, to)?.hours) || (refused ? Infinity : 0);
+    const result = session.check({ type: 'move', squadId: squad.id, to });
+    const refused = why(result);
+    const away = result.ok ? result.hours : Infinity;
     const goal = squad.path.at(-1);
     return { id: squad.id, name: ask.squadData(squad.id).name, refused, away, inTime: away < hours, coming: Boolean(goal) && Math.hypot(goal.x - to.x, goal.y - to.y) < 0.6, to };
   }).sort((a, b) => a.away - b.away);

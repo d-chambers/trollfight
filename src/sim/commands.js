@@ -5,10 +5,10 @@ import { changeTactic, playCard, retreatFrom } from './battle.js';
 import { isHandTooFull, planGiveUpCard } from './cards.js';
 import { reportBattle } from './contact.js';
 import { planChoose, planNext } from './dialogue.js';
-import { halt, leaveMap, place, siteCentre, siteDef, startMap, walkTo, withdraw } from './mapstate.js';
+import { halt, leaveMap, place, siteCentre, setOff, siteDef, startMap, withdraw } from './mapstate.js';
 import { finishBattle } from './march.js';
 import { planAnswer } from './newgame.js';
-import { distance, findPath } from './path.js';
+import { distance, findPath, pathCost } from './path.js';
 import { planBuy, planHire, planRevive, planSell, planUseItem } from './shop.js';
 import { costOf, dismissUnit, paceOf, planCreateSquad, planDisband, planPlace, planRemove, planSetLeader, squadInfo } from './squads.js';
 import { changeGold, changeItem, emit, squadHolding } from './state.js';
@@ -86,25 +86,29 @@ function planDeploy(content, game, { squadId, siteId }) {
 
 const isPoint = (point) => Number.isFinite(point?.x) && Number.isFinite(point?.y);
 
+/** A plan that `check` can describe: the way and the hours it takes. */
+const withRoute = (route, apply) => Object.assign(apply, { route });
+
 function planMove(content, game, { squadId, to, append = false }) {
   const squad = commandable(game, squadId);
   if (typeof squad === 'string') return squad;
   if (!isPoint(to)) return 'bad_value';
   const target = { x: to.x, y: to.y };
-  if (append && squad.path.length > 0) {
-    const { move } = paceOf(content, game, game.squads[squadId]);
-    const found = findPath(content, game.map.id, move, squad.path.at(-1), target);
-    if (!found) return 'unreachable';
-    return () => {
-      squad.pursuing = null;
-      squad.path.push(...found.path);
-    };
-  }
-  if (!previewPath(content, game, squadId, target)) return 'unreachable';
-  return () => {
+  const route = append && squad.path.length > 0 ? longerPath(content, game, squad, target) : previewPath(content, game, squadId, target);
+  if (!route) return 'unreachable';
+  return withRoute(route, () => {
     squad.pursuing = null;
-    walkTo(content, game, squad, target);
-  };
+    setOff(squad, route.path);
+  });
+}
+
+/** The way a squad is going already, and from its end on to a further point; or null. */
+function longerPath(content, game, squad, target) {
+  const { move, speed } = paceOf(content, game, game.squads[squad.id]);
+  const found = findPath(content, game.map.id, move, squad.path.at(-1), target);
+  if (!found) return null;
+  const path = [...squad.path, ...found.path];
+  return { path, hours: pathCost(content, game.map.id, move, squad, path) / speed };
 }
 
 /** Follows an enemy squad until they touch. */
@@ -114,11 +118,12 @@ function planPursue(content, game, { squadId, targetId }) {
   const target = game.map.deployed[targetId];
   if (!target) return 'not_found';
   if (target.side === 'player') return 'bad_value';
-  if (!previewPath(content, game, squadId, targetId)) return 'unreachable';
-  return () => {
+  const route = previewPath(content, game, squadId, targetId);
+  if (!route) return 'unreachable';
+  return withRoute(route, () => {
     squad.pursuing = targetId;
-    walkTo(content, game, squad, target);
-  };
+    setOff(squad, route.path);
+  });
 }
 
 /** The route a squad would take to a point, or to where the squad with that id is now, and the hours it needs; or null. */
