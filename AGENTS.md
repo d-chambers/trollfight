@@ -15,3 +15,7 @@ Read `docs/VISION.md` first. It is the PM's brief and wins over other docs. `doc
 - Do not hard-wrap Markdown prose.
 - Temporary output (screenshots, reports, logs) goes in `.scratch/`.
 - All work stops at 16:00 local time on 2026-12-25.
+
+## Slow commands
+
+Run every check you normally would, just as often, but make it finish sooner. Split test suites, simulator batches and browser runs into independent parts and start them together in one tool call, each through `tools/limited.sh` (three slots, shared memory cap). Measurement and playtest scripts should finish in about a minute unless a reliable answer needs longer; use seeded runs, a fast-forward clock and condition waits instead of fixed sleeps. Never drop coverage or bypass the memory cap to save time.
