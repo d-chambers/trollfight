@@ -1,6 +1,6 @@
 // Units: creation, levels, final stats, promotion, and joining or leaving the army. Rules: docs/GDD.md section 2.
 
-import { chance, randomInt } from '../core/rng.js';
+import { chance, pick, randomInt } from '../core/rng.js';
 import { changeItem, clamp, emit, isNight, clockOf, nextUnitId, squadHolding, squadOf, unitOf, characterUnit } from './state.js';
 
 export const STATS = ['hp', 'str', 'vit', 'int', 'men', 'agi', 'dex'];
@@ -278,7 +278,13 @@ export function recruitCharacter(content, game, characterId) {
 
 export function recruitClass(content, game, classId, level) {
   const unit = makeUnit(content, { id: nextUnitId(game), class: classId, level, palette: 'hearth', rng: game.rng });
-  const { names = [] } = content.rules;
-  if (names.length > 0) unit.name = names[randomInt(game.rng, 0, names.length - 1)];
+  giveName(content, game, unit);
   return addUnit(game, unit);
+}
+
+/** Names an ordinary unit as nobody else in the army is named. With no name left it keeps its class's. */
+export function giveName(content, game, unit) {
+  const used = new Set(Object.values(game.units).map(({ name }) => name));
+  const free = (content.story.names ?? []).filter((name) => !used.has(name));
+  if (free.length > 0) unit.name = pick(game.rng, free);
 }

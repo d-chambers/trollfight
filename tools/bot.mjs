@@ -5,9 +5,11 @@
 //   --from 100       first seed
 //   --tries 3        attempts per map before the campaign is given up
 //   --json           print the raw records instead of tables
+//   node tools/bot.mjs a.json b.json    report on saved records, from batches run side by side
 //
 // Every seed gets a different answer sheet, so all leader types appear.
 
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chance, createRng, pick } from '../src/core/rng.js';
@@ -118,6 +120,19 @@ function createPlayer(content, game, style, rng) {
     return worth(rows[2]) >= worth(rows[0]) ? 2 : 0;
   }
 
+  /** Clears the fallen out of a squad, and lets go of the ordinary ones when the army is nearly full. */
+  function buryDead(squad) {
+    const isDead = ({ unitId }) => game.units[unitId].hp <= 0;
+    if (isDead({ unitId: squad.leaderId })) {
+      squad.members.filter((member) => !isDead(member)).some(({ unitId }) => attempt({ type: 'setLeader', squadId: squad.id, unitId }));
+    }
+    const dead = squad.members.filter(isDead).map(({ unitId }) => unitId);
+    // The leader goes last: a squad cannot lose one while it has others.
+    for (const unitId of [...dead.filter((id) => id !== squad.leaderId), ...dead]) attempt({ type: 'removeUnit', unitId });
+    if (Object.keys(game.units).length < content.rules.maxUnits - 5) return;
+    for (const unitId of dead) if (!game.units[unitId].character) attempt({ type: 'dismiss', unitId });
+  }
+
   /** Fills gaps in squads from the reserve, hiring when it is empty, then makes new squads of what is left. */
   function formSquads(siteId, afford) {
     const { hires } = sim.trade(content, game, siteId);
@@ -128,7 +143,10 @@ function createPlayer(content, game, style, rng) {
     const slots = (squadId) => sim.squadInfo(content, game, squadId).slots;
     const seat = (squadId, unit) => {
       const first = rowFor(unit);
-      const isFree = (row, col) => !game.squads[squadId].members.some((member) => member.row === row && member.col === col);
+      // Placing on someone would swap them out, and a large unit covers the next column too.
+      const size = (unitId) => content.classes[game.units[unitId].class].size;
+      const isFree = (row, col) => !game.squads[squadId].members.some((member) => member.row === row
+        && member.col < col + size(unit.id) && col < member.col + size(member.unitId));
       return [first, first === 0 ? 1 : 0, 2 - first].some((row) => [1, 0, 2].some((col) =>
         isFree(row, col) && attempt({ type: 'placeUnit', unitId: unit.id, squadId, row, col })));
     };
@@ -139,7 +157,7 @@ function createPlayer(content, game, style, rng) {
       return Object.values(game.units).at(-1);
     };
     for (const squad of Object.values(game.squads).filter(({ id }) => !isOut(id))) {
-      for (const { unitId } of [...squad.members]) if (game.units[unitId].hp <= 0) attempt({ type: 'removeUnit', unitId });
+      buryDead(squad);
       while (game.squads[squad.id] && slots(squad.id) < 5) {
         const unit = reserve()[0] ?? hire();
         if (!unit || !seat(squad.id, unit)) break;
@@ -372,7 +390,7 @@ function report(records) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { values } = parseArgs({ options: {
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     seeds: { type: 'string', default: '20' },
     from: { type: 'string', default: '1' },
     maps: { type: 'string', default: 'map1' },
@@ -382,9 +400,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } });
   const { content } = await import('../src/data/index.js');
   const lastMap = values.maps.split(',').at(-1);
-  const records = values.styles.split(',').flatMap((styleName) =>
+  const play = () => values.styles.split(',').flatMap((styleName) =>
     Array.from({ length: Number(values.seeds) }, (_, index) =>
       playCampaign(content, { seed: Number(values.from) + index, styleName, lastMap, tries: Number(values.tries) }).records).flat());
+  const records = positionals.length > 0 ? positionals.flatMap((file) => JSON.parse(readFileSync(file, 'utf8'))) : play();
   if (values.json) console.log(JSON.stringify(records));
   else report(records);
 }

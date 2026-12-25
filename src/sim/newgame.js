@@ -2,7 +2,7 @@
 
 import { createRng, shuffled } from '../core/rng.js';
 import { changeItem, emit, nextSquadId, nextUnitId } from './state.js';
-import { makeUnit } from './units.js';
+import { giveName, makeUnit } from './units.js';
 
 /**
  * The leader type a list of answers gives. The highest total wins; a tie goes to whichever of the tied types
@@ -92,6 +92,7 @@ function chooseLeader(content, game) {
       Object.assign(unit, { name: game.leaderName, hp: unit.stats.hp, alignment: type.alignment, charisma: type.charisma });
       game.leaderId = unit.id;
     }
+    if (!unit.character) giveName(content, game, unit);
     game.units[unit.id] = unit;
     return unit.id;
   };
