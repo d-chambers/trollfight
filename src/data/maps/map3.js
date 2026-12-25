@@ -1,6 +1,6 @@
 // The Long White Road. Design notes in docs/GDD.md section 10.
 import { terrain, overlay } from './map3_terrain.js';
-import { line, site, buried, scene, gold, item, freed, deadlines, watch, sortie, relief, lastMarch, levies, baseTaken } from './helpers.js';
+import { line, site, buried, scene, gold, item, freed, deadlines, watch, sortie, relief, lastMarch, baseTaken } from './helpers.js';
 
 const rime = { accessory: 'rime_bead' };
 const once = (id, when, ...effects) => ({ id, when, effects, once: true });
@@ -9,13 +9,6 @@ const not = (of) => ({ type: 'not', of });
 const inBattle = { type: 'inBattle' };
 const at = (day, hour) => ({ type: 'time', day, hour });
 const say = (text) => ({ type: 'message', text });
-
-const LEVIES = {
-  coldkettle: [12, 12, ['banneret', 0, 1], ['pale_guard', 0, 0], ['gravedancer', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 2]],
-  mile_nine: [19, 17, ['stonefist', 0, 1], ['tollwarden', 0, 0], ['stonefist', 0, 2], ['candlebearer', 2, 2], ['drummer', 2, 0]],
-  candle_row: [31, 9, ['banneret', 0, 1], ['pale_guard', 0, 0], ['gravedancer', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 2]],
-  oxbell: [33, 24, ['stonefist', 0, 1], ['tollwarden', 0, 0], ['stonefist', 0, 2], ['candlebearer', 2, 2], ['drummer', 2, 0]],
-};
 
 export const map3 = {
   id: 'map3', name: 'The Long White Road',
@@ -57,7 +50,6 @@ export const map3 = {
     { id: 'gate_post', name: 'Halt Gate, Outer Post', x: 55.5, y: 16.5, order: { type: 'guard', radius: 4 }, gold: 400, members: line(16, ['tollwarden', 0, 1], ['pale_guard', 0, 0], ['tollwarden', 0, 2], ['stormcaller', 2, 0, rime], ['hearthmother', 2, 1]) },
     { id: 'linnet_guard', name: 'Halt Gate', x: 59.5, y: 16.5, order: { type: 'hold' }, boss: true, gold: 900, drops: ['gate_shield'], members: line(17, ['linnet', 0, 1], ['pale_guard', 0, 0], ['pale_guard', 0, 2], ['stormcaller', 2, 0, rime], ['candlebearer', 2, 2]) },
     { id: 'wild_wyrm', name: 'A Bridgewyrm, Cold', side: 'neutral', x: 57.5, y: 5.5, order: { type: 'guard', radius: 2 }, members: line(14, ['bridgewyrm', 0, 1]) },
-    ...levies(LEVIES, 'last_chimney', 7, 17),
   ],
   events: [
     once('wagon_seen', at(2, 8), say('A bonewagon is on the causeway, heading west.')),
@@ -75,10 +67,10 @@ export const map3 = {
     sortie('gatehouse_dolls', 'oxbell', 4, 'The dolls at Sledgewright are walking to Oxbell. Nobody is with them.'),
     once('call', all({ type: 'armyFallen', min: 30 }, not(inBattle)), scene('map3_call')),
     watch('last_chimney', 'Last Chimney'),
-    relief('map3_early', { base: 'last_chimney', left: 60, level: 13, classes: ['tollwarden', 'tollwarden', 'thornbow', 'souptender'], money: 1500 }),
-    relief('map3_late', { base: 'last_chimney', after: 'map3_early', left: 50, level: 14, classes: ['tollwarden', 'stonefist', 'thornbow', 'hearthmother'], money: 1500 }),
+    ...relief('map3_early', { base: 'last_chimney', left: 60, level: 13, classes: ['tollwarden', 'tollwarden', 'thornbow', 'souptender'], money: 1500 }),
+    ...relief('map3_late', { base: 'last_chimney', after: 'map3_early', left: 50, level: 14, classes: ['tollwarden', 'stonefist', 'thornbow', 'hearthmother'], money: 1500 }),
     baseTaken('map3_base_taken', 'halt_gate', 'linnet_guard'),
-    ...lastMarch(['linnet_guard', 'gate_post', 'two_wagons', 'frost_banner'], 'last_chimney', 'Marshal Rook', 7),
+    ...lastMarch(['linnet_guard', 'gate_post', 'two_wagons', 'frost_banner'], 'last_chimney', 'Marshal Rook', 9),
   ],
   goals: [
     { text: 'Defeat Marshal Rook', when: { type: 'squadDefeated', squadId: 'linnet_guard' } },

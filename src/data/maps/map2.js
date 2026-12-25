@@ -1,17 +1,10 @@
 // The Turnip Hills. Design notes in docs/GDD.md section 10.
 import { terrain, overlay } from './map2_terrain.js';
-import { line, site, buried, scene, gold, item, freed, deadlines, watch, sortie, relief, lastMarch, levies, baseTaken } from './helpers.js';
+import { line, site, buried, scene, gold, item, freed, deadlines, watch, sortie, relief, lastMarch, baseTaken } from './helpers.js';
 
 const bead = (id) => ({ accessory: id });
 const once = (id, when, ...effects) => ({ id, when, effects, once: true });
 const all = (...of) => ({ type: 'all', of });
-
-const LEVIES = {
-  hollowell: [13, 10, ['tollwarden', 0, 1], ['pale_guard', 0, 0], ['pale_guard', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 2]],
-  rootmarket: [14, 24, ['stonefist', 0, 1], ['paradesman', 0, 0], ['candlebearer', 2, 2], ['drummer', 2, 0]],
-  great_turnip: [25, 18, ['tollwarden', 0, 1], ['pale_guard', 0, 0], ['pale_guard', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 2]],
-  lesser_turnip: [28, 8, ['stonefist', 0, 1], ['paradesman', 0, 0], ['candlebearer', 2, 2], ['drummer', 2, 0]],
-};
 
 export const map2 = {
   id: 'map2', name: 'The Turnip Hills',
@@ -52,7 +45,6 @@ export const map2 = {
     { id: 'harrow_guard', name: 'The Grange', x: 51.5, y: 17.5, order: { type: 'hold' }, boss: true, gold: 500, drops: ['pier_maul'], members: line(12, ['harrow', 0, 1], ['tollwarden', 0, 0], ['tollwarden', 0, 2], ['candlebearer', 2, 1], ['drummer', 2, 0]) },
     { id: 'wild_griff', name: 'A Gloomgriff, Nesting', side: 'neutral', x: 44.5, y: 6.5, order: { type: 'guard', radius: 2 }, members: line(10, ['gloomgriff', 0, 1]) },
     { id: 'strays', name: 'Hungry Strays', side: 'neutral', x: 7.5, y: 30.5, order: { type: 'guard', radius: 2 }, gold: 60, members: line(8, ['slinger', 2, 1], ['slinger', 2, 0], ['ragemaw', 0, 1]) },
-    ...levies(LEVIES, 'sty_gate', 11, 14),
   ],
   events: [
     once('dob', { type: 'time', day: 2, hour: 18 }, scene('map2_dob')),
@@ -67,8 +59,8 @@ export const map2 = {
     sortie('turnip_toll', 'hollowell', 2, 'The toll at Lesser Turnip has packed up its table and is walking to Hollowell.'),
     sortie('cider_giant', 'rootmarket', 6, 'Something large has left Cider End. It is going to Rootmarket.'),
     watch('sty_gate', 'Stygate'),
-    relief('map2_early', { base: 'sty_gate', left: 60, level: 7, classes: ['tollwarden', 'tollwarden', 'slinger', 'souptender'], money: 500 }),
-    relief('map2_late', { base: 'sty_gate', after: 'map2_early', left: 50, level: 9, classes: ['tollwarden', 'stonefist', 'thornbow', 'souptender'], money: 700 }),
+    ...relief('map2_early', { base: 'sty_gate', left: 60, level: 7, classes: ['tollwarden', 'tollwarden', 'slinger', 'souptender'], money: 500 }),
+    ...relief('map2_late', { base: 'sty_gate', after: 'map2_early', left: 50, level: 9, classes: ['tollwarden', 'stonefist', 'thornbow', 'souptender'], money: 700 }),
     baseTaken('map2_base_taken', 'harrow_grange', 'harrow_guard'),
     ...lastMarch(['harrow_guard', 'grange_yard', 'fallow_steady'], 'sty_gate', 'Marshal Harrow', 11),
   ],

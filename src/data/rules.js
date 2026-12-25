@@ -99,15 +99,15 @@ export const rules = {
   reputation: {
     fitGreat: 88,
     fitGood: 72,
-    freedGreat: 2,
-    freedGood: 1,
-    freedPoor: -1,
+    freedGreat: 3,
+    freedGood: 2,
+    freedPoor: 0,
     lostSite: -2,
     leaderFell: -2,
     unpaid: -1,
     setbackLimit: 6,
     softCap: 70, // from here on gains are halved
-    fitCards: { great: 2, good: 1, poor: 0 },
+    fitCards: { great: 2, good: 2, poor: 1 },
     lowPrice: { below: 30, percent: 20 },
     highPrice: { from: 70, percent: -10 },
   },
@@ -158,8 +158,8 @@ export const rules = {
     hireLevelBelow: 1, // under the average level of the living army
     fadeDay: 6, // from this day of a map on, sites pay only fadePercent
     fadePercent: 50,
-    fitIncome: { great: 130, good: 100, poor: 60 }, // percent, by how well the liberator suited the town
-    fitHire: { great: 50, good: 100, poor: 150 },
+    fitIncome: { great: 150, good: 125, poor: 90 }, // percent, by how well the liberator suited the town
+    fitHire: { great: 50, good: 80, poor: 120 },
     hirePerLevel: 35, // a recruit costs more than reviving a fallen troll of the same level
   },
 
