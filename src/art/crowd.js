@@ -4,6 +4,7 @@ import { solve } from './rig.js';
 import { leg, arm, torso, head } from './body.js';
 import { robe, hood, hair, candle, tufts } from './dress.js';
 
+const LIVING = { skin: ['moss', 'mosstuft', 'bark', 'clay', 'forest'], cloth: ['russet', 'mustard', 'indigo', 'leather', 'turnip', 'linen', 'wool'], hats: ['kerchief', 'straw', 'cap', 'bonnet', 'tufts', 'bun', 'straw', 'nightcap'] };
 const no = { shade: false }, pick = (list, n, k) => list[Math.floor(hash2(n, k, 61) * list.length)];
 const SKIN = ['pale', 'pale', 'corpse'], CLOTH = ['shroud', 'linen', 'pale', 'shroud', 'wax', 'ash'], KEPT = ['russet', 'mustard', 'teal', 'forest', 'indigo', 'turnip'];
 const brim = (s, ramp, w, y = -4.6) => s.part(ramp, (q) => q.ball(-0.2, y, w, 1.8, 0.05), no);
@@ -40,9 +41,10 @@ const TOOLS = {
 const HAT_IDS = Object.keys(HATS), TOOL_IDS = Object.keys(TOOLS);
 
 /** One risen person standing at x, y. `pose`: stand, march (all on the same foot) or hoe. `face` -1 looks left. */
-export function person(S, x, y, k, n, { face = 1, pose = 'stand', child = hash2(n, 9, 61) > 0.9, candles = true, hat = pick(HAT_IDS, n, 1), tool = pose === 'hoe' ? 'hoe' : pick(TOOL_IDS, n, 2) } = {}) {
-  const skin = pick(SKIN, n, 3), cloth = pick(CLOTH, n, 4), over = pick(CLOTH, n, 5), kept = pick(KEPT, n, 6), wide = (hash2(n, 7, 61) - 0.4) * 2.6, tall = child ? 0.66 : 0.88 + hash2(n, 8, 61) * 0.26;
-  const free = tool === 'none', p = { x: 0, crouch: 0, lean: pose === 'hoe' ? 0.24 : 0, ang: 0, step: 0, head: [0, 0], eyes: 1, sway: 0, near: tool === 'folded' ? [3, 9.4] : free ? [-5, 11] : [8.6, 6.6], far: free ? [6, 11] : tool === 'folded' ? [5.4, 9.8] : [7, 8] };
+export function person(S, x, y, k, n, { face = 1, pose = 'stand', child = hash2(n, 9, 61) > 0.9, candles = true, hat = pick(HAT_IDS, n, 1), tool = pose === 'hoe' ? 'hoe' : pick(TOOL_IDS, n, 2), living = false } = {}) {
+  if (living) { candles = false; hat = pick(LIVING.hats, n, 1); }
+  const skin = pick(living ? LIVING.skin : SKIN, n, 3), cloth = pick(living ? LIVING.cloth : CLOTH, n, 4), over = pick(CLOTH, n, 5), kept = pick(KEPT, n, 6), wide = (hash2(n, 7, 61) - 0.4) * 2.6, tall = child ? 0.66 : 0.88 + hash2(n, 8, 61) * 0.26;
+  const free = tool === 'none', p = { x: 0, crouch: 0, lean: pose === 'hoe' ? 0.24 : pose === 'nod' ? 0.3 : 0, ang: 0, step: 0, head: [0, 0], eyes: 1, sway: 0, near: tool === 'folded' ? [3, 9.4] : free ? [-5, 11] : [8.6, 6.6], far: free ? [6, 11] : tool === 'folded' ? [5.4, 9.8] : [7, 8] };
   if (pose === 'march') { p.stride = 1; p.lift = null; }
   if (pose === 'hoe') { p.near = [8, 7]; p.far = [12, 9]; }
   const j = solve({ leg: 10.6, torso: 10.4, chest: 5 + wide * 0.6, hip: 3.6 + wide * 0.7, legR: 2, armR: 1.7, hand: 2.6, headX: 1.5, headY: -5.9, head: child ? 1.24 : 0.94, stance: 3, upper: 6.6, fore: 6.6 }, p), c = j.chest, h = j.hip;
@@ -56,13 +58,17 @@ export function person(S, x, y, k, n, { face = 1, pose = 'stand', child = hash2(
   if (dress === 2) S.part(kept, (s) => { s.limb(c[0] - 4, c[1] + 0.4, 1.9, c[0] + 4.6, c[1] + 0.8, 1.9); s.limb(c[0] + 2, c[1] + 1, 1.7, c[0] + 2.6, c[1] + 9, 1.2); }, no); // a scarf
   if (dress === 3) S.part('ash', (s) => { s.poly([[c[0] - 6, c[1] + 1], [c[0] - 0.6, c[1]], [h[0] - 0.6, h[1] + 2], [h[0] - 5, h[1] + 2]], { bevel: 2 }); s.poly([[c[0] + 3.6, c[1] + 0.4], [c[0] + 6, c[1] + 1.4], [h[0] + 5.4, h[1] + 2], [h[0] + 3.4, h[1] + 2]], { bevel: 1.4 }); }, no); // a waistcoat
   const big = k * tall > 0.5;
-  head(S, j, { skin, nose: [3 + hash2(n, 14, 61) * 1.6, 2.4 + hash2(n, 15, 61) * 1.8, 1.8 + hash2(n, 16, 61) * 0.9], ear: hat === 'bonnet' || hat === 'hood' ? null : [4 + hash2(n, 17, 61) * 3, -3 + hash2(n, 18, 61) * 4], jaw: 3.6 + hash2(n, 19, 61), tusk: big ? 1 : 0, eye: big ? 'hollow' : 'none', brow: big ? 1 : 0, over: (s) => {
-    const top = HATS[hat](s, cloth === 'ash' ? 'shroud' : cloth, kept); if (!big) s.dot(2, 0, 'dark', 0);
+  head(S, j, { skin, nose: [3 + hash2(n, 14, 61) * 1.6, 2.4 + hash2(n, 15, 61) * 1.8, 1.8 + hash2(n, 16, 61) * 0.9], ear: hat === 'bonnet' || hat === 'hood' ? null : [4 + hash2(n, 17, 61) * 3, -3 + hash2(n, 18, 61) * 4], jaw: 3.6 + hash2(n, 19, 61), tusk: big ? 1 : 0, eye: living ? 'normal' : pose === 'lie' ? 'none' : big ? 'hollow' : 'none', brow: big ? 1 : 0, over: (s) => {
+    const top = HATS[hat](s, cloth === 'ash' ? 'shroud' : cloth, kept); if (!big || pose === 'lie') s.dot(2, 0, 'dark', 0).dot(1, 0, 'dark', 0);
     if (candles) candle(s, -0.4, top, 3.4, 1.2);
   } });
   S.at(j.nearH[0], j.nearH[1], pose === 'hoe' ? 2.3 : 0, TOOLS[tool]);
   arm(S, j, true, { skin, sleeve: cloth, long: true });
   S.pop();
+}
+/** Someone lying down for good: on the back, no candle, hands folded. */
+export function lying(S, x, y, k, n, o = {}) {
+  S.push(x + 14 * k, y - 5 * k, -1.5); person(S, 0, 0, k, n, { pose: 'lie', candles: false, tool: 'folded', ...o }); S.pop();
 }
 /** A straight row. `gap` leaves one place empty. */
 export function row(S, x0, x1, y, count, k, { seed = 1, gap = -1, ...o } = {}) {

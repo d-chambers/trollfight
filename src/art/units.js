@@ -40,6 +40,15 @@ export function drawUnit(id, { anim = 'idle', frame = 0, palette = 'hearth', mir
   return S;
 }
 
+/** A unit drawn straight into a larger picture at any size. */
+export function drawUnitInto(S, id, x, y, k = 1, { anim = 'idle', frame = 0, face = 1, palette = 'hearth' } = {}) {
+  const u = UNITS[id], pale = palette === 'parade' && !u.parade, p = poseFor(u.style, anim, frame), swap = S.swap; p.pale = pale;
+  if (pale) S.swap = { ...PALE_SWAP, ...u.pale };
+  S.push(x, y, 0, k * face, k);
+  if (u.build) { const j = solve(pale ? upright(u.build) : u.build, p); u.draw(S, j, p); if (pale && u.wick !== 0) S.at(j.head[0], j.head[1], j.lean * 0.5, (s) => candle(s, ...(u.wick || [-1, -8]), 3, 0.9)); } else u.draw(S, p, { anim, frame, pale });
+  S.pop(); S.swap = swap;
+}
+
 export const TOKEN = { w: 52, h: 46, ax: 26, ay: 40 };
 /** A squad marker about 24 px tall: the leader at reduced scale, big-headed, on a base that shows the side. */
 export function drawToken(id, { anim = 'idle', frame = 0, palette = 'hearth', mirror = false } = {}) {

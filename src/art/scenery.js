@@ -1,6 +1,7 @@
 // Things bigger than a tile: clumps of trees, long hills, landmarks. Placed once per map from its terrain, off the roads.
 import { Sculpt, hash2 } from './raster.js';
 import { MAT, pack } from './palette.js';
+import { COURT_IDS, planCourt, renderCourt } from './court.js';
 import { shroom, tufts } from './dress.js';
 
 const no = { shade: false };
@@ -38,19 +39,21 @@ const ART = {
   bones: (s) => { for (let i = 0; i < 6; i++) { const x = -11 + i * 4.4, h = 8 + Math.sin(i * 0.6) * 7; s.part('bone', (q) => q.chain([[x, 0, 1], [x - 2, -h * 0.6, 1], [x + 2, -h, 0.7]]), no); } s.part('bone', (q) => { q.ball(17, -4, 5, 4.4); q.limb(18, -2, 2, 22, -1, 1.4); }); s.dots([[18, -5], [19, -5], [18, -4]], 'dark', 0); s.part('shroud', (q) => q.ball(0, 0.6, 15, 1.8), { min: 4, line: false, ...no }); },
   signpost: (s) => { s.part('wood', (q) => q.limb(0, 0, 1, 0.6, -17, 0.9), no); s.part('wood', (q) => q.poly([[-8, -15], [5, -16], [8, -13.6], [5, -11.6], [-8, -11]], { bevel: 0.8 }), no); s.part('wood', (q) => q.poly([[7, -9.6], [-5, -10], [-8, -7.8], [-5, -5.6], [7, -6]], { bevel: 0.8 }), no); s.line(-5, -13, 3, -14, 'linen', 4).line(-3, -8, 4, -8, 'linen', 4); shroom(s, 4, -1, 1.8); },
   ring: (s) => { for (let i = 0; i < 9; i++) shroom(s, Math.cos(i * 0.7) * 11, -5 + Math.sin(i * 0.7) * 4.6, 1.8 + (i % 3) * 0.4); tufts(s, 'mosstuft', [[0, -4, -0.3, 5, 1.2], [1, -4, 0.3, 5, 1.2]]); },
-  column: (s) => { s.part('shroud', (q) => { q.poly([[-5, 0], [-4, -3], [4, -3], [5, 0]], { bevel: 1 }); }); s.part('shroud', (q) => q.poly([[-3, -3], [-3, -15], [0, -18], [3, -14], [3, -3]], { bevel: 1.6 })); s.line(-1, -14, -1, -4, 'shroud', 2); s.part('shroud', (q) => q.limb(7, -2, 2.6, 13, -1, 2.6)); flame(s, -8, -4); s.part('wax', (q) => q.limb(-8, 0, 1, -8, -2, 1), no); },
 };
 /** Per theme: what may cover [terrain, tiles wide, tiles high, one per so many tiles, choices], then the landmarks in order of rank. */
 const PLAN = {
   marsh: { cover: [['forest', 2, 2, 7, ['marsh_oak', 'thicket', 'willow', 'thicket']], ['hill', 3, 2, 8, ['marsh_hill']]], marks: ['stilt_hut', 'standing_stones', 'wreck', 'willow', 'signpost', 'ring', 'willow', 'dead_tree'] },
   hills: { cover: [['forest', 2, 2, 7, ['great_oak', 'copse', 'gold_oak', 'copse']], ['hill', 3, 2, 8, ['long_hill', 'stone_hill', 'chalk_hill', 'long_hill']], ['farm', 2, 2, 26, ['scarecrow', 'haystacks']]], marks: ['windmill', 'haystacks', 'great_oak', 'beehives', 'windmill', 'signpost', 'gold_oak', 'haystacks', 'ring', 'great_oak'] },
   snow: { cover: [['forest', 2, 2, 6, ['pines', 'dead_grove', 'tall_pine', 'pines']], ['hill', 3, 2, 7, ['snow_hill']], ['mountain', 3, 2, 7, ['crag']]], marks: ['bones', 'candle_posts', 'lost_cart', 'dead_tree', 'cairn', 'candle_posts', 'dead_grove', 'cairn', 'dead_tree', 'candle_posts'] },
-  court: { cover: [['forest', 2, 2, 6, ['pines', 'dead_grove']], ['hill', 3, 2, 7, ['snow_hill']]], marks: ['column', 'column', 'candle_posts', 'column'] },
+  court: { cover: [['forest', 2, 2, 6, ['pines', 'dead_grove']], ['hill', 3, 2, 7, ['snow_hill']]], marks: [] },
 };
-export const SCENERY_IDS = Object.keys(ART);
+/** One landmark drawn straight into a larger picture. */
+export const drawLandmark = (S, id, x, y, k = 1) => { S.push(x, y, 0, k); ART[id](S); S.pop(); };
+export const SCENERY_IDS = [...Object.keys(ART), ...COURT_IDS];
 // Hills wear the colours of the hill tiles around them, darkest first.
 const SLOPE = { marsh_hill: '2f3c2b 46573a 5f7444 7a8c4e a3ad66', snow_hill: '8390a6 aebaca d0d9de e4eaea ffffff', other: '4a3a22 686032 86804a 9c9a54 bdb868' };
 export function renderScenery(id) {
+  if (id.startsWith('court_')) return renderCourt(id);
   if (!Object.hasOwn(ART, id)) return null;
   const S = new Sculpt(64, 50), slope = id.endsWith('hill'); S.push(32, 46); ART[id](S); S.pop();
   if (!slope) S.outline();
@@ -80,5 +83,6 @@ export function planScenery({ theme, width, height, idAt, busy }) {
     const spot = order.find(([, x, y]) => (idAt(x, y) === open || idAt(x, y) === 'plain') && fits(idAt(x, y), x, y, 2, 2, 1) && marks.every(([a, b]) => Math.hypot(a - x, b - y) > 6)); if (!spot) break;
     marks.push([spot[1], spot[2]]); place(id, spot[1], spot[2], 2, 2);
   }
-  return out.sort((a, b) => a.y - b.y);
+  out.sort((a, b) => a.y - b.y);
+  return theme === 'court' ? [...out, ...planCourt({ width, height, idAt, busy })] : out;
 }

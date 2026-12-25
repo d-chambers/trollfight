@@ -79,3 +79,22 @@ test('held frames share a drawing and the blow lands at 0.3 seconds', () => {
   assert.notEqual(lib.spriteFrame('attack', at), lib.spriteFrame('attack', at - 2));
   assert.equal(lib.spriteFrame('dead'), 3);
 });
+
+test('the Standing Court is built from its terrain, and its crowd keeps off the road', () => {
+  const def = content.maps.finale, id = Object.fromEntries(Object.values(content.terrain).map((t) => [t.char, t.id])), idAt = (x, y) => id[def.terrain[y]?.[x]], busy = (x, y) => (def.overlay[y]?.[x] ?? '.') !== '.';
+  const plan = lib.planScenery({ theme: def.theme, width: def.width, height: def.height, idAt, busy }), count = (name) => plan.filter((q) => q.id === `court_${name}`).length;
+  assert.deepEqual([count('corner'), count('gate'), count('column')], [4, 2, 6]);
+  const crowd = plan.filter((q) => q.id.startsWith('court_people')); assert.ok(crowd.length > 8);
+  for (const { id: name, x, y } of crowd) { assert.ok(lib.renderScenery(name)); for (const dx of [-20, 0, 20]) assert.ok(!busy(Math.floor((x + dx) / 16), Math.floor(y / 16))); }
+});
+
+test('story pictures of what has changed differ from the place before it changed', () => {
+  const pairs = [['schoolhouse', 'schoolhouse_empty'], ['schoolhouse', 'schoolhouse_back_room'], ['bridge_night', 'bridge_parade'], ['bridge_parade', 'bridge_crown'], ['camp_hills', 'camp_dob'], ['camp_dob', 'camp_dob_called'], ['halt_gate', 'halt_gate_open'], ['standing_court', 'court_roll'], ['standing_court', 'court_fallen']];
+  for (const [before, after] of pairs) {
+    const [a, b] = [before, after].map((id) => lib.renderBackground(id)?.bmp.px);
+    assert.ok(a && b, `${before} and ${after} are drawn`);
+    let changed = 0;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) changed++;
+    assert.ok(changed > 300, `${after} shows a change from ${before}`);
+  }
+});

@@ -34,6 +34,21 @@ The first four rows hold in greyscale. Never tell the sides apart by colour alon
 | `getPortrait` | characters and classes; moods `neutral`, `alarmed`, `grim`, `pale` | 64x64 |
 | `getBackground` | storyboard ids, `title`, `battle_*` | 640x360 |
 
+**Story pictures.** `backgrounds.js` holds the places; `places.js` holds the same places after something has happened, and the towns by name, so a picture never contradicts its text. Keep what matters above y 200: the text box covers the bottom and choices cover the middle down to there. Anyone the text says has gone, lain down or arrived must have done so in the picture. `storyshot.mjs` shows a scene behind the real text box.
+
+| Id | Moment |
+| --- | --- |
+| `bridge_parade`, `bridge_crown` | the Parade arrives, met by Hodd; the same shot in `crown`, met by somebody with a ladle |
+| `bridge_lamp` | the last shot of `ashes`: one lamp, one troll |
+| `schoolhouse_empty`, `schoolhouse_back_room` | the class laid to rest; the class hidden |
+| `camp_marsh_school` | seven small shapes in the lit window |
+| `eelmarket`, `grudge_island`, `roadside_fallen` | Tansy; the hermit; the wounded boy |
+| `hollowell`, `rootmarket`, `dry_cellar`, `hill_lane_dusk` | Rush; Mump; the seed corn; Dob on his way down |
+| `hill_farm_rest` | the four hundred lying in the furrows |
+| `camp_dob`, `camp_dob_called`, `hill_grave` | Dob dead; Dob answering; his burial |
+| `coldkettle`, `halt_gate_open`, `camp_snow_dob` | Ottoline; Linnet's coat in the snow; Dob at the edge of the light |
+| `court_roll`, `court_fallen`, `court_queue` | heads drooping; the paper torn; the living in line |
+
 Animations: idle 4 frames, walk 4, attack 16 at 20 fps (the blow lands 0.3 s in), cast 7 at 10 fps (release at 0.3 s), hurt 4, dead 4 (the last holds). Attack, cast and hurt show fewer drawings than frames: `keys` in `rig.js` says which drawing each frame holds, so a wind-up and a follow-through can linger without more images. An attack has eight drawings: dip, wind up, hold, strike, full reach, weight, recover, settle.
 
 Every large unit attacks in its own way: the mossback paws the ground and tosses its tusks, the bridgewyrm coils its neck and strikes low, the cragling brings down both fists, the gloomgriff climbs and lands talons first, the barrow giant fells a tree on you, the bonewagon rears and drops its load, and the King's chain of candles arrives a beat after his staff.
@@ -49,6 +64,8 @@ Every large unit attacks in its own way: the mossback paws the ground and tosses
 **Interface icons.** `gold upkeep reputation alignment charisma luck exp level time day night`, `hp str vit int men agi dex`, `melee ranged magic heal status buff raise`, `best strong weak leader`, `weapon armor shield accessory`, `foot heavy forest water snow mountain air`, `shop army camp cards save options help lock check warning delete pause play fast faster retreat move deploy recall music sound crown skull soup penny mushroom`, `cursor` (hotspot top left) and `cursor_target` (hotspot centre).
 
 **Scenery.** `getScenery` places what is bigger than a tile: tree clumps, long hills and landmarks, off roads and sites, the same way every time for a given map. Draw its pieces over the finished ground in the order given. The marsh has willows, stilt huts and wrecks; the hills have orchards, windmills, haystacks and a chalk turnip; the snow has dead trees, cairns, a lost cart, bones and rows of candles, and nothing that lives.
+
+**The Standing Court.** In the `court` theme `mountain` is a building and `stone` its floor. `court.js` reads the walls, towers, gate and columns out of the terrain and places them as scenery; the tiles themselves are only paving, so a map in this theme must draw `getScenery`. The people along the walls are decoration: small, grey, without the ring, badge or health bar of a squad.
 
 **The Parade as people.** `person` and `row` in `crowd.js` draw the crowds in story pictures. Height, hat, cloth, tool and one thing kept in its old colour differ for each person; posture and candle never do. In the Standing Court one place in the third row on the left is empty, with a light on the floor.
 

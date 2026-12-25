@@ -229,6 +229,7 @@ function bridge(b, { mask }) {
 export const TILE_IDS = [...Object.keys(PAINT), 'road', 'bridge'];
 export const THEMES = Object.keys(GROUND);
 export function renderTile(id, { theme = 'marsh', variant = 0, mask = 15, same = mask, frame = 0 } = {}) {
+  if (theme === 'court' && id === 'mountain') id = 'stone'; // walls and columns are scenery, on paving
   if (theme === 'court' && (id === 'forest' || id === 'hill')) theme = 'snow'; // outside the Court it is still winter
   const o = { theme: GROUND[theme] ? theme : 'marsh', v: Math.abs(variant | 0) % 64, mask: mask & 255, same: same & 255, frame: ((frame % 4) + 4) % 4 };
   if (id === 'road' || id === 'bridge') { const b = new Bitmap(T, T); (id === 'road' ? road : bridge)(b, o); return { bmp: b, ax: 0, ay: 0 }; }
