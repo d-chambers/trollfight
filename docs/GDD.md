@@ -126,7 +126,7 @@ What it unlocks: recruits (section 9), shop price (below 30: +20%; 70 or more: -
 
 ### Grid and large units
 
-The grid is 3 rows by 3 columns. A small unit covers one cell. A large unit covers `(row, col)` and `(row, col + 1)`, so its `col` is 0 or 1; it uses two of the five slots. In every rule below, "in column c" is true for a large unit if either of its cells is in c, and "in a row" is plain. A row or column attack hits a large unit once. Two large units and one small unit fill a squad, and need different rows.
+The grid is 2 rows, front and back, by 3 columns. A small unit covers one cell. A large unit covers `(row, col)` and `(row, col + 1)`, so its `col` is 0 or 1; it uses two of the five slots. In every rule below, "in column c" is true for a large unit if either of its cells is in c, and "in a row" is plain. A row or column attack hits a large unit once. Two large units and one small unit fill a squad; the large ones need a row each.
 
 ### Rounds
 
@@ -138,26 +138,26 @@ In order: spend the action; if poisoned take 6% of maximum hp, never below 1; if
 
 ### Tactics
 
-A tactic scores every living enemy and the action takes the highest; ties by lowest unit id. `expected(t)` is damage before random and critical, times hit chance. For area attacks it is summed over everything hit. A column attack also chooses between a large target's two columns.
+A tactic scores every enemy the action can reach and the action takes the highest; ties by lowest unit id. `expected(t)` is damage before random and critical, times hit chance. For area attacks it is summed over everything hit. A column attack also chooses between a large target's two columns.
 
 | Tactic | Score | Good for |
 | --- | --- | --- |
 | `best` | sum of `min(expected damage, target hp) * hit chance` | Winning on damage. |
 | `weak` | fewest blows to fell: `-ceil(hp / damage) * 1000 / hitPercent` | Reducing the enemy's actions. Better as levels rise. |
-| `strong` | threat times the share of the target's hp this blow removes. Threat is attacking stat times `max(power, 60)%` times actions per battle. Melee considers only uncovered targets if there are any. | Taking apart large units and commanders. |
-| `leader` | the leader, always. Single-target attacks have accuracy -8. If the leader is down, as `best`. | Routing a squad for good, at the cost of losing more exchanges. |
+| `strong` | threat times the share of the target's hp this blow removes. Threat is attacking stat times `max(power, 60)%` times actions per battle. | Taking apart large units and commanders. |
+| `leader` | the leader, whenever the action can reach them; otherwise as `best`. Single-target attacks have accuracy -8. If the leader is down, as `best`. | Routing a squad for good, at the cost of losing more exchanges. |
 
 Healing, buffs and raising ignore tactics. The player changes tactic at any time; it applies from the next turn.
 
-### Cover
+### Reach
 
-A unit is **covered** while a living squadmate stands in a nearer row in one of its columns. Melee can choose any enemy, but against a covered one accuracy is -15 and damage x0.7. Ranged and magic ignore cover. A large unit covers both of its columns. This is the reason to put a fighter in front of every archer.
+**Melee reaches the back row only when nobody living stands in the front row.** Until then it can choose, and hit, only those in front, area attacks included. Ranged, magic and status attacks reach everybody at all times. An empty front row shelters nobody. This is the reason to put a fighter in front of every archer, and to bring archers and casters against whoever hides behind one.
 
 ### Hitting
 
 - Melee and ranged: `accuracy + 0.6 * (dex - target.agi)`
 - Magic, status and raise-as-attack: `accuracy + 0.3 * (int - target.int)`
-- Then: covered melee -15, `leader` tactic -8, own leader fallen -5. Clamp to 25-98. A sleeping or stunned target is hit at 100 before the clamp, minus those penalties.
+- Then: `leader` tactic -8, own leader fallen -5. Clamp to 25-98. A sleeping or stunned target is hit at 100 before the clamp, minus those penalties.
 
 ### Damage
 
@@ -171,7 +171,6 @@ Then multiply by all that apply and round, minimum 1:
 | --- | --- |
 | `1 - resist[element] / 100` | always; negative resist is weakness |
 | `1 - terrainDefence / 100` | target is in the defending squad |
-| 0.7 | melee on a covered target |
 | 1.2 | attacker is inspired |
 | 0.8 | attacker is weakened |
 | 1.15 | target is weakened |
@@ -277,31 +276,31 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 | `gloomgriff` (2) | 178/34/17/14/9/28/28 | 12.5/2/0.6/0.6/0.3/1.3/1.3 | air | 75 | 340 | 55 | 40 |
 | `barrow_giant` (2) | 230/40/21/8/3/11/14 | 14/1.9/0.65/0.3/0.1/0.7/0.9 | mountain | 85 | - | 40 | 35 |
 
-| Class | Front / middle / back | Resist % | Abilities |
+| Class | Front / back | Resist % | Abilities |
 | --- | --- | --- | --- |
-| `bridgehand` | `cudgel` x2 / `cudgel` x1 / `brick` x1 | none | none |
-| `slinger` | `sling_swat` x1 / `sling_stone` x2 / `sling_stone` x2 | none | none |
-| `mudcaller` | `staff_poke` x1 / `mudbolt` x1 / `mudbolt` x2 | none | `channel` |
-| `souptender` | `hot_ladle` x1 / `good_soup` x1 / `good_soup` x2 | light 20 | none |
-| `tollwarden` | `toll_hammer` x2 / `toll_hammer` x1 / `brick` x1 | none | `shield_allies` |
-| `ragemaw` | `wild_axe` x3 / `wild_axe` x2 / `bellow` x1 | none | `rage` |
-| `stonefist` | `knuckles` x3 / `knuckles` x2 / `ground_slap` x1 | none | `steadfast` |
-| `duskblade` | `two_knives` x2 / `two_knives` x2 / `dusk_darts` x2 | dark 15 | `keen`, `night_blood` |
-| `beastkeeper` | `goad` x2 / `long_whip` x1 / `long_whip` x1 | none | `beast_friend` |
-| `gravedancer` | `grave_step` x3 / `grave_step` x2 / `black_furrow` x1 | dark 30, light -20 | `keen`, `night_blood` |
-| `thornbow` | `sling_swat` x1 / `thorn_arrow` x2 / `thorn_arrow` x3 | none | `keen` |
-| `stiltwader` | `stilt_kick` x2 / `stand_over` x1 / `stand_over` x2 | none | none |
-| `hedgewitch` | `broom` x1 / `sharp_hex` x2 / `drowse_hex` x2 | dark 20 | none |
-| `stormcaller` | `staff_poke` x1 / `skybreak` x1 / `skybreak` x2 | none | `channel` |
-| `hearthmother` | `hearthlight` x1 / `great_soup` x2 / `table_for_all` x2 | light 40, dark 10 | `day_blood` |
-| `banneret` | `lance` x2 / `short_lance` x2 / `rally_horn` x1 | light 20 | `shield_allies`, `banner`, `day_blood` |
-| `dollwright` | `mallet` x1 / `acid_flask` x1 / `acid_pot` x2 | none | `doll_friend` |
-| `hearthlord` | `bridge_blade` x2 / `bridge_cut` x2 / `ember_hand` x2 | none | `steadfast` |
-| `mossback` | `gore` x2 / `short_gore` x2 / `mudquake` x1 | earth 20, fire -15 | none |
-| `bridgewyrm` | `wyrm_bite` x2 / `breath_line` x2 / `breath_wide` x1 | fire 40, frost -20 | `channel` |
-| `cragling` | `boulder_fist` x2 / `boulder_fist` x2 / `lobbed_rock` x1 | physical 10, storm -20, earth 30 | `steadfast` |
-| `gloomgriff` | `talons` x2 / `dive` x2 / `wingstorm` x1 | earth 50, storm -20 | none |
-| `barrow_giant` | `uprooted_tree` x2 / `tree_reach` x2 / `barrow_stone` x1 | none | none |
+| `bridgehand` | `cudgel` x2 / `brick` x1 | none | none |
+| `slinger` | `sling_swat` x1 / `sling_stone` x2 | none | none |
+| `mudcaller` | `staff_poke` x1 / `mudbolt` x2 | none | `channel` |
+| `souptender` | `hot_ladle` x1 / `good_soup` x2 | light 20 | none |
+| `tollwarden` | `toll_hammer` x2 / `brick` x1 | none | `shield_allies` |
+| `ragemaw` | `wild_axe` x3 / `bellow` x1 | none | `rage` |
+| `stonefist` | `knuckles` x3 / `ground_slap` x1 | none | `steadfast` |
+| `duskblade` | `two_knives` x2 / `dusk_darts` x2 | dark 15 | `keen`, `night_blood` |
+| `beastkeeper` | `goad` x2 / `long_whip` x1 | none | `beast_friend` |
+| `gravedancer` | `grave_step` x3 / `black_furrow` x1 | dark 30, light -20 | `keen`, `night_blood` |
+| `thornbow` | `sling_swat` x1 / `thorn_arrow` x3 | none | `keen` |
+| `stiltwader` | `stilt_kick` x2 / `stand_over` x2 | none | none |
+| `hedgewitch` | `broom` x1 / `drowse_hex` x2 | dark 20 | none |
+| `stormcaller` | `staff_poke` x1 / `skybreak` x2 | none | `channel` |
+| `hearthmother` | `hearthlight` x1 / `table_for_all` x2 | light 40, dark 10 | `day_blood` |
+| `banneret` | `lance` x2 / `rally_horn` x1 | light 20 | `shield_allies`, `banner`, `day_blood` |
+| `dollwright` | `mallet` x1 / `acid_pot` x2 | none | `doll_friend` |
+| `hearthlord` | `bridge_blade` x2 / `ember_hand` x2 | none | `steadfast` |
+| `mossback` | `gore` x2 / `mudquake` x1 | earth 20, fire -15 | none |
+| `bridgewyrm` | `wyrm_bite` x2 / `breath_wide` x1 | fire 40, frost -20 | `channel` |
+| `cragling` | `boulder_fist` x2 / `lobbed_rock` x1 | physical 10, storm -20, earth 30 | `steadfast` |
+| `gloomgriff` | `talons` x2 / `wingstorm` x1 | earth 50, storm -20 | none |
+| `barrow_giant` | `uprooted_tree` x2 / `barrow_stone` x1 | none | none |
 
 `hearthlord` rows are replaced by the leader type (section 8).
 
@@ -320,18 +319,18 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 | `parade_marshal` | 150/35/23/24/17/23/24 | 9/1.7/0.6/1.2/0.4/1.1/1.2 | snow | 100 | - | 35 | 65 |
 | `white_king` (2) | 400/44/30/40/26/24/28 | 14/1.2/0.45/1.2/0.4/0.8/1 | snow | 0 | - | 50 | 90 |
 
-| Class | Front / middle / back | Resist % | Abilities |
+| Class | Front / back | Resist % | Abilities |
 | --- | --- | --- | --- |
-| `paleling` | `cold_hands` x2 / `cold_hands` x1 / `cold_reach` x1 | light -50, fire -25, frost 30, dark 50 | `unquiet`, `steady`, `night_blood` |
-| `pale_guard` | `halberd` x2 / `halberd_reach` x2 / `cold_reach` x1 | light -40, fire -15, frost 30, dark 50 | `unquiet`, `steady`, `night_blood`, `shield_allies` |
-| `candlebearer` | `taper` x1 / `candle_rite` x2 / `candle_rite` x2 | dark 30 | none |
-| `drummer` | `drumstick` x1 / `keep_step` x2 / `keep_step` x2 | none | none |
-| `mourner` | `cold_touch` x1 / `wail` x1 / `wail` x2 | physical 40, light -60, dark 60, frost 30 | `steady`, `night_blood` |
-| `pale_bell` | `bell_swing` x2 / `bedtime_bell` x1 / `bedtime_bell` x2 | light -40, fire -20, dark 40 | `steady` |
-| `bonewagon` | `trample` x2 / `trample` x1 / `bone_hail` x1 | light -35, fire -35, frost 30, dark 50 | `steady`, `night_blood` |
-| `paradesman` | `pike` x2 / `long_pike` x2 / `hurled_torch` x1 | none | `zeal` |
-| `parade_marshal` | `marshal_mace` x3 / `marshal_mace` x2 / `order_of_march` x2 | none | `banner`, `steadfast` |
-| `white_king` | `pale_sceptre` x3 / `long_winter` x3 / `call_the_roll` x3 | physical 10, frost 60, dark 30, light -10, fire -10 | `banner`, `steady`, `unmoved` |
+| `paleling` | `cold_hands` x2 / `cold_reach` x1 | light -50, fire -25, frost 30, dark 50 | `unquiet`, `steady`, `night_blood` |
+| `pale_guard` | `halberd` x2 / `cold_reach` x1 | light -40, fire -15, frost 30, dark 50 | `unquiet`, `steady`, `night_blood`, `shield_allies` |
+| `candlebearer` | `taper` x1 / `candle_rite` x2 | dark 30 | none |
+| `drummer` | `drumstick` x1 / `keep_step` x2 | none | none |
+| `mourner` | `cold_touch` x1 / `wail` x2 | physical 40, light -60, dark 60, frost 30 | `steady`, `night_blood` |
+| `pale_bell` | `bell_swing` x2 / `bedtime_bell` x2 | light -40, fire -20, dark 40 | `steady` |
+| `bonewagon` | `trample` x2 / `bone_hail` x1 | light -35, fire -35, frost 30, dark 50 | `steady`, `night_blood` |
+| `paradesman` | `pike` x2 / `hurled_torch` x1 | none | `zeal` |
+| `parade_marshal` | `marshal_mace` x3 / `order_of_march` x2 | none | `banner`, `steadfast` |
+| `white_king` | `pale_sceptre` x3 / `long_winter` x3 | physical 10, frost 60, dark 30, light -10, fire -10 | `banner`, `steady`, `unmoved` |
 
 ### Actions
 
@@ -345,7 +344,6 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 | `mudbolt` | magic | earth | 85 | 92 | one | - |
 | `hot_ladle` | melee | fire | 130 | 88 | one | - |
 | `good_soup` | heal | light | 100 | 92 | one | - |
-| `great_soup` | heal | light | 110 | 92 | one | - |
 | `table_for_all` | heal | light | 70 | 92 | all | - |
 | `toll_hammer` | melee | physical | 105 | 88 | one | - |
 | `wild_axe` | melee | physical | 88 | 82 | one | - |
@@ -358,58 +356,47 @@ Allowed for the player from the end of round 1, once per battle, and it always w
 | `black_furrow` | ranged | dark | 65 | 90 | row | - |
 | `thorn_arrow` | ranged | physical | 85 | 84 | one | - |
 | `broom` | melee | physical | 85 | 88 | one | weaken 40% |
-| `sharp_hex` | magic | dark | 55 | 92 | one | stun 75% |
 | `drowse_hex` | magic | dark | 42 | 92 | row | sleep 42% |
 | `skybreak` | magic | storm | 40 | 92 | all | - |
 | `hearthlight` | magic | light | 75 | 92 | row | - |
 | `goad` | melee | physical | 95 | 88 | one | - |
 | `long_whip` | ranged | physical | 85 | 84 | one | - |
 | `lance` | melee | physical | 120 | 88 | one | - |
-| `short_lance` | melee | physical | 105 | 88 | one | - |
 | `rally_horn` | buff | light | 0 | 92 | row | inspired 100% |
 | `mallet` | melee | physical | 95 | 88 | one | - |
-| `acid_flask` | magic | earth | 75 | 92 | one | weaken 60% |
 | `acid_pot` | magic | earth | 58 | 92 | column | weaken 55% |
 | `bridge_blade` | melee | physical | 110 | 88 | one | - |
-| `bridge_cut` | melee | physical | 95 | 88 | one | - |
 | `ember_hand` | magic | fire | 53 | 92 | row | - |
 | `sky_finger` | magic | storm | 105 | 92 | one | - |
 | `stone_word` | magic | earth | 72 | 92 | column | - |
 | `dusk_word` | magic | dark | 38 | 92 | row | weaken 30% |
 | `gore` | melee | physical | 175 | 88 | one | - |
-| `short_gore` | melee | physical | 145 | 88 | one | - |
 | `mudquake` | ranged | earth | 95 | 88 | row | - |
 | `wyrm_bite` | melee | physical | 170 | 88 | one | - |
-| `breath_line` | magic | fire | 85 | 92 | column | - |
 | `breath_wide` | magic | fire | 100 | 92 | row | - |
 | `boulder_fist` | melee | physical | 160 | 88 | one | - |
 | `lobbed_rock` | ranged | physical | 125 | 84 | one | - |
 | `talons` | melee | physical | 175 | 88 | one | - |
-| `dive` | ranged | physical | 140 | 84 | one | - |
 | `wingstorm` | ranged | storm | 95 | 88 | row | - |
 | `uprooted_tree` | melee | physical | 75 | 80 | row | - |
-| `tree_reach` | melee | physical | 68 | 78 | row | - |
 | `barrow_stone` | ranged | physical | 130 | 84 | one | - |
 | `cold_hands` | melee | physical | 100 | 88 | one | - |
 | `cold_reach` | melee | physical | 80 | 88 | one | - |
 | `halberd` | melee | physical | 105 | 88 | one | - |
-| `halberd_reach` | melee | physical | 90 | 88 | one | - |
 | `taper` | melee | fire | 130 | 88 | one | - |
 | `candle_rite` | raise | dark | 80 | 92 | one | - |
 | `drumstick` | melee | physical | 90 | 88 | one | - |
 | `keep_step` | buff | physical | 0 | 92 | row | inspired 100% |
 | `cold_touch` | magic | dark | 75 | 92 | one | charm 30% |
 | `wail` | magic | dark | 45 | 92 | row | weaken 45% |
-| `trample` | melee | physical | 110 | 84 | column | - |
+| `trample` | melee | physical | 75 | 84 | row | - |
 | `bone_hail` | ranged | physical | 110 | 84 | one | - |
 | `pike` | melee | physical | 100 | 88 | one | - |
-| `long_pike` | melee | physical | 85 | 88 | one | - |
 | `hurled_torch` | ranged | fire | 70 | 84 | one | - |
 | `marshal_mace` | melee | physical | 100 | 88 | one | - |
 | `order_of_march` | magic | frost | 50 | 92 | row | - |
 | `pale_sceptre` | melee | physical | 95 | 88 | row | - |
 | `long_winter` | magic | frost | 48 | 92 | all | - |
-| `call_the_roll` | raise | dark | 70 | 92 | one | - |
 | `plain_light` | magic | light | 60 | 92 | one | - |
 | `candle_bolt` | magic | dark | 80 | 92 | one | - |
 | `idle_brick` | ranged | physical | 60 | 84 | one | - |
@@ -611,7 +598,7 @@ The class is `hearthlord` for all four, level 3. The type sets back-row art, sma
 | `stone` | hp +10, vit +2, agi -2 | 60 / 60 | `stone_word`: a column, earth | `cragling` | `star` | oilskin, spare bridgehand |
 | `dusk` | int +2, men +2, hp -4 | 46 / 56 | `dusk_word`: a row, dark, weakens | `mossback` | `moon` | rime bead, spare slinger |
 
-Front and middle rows are `bridge_blade` x2 and `bridge_cut` x2 for everyone. So a reeve in front is a solid fighter at real risk, and one at the back is a caster with two actions either way.
+The front row is `bridge_blade` x2 for everyone. So a reeve in front is a solid fighter at real risk, and one at the back is a caster with two actions either way.
 
 Everyone starts with 1200 gold, two soup flasks and these squads, generic units at level 2:
 

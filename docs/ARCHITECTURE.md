@@ -53,7 +53,7 @@ The sim never imports data. Every sim function takes `content` as its first argu
 
 ### Formation grid
 
-`row` 0 is the front, 1 the middle, 2 the back. `col` 0 to 2 runs left to right **as the squad itself sees it, facing the enemy**. The UI mirrors for display.
+`row` 0 is the front, 1 the back. `col` 0 to 2 runs left to right **as the squad itself sees it, facing the enemy**. The UI mirrors for display.
 
 A squad holds at most five slots. A small unit uses one slot and one cell. A large unit uses two slots and two side-by-side cells in one row: its `col` is the left cell, so it is 0 or 1. Every squad has one leader, whose class or character must have `canLead`.
 
