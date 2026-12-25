@@ -43,7 +43,7 @@ export const scenes = {
             null,
           ),
           tell(
-            'The longest queue is at the east end. There is a wagon there, with a scale. It buys old paper, by the pound.',
+            'The longest queue is on the far side of the brook. There is a wagon there, with a scale. It buys old paper, by the pound.',
           ),
           say(
             'grumma',
@@ -60,9 +60,9 @@ export const scenes = {
         lines: [
           say(
             'nettle',
-            'Make friends with the stalls while the lamps are lit. After four, the wagon comes for them. Mistress Quill runs it. We beat her.',
+            'Make friends with the stalls while the lamps are lit. After four, Mistress Quill sends for them, and drives home. We follow her, and beat her.',
             tell(
-              'Make friends with the stalls while the lamps are lit. After four, the wagon comes for them. Mistress Quill runs it. Beat her.',
+              'Make friends with the stalls while the lamps are lit. After four, Mistress Quill sends for them, and drives home. Follow her, and beat her.',
             ),
           ),
           say(
@@ -523,10 +523,10 @@ export const places = {
   },
   roll_wagon: {
     id: 'roll_wagon',
-    name: 'The Paper Wagon',
+    name: 'The Paper Barn',
     type: 'base',
     map: 'side2',
-    text: 'Best prices for old paper. Letters, lists, labels. No questions, except how it is spelled.',
+    text: 'Where the paper wagon goes home. It is the driest barn in the hills, and nobody may bring a candle.',
   },
   soup_lane: {
     id: 'soup_lane',
