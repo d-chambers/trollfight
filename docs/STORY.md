@@ -215,9 +215,28 @@ Anyone in the army can be laid out, dismissed or never recruited. A line by one 
 
 A commander met away from home gets another opening, chosen by whether one of our squads is near the base (`squadNear`), not by the date.
 
-## Stretch maps
+## Side maps
 
-If they are built: `side1`, **the Forty-Second Bridge**, two Hearthfolk villages at war over a bridge neither has finished; `side2`, **the Orchard of Coats**, a Parade town where everything is genuinely fine, and the player must decide whether to free people who have asked them not to.
+Three optional journeys, each opened in a camp and closed for good when the next main map starts. Everything later must also make sense to a player who never went. What joins them: somebody kind kept quiet.
+
+- **`side1`, the Drowned Toll** (camp 1). For thirty years Dunnock sent the King one letter each winter: the names of the marsh's drowned whom nobody had paid up for. In return the drums never crossed at Mudwick Span. She could have said the words herself. The letter two winters ago had Marrable's seven on it, and that is why he came south. His replies are under the loose step. Flags: `side1_rope`; then `side1_told`, `side1_burned` or `side1_letter` (one more letter, for 300); `side1_sib`.
+- **`side2`, the Night Fair** (camp 2). Hodd's second copies go to a Bridge Office that has not existed since the Pier Years, and from there to the King's roll. He never knew. Flags: `side2_copies`; then `side2_burned` or `side2_sent` (400); `side2_mags`.
+- **`side3`, the Quiet Quarry** (camp 3). Linnet Rook was alive when she first said "Here". She died five nights later and asked the cutters not to tell Osk. The next name on the roll was Wick Sedge: he was the first of the dead to answer, and nobody says so. Flags: `side3_stone`; then `side3_carry` or `side3_leave`.
+
+Side maps set no `story_` flag and never touch `story_kept`. Their echoes in the main story:
+
+- **Camp 2:** sit with Hodd (any `side1_rope`).
+- **Camp 3:** `letter` (`side1_letter`, 4 reputation lost), `carter` (`side2_sent`, 4 reputation lost), and what Hodd says about the second copy.
+- **`finale_king`:** `letters` or `letter`, `copies_burned` or `copies_sent`, `letters_burned`, and `breath` or `breath_linnet` (`side3_carry`): he saw Linnet's breath on the first night, and never said so.
+- **Hearth:** the rope, the copies or the unlisted, Linnet's "I started it" (`side3_stone`), and Osk telling it himself (`side3_leave`).
+- **Crown:** a breath in the front row, a letter from the marsh, a box from the fair.
+- **Ashes:** the copies, and the empty place under the step.
+
+Sib and Mags are optional recruits, and have no lines after their own maps.
+
+Seeds that read innocently without them: Hodd's second copy (`camp1`), Grumma's soup (`map3_first_camp`), the step, the mooring knot, and "Was it quick?"
+
+`story_ever_kept` is set by every "just until", and by paying one off. It stays set, so that the crown ending never says the player had not done it before.
 
 ## Style rules
 

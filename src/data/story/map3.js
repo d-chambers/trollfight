@@ -391,6 +391,11 @@ export const map3 = {
           },
           {
             speaker: 'grumma',
+            text: "I'd come along behind him with the soup. I knew they couldn't. You still go round with it.",
+            or: null,
+          },
+          {
+            speaker: 'grumma',
             text: 'Linnet Rook was here. One night he said "Linnet Rook", and she said "Here", and he sat down in the snow and laughed until he was sick.',
             or: {
               speaker: null,
@@ -544,6 +549,7 @@ export const map3 = {
               { type: 'flag', flag: 'story_company_called', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
               { type: 'unit', scope: 'army', change: { revive: true, heal: 50 } },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'read',
           },
@@ -684,15 +690,7 @@ export const map3 = {
     background: 'rook_kneeling',
     music: 'dialogue',
     nodes: {
-      open: {
-        lines: [
-          {
-            speaker: null,
-            text: 'She is on her knees in the snow. Then she is sitting.',
-          },
-        ],
-        next: 'lying',
-      },
+      open: { lines: [{ speaker: null, text: 'She is on her knees in the snow. Then she is sitting.' }], next: 'lying' },
       pay: { lines: [{ speaker: 'linnet', text: "That's it. That was the word." }], next: 'coat' },
       coat: {
         background: 'rook_coat',
@@ -700,7 +698,7 @@ export const map3 = {
           { speaker: null, text: 'The snow settles on her coat, and for the first time in a long while it stays.' },
           {
             speaker: 'grumma',
-            text: 'She was the first one who ever answered him. Thirty-one years, and nobody thought to ask her if she was tired.',
+            text: 'She was the first one who ever answered him. Thirty-one years. Somebody see to her boots.',
             or: {
               speaker: null,
               text: 'She was the first who ever answered him. She had been standing up for thirty-one years.',
@@ -801,6 +799,8 @@ export const map3 = {
             },
             next: 'dob',
           },
+          { when: { type: 'flag', flag: 'side1_letter' }, next: 'letter' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'carter' },
         ],
         next: 'plans',
       },
@@ -830,6 +830,7 @@ export const map3 = {
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
               { type: 'reputation', amount: 4 },
               { type: 'unit', scope: 'leader', change: { alignment: 6 } },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'dob_pay',
           },
@@ -864,7 +865,11 @@ export const map3 = {
             },
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_isk_left' }, next: 'isk_back' }],
+        branches: [
+          { when: { type: 'flag', flag: 'story_isk_left' }, next: 'isk_back' },
+          { when: { type: 'flag', flag: 'side1_letter' }, next: 'letter' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'carter' },
+        ],
         next: 'plans',
       },
       isk_back: {
@@ -877,6 +882,10 @@ export const map3 = {
           { speaker: 'isk', text: 'The ground here is very hard. I have brought the other spade.' },
         ],
         next: 'plans',
+        branches: [
+          { when: { type: 'flag', flag: 'side1_letter' }, next: 'letter' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'carter' },
+        ],
       },
       dob_keep: {
         lines: [
@@ -895,6 +904,10 @@ export const map3 = {
           },
         ],
         next: 'plans',
+        branches: [
+          { when: { type: 'flag', flag: 'side1_letter' }, next: 'letter' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'carter' },
+        ],
       },
       plans: {
         lines: [
@@ -1013,6 +1026,10 @@ export const map3 = {
           },
         ],
         next: 'hub2',
+        branches: [
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'hodd_burned' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'hodd_sent' },
+        ],
       },
       nettle: {
         lines: [
@@ -1123,6 +1140,8 @@ export const map3 = {
             },
             next: 'dob',
           },
+          { when: { type: 'flag', flag: 'side1_letter' }, next: 'letter' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'carter' },
         ],
         next: 'plans',
       },
@@ -1148,6 +1167,7 @@ export const map3 = {
               { type: 'flag', flag: 'story_watch_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
               { type: 'reputation', amount: 1 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_watch',
           },
@@ -1161,6 +1181,7 @@ export const map3 = {
               { type: 'flag', flag: 'story_class_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
               { type: 'reputation', amount: 2 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_class',
           },
@@ -1175,6 +1196,7 @@ export const map3 = {
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
               { type: 'reputation', amount: 4 },
               { type: 'unit', scope: 'leader', change: { alignment: 2 } },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_harvest',
           },
@@ -1187,6 +1209,7 @@ export const map3 = {
               { type: 'flag', flag: 'story_company_called', value: false },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
               { type: 'reputation', amount: 3 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_company',
           },
@@ -1366,6 +1389,44 @@ export const map3 = {
           },
           { id: 'sleep', text: 'Put the fire out.', next: 'sleep' },
         ],
+      },
+      letter: {
+        effects: [{ type: 'reputation', amount: -4 }],
+        lines: [
+          {
+            speaker: null,
+            text: "Some new ones come up the road to the gate, wet to the knees. You know the names. You'd taken care over the spelling.",
+          },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'side2_sent' }, next: 'carter' }],
+        next: 'plans',
+      },
+      carter: {
+        effects: [{ type: 'reputation', amount: -4 }],
+        lines: [
+          {
+            speaker: null,
+            text: 'A carter finds you in the dark, with an empty box, and waits for the next one to be filled.',
+          },
+          {
+            speaker: null,
+            text: "He says that they're very pleased, up at the Hall. They've found nearly everybody.",
+          },
+        ],
+        next: 'plans',
+      },
+      hodd_burned: {
+        lines: [{ speaker: 'hodd', text: 'I make only the one copy now. I keep reaching for the second sheet.' }],
+        next: 'hub2',
+      },
+      hodd_sent: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'I know now who reads the second copy. I have tried to write it badly. I find that I cannot.',
+          },
+        ],
+        next: 'hub2',
       },
     },
   },

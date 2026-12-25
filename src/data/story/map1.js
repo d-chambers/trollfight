@@ -200,10 +200,10 @@ export const map1 = {
           },
           {
             speaker: 'grumma',
-            text: 'The dead ones get up again after, dear. Fell every one of a squad, or finish them with fire, and they stay down.',
+            text: 'Their pale ones get up again after. Fell every one of a squad, or finish them with fire, and they stay down.',
             or: {
               speaker: null,
-              text: 'The dead ones get up again afterward. Fell every one of a squad, or finish them with fire, and they stay down.',
+              text: 'Their pale ones get up again afterward. Fell every one of a squad, or finish them with fire, and they stay down.',
             },
           },
         ],
@@ -588,6 +588,7 @@ export const map1 = {
               { type: 'gold', amount: 250 },
               { type: 'flag', flag: 'story_courier_left', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'leave',
           },
@@ -662,6 +663,7 @@ export const map1 = {
             effects: [
               { type: 'flag', flag: 'story_night_watch', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'post',
           },
@@ -832,7 +834,7 @@ export const map1 = {
           },
           {
             speaker: 'marrable',
-            text: 'And then he came down the road, and called them, and they came out of the ground and stood in a line. Without being asked twice.',
+            text: 'And then his drums came down the road, and called them, and they came out of the ground and stood in a line. Without being asked twice.',
           },
           {
             speaker: 'marrable',
@@ -919,6 +921,7 @@ export const map1 = {
               { type: 'flag', flag: 'story_class_walks', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
               { type: 'gold', amount: 400 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'leave',
           },
@@ -1204,6 +1207,7 @@ export const map1 = {
               { type: 'flag', flag: 'story_watch_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
               { type: 'reputation', amount: 1 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'relieved',
           },
@@ -1215,6 +1219,10 @@ export const map1 = {
           {
             speaker: null,
             text: 'Hodd is writing receipts by firelight. There is one for each of the Parade that crossed at Mudwick, with the amount left blank.',
+          },
+          {
+            speaker: 'hodd',
+            text: 'The second copy is for the Bridge Office. It has always gone to the Bridge Office.',
           },
           {
             speaker: 'hodd',

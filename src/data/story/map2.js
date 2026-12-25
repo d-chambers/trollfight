@@ -837,18 +837,18 @@ export const map2 = {
           },
           {
             speaker: 'nettle',
-            text: 'Osk Underspan is the White King?',
+            text: 'Osk Underspan? The one with nine verses?',
             or: {
               speaker: 'hodd',
-              text: 'Osk Underspan is the White King?',
+              text: 'Osk Underspan. There are nine verses about his death.',
               or: {
                 speaker: 'pell',
-                text: 'Osk Underspan is the White King?',
-                or: { speaker: null, text: 'It takes everyone a moment. Osk Underspan is the White King.' },
+                text: "The one in the song? It's quite a long song. He dies in it.",
+                or: { speaker: null, text: 'It takes everyone a moment. There are nine verses about how he died.' },
               },
             },
           },
-          { speaker: 'harrow', text: 'Who did you think it was? Who else ever came back for anybody?' },
+          { speaker: 'harrow', text: 'Eight, and a kindness. Who else ever came back for anybody?' },
           { speaker: 'harrow', text: 'Come along, lads. Mind the loaves.' },
         ],
       },
@@ -951,6 +951,7 @@ export const map2 = {
               { type: 'flag', flag: 'story_harvest_kept', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
               { type: 'gold', amount: 600 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'keep',
           },
@@ -1088,6 +1089,7 @@ export const map2 = {
             effects: [
               { type: 'flag', flag: 'story_dob_called', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: 1 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'call',
           },
@@ -1144,7 +1146,11 @@ export const map2 = {
             text: "Dob? He said it. Did you hear? That's him. That's his voice.",
             or: { speaker: null, text: "He said it. Everybody heard him. That's his voice." },
           },
-          { speaker: 'pell', text: "That's... It is, isn't it? It sounds just like him.", or: null },
+          {
+            speaker: 'pell',
+            text: "I'd want that looked at by someone who wasn't hoping. That isn't any of us.",
+            or: null,
+          },
           {
             speaker: 'grumma',
             text: 'That\'s just how he sounded. The first one. "Here." Clear as a bell.',
@@ -1193,7 +1199,7 @@ export const map2 = {
         lines: [
           {
             speaker: 'mump',
-            text: "I wouldn't normally come at a time like this. Three hundred. I could go to two-fifty, on account of the lad. No, I couldn't. Three hundred.",
+            text: "I wouldn't normally come at a time like this. It's three hundred, the same as it was. I can wait by the cart.",
           },
         ],
         choices: [
@@ -1287,6 +1293,20 @@ export const map2 = {
             },
             effects: [{ type: 'flag', flag: 'story_camp2_mump', value: true }],
             next: 'mump_sit',
+          },
+          {
+            id: 'hodd',
+            text: 'Sit with Hodd.',
+            when: {
+              type: 'all',
+              of: [
+                { type: 'hasCharacter', characterId: 'hodd', alive: true },
+                { type: 'not', of: { type: 'flag', flag: 'story_camp2_hodd' } },
+                { type: 'flag', flag: 'side1_rope' },
+              ],
+            },
+            effects: [{ type: 'flag', flag: 'story_camp2_hodd', value: true }],
+            next: 'hodd',
           },
           {
             id: 'accounts',
@@ -1473,6 +1493,7 @@ export const map2 = {
               { type: 'flag', flag: 'story_watch_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
               { type: 'reputation', amount: 1 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_watch',
           },
@@ -1486,6 +1507,7 @@ export const map2 = {
               { type: 'flag', flag: 'story_class_paid', value: true },
               { type: 'addFlag', flag: 'story_kept', amount: -1 },
               { type: 'reputation', amount: 2 },
+              { type: 'flag', flag: 'story_ever_kept', value: true },
             ],
             next: 'closed_class',
           },
@@ -1561,6 +1583,42 @@ export const map2 = {
           {
             speaker: 'nettle',
             text: "He's laid out in the cart. I sat with him and told him about the day. That's his trick. I can see why he did it.",
+          },
+        ],
+        next: 'hub',
+      },
+      hodd: {
+        lines: [{ speaker: null, text: "Hodd has the week's post on his knee. He has put it in order of size." }],
+        branches: [
+          { when: { type: 'flag', flag: 'side1_told' }, next: 'hodd_told' },
+          { when: { type: 'flag', flag: 'side1_burned' }, next: 'hodd_burned' },
+          { when: { type: 'flag', flag: 'side1_letter' }, next: 'hodd_letter' },
+        ],
+        next: 'hub',
+      },
+      hodd_told: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'Somebody at Mudwick has put flowers on the step. Somebody else has taken them off. It has now happened four times.',
+          },
+        ],
+        next: 'hub',
+      },
+      hodd_burned: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: "I wished to file Reeve Dunnock's letters. There are none. She kept everything, so I expect that you know that.",
+          },
+        ],
+        next: 'hub',
+      },
+      hodd_letter: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'Your letter has gone north. I have entered three hundred. I have not entered what it was for.',
           },
         ],
         next: 'hub',

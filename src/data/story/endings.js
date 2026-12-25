@@ -70,6 +70,9 @@ export const endings = {
             },
             next: 'crew',
           },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'rope' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'unlisted' },
         ],
         next: 'rush',
       },
@@ -92,6 +95,9 @@ export const endings = {
             },
             next: 'crew',
           },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'rope' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'unlisted' },
         ],
         next: 'rush',
       },
@@ -114,6 +120,9 @@ export const endings = {
             },
             next: 'crew',
           },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'rope' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'unlisted' },
         ],
         next: 'rush',
       },
@@ -136,6 +145,9 @@ export const endings = {
             },
             next: 'crew',
           },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'rope' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'unlisted' },
         ],
       },
       rush: {
@@ -185,7 +197,14 @@ export const endings = {
           },
           { speaker: 'nettle', text: "Dad's in the third row. Come on. We'll do it together. You do both parts." },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
+        branches: [
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_linnet_sent' }, { type: 'flag', flag: 'side3_stone' }] },
+            next: 'linnet_first',
+          },
+          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' },
+          { when: { type: 'flag', flag: 'side3_leave' }, next: 'last_soup' },
+        ],
         next: 'last',
       },
       father: {
@@ -196,7 +215,14 @@ export const endings = {
             text: "Aldous Crake. Dad. We've come to do it properly. Rush, you start. No, you start, I can't.",
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
+        branches: [
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_linnet_sent' }, { type: 'flag', flag: 'side3_stone' }] },
+            next: 'linnet_first',
+          },
+          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' },
+          { when: { type: 'flag', flag: 'side3_leave' }, next: 'last_soup' },
+        ],
         next: 'last',
       },
       linnet_go: {
@@ -208,6 +234,7 @@ export const endings = {
           },
         ],
         next: 'last',
+        branches: [{ when: { type: 'flag', flag: 'side3_leave' }, next: 'last_soup' }],
       },
       last: {
         background: 'court_last_night',
@@ -275,6 +302,9 @@ export const endings = {
             },
             next: 'crew',
           },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'rope' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'unlisted' },
         ],
         next: 'rush',
       },
@@ -312,6 +342,9 @@ export const endings = {
             },
             next: 'crew',
           },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'rope' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'unlisted' },
         ],
         next: 'rush',
       },
@@ -336,6 +369,9 @@ export const endings = {
             },
             next: 'crew',
           },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'rope' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'unlisted' },
         ],
       },
       hers: {
@@ -370,6 +406,11 @@ export const endings = {
           },
         ],
         next: 'rush',
+        branches: [
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'rope' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'unlisted' },
+        ],
       },
       ground: {
         lines: [
@@ -409,7 +450,12 @@ export const endings = {
           },
           { when: { type: 'not', of: { type: 'flag', flag: 'story_father_paid' } }, next: 'father_you' },
           { when: { type: 'hasCharacter', characterId: 'rush', alive: true }, next: 'drums' },
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_linnet_sent' }, { type: 'flag', flag: 'side3_stone' }] },
+            next: 'linnet_first',
+          },
           { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' },
+          { when: { type: 'flag', flag: 'side3_leave' }, next: 'last_soup' },
         ],
         next: 'last',
       },
@@ -420,7 +466,14 @@ export const endings = {
             text: 'The last of them is Rush Crake. He goes over to the third row, to an old troll there, and says it by himself. He does both parts.',
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
+        branches: [
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_linnet_sent' }, { type: 'flag', flag: 'side3_stone' }] },
+            next: 'linnet_first',
+          },
+          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' },
+          { when: { type: 'flag', flag: 'side3_leave' }, next: 'last_soup' },
+        ],
         next: 'last',
       },
       father_you: {
@@ -432,7 +485,14 @@ export const endings = {
             or: { speaker: null, text: "There's a Crake in that row. You do it for his children, slowly, and in full." },
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
+        branches: [
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_linnet_sent' }, { type: 'flag', flag: 'side3_stone' }] },
+            next: 'linnet_first',
+          },
+          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' },
+          { when: { type: 'flag', flag: 'side3_leave' }, next: 'last_soup' },
+        ],
         next: 'last',
       },
       drums: {
@@ -442,8 +502,93 @@ export const endings = {
             text: "I knew what every one of them played, and I never knew their names. So I've been round and asked.",
           },
         ],
-        branches: [{ when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' }],
+        branches: [
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'story_linnet_sent' }, { type: 'flag', flag: 'side3_stone' }] },
+            next: 'linnet_first',
+          },
+          { when: { type: 'flag', flag: 'story_linnet_sent' }, next: 'linnet_go' },
+          { when: { type: 'flag', flag: 'side3_leave' }, next: 'last_soup' },
+        ],
         next: 'last',
+      },
+      linnet_first: {
+        lines: [
+          { speaker: 'linnet', text: 'Osk. Say mine. I started it.' },
+          {
+            speaker: null,
+            text: 'It takes him longer than all the rest. When it is done he folds her coat, sleeves in, the way you do for somebody coming back.',
+          },
+        ],
+        next: 'last',
+        branches: [{ when: { type: 'flag', flag: 'side3_leave' }, next: 'last_soup' }],
+      },
+      last_soup: {
+        background: 'court_last_night',
+        lines: [
+          {
+            speaker: null,
+            text: "On the third night there's no one left standing but the living. Osk Underspan is sitting on the floor with the end of the paper in his lap.",
+          },
+          { speaker: 'white_king', text: 'I never put myself down. It seemed like cheating.' },
+          { speaker: 'white_king', text: 'Linnet was breathing, that first night. I saw it. I never told anybody.' },
+          {
+            speaker: 'grumma',
+            text: 'I know, love. I took her soup.',
+            or: { speaker: null, text: 'You know. You stood in front of the stone, and left it facing the wall.' },
+          },
+          {
+            speaker: 'white_king',
+            text: "I'm only very late to bed. Do you think that one of you might stay until I've gone off?",
+          },
+          { speaker: 'ottoline', text: "Shift over, then. I'm still angry with you.", or: null },
+          { speaker: 'grumma', text: "I'll stop up. I'm up anyway. It's the knee.", or: null },
+          {
+            speaker: null,
+            text: 'You stay. He says a few of the names, not in any order. Some time before light he stops.',
+          },
+        ],
+        choices: [{ id: 'say', text: '"Osk Underspan. You\'re paid up. Cross over."', next: 'say' }],
+      },
+      rope: {
+        lines: [
+          {
+            speaker: null,
+            text: 'The marsh has brought a rope, with a knot in it for each of theirs. They say a name, and undo one, and hand it along.',
+          },
+          {
+            speaker: null,
+            text: "Some of the knots are yours. They come undone at one pull. It's what they were for.",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'unlisted' },
+        ],
+        next: 'rush',
+      },
+      copies: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'These last are from the fair. They are my own copies. I should like to read them myself, if nobody objects.',
+            or: {
+              speaker: null,
+              text: "The last bundle is from the fair, in Hodd's hand. It is kept by, for him to read when he is up.",
+            },
+          },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'side2_burned' }, next: 'unlisted' }],
+        next: 'rush',
+      },
+      unlisted: {
+        lines: [
+          {
+            speaker: null,
+            text: 'There are a few that nobody has down on any paper now. People stand and look at them, and go and fetch somebody else to look.',
+          },
+        ],
+        next: 'rush',
       },
     },
   },
@@ -624,7 +769,7 @@ export const endings = {
           },
           {
             speaker: null,
-            text: "It's a good voice for it, yours. Everybody stands a little straighter. You did that.",
+            text: "It's a good voice for it, yours. All down the hall, they stand a little straighter.",
           },
           {
             speaker: 'nettle',
@@ -671,6 +816,36 @@ export const endings = {
           },
           {
             when: {
+              type: 'all',
+              of: [
+                {
+                  type: 'not',
+                  of: {
+                    type: 'any',
+                    of: [
+                      { type: 'flag', flag: 'story_kept', is: 1 },
+                      { type: 'flag', flag: 'story_kept', is: 2 },
+                      { type: 'flag', flag: 'story_kept', is: 3 },
+                      { type: 'flag', flag: 'story_kept', is: 4 },
+                      { type: 'flag', flag: 'story_kept', is: 5 },
+                      { type: 'flag', flag: 'story_kept', is: 6 },
+                    ],
+                  },
+                },
+                {
+                  type: 'any',
+                  of: [
+                    { type: 'flag', flag: 'story_ever_kept' },
+                    { type: 'flag', flag: 'story_dob_called' },
+                    { type: 'flag', flag: 'side1_letter' },
+                  ],
+                },
+              ],
+            },
+            next: 'again',
+          },
+          {
+            when: {
               type: 'not',
               of: {
                 type: 'any',
@@ -710,6 +885,9 @@ export const endings = {
             },
             next: 'leaving',
           },
+          { when: { type: 'flag', flag: 'side3_stone' }, next: 'breath' },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'letters' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'lists' },
         ],
         next: 'winter',
       },
@@ -736,6 +914,9 @@ export const endings = {
             },
             next: 'leaving',
           },
+          { when: { type: 'flag', flag: 'side3_stone' }, next: 'breath' },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'letters' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'lists' },
         ],
       },
       winter: {
@@ -765,6 +946,36 @@ export const endings = {
         branches: [
           {
             when: {
+              type: 'all',
+              of: [
+                {
+                  type: 'not',
+                  of: {
+                    type: 'any',
+                    of: [
+                      { type: 'flag', flag: 'story_kept', is: 1 },
+                      { type: 'flag', flag: 'story_kept', is: 2 },
+                      { type: 'flag', flag: 'story_kept', is: 3 },
+                      { type: 'flag', flag: 'story_kept', is: 4 },
+                      { type: 'flag', flag: 'story_kept', is: 5 },
+                      { type: 'flag', flag: 'story_kept', is: 6 },
+                    ],
+                  },
+                },
+                {
+                  type: 'any',
+                  of: [
+                    { type: 'flag', flag: 'story_ever_kept' },
+                    { type: 'flag', flag: 'story_dob_called' },
+                    { type: 'flag', flag: 'side1_letter' },
+                  ],
+                },
+              ],
+            },
+            next: 'again',
+          },
+          {
+            when: {
               type: 'not',
               of: {
                 type: 'any',
@@ -804,6 +1015,9 @@ export const endings = {
             },
             next: 'leaving',
           },
+          { when: { type: 'flag', flag: 'side3_stone' }, next: 'breath' },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'letters' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'lists' },
         ],
         next: 'winter',
       },
@@ -839,6 +1053,9 @@ export const endings = {
             },
             next: 'leaving',
           },
+          { when: { type: 'flag', flag: 'side3_stone' }, next: 'breath' },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'letters' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'lists' },
         ],
         next: 'winter',
       },
@@ -858,6 +1075,82 @@ export const endings = {
             or: null,
           },
           { speaker: 'olm', text: 'Drums again. I go.', or: null },
+        ],
+        next: 'winter',
+        branches: [
+          { when: { type: 'flag', flag: 'side3_stone' }, next: 'breath' },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'letters' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'lists' },
+        ],
+      },
+      again: {
+        lines: [
+          {
+            speaker: null,
+            text: "You'd done it before, or something very near it, and thought that you had stopped. It was as ready as a coat somebody had been holding out.",
+          },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [
+                { type: 'flag', flag: 'story_dob_called' },
+                { type: 'not', of: { type: 'flag', flag: 'story_dob_paid' } },
+              ],
+            },
+            next: 'dob',
+          },
+          {
+            when: {
+              type: 'any',
+              of: [
+                { type: 'hasCharacter', characterId: 'ottoline', alive: true },
+                { type: 'hasCharacter', characterId: 'tansy', alive: true },
+                { type: 'hasCharacter', characterId: 'isk', alive: true },
+                { type: 'hasCharacter', characterId: 'mump', alive: true },
+                { type: 'hasCharacter', characterId: 'olm', alive: true },
+                { type: 'hasCharacter', characterId: 'rush', alive: true },
+              ],
+            },
+            next: 'leaving',
+          },
+          { when: { type: 'flag', flag: 'side3_stone' }, next: 'breath' },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'letters' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'lists' },
+        ],
+        next: 'winter',
+      },
+      breath: {
+        lines: [
+          {
+            speaker: null,
+            text: "One night, when it's very cold, you see somebody's breath in the front row. You must say something, you think, at the end of the column.",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'letters' },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'lists' },
+        ],
+        next: 'winter',
+      },
+      letters: {
+        lines: [
+          {
+            speaker: null,
+            text: "In the autumn there's a letter from the marsh. It's a list of names. It asks you, very politely, if you'd mind not coming.",
+          },
+          { speaker: null, text: 'You think how hard it must be for them down there, on their own.' },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'side2_sent' }, next: 'lists' }],
+        next: 'winter',
+      },
+      lists: {
+        lines: [
+          {
+            speaker: null,
+            text: "A box comes every month from the fair. It's Hodd's hand. He never puts in a note.",
+          },
         ],
         next: 'winter',
       },
@@ -978,6 +1271,8 @@ export const endings = {
             },
             next: 'others',
           },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'no_copies' },
         ],
         next: 'scatter',
       },
@@ -1003,6 +1298,8 @@ export const endings = {
             },
             next: 'others',
           },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'no_copies' },
         ],
       },
       nettle: {
@@ -1027,6 +1324,8 @@ export const endings = {
             },
             next: 'others',
           },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'no_copies' },
         ],
       },
       scatter: {
@@ -1034,7 +1333,7 @@ export const endings = {
         lines: [
           {
             speaker: null,
-            text: 'Everyone has somebody they never got to say it to. They want to know who tore the paper.',
+            text: 'In every town somebody asks who tore the paper. They ask politely. They have a name ready, and nobody to say it to.',
           },
           {
             speaker: 'grumma',
@@ -1093,6 +1392,8 @@ export const endings = {
             },
             next: 'others',
           },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'no_copies' },
         ],
       },
       after_out: {
@@ -1157,6 +1458,8 @@ export const endings = {
             },
             next: 'others',
           },
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'no_copies' },
         ],
         next: 'scatter',
       },
@@ -1181,6 +1484,33 @@ export const endings = {
           { speaker: 'olm', text: 'Quiet now. Not the good kind.', or: null },
         ],
         next: 'scatter',
+        branches: [
+          { when: { type: 'flag', flag: 'side2_sent' }, next: 'copies' },
+          { when: { type: 'flag', flag: 'side2_burned' }, next: 'no_copies' },
+        ],
+      },
+      copies: {
+        lines: [
+          {
+            speaker: 'hodd',
+            text: 'There are copies, here in the hall, in order of surname. I can tell anybody who is here. I cannot tell them which.',
+            or: {
+              speaker: null,
+              text: 'There are copies, here in the hall, in order of surname. They say who is here. They do not say which.',
+            },
+          },
+        ],
+        branches: [{ when: { type: 'flag', flag: 'side2_burned' }, next: 'no_copies' }],
+        next: 'scatter',
+      },
+      no_copies: {
+        lines: [
+          {
+            speaker: null,
+            text: 'People come to ask Hodd if somebody was on the list. He tells them that there used to be a longer one.',
+          },
+        ],
+        next: 'scatter',
       },
     },
   },
@@ -1198,7 +1528,13 @@ export const endings = {
           },
         ],
         next: 'lamp',
-        branches: [{ when: { type: 'flag', flag: 'story_night_watch' }, next: 'eleven' }],
+        branches: [
+          { when: { type: 'flag', flag: 'story_night_watch' }, next: 'eleven' },
+          {
+            when: { type: 'any', of: [{ type: 'flag', flag: 'side1_told' }, { type: 'flag', flag: 'side1_burned' }] },
+            next: 'step',
+          },
+        ],
       },
       lamp: {
         background: 'bridge_lamp',
@@ -1219,6 +1555,16 @@ export const endings = {
         ],
         next: 'lamp',
         background: 'bridge_eleven',
+        branches: [
+          {
+            when: { type: 'any', of: [{ type: 'flag', flag: 'side1_told' }, { type: 'flag', flag: 'side1_burned' }] },
+            next: 'step',
+          },
+        ],
+      },
+      step: {
+        lines: [{ speaker: null, text: "There's nothing under the step now. You look, all the same." }],
+        next: 'lamp',
       },
     },
   },

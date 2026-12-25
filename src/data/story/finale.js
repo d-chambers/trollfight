@@ -224,12 +224,48 @@ export const finale = {
           },
         ],
         next: 'grumma_out',
-        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' }],
+        branches: [
+          { when: { type: 'flag', flag: 'side1_letter' }, next: 'letter' },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'letters' },
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'hasCharacter', characterId: 'hodd', alive: true }, { type: 'flag', flag: 'side2_burned' }],
+            },
+            next: 'copies_burned',
+          },
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'hasCharacter', characterId: 'hodd', alive: true }, { type: 'flag', flag: 'side2_sent' }],
+            },
+            next: 'copies_sent',
+          },
+          { when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' },
+        ],
       },
       paid: {
         lines: [{ speaker: 'white_king', text: "You said it straight off. I heard. I've often wondered how that's done." }],
         next: 'grumma_out',
-        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' }],
+        branches: [
+          { when: { type: 'flag', flag: 'side1_letter' }, next: 'letter' },
+          { when: { type: 'flag', flag: 'side1_rope' }, next: 'letters' },
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'hasCharacter', characterId: 'hodd', alive: true }, { type: 'flag', flag: 'side2_burned' }],
+            },
+            next: 'copies_burned',
+          },
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'hasCharacter', characterId: 'hodd', alive: true }, { type: 'flag', flag: 'side2_sent' }],
+            },
+            next: 'copies_sent',
+          },
+          { when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' },
+        ],
       },
       grumma: {
         lines: [
@@ -388,6 +424,13 @@ export const finale = {
           { speaker: 'white_king', text: "You needn't have. Any of them. I could teach you in an afternoon." },
         ],
         next: 'fight',
+        branches: [
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'side3_carry' }, { type: 'flag', flag: 'story_linnet_sent' }] },
+            next: 'breath_linnet',
+          },
+          { when: { type: 'flag', flag: 'side3_carry' }, next: 'breath' },
+        ],
       },
       yours: {
         lines: [
@@ -401,10 +444,24 @@ export const finale = {
           },
         ],
         next: 'fight',
+        branches: [
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'side3_carry' }, { type: 'flag', flag: 'story_linnet_sent' }] },
+            next: 'breath_linnet',
+          },
+          { when: { type: 'flag', flag: 'side3_carry' }, next: 'breath' },
+        ],
       },
       enough: {
         lines: [{ speaker: 'white_king', text: "That's what I'd say, if it was somebody else. I'd be very sure of it." }],
         next: 'fight',
+        branches: [
+          {
+            when: { type: 'all', of: [{ type: 'flag', flag: 'side3_carry' }, { type: 'flag', flag: 'story_linnet_sent' }] },
+            next: 'breath_linnet',
+          },
+          { when: { type: 'flag', flag: 'side3_carry' }, next: 'breath' },
+        ],
       },
       fight: {
         lines: [
@@ -1110,6 +1167,144 @@ export const finale = {
         branches: [{ when: { type: 'leaderDead' }, next: 'down' }],
         next: 'hello',
       },
+      letters: {
+        lines: [
+          {
+            speaker: 'white_king',
+            text: 'She wrote to me, you know. Every winter, for thirty years. I promised that nobody of mine would cross at Mudwick while she was up.',
+          },
+          {
+            speaker: 'white_king',
+            text: "Then there was the winter with seven on it, all out of the one school. I couldn't leave that. Could you?",
+          },
+        ],
+        branches: [
+          { when: { type: 'flag', flag: 'side1_burned' }, next: 'letters_burned' },
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'hasCharacter', characterId: 'hodd', alive: true }, { type: 'flag', flag: 'side2_burned' }],
+            },
+            next: 'copies_burned',
+          },
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'hasCharacter', characterId: 'hodd', alive: true }, { type: 'flag', flag: 'side2_sent' }],
+            },
+            next: 'copies_sent',
+          },
+          { when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' },
+        ],
+        next: 'grumma_out',
+      },
+      letter: {
+        lines: [
+          {
+            speaker: 'white_king',
+            text: 'She wrote to me every winter, you know. And then there was one from you. I was so pleased that somebody was keeping it up.',
+          },
+          {
+            speaker: 'white_king',
+            text: "I've called them all. They were very quick to answer. I expect that they'd been waiting.",
+          },
+        ],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'hasCharacter', characterId: 'hodd', alive: true }, { type: 'flag', flag: 'side2_burned' }],
+            },
+            next: 'copies_burned',
+          },
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'hasCharacter', characterId: 'hodd', alive: true }, { type: 'flag', flag: 'side2_sent' }],
+            },
+            next: 'copies_sent',
+          },
+          { when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' },
+        ],
+        next: 'grumma_out',
+      },
+      copies_burned: {
+        lines: [
+          {
+            speaker: 'white_king',
+            text: 'And you must be Hodd Causey. I know your sevens. The last box never came. I hope that nobody was ill.',
+          },
+          { speaker: 'hodd', text: 'No. It was burned. There was an instruction.' },
+        ],
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' }],
+        next: 'grumma_out',
+      },
+      copies_sent: {
+        lines: [
+          {
+            speaker: 'white_king',
+            text: 'And you must be Hodd Causey. I know your sevens. Never a name spelled wrong, not in eleven years.',
+          },
+          { speaker: 'hodd', text: 'I wrote them down so that they would be looked after.' },
+          { speaker: 'white_king', text: 'Well, and here they are.' },
+        ],
+        branches: [{ when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' }],
+        next: 'grumma_out',
+      },
+      breath: {
+        lines: [
+          {
+            speaker: null,
+            text: 'The rubbing from the quarry is put into his hand. He holds it a long way off, and then close to.',
+          },
+          { speaker: 'white_king', text: 'Five days. Yes. Orla always cut a good clear figure.' },
+          {
+            speaker: 'white_king',
+            text: 'I saw her breath, you know. It was so cold that night. You could see it from the far end of the line.',
+          },
+          { speaker: 'white_king', text: 'Everybody was so happy. I was going to say something in the morning.' },
+          { speaker: null, text: 'His thumb has not moved from its place.' },
+        ],
+        next: 'fight',
+      },
+      letters_burned: {
+        lines: [{ speaker: null, text: 'Nobody behind you asks. You had burned them so that nobody would have to.' }],
+        branches: [
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'hasCharacter', characterId: 'hodd', alive: true }, { type: 'flag', flag: 'side2_burned' }],
+            },
+            next: 'copies_burned',
+          },
+          {
+            when: {
+              type: 'all',
+              of: [{ type: 'hasCharacter', characterId: 'hodd', alive: true }, { type: 'flag', flag: 'side2_sent' }],
+            },
+            next: 'copies_sent',
+          },
+          { when: { type: 'hasCharacter', characterId: 'grumma', alive: true }, next: 'grumma' },
+        ],
+        next: 'grumma_out',
+      },
+      breath_linnet: {
+        lines: [
+          {
+            speaker: null,
+            text: 'The rubbing from the quarry is put into his hand. He holds it a long way off, and then close to.',
+          },
+          { speaker: 'white_king', text: 'Five days. Yes. Orla always cut a good clear figure.' },
+          {
+            speaker: 'white_king',
+            text: 'I saw your breath, Linnet Rook. It was so cold that night. You could see it from the far end of the line.',
+          },
+          { speaker: 'white_king', text: 'Everybody was so happy. I was going to say something in the morning.' },
+          { speaker: 'linnet', text: 'Yes. So was I.' },
+          { speaker: null, text: 'His thumb has not moved from its place.' },
+        ],
+        next: 'fight',
+      },
     },
   },
   finale_outro: {
@@ -1279,7 +1474,7 @@ export const finale = {
         lines: [
           {
             speaker: null,
-            text: "Eleven hundred names, and forty thousand after that. One troll can't pay up for all of them. The heads are going down.",
+            text: 'Eleven hundred names, and forty thousand after that. You have one voice, and four minutes. The heads are going down.',
           },
         ],
         choices: [
@@ -1322,7 +1517,7 @@ export const finale = {
         lines: [
           {
             speaker: null,
-            text: 'You know how this goes. You\'ve stood just here before, and said "just until", and you meant it every time.',
+            text: 'You have picked up smaller things than this, all the way up the road. You are still carrying them.',
           },
         ],
         next: 'choose',
@@ -1424,10 +1619,10 @@ export const finale = {
           },
           {
             speaker: 'nettle',
-            text: 'Did you hear that? Only for Prim. So we get to Prim before tomorrow night. Or to him. Just once, so he loses his place.',
+            text: "Only for Prim. So it's Prim, before tomorrow night. Or him, once, so he loses his place.",
             or: {
               speaker: 'hodd',
-              text: 'They will only move for Prim. Then we must reach Prim before tomorrow at dusk. Or the King. Once would do, if he lost his place.',
+              text: 'Only for Prim. Then it is Prim, before dusk tomorrow. Or the King, once, so that he loses his place.',
               or: {
                 speaker: null,
                 text: "They'll only move for Prim. So it must be Prim, before tomorrow at dusk. Or the King, just once, so that he loses his place.",
