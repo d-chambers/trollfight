@@ -82,6 +82,13 @@ export function moments({ PIC, no, flat, sky, hut, vault, flags, lantern, furrow
       const back = Array.from({ length: 26 }, (_, i) => { const t = i / 25; return [330 + Math.sin(t * 5.4) * 74 + t * 40, 234 + t * 126, 8 + t * 10]; }); paper(p, back);
       osk(p, 262, 306, 3.75, { pose: 'lean' }); paper(p, [[312, 172, 14], [326, 194, 13], [322, 214, 11], [330, 236, 8]]);
     },
+    court_king_out(p) { // he has left his place: the same close view, with nothing to lean on
+      p.gradient(0, 214, [['ink', 0], ['indigo', 0], ['indigo', 0], ['indigo', 1]], { tex: 0.6 }); for (const x of [50, 190, 330, 470, 610]) { p.part('indigo', (s) => s.poly([[x - 40, 190], [x - 40, 30], [x, -26], [x + 40, 30], [x + 40, 190]], { bevel: 1 }), { flat: 1 }); p.line(x, -10, x, 190, 'ash', 1).line(x - 39, 62, x + 39, 62, 'ash', 1).line(x - 39, 126, x + 39, 126, 'ash', 1); }
+      p.gradient(206, H, [['ash', 2], ['pale', 2], ['pale', 1]], { tex: 0.6, persp: true }); flags(p, 208, H, 'pale'); p.glow(262, 130, 230, 170, { lift: 0.9 });
+      person(p, 74, 244, 2.1, 505, { child: false }); person(p, 138, 236, 1.9, 512, { child: false }); // two of his front row have come after him
+      paper(p, Array.from({ length: 26 }, (_, i) => { const t = i / 25; return [352 + Math.sin(t * 5.4) * 74 + t * 40, 234 + t * 126, 8 + t * 10]; }));
+      osk(p, 272, 306, 3.6, { pose: 'read' }); paper(p, [[345, 166, 14], [354, 190, 13], [346, 212, 11], [352, 236, 8]]); p.vignette(1.2, 0.72);
+    },
     court_crown(p) { // the paper is yours for an hour; he is asleep on the step
       court(p, 'crown'); osk(p, 372, 192, 1.36, { pose: 'asleep' }); drawUnitInto(p, 'hearthlord', 306, 174, 1.45); p.part('linen', (s) => s.limb(326, 146, 4.4, 344, 143, 4.4), { max: 5 }); paper(p, [[346, 146, 4], [350, 160, 4], [344, 173, 4]]);
     },

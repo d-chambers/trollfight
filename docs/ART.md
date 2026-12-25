@@ -45,7 +45,7 @@ The first four rows hold in greyscale. Never tell the sides apart by colour alon
 | `eelmarket`, `grudge_island`, `roadside_fallen`, `roadside_grumma` | Tansy; the hermit; the wounded boy, alone and then with Grumma |
 | `rook_kneeling`, `rook_snow`, `rook_coat`, `rook_up` | Rook beaten: on her knees, on her back, only the coat, on her feet. Open snowfield, because she may fall anywhere on the causeway |
 | `causeway_row`, `causeway_called` | the laid-out under blankets; the same row answering. A blizzard, so it fits any hour |
-| `standing_court`, `standing_court_class`, `court_prim`, `court_king` | Osk reading; the seven by the door; the glass broken and nobody reading; Osk close, leaning on the wall |
+| `standing_court`, `standing_court_class`, `court_prim`, `court_king`, `court_king_out` | Osk reading; the seven by the door; the glass broken and nobody reading; Osk close, leaning on the wall; Osk close, out on the open floor |
 | `court_crown`, `court_crown_winter` | you have the paper and he is asleep; he answers with the rest |
 | `court_fallen_last` | he lies down on the end of the row |
 | `court_last_night`, `court_empty_dawn`, `court_empty` | the third night; first light, with his pennies on the step; the bare hall |
