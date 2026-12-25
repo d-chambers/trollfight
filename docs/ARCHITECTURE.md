@@ -131,6 +131,7 @@ squadInfo(content, game, squadId) -> SquadInfo
 promotions(content, game, unitId) -> { classId, ok, reasons }[]
 previewPath(content, game, squadId, to) -> { path, hours } | null
 dialogueView(content, game) -> DialogueView | null
+startingLeader(content, answers) -> { leaderId }  // LeaderTypeDef id these answers would give; previews the reading
 trade(content, game, siteId?) -> { items: { itemId, buy }[], hires: { classId, level, cost }[] }   // no site: camp; final prices
 sellPrice(content, game, itemId) -> number
 reviveCost(content, game, unitId) -> number
@@ -158,7 +159,7 @@ Because `step` does the right thing in each case, a headless bot is just a loop:
 
 When the last map is won, its `outro` scene lets the player choose and records the choice as a flag. `leaveMap` then picks the first match in `content.rules.endings`, sets `game.ending`, and starts that ending's scene.
 
-A new game runs: `createGame` starts `rules.openingScene`; when it ends, the questionnaire; the last answer picks the leader type, builds the army, emits `leaderChosen` and starts `rules.departureScene`; then camp, with `rules.firstMap` open. The player's name is asked before `createGame`. Bots can pass `answers` to start directly in camp.
+A new game runs: `createGame` starts `rules.openingScene`; when it ends, the questionnaire; the last answer picks the leader type, builds the army, emits `leaderChosen` and starts `rules.departureScene`; then camp, with `rules.firstMap` open. The player's name is asked before `createGame`. The UI may collect all the answers first, preview them with `startingLeader` and let the player change them, then issue the `answer` commands together. Bots can pass `answers` to start directly in camp.
 
 ### Time
 
