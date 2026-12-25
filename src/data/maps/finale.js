@@ -6,8 +6,9 @@ const rime = { accessory: 'rime_bead' };
 const all = (...of) => ({ type: 'all', of });
 const down = (squadId) => ({ type: 'squadDefeated', squadId });
 const not = (of) => ({ type: 'not', of });
-/** Set when the hall marches. Prim keeps the hour: if she has been beaten by then, nobody gives the word. */
+/** Set when the hall marches. Prim keeps the hour: if they have been beaten by then, nobody gives the word. */
 const struck = { type: 'flag', flag: 'finale_struck' };
+const calm = not({ type: 'inBattle' });
 const once = (id, when, ...effects) => ({ id, when, effects, once: true });
 const flag = (name) => ({ type: 'flag', flag: name });
 const march = (squadId) => ({ type: 'order', squadId, order: { type: 'capture', sites: ['court_door'] } });
@@ -16,8 +17,8 @@ const king = (row) => ({ character: 'white_king', row, col: 0, leader: true });
 
 const HALL = ['door_steady', 'court_wagons', 'pupils', 'rush_drums', 'prim_guard', 'left_aisle', 'right_aisle', 'black_guard', 'late_arrivals'];
 
-/** Once the hall has marched the King reads on: from the next morning, two squads more every eight hours, each stronger. */
-const pages = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => ({ day: 10 + Math.floor(index / 3), hour: [4, 12, 20][index % 3], level: 21 + index }));
+/** Once the hall has marched the King reads on: from noon the next day, two squads more every eight hours, each stronger. */
+const pages = [0, 1, 2, 3, 4, 5, 6, 7].map((index) => ({ day: 10 + Math.floor((index + 1) / 3), hour: [12, 20, 4][index % 3], level: 21 + index }));
 const page = ({ day, hour, level }, index) => [
   { id: `page_${index}_steady`, name: 'The Next Page', x: 24.5, y: 9.5, order: { type: 'capture', sites: ['court_door'] }, when: all({ type: 'time', day, hour }, struck), gold: 0, members: line(level, ['banneret', 0, 1], ['pale_guard', 0, 0], ['gravedancer', 0, 2], ['thornbow', 2, 0], ['mourner', 2, 1]) },
   { id: `page_${index}_drums`, name: 'The Same Page, Read Twice', x: 24.5, y: 9.5, order: { type: 'capture', sites: ['court_door'] }, when: all({ type: 'time', day, hour }, struck), tactic: 'weak', gold: 0, members: line(level, ['stonefist', 0, 1], ['tollwarden', 0, 0], ['stonefist', 0, 2], ['candlebearer', 2, 2], ['drummer', 2, 0]) },
@@ -45,15 +46,17 @@ export const finale = {
   events: [
     once('prim_down', { type: 'squadDefeated', squadId: 'prim_guard' }, scene('finale_prim')),
     once('boss', { type: 'inBattle', squadId: 'king_first' }, scene('finale_king')),
-    once('king_rises', { type: 'squadDefeated', squadId: 'king_first' }, say('He goes down on one knee. Three of the front row step in front of him, and he gets up again.')),
+    once('king_rises', all(down('king_first'), not(down('king_last')), calm), scene('finale_rises')),
     once('drums_dusk', { type: 'time', day: 1, hour: 18 }, say('It is dark in the hall. Someone who was standing still has begun to walk.')),
     watch('court_door', 'the Court Door'),
     ...relief('finale_early', { base: 'court_door', left: 60, level: 18, classes: ['tollwarden', 'tollwarden', 'thornbow', 'hearthmother'], money: 1000 }),
     ...relief('finale_late', { base: 'court_door', after: 'finale_early', left: 50, level: 18, classes: ['banneret', 'stonefist', 'thornbow', 'hearthmother'], money: 1000 }),
-    once('king_warning', all({ type: 'time', day: 8, hour: 20 }, not(down('prim_guard')), not(down('king_first'))), say('Prim has asked the King to finish this. Tomorrow at dusk the whole hall comes to the door. He will stay and read to them, and follow a day later.')),
+    once('glass', all({ type: 'time', day: 5, hour: 8 }, not(down('prim_guard')), not(down('king_first')), calm), scene('finale_glass')),
+    once('king_warning', all({ type: 'time', day: 8, hour: 20 }, not(struck), not(down('prim_guard')), not(down('king_first')), calm), scene('finale_warning')),
     once('hall_empties', all({ type: 'time', day: 9, hour: 20 }, not(down('prim_guard')), not(down('king_first'))), ...HALL.map(march), { type: 'flag', flag: 'finale_struck', value: true }, say('The reading has stopped. All down the hall the rows have turned round to face the door. They are coming together, and the King is alone with his book.')),
-    once('king_alone', all({ type: 'time', day: 9, hour: 20 }, down('prim_guard'), not(struck), not(down('king_first'))), say('There is nobody left to tell the hall the time. It stays where it is. The King will come to the door himself, tomorrow at dusk.')),
-    once('king_walks', all({ type: 'time', day: 10, hour: 20 }, not(down('king_first'))), march('king_first'), say('The King has left his chair. He is walking to the door, reading.')),
+    once('king_alone', all({ type: 'time', day: 9, hour: 20 }, down('prim_guard'), not(struck), not(down('king_first')), calm), scene('finale_alone')),
+    once('king_walks', all({ type: 'time', day: 10, hour: 20 }, not(down('king_first'))), march('king_first'), say('The King is walking to the Court Door, reading.')),
+    once('king_walks_seen', all({ type: 'time', day: 10, hour: 20 }, not(down('king_first')), calm), scene('finale_walks')),
     ...pages.map(({ day, hour }, index) => once(`page_${index + 1}`, all({ type: 'time', day, hour }, struck),
       say(index === 0 ? 'The King has begun again. Every name he reads gets up, a little stronger than the last. It will not stop while he can read.' : 'The King has turned another page.'))),
   ],

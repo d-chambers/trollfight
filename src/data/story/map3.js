@@ -1435,10 +1435,10 @@ export const map3 = {
             text: "There is a drummer sitting on a milestone, with no drum. He's living. He has his hands under his arms.",
           },
           {
-            speaker: 'parader',
+            speaker: 'slinger',
             text: "I've stopped. I just stopped. The marshal saw me go. She looked the other way. She had to think which way that was.",
           },
-          { speaker: 'parader', text: "Only I can't feel my hands. Does this road go to Crook Ferry?" },
+          { speaker: 'slinger', text: "Only I can't feel my hands. Does this road go to Crook Ferry?" },
         ],
         choices: [
           {
@@ -1453,7 +1453,7 @@ export const map3 = {
       },
       gloves: {
         lines: [
-          { speaker: 'parader', text: "That's very... I'll pay it back. Where do I send it?" },
+          { speaker: 'slinger', text: "That's very... I'll pay it back. Where do I send it?" },
           {
             speaker: 'hodd',
             text: 'Mudwick Span. It is two pennies to cross. The rest you may owe us.',

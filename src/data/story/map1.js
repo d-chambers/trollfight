@@ -553,10 +553,10 @@ export const map1 = {
             text: 'Among the fallen is a living one, a boy with a white strip at his wrist and a hole in his side. He is trying to be polite about it.',
           },
           {
-            speaker: 'parader',
+            speaker: 'bridgehand',
             text: "I've the pay satchel. Two hundred and fifty. It's no use to me. You can have it, if you'd put me where the drums'll find me.",
           },
-          { speaker: 'parader', text: "Only my mum's walking. She'll look round for me." },
+          { speaker: 'bridgehand', text: "Only my mum's walking. She'll look round for me." },
         ],
         choices: [
           {

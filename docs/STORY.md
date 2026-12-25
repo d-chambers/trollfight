@@ -199,6 +199,8 @@ All story flags carry the prefix `story_` in data (`story_dob_paid`). The ending
 | `map3_letter`, `map3_drummer`, `map3_reading`, `map3_mittens` | `map3`, once each, in this order, on successive days before the marshal marches, not in battle. `map3_mittens` not once she is defeated. |
 | `map1_base_taken`, `map2_base_taken`, `map3_base_taken` | Once, when the player takes the commander's base while the commander is out and not defeated |
 | `finale_prim` | Prim's squad is defeated. The `left_aisle` squad appears only without `story_linnet_sent`. |
+| `finale_glass`, `finale_warning` | `finale`, day 5, and day 8 at 20:00, while neither Prim nor the King has been beaten. They say, in the company's words, that the hall moves only at Prim's word. |
+| `finale_alone`, `finale_walks`, `finale_rises` | `finale`: dusk of day 9 if Prim is beaten and the hall stays; when the King sets out for the door; when he is beaten the first time and heads for the door |
 | `ending_hearth`, `ending_crown`, `ending_ashes` | `rules.endings`, on `story_end`, with `ashes` as the last always-matching entry. Each queues its own last scene. |
 | `tut_deploy`, `tut_move`, `tut_liberate`, `tut_card`, `tut_battle`, `tut_result`, `tut_formation`, `tut_night`, `tut_income`, `tut_temple`, `tut_shop`, `tut_enemy_near`, `tut_base_empty` | `map1` only, one at a time. See `src/data/story/map1.js`. |
 

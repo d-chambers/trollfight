@@ -92,4 +92,7 @@ export const people = {
   },
   townsfolk: { id: 'townsfolk', name: 'Townsfolk', title: 'Lives here.', pronouns: 'they' },
   parader: { id: 'parader', name: 'Parader', title: 'Walks with the King.', pronouns: 'they' },
+  // Living Paraders. The id also picks the portrait: these trades are drawn with living skin.
+  slinger: { id: 'slinger', name: 'Drummer', title: 'Has stopped.', pronouns: 'he' },
+  bridgehand: { id: 'bridgehand', name: 'Boy from the Parade', title: 'Has the pay satchel.', pronouns: 'he' },
 };

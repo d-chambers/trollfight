@@ -1014,4 +1014,144 @@ export const finale = {
       },
     },
   },
+  finale_glass: {
+    id: 'finale_glass',
+    start: 'open',
+    background: 'standing_court',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'You have been in this hall long enough to hear the hour go round. The sand runs out, Prim touches his sleeve, and he begins again.',
+          },
+          {
+            speaker: 'nettle',
+            text: "It's Prim. I've been watching. Nobody in there moves till Prim's looked at the glass. Not the rows. Not even him.",
+            or: {
+              speaker: 'hodd',
+              text: 'I have been timing it. Nobody in there moves until Prim has looked at the glass. Not the rows. Not even the King.',
+              or: {
+                speaker: null,
+                text: 'Nobody in there moves until Prim has looked at the glass. Not the rows. Not even the King.',
+              },
+            },
+          },
+          {
+            speaker: 'hodd',
+            text: 'Then if there were nobody to look at the glass, I believe they would all stay where they are.',
+            or: {
+              speaker: 'pell',
+              text: "So if there's nobody to look at the glass, they all just stay put. I'm only saying who I'd go and see first.",
+              or: {
+                speaker: null,
+                text: 'If there were nobody to look at the glass, they might all stay where they are.',
+              },
+            },
+          },
+        ],
+      },
+    },
+  },
+  finale_warning: {
+    id: 'finale_warning',
+    start: 'open',
+    background: 'standing_court',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'Prim has come halfway down the hall, with the glass held in both hands. They keep their voice low.',
+          },
+          {
+            speaker: 'prim',
+            text: "I've asked him to finish this. Tomorrow at dusk I'll give the word, and the whole hall will come to your door. He'll read, and follow a day later.",
+          },
+          {
+            speaker: 'prim',
+            text: "I'd go home, if I were you. They'll only move for me, you see. So I shall have to be very punctual.",
+          },
+          {
+            speaker: 'nettle',
+            text: 'Did you hear that? Only for Prim. So we get to Prim before tomorrow night. Or to him. Just once, so he loses his place.',
+            or: {
+              speaker: 'hodd',
+              text: 'They will only move for Prim. Then we must reach Prim before tomorrow at dusk. Or the King. Once would do, if he lost his place.',
+              or: {
+                speaker: null,
+                text: "They'll only move for Prim. So it must be Prim, before tomorrow at dusk. Or the King, just once, so that he loses his place.",
+              },
+            },
+          },
+        ],
+      },
+    },
+  },
+  finale_alone: {
+    id: 'finale_alone',
+    start: 'open',
+    background: 'court_king',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: "It's dusk, and nobody has touched his sleeve. The rows stay where they are. After a while the King looks up from the paper, and sees you.",
+          },
+          {
+            speaker: 'white_king',
+            text: "Nobody's told me the time. I do beg your pardon. I'll get to the end of this, and come to your door myself. Tomorrow, at dusk.",
+          },
+        ],
+      },
+    },
+  },
+  finale_walks: {
+    id: 'finale_walks',
+    start: 'open',
+    background: 'court_king',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'The voice is getting nearer. The King is walking down the hall to your door, reading as he comes.',
+          },
+          { speaker: 'white_king', text: "Arlo Adder. Bette Adder. I'm on my way. Tam Ashby. I'm so sorry to have kept you waiting." },
+          {
+            speaker: 'hodd',
+            text: 'He is coming to our door in person. I would like there to be somebody standing on it.',
+            or: {
+              speaker: 'nettle',
+              text: "He's coming to our door himself. Whoever's nearest, get back there!",
+              or: { speaker: null, text: "He'll be at the Court Door soon. Somebody ought to be standing on it." },
+            },
+          },
+        ],
+      },
+    },
+  },
+  finale_rises: {
+    id: 'finale_rises',
+    start: 'open',
+    background: 'court_king',
+    music: 'dialogue',
+    nodes: {
+      open: {
+        lines: [
+          {
+            speaker: null,
+            text: 'He goes down on one knee. Three of the front row step in front of him, and he gets up again.',
+          },
+          { speaker: 'white_king', text: "I can't stop here. I'm so sorry. I'll have to come past you." },
+          { speaker: null, text: 'He has set off down the hall, toward the Court Door.' },
+        ],
+      },
+    },
+  },
 };
