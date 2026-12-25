@@ -164,6 +164,18 @@ test('only the tab that claimed last can save', () => {
   assert.deepEqual(storage.list().map(({ slot }) => slot), ['1']);
 });
 
+test('a full store still changes hands', () => {
+  for (let i = 0; i < 50; i++) {
+    const other = createStorage(backend);
+    storage.claim();
+    backend.limit = 0;
+    for (const [key, value] of backend.items) backend.limit += key === 'x' ? 0 : value.length;
+    other.claim();
+    assert.deepEqual([storage.owned, other.owned], [false, true]);
+    backend.limit = Infinity;
+  }
+});
+
 test('without room to claim, saving still works', () => {
   save({ gold: 1 });
   backend.limit = backend.getItem(MAIN).length + 5;

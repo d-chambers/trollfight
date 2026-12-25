@@ -58,6 +58,20 @@ test('an old save beside the map start of another game does not try that one', a
   assert.equal((await p.look()).targets.find((t) => t.id === 'retry').enabled, false);
 });
 
+test('an old save older than the shared map start does not take it for its own', async () => {
+  const p = await begin(released.map(([key, text]) => {
+    if (!key.endsWith('checkpoint')) return [key, text];
+    const items = new Map();
+    const store = createStorage({ getItem: (k) => items.get(k) ?? null, setItem: (k, v) => void items.set(k, v), removeItem: (k) => void items.delete(k) });
+    const [head, data] = text.split('\n');
+    store.save('checkpoint', { version, data: JSON.parse(data), meta: JSON.parse(head).meta }); // the same map, begun again just now
+    return [key, items.get(key)];
+  }));
+  await p.load('1');
+  await lose(p);
+  assert.equal((await p.look()).targets.find((t) => t.id === 'retry').enabled, false);
+});
+
 test('every kind of moment opens and plays on', async () => {
   for (const { when, data } of saves) {
     const items = new Map();

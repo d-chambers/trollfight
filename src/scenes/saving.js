@@ -58,18 +58,19 @@ export function createSaving(app, begin) {
   }
 
   /** The released build kept the start of the map only in a slot that all games shared. */
-  function sharedStart(game) {
-    const { ok, data } = storage.read('checkpoint', options);
-    return ok && data.seed === game.seed && data.leaderId === game.leaderId && data.map?.id === game.map.id && data.steps <= game.steps ? data : null;
+  function sharedStart(game, savedAt) {
+    const { ok, data, savedAt: startedAt } = storage.read('checkpoint', options);
+    // A map begun after this save is another attempt, perhaps with another army.
+    return ok && startedAt <= savedAt && data.seed === game.seed && data.leaderId === game.leaderId && data.map?.id === game.map.id && data.steps <= game.steps ? data : null;
   }
 
   function load(slot) {
-    const { ok, reason, data, start, recovered } = storage.load(slot, options);
+    const { ok, reason, data, start, savedAt, recovered } = storage.load(slot, options);
     if (!ok) {
       toasts.add(LOAD_REASONS[reason], 'bad');
       return false;
     }
-    play(data, data.map && (start ?? (slot === 'checkpoint' ? data : sharedStart(data))));
+    play(data, data.map && (start ?? (slot === 'checkpoint' ? data : sharedStart(data, savedAt))));
     // Looking into an old save does not replace the autosave; playing on from it does.
     kept ??= session.changes;
     if (recovered) toasts.add('That save was damaged, so an older copy of it was loaded.', 'bad');
@@ -107,7 +108,8 @@ export function createSaving(app, begin) {
           app.scenes.pop();
           storage.claim();
           checkpoint = null;
-          save('auto');
+          kept = null;
+          autosave();
         },
       });
     },

@@ -82,7 +82,8 @@ export function browserStorage() {
 /** @param {Storage|null} backend */
 export function createStorage(backend) {
   const read = (key) => backend?.getItem(key) ?? null;
-  const tab = String(Math.random());
+  // Always the same length, so that a tab can take over from another even when storage is full.
+  const tab = String(Math.random()).slice(2, 12).padEnd(10, '0');
   const owned = () => [null, tab].includes(read(OWNER_KEY));
 
   return {

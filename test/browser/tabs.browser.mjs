@@ -1,7 +1,7 @@
 // Two tabs of one browser: only one of them saves, and the other says so.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { gameInCamp, startPlayer } from './player.mjs';
+import { gameInCamp, saved, startPlayer } from './player.mjs';
 
 let p;
 after(() => p?.close());
@@ -54,6 +54,25 @@ test('a second tab takes over saving, and the first can take it back', async () 
   await other.waitForFunction(() => window.__game.scene === 'elsewhere');
   await other.evaluate(() => window.__game.runFrames(2));
   await other.close({ runBeforeUnload: false });
+  assert.equal(await owner(), 'Moss');
+
+  // A lost map does not take over the autosave.
+  const lost = await p.state();
+  lost.map.status = 'lost';
+  lost.leaderName = 'Loser';
+  await p.reload();
+  await p.page.evaluate((entries) => entries.forEach(([key, value]) => localStorage.setItem(key, value)), saved('1', lost));
+  await p.load('1');
+  assert.equal((await p.look()).scene, 'defeat');
+  await p.page.evaluate(() => {
+    const text = localStorage.getItem('trollfight.tab');
+    localStorage.setItem('trollfight.tab', '0'.repeat(text.length));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'trollfight.tab' }));
+  });
+  await p.page.waitForFunction(() => window.__game.scene === 'elsewhere');
+  await p.frames(1);
+  await p.click('here');
+  assert.equal((await p.look()).scene, 'defeat');
   assert.equal(await owner(), 'Moss');
 
   await p.reload();
