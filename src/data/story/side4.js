@@ -145,7 +145,7 @@ export const scenes = {
       },
       met: {
         lines: [
-          { speaker: null, text: 'Patience gets up off the camp road, one foot at a time. The ones underneath thank her. It seems to be catching.' },
+          { speaker: null, text: 'Patience comes over to see, one foot at a time. The goat gets there first.' },
           { speaker: 'patience', text: 'Was there anything else?' },
         ],
         next: 'choose',
@@ -266,7 +266,7 @@ export const places = Object.fromEntries([
   place('pigeon_mill', 'Pigeon Mill', 'town', 'It grinds corn. The pigeons consider that it is ground for them.'),
   place('measuring_camp', 'The Measuring Camp', 'base', 'Ladders, planks, and a kettle. Work begins tomorrow.'),
   place('big_print', 'A Big Footprint', 'hidden', 'Nine feet from heel to toe. Somebody has already fallen in it.'),
-  place('wyrm_bed', 'A Bridge over Nothing', 'hidden', 'It is not on the map. It is trying not to be on the hill.'),
+  place('wyrm_bed', 'A Dry Bridge', 'hidden', 'It is not on the map. It is trying not to be on the hill.'),
 ]);
 
 export const people = {
