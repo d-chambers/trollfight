@@ -49,12 +49,12 @@ export function siegeBanner(ui, app, { show }) {
 }
 
 /** The warning itself. The clock is stopped while it shows. */
-export function siegeNotice(ui, app, { siteId, squadId, onShow, onDeploy, onDone, onStray, roomFor }) {
+export function siegeNotice(ui, app, { siteId, squadId, onShow, onDeploy, onDone, onStray, space, roomFor }) {
   const { ask, session } = app;
   const site = ask.siteDef(siteId);
   const hours = ask.sieges().find((entry) => entry.siteId === siteId)?.hours ?? 0;
   const { left, at } = countdown(app, hours);
-  const rows = helpers(app, site, hours).slice(0, 4);
+  const all = helpers(app, site, hours);
   const news = `${ask.squadData(squadId)?.name ?? 'The Parade'} is at the gate of ${site.name}. It falls in ${left}, at ${at}, and the map is lost with it. Beat them, or get a squad there first.`;
   const { text } = app.content.story;
   const mapId = session.game.map.id;
@@ -63,7 +63,12 @@ export function siegeNotice(ui, app, { siteId, squadId, onShow, onDeploy, onDone
   const w = 340;
   const said = plea ? Math.max(38, blockHeight(plea, 'body', w - 72)) + 8 : 0;
   const tall = blockHeight(news, 'body', w - 24);
-  const h = 84 + said + tall + rows.length * 20;
+  const fixed = 84 + said + tall;
+  // The nearest squads that fit. The others are counted, and can be sent from the map.
+  const fits = Math.max(1, Math.floor((space - fixed) / 20));
+  const rows = all.slice(0, all.length > fits ? Math.max(1, Math.floor((space - fixed - 11) / 20)) : fits);
+  const more = all.length - rows.length;
+  const h = fixed + rows.length * 20 + (more ? 11 : 0);
   const { x, y } = roomFor(w, h);
   ui.hot({
     id: 'noticePanel', x, y, w, h, label: '', focusable: false, sfx: SFX.deny, onClick: onStray,
@@ -93,6 +98,7 @@ export function siegeNotice(ui, app, { siteId, squadId, onShow, onDeploy, onDone
     });
     top += 20;
   }
+  if (more) ui.text(`and ${more} more, no nearer than these`, x + 12, top + 1, { font: 'small', color: C.faint, w: w - 24 });
   const waiting = Object.values(session.game.squads).filter((squad) => !ask.deployed(squad.id));
   const ready = waiting.some((squad) => session.check({ type: 'deploy', squadId: squad.id, siteId }).ok);
   const bottom = y + h - 26;

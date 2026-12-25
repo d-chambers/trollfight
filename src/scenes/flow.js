@@ -6,6 +6,8 @@ import { SFX } from '../ui/sound.js';
 import { plural, signed } from '../ui/words.js';
 import { createSaving } from './saving.js';
 
+const noBattle = () => ({ events: [], input: null, before: {}, ended: null, extras: [] });
+
 /**
  * @param {any} app
  * @param {Record<string, () => any>} make  scene factories by name: camp map battle dialogue questionnaire victory defeat ending title
@@ -23,7 +25,9 @@ export function createFlow(app, make) {
     /** The last daily sum, shown beside the gold for a moment. */
     payday: null,
     /** Battle events not yet played, and the summary once it ends. */
-    battle: { events: [], input: null, before: {}, ended: null, extras: [] },
+    battle: noBattle(),
+    /** A battle that began before the player had seen how the last one ended. */
+    nextBattle: null,
 
     // ---------------------------------------------------------------- starting
 
@@ -31,7 +35,8 @@ export function createFlow(app, make) {
     begin() {
       flow.log = [];
       flow.cues = [];
-      flow.battle = { events: [], input: null, before: {}, ended: null, extras: [] };
+      flow.battle = noBattle();
+      flow.nextBattle = null;
       previousActivity = null;
       toasts.clear();
       flow.pump();
@@ -104,6 +109,12 @@ export function createFlow(app, make) {
       }
       while (app.scenes.names.length > same) app.scenes.pop();
       for (const name of want.slice(same)) open(app, make[name]());
+    },
+    /** The player has seen how the battle ended. The map shows what came of it, and then whatever is next. */
+    leaveBattle() {
+      flow.battle = flow.nextBattle ?? noBattle();
+      flow.nextBattle = null;
+      app.scenes.pop();
     },
     /** After any command from a story screen: play the consequences and move on. */
     advance() {
@@ -261,7 +272,10 @@ export function createFlow(app, make) {
         const real = app.ask.unit(unit.id);
         before[unit.id] = { hp: unit.hp, alignment: real?.alignment ?? unit.alignment, level: unit.level };
       }
-      flow.battle = { events: [], input, before, ended: null, extras: [], name: `${input.left.name} met ${input.right.name}` };
+      const battle = { ...noBattle(), input, before, name: `${input.left.name} met ${input.right.name}` };
+      // The simulation goes straight from one battle to the next. The player first sees the result.
+      if (flow.battle.ended) flow.nextBattle = battle;
+      else flow.battle = battle;
     },
     battle({ event }) {
       flow.battle.events.push(event);

@@ -80,6 +80,9 @@ test('every kind of moment opens and plays on', async () => {
     const p = await begin([...items]);
     await p.click('continue');
     if ((await p.look()).scene === 'battle') await p.fight();
+    // News from the battle comes before any talk about it.
+    await p.frames(2);
+    while ((await p.look()).targets.some((t) => t.id === 'continue')) await p.click('continue');
     await p.story();
     if ((await p.look()).scene === 'camp') {
       await p.click('march');

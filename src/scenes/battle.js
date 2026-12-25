@@ -66,13 +66,15 @@ export function battleScene(app) {
     field.add(events);
   }
   const tallyStarted = () => session.game.map.battle.log.some((event) => event.type === 'turn');
-  const fighting = () => session.activity() === 'battle';
+  // Once this battle has ended, the simulation may already hold the next one.
+  const live = () => (flow.battle.ended ? null : session.game.map?.battle);
+  const fighting = () => Boolean(live()) && session.activity() === 'battle';
   function advance() {
     session.step();
     collect();
   }
   function showScore() {
-    score = { ...(flow.battle.ended?.result.damage ?? session.game.map?.battle?.damage ?? score) };
+    score = { ...(flow.battle.ended?.result.damage ?? live()?.damage ?? score) };
   }
   function finish() {
     result = flow.battle.ended;
@@ -89,8 +91,7 @@ export function battleScene(app) {
     showScore();
   }
   function leave() {
-    flow.battle = { events: [], input: null, before: {}, ended: null };
-    flow.sync();
+    flow.leaveBattle();
   }
   const def = () => ask.mapDef();
   function music() {
@@ -120,7 +121,7 @@ export function battleScene(app) {
     },
     resync() {
       flow.pump();
-      if (session.game.map?.battle) setup();
+      if (live()) setup();
       else leave();
     },
     update(dt) {
@@ -163,7 +164,7 @@ export function battleScene(app) {
     over(ctx) {
       if (result && age <= 0.3) dim(ctx, age * 2);
     },
-    view: () => ({ score, paused, hand, result: result?.result ?? null, busy: field?.busy ?? false, speed: settings.battleSpeed, round: session.game.map?.battle?.round ?? null }),
+    view: () => ({ score, paused, hand, result: result?.result ?? null, busy: field?.busy ?? false, speed: settings.battleSpeed, round: live()?.round ?? null, fighters: Object.keys(field?.units ?? {}) }),
   });
 
   /** Two curtains part. */
@@ -197,7 +198,7 @@ export function battleScene(app) {
     ui.text(String(left), 8, 21, { w: 46, align: 'right', color: C.gold });
     ui.text(String(right), 586, 21, { w: 46, color: C.gold });
     ui.tip('score', 0, 18, 640, 24, { title: 'Who is winning', text: `Whoever has dealt more damage after round ${content.rules.battle.rounds} wins and holds the ground. Healing counts for three quarters. The loser is pushed back.` });
-    const battle = session.game.map?.battle;
+    const battle = live();
     if (!battle) return;
     const next = battle.order.slice(0, 3).map((id) => field.units[id]?.name).filter(Boolean);
     ui.paint((ctx) => rect(ctx, 130, 44, 380, 12, 'rgba(13,10,20,0.7)'));
@@ -205,7 +206,7 @@ export function battleScene(app) {
   }
 
   function hovers(ui) {
-    const battle = session.game.map?.battle;
+    const battle = live();
     for (const unit of Object.values(field.units)) {
       ui.hot({
         id: `fighter:${unit.id}`, ...field.boxOf(unit), passive: true, label: unit.name,
@@ -227,7 +228,7 @@ export function battleScene(app) {
 
   function controls(ui) {
     const { game } = session;
-    const battle = game.map?.battle;
+    const battle = live();
     const y = 320;
     ui.paint((ctx) => {
       rect(ctx, 0, y - 1, 640, 41, C.panel);

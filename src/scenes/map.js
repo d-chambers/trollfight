@@ -246,6 +246,10 @@ export function mapScene(app) {
     update(dt, ui) {
       flow.pump();
       if (session.activity() !== 'march') {
+        if (notice && state()) {
+          moveCamera(dt, ui);
+          spread(dt);
+        }
         // Freed towns and other news come before the scene they lead to.
         if (!notice && !present()) flow.sync();
         return;
@@ -286,7 +290,7 @@ export function mapScene(app) {
       else if (site) sitePanel(ui);
       else logLines(ui);
       if (!siegeBanner(ui, app, { show: (siteId) => look(centre(ask.siteDef(siteId))) })) hint(ui);
-      if (notice?.type === 'siege') siegeNotice(ui, app, { siteId: notice.siteId, squadId: notice.squadId, onShow: goToSiege, onDeploy: () => deploy(notice.siteId), onDone: dismiss, onStray: nudge, roomFor: (w, h) => (notice.spot ??= roomFor(w, h)) });
+      if (notice?.type === 'siege') siegeNotice(ui, app, { siteId: notice.siteId, squadId: notice.squadId, onShow: goToSiege, onDeploy: () => deploy(notice.siteId), onDone: dismiss, onStray: nudge, space: PANEL.y - noticeTop(), roomFor: spotFor });
       else if (notice) noticeBox(ui);
     },
     view: () => ({
@@ -841,7 +845,7 @@ export function mapScene(app) {
   function noticeBox(ui) {
     const w = 300;
     const h = blockHeight(notice.text, 'body', w - 24) + 42;
-    const { x, y } = (notice.spot ??= roomFor(w, h));
+    const { x, y } = spotFor(w, h);
     const { kind } = notice;
     ui.hot({
       id: 'noticePanel', x, y, w, h, label: '', focusable: false, sfx: SFX.deny, onClick: nudge,
@@ -889,14 +893,26 @@ export function mapScene(app) {
     return { x: Math.round(at.x + (fan.get(entry.id)?.x ?? 0)), y: at.y };
   }
 
+  /** Below the lines that count down a siege. */
+  function noticeTop() {
+    return 30 + ask.sieges().length * 22;
+  }
+  /** Where the notice is. It stays put for as long as it keeps its size. */
+  function spotFor(w, h) {
+    if (notice.spot?.h !== h) notice.spot = { ...roomFor(w, h), h };
+    return notice.spot;
+  }
   /** Where a notice hides the fewest towns and squads, once the camera has stopped. */
   function roomFor(w, h) {
     const shift = { x: cam.x - (cam.tx ?? cam.x), y: cam.y - (cam.ty ?? cam.y) };
     const things = [...visibleSites().map((entry) => ({ ...toScreen(centre(entry)), weight: notice.siteId === entry.id ? 50 : 3 })), ...Object.values(state().deployed).map((entry) => ({ ...toScreen(entry), weight: entry.id === notice.squadId ? 4 : 2 }))]
       .map(({ x, y, weight }) => ({ x: x + shift.x, y: y + shift.y, weight }));
-    const top = ask.sieges().length ? 52 : 30;
+    const top = noticeTop();
     let best = null;
-    for (const y of [top, PANEL.y - h - 6, top + 40, top + 90].filter((at) => at >= top && at + h < PANEL.y)) {
+    const heights = [top, PANEL.y - h - 6, top + 40, top + 90].filter((at) => at >= top && at + h < PANEL.y);
+    // One too tall for the map still has to be read and answered, so it may cover what lies below.
+    if (!heights.length) heights.push(Math.max(0, Math.min(top, 358 - h)));
+    for (const y of heights) {
       for (const x of [104, 6, VIEW.x + VIEW.w - w - 6]) {
         const hidden = things.reduce((sum, at) => sum + (at.x > x - 18 && at.x < x + w + 18 && at.y > y - 12 && at.y < y + h + 26 ? at.weight : 0), 0);
         if (!best || hidden < best.hidden) best = { x, y, hidden };

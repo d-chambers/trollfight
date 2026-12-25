@@ -258,3 +258,22 @@ export async function startPlayer({ query = '&seed=7', viewport, settings, game:
   if (state) await player.load('1');
   return player;
 }
+
+/** Put a squad of the player's on the map as it stands, making up a new company when there are not enough. */
+export function placeSquad(game, x, y) {
+  const spare = Object.keys(game.squads).find((id) => !game.map.deployed[id]);
+  let squad = game.squads[spare];
+  if (!squad) {
+    const model = Object.values(game.squads)[1];
+    const names = new Map(model.members.map(({ unitId }) => [unitId, `u${game.nextId++}`]));
+    for (const [from, id] of names) game.units[id] = { ...structuredClone(game.units[from]), id };
+    const id = `s${game.nextId++}`;
+    squad = { ...structuredClone(model), id, name: `Company ${id}`, leaderId: names.get(model.leaderId), members: model.members.map((member) => ({ ...member, unitId: names.get(member.unitId) })) };
+    game.squads[id] = squad;
+  }
+  game.map.deployed[squad.id] = {
+    id: squad.id, side: 'player', x, y, path: [], state: 'idle', facing: 'right', readyTick: 0, captureTick: 0, lastFoe: null, siteId: null, order: null,
+    home: { x, y }, orderStep: 0, routed: false, losses: 0, restingSince: null, pursuing: null,
+  };
+  return squad.id;
+}
