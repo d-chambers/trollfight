@@ -104,7 +104,7 @@ export function siegeNotice(ui, app, { siteId, squadId, losesMap = true, onShow,
     const word = refused ? 'cannot come' : `${away < 1 ? 'under 1 hour' : plural(Math.round(away), 'hour')}, ${inTime ? 'in time' : 'too late'}`;
     ui.text(word, x + 152, line + 5, { font: 'small', color: inTime ? C.good : C.bad, w: 84 });
     ui.button({
-      id: `rescue:${id}`, x: x + w - 100, y: line, w: 90, h: 17, label: coming ? 'On the way' : 'Send', active: coming, sfx: SFX.order,
+      id: `rescue:${id}`, x: x + w - 100, y: line, w: 90, h: 17, label: coming ? 'On the way' : inTime || refused ? 'Send' : 'Send anyway', tip: inTime ? undefined : 'They will not be there before the enemy.', active: coming, sfx: SFX.order,
       disabled: refused || (coming && 'They are already going there.'), onClick: () => act(app, { type: 'move', squadId: id, to }),
     });
     top += 20;

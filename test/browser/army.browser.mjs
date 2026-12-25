@@ -27,6 +27,35 @@ test('buying, selling and hiring', async () => {
   await p.press('Escape');
 });
 
+test('a click on a troll beside an item buys it and puts it on', async () => {
+  await p.click('trade');
+  const { targets } = await p.look();
+  let row;
+  for (const { id } of targets.filter((t) => t.id.startsWith('item:'))) {
+    await p.click(id);
+    row = (await p.look()).targets.find((t) => t.id.startsWith('give:') && t.enabled);
+    if (row && !(await p.state()).items[id.slice(5)]) break;
+    row = null;
+  }
+  assert.ok(row, 'something here is of use to somebody');
+  const itemId = (await p.look()).view.chosen;
+  const before = await p.state();
+  await p.shot('shop-give');
+  await p.click(row.id);
+  const after = await p.state();
+  assert.ok(Object.values(after.units[row.id.slice(5)].equip).includes(itemId), 'it is worn');
+  assert.ok(after.gold < before.gold, 'and paid for');
+  assert.equal(after.items[itemId] ?? 0, 0, 'with none left over');
+  await p.clickAt(row.x + 20, row.y + 5);
+  assert.equal((await p.state()).gold, after.gold, 'a second click there buys nothing for the next in line');
+  assert.ok((await p.look()).view.toasts.some((text) => /now has/.test(text)));
+  await p.shot('shop-given');
+  await p.click('tab:hire');
+  await p.shot('shop-hire');
+  await p.press('Escape');
+  assert.deepEqual(await p.trouble(), []);
+});
+
 test('dragging moves a unit in its formation', async () => {
   await p.click('army');
   const { targets } = await p.look();

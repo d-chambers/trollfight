@@ -206,6 +206,13 @@ function quit(app) {
 }
 
 /** The pause menu, from the map or camp. */
+/** Give up an optional journey, after a word about what that means. */
+export function turnBack(app) {
+  const { opens, name } = app.ask.mapDef();
+  const next = app.content.maps[opens.before]?.name ?? 'the next map';
+  confirm(app, { title: 'Go back to camp?', text: `Everything will be as it was before you set out for ${name}, and nothing won here is kept. You can set out again until you march to ${next}.`, yes: 'Back to camp', no: 'Stay', onYes: () => app.flow.turnBack() });
+}
+
 export function menu(app) {
   const entries = [
     ['resume', 'Back to the game', () => app.scenes.pop()],
@@ -213,6 +220,7 @@ export function menu(app) {
     ['load', 'Load', () => saves(app, 'load')],
     ['options', 'Options', () => options(app)],
     ['help', 'How to play', () => help(app)],
+    ...(app.flow.canTurnBack() ? [['turnBack', 'Give up this journey', () => turnBack(app)]] : []),
     ['quit', 'Leave for the title', () => quit(app)],
   ];
   open(app, createScene(app, {

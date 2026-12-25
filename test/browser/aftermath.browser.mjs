@@ -135,6 +135,7 @@ test('squads with nobody standing come last, and the last one standing can be se
     assert.ok((await p.look()).targets.some((t) => t.id === `reserve:${leaderId}` && t.enabled));
     await p.press('Escape');
     await p.click('march');
+    await p.click('yes'); // two have fallen, and that is said once
     await p.story();
     await until(p, ({ scene, view }) => scene === 'map' && !view.notice);
     await p.click('deploy');

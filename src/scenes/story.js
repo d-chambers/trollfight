@@ -4,6 +4,9 @@ import { createScene } from '../ui/scene.js';
 import { choiceList, createSpeech } from '../ui/speech.js';
 import { confirm, menu } from './dialogs.js';
 
+/** The player knows what Skip does. */
+let told = false;
+
 export function dialogueScene(app) {
   const speech = createSpeech(app);
   const { session, ask, flow } = app;
@@ -11,6 +14,8 @@ export function dialogueScene(app) {
   let key = '';
   let playing;
   let scenery = null;
+  /** Asked once while the game is open, and only where a choice may be ahead. */
+  const asks = () => !told && Object.values(app.content.story.scenes[session.game.dialogue.sceneId].nodes).some(({ choices = [] }) => choices.length > 0);
 
   function read() {
     const last = view;
@@ -74,7 +79,16 @@ export function dialogueScene(app) {
       } else {
         ui.button({
           id: 'skip', x: 540, y: 336, w: 68, h: 15, label: 'Skip', key: 'KeyS', style: 'plain', font: 'small', tip: 'Skip to the next choice, or to the end of this scene.',
-          onClick: () => confirm(app, { title: 'Skip this scene?', text: 'You will stop at the next choice, if there is one.', yes: 'Skip', no: 'Keep reading', onYes: skip }),
+          onClick() {
+            if (!asks()) return skip();
+            confirm(app, {
+              title: 'Skip this scene?', text: 'You will stop at the next choice, if there is one. This is only asked once.', yes: 'Skip', no: 'Keep reading',
+              onYes() {
+                told = true;
+                skip();
+              },
+            });
+          },
         });
       }
     },

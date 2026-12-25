@@ -1,7 +1,7 @@
 // Windows over the map: deploying, a freed town and its card, the log, reviving, and looking closely at a squad.
 import { getIcon } from '../art/index.js';
 import { playMusic, playSfx } from '../audio/index.js';
-import { act } from './army.js';
+import { act, armyScene } from './army.js';
 import { drawCard } from './newgame.js';
 import { unitScene } from './unit.js';
 import { dim, rect } from '../ui/paint.js';
@@ -28,9 +28,14 @@ export function deployScene(app, baseId) {
       // Those who cannot go come last, and those with nobody standing after them.
       const rank = (squad) => (ask.isWipedOut(squad) ? 2 : ask.squad(squad.id).valid ? 0 : 1);
       const list = Object.values(session.game.squads).filter((squad) => !ask.deployed(squad.id)).sort((a, b) => rank(a) - rank(b));
+      const spare = ask.reserve().filter((unit) => unit.hp > 0).length;
+      if (spare) {
+        ui.text(`${plural(spare, 'troll')} ${spare === 1 ? 'stands' : 'stand'} by in no squad.`, 82, 253, { font: 'small', color: C.gold, w: 212 });
+        ui.button({ id: 'makeSquad', x: 80, y: 267, w: 216, h: 19, label: 'Make a squad', key: 'KeyF', tip: 'Put them in a squad, in Army. Then they can be sent out.', onClick: () => open(app, armyScene(app)) });
+      }
       if (!list.some((squad) => squad.id === chosen)) chosen = (list.find((squad) => ask.squad(squad.id).valid) ?? list[0])?.id ?? null;
       ui.list({
-        id: 'waiting', x: 80, y: 60, w: 216, h: 228, rowH: 38, count: list.length, empty: 'Every squad is already out.',
+        id: 'waiting', x: 80, y: 60, w: 216, h: spare ? 188 : 228, rowH: 38, count: list.length, empty: 'Every squad is already out.',
         row(i, x, y, w) {
           const squad = list[i];
           const info = ask.squad(squad.id);
@@ -53,7 +58,7 @@ export function deployScene(app, baseId) {
         formation(ui, app, 331, 71, { members: squad.members, unitOf: ask.unit, leaderId: squad.leaderId, cell: [68, 57] });
         ui.text(`${Math.round(info.speed * 10) / 10} tiles an hour on a road, ${info.slots} of 5 slots`, 306, 245, { font: 'small', color: C.dim, w: 252, align: 'center' });
         const daily = Math.round((info.cost * content.rules.economy.upkeepPercent) / 100);
-        ui.block(info.cost ? `Costs ${info.cost} gold now, and about ${daily} each day it stays out.` : 'Costs nothing to send or keep out.', 306, 256, 252, { font: 'small', color: C.info, align: 'center' });
+        ui.block(info.cost ? `Costs ${info.cost} gold now, and about ${daily} each day it stays out.` : 'Costs nothing to send or keep out.', 306, refused ? 256 : 260, 252, { font: refused ? 'small' : 'body', color: info.cost ? C.gold : C.good, align: 'center' });
         if (refused) ui.block(refused, 306, 276, 252, { font: 'small', color: C.bad, align: 'center' });
       }
       ui.button({ id: 'cancel', x: 80, y: 298, w: 120, h: 20, label: 'Cancel', key: 'Escape', sfx: SFX.back, onClick: () => app.scenes.pop() });
@@ -224,8 +229,14 @@ export function reviveScene(app, siteId) {
       const fallen = Object.values(session.game.units).filter((unit) => unit.hp <= 0);
       ui.window(140, 50, 360, 260, { title: `${ask.siteDef(siteId).type === 'temple' ? 'The temple at ' : ''}${ask.siteDef(siteId).name}` });
       ui.block(`You have ${session.game.gold} gold. The price grows with their level. They come back ${content.rules.economy.reviveHealth ? `with ${content.rules.economy.reviveHealth}% of their health` : 'weak'}, so let them rest before a fight.`, 152, 74, 336, { font: 'small', color: C.info });
+      const total = fallen.reduce((sum, unit) => sum + ask.reviveCost(unit.id), 0);
+      const all = fallen.map((unit) => ({ type: 'revive', unitId: unit.id, siteId }));
+      // What stops one for want of anything but gold stops them all, so it is said once and in full.
+      const { reason: code } = all.length ? session.check(all[0]) : {};
+      const refused = code && code !== 'not_enough_gold' ? reason(code) : total > session.game.gold ? `You need ${total} gold for all of them.` : false;
+      if (refused && fallen.length) ui.block(refused, 152, 265, 336, { font: 'small', color: C.bad, align: 'center' });
       ui.list({
-        id: 'fallen', x: 150, y: 98, w: 340, h: 176, rowH: 28, count: fallen.length, empty: 'Nobody has fallen. Long may it last.',
+        id: 'fallen', x: 150, y: 98, w: 340, h: refused ? 162 : 176, rowH: 28, count: fallen.length, empty: 'Nobody has fallen. Long may it last.',
         row(i, x, y, w) {
           const unit = fallen[i];
           const command = { type: 'revive', unitId: unit.id, siteId };
@@ -233,7 +244,16 @@ export function reviveScene(app, siteId) {
           ui.button({ id: `revive:${unit.id}`, x: x + w - 116, y: y + 4, w: 112, h: 18, label: `Revive, ${ask.reviveCost(unit.id)} g`, style: 'primary', disabled: why(session.check(command)), sfx: null, onClick: () => act(app, command) });
         },
       });
-      ui.button({ id: 'close', x: 260, y: 282, w: 120, h: 20, label: 'Close', key: 'Escape', sfx: SFX.back, onClick: () => app.scenes.pop() });
+      if (fallen.length > 1) {
+        ui.button({
+          id: 'reviveAll', x: 290, y: 282, w: 198, h: 20, label: `Revive all, ${total} g`, key: 'KeyA', style: 'primary', sfx: null, disabled: refused,
+          onClick() {
+            for (const command of all) session.issue(command);
+            app.flow.pump();
+          },
+        });
+      }
+      ui.button({ id: 'close', x: fallen.length > 1 ? 152 : 260, y: 282, w: 120, h: 20, label: 'Close', key: 'Escape', sfx: SFX.back, onClick: () => app.scenes.pop() });
     },
   });
 }

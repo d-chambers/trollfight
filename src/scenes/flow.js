@@ -10,6 +10,7 @@ import { createWhispers } from './whispers.js';
 const noBattle = () => ({ events: [], input: null, before: {}, ended: null, extras: [] });
 
 /** Messages from the map that speak of the player: the base, whoever leads, or the King on his feet. */
+const MANY_CARDS = 5; // so many in hand, and they may not know what cards are for
 const URGENT = /\b(your base|the base|the reeve|the King|find you)\b/i;
 
 /**
@@ -20,6 +21,8 @@ export function createFlow(app, make) {
   const { content, session, toasts } = app;
   let previousActivity = null;
   let founding = false;
+  let reminded = false; // of the cards they hold
+  let risen = 0; // how many got up at once
 
   const flow = {
     /** Notifications of this session, newest last. @type {{when: string, text: string, kind: string, at?: {x: number, y: number}}[]} */
@@ -95,6 +98,7 @@ export function createFlow(app, make) {
       let save = false;
       // The starting army needs no welcome.
       founding = events.some((event) => event.type === 'leaderChosen');
+      risen = events.filter((event) => event.type === 'unitRevived').length;
       for (const [i, event] of events.entries()) {
         // The day's income names its own sum.
         if (event.type === 'gold' && [events[i - 1], events[i + 1]].some((near) => near?.type === 'income')) continue;
@@ -195,6 +199,11 @@ export function createFlow(app, make) {
     if (targetId) return app.ask.deployed(targetId) ? { targetId, command: { type: 'pursue', squadId, targetId } } : null;
     const site = app.ask.mapDef().sites.find((entry) => session.game.map.sites[entry.id].found && Math.hypot(entry.x + 0.5 - to.x, entry.y + 0.5 - to.y) < 0.6);
     return { name: site?.name.replace(/^The /, '') ?? 'where they were going', command: { type: 'move', squadId, to } };
+  }
+  /** Whether somebody has something to say in the scene that is about to be shown. */
+  function speaks(who) {
+    const scene = session.activity() === 'dialogue' && content.story.scenes[session.game.dialogue.sceneId];
+    return Boolean(scene) && Object.values(scene.nodes).some(({ lines = [] }) => lines.some(({ speaker }) => speaker === who));
   }
   /** Log it, and stop the map to point at it. */
   function notice(text, kind, at, sfx) {
@@ -334,6 +343,10 @@ export function createFlow(app, make) {
     },
     cardDrawn({ cardId }) {
       flow.note(`Pell draws ${content.cards[cardId].name}.`, 'gold');
+      const { length } = session.game.cards;
+      if (length < MANY_CARDS || reminded) return;
+      reminded = true;
+      tell(`You hold ${length} cards. Watch a battle and press Tarot to play one: each battle takes one.`, 'gold');
     },
     battleStarted({ input }) {
       rememberPlan(input.left.squadId);
@@ -384,6 +397,13 @@ export function createFlow(app, make) {
     unitRevived({ unitId }) {
       const { hp } = app.ask.unit(unitId);
       const full = app.ask.stats(unitId).hp;
+      if (risen > 1) {
+        // One line for them all.
+        flow.note(`${unitName(unitId)} is back on their feet.`, 'good');
+        toasts.add(`${risen} trolls are back on their feet. Let them rest before a fight.`, 'good');
+        playSfx(SFX.revive);
+        return;
+      }
       tell(`${unitName(unitId)} is back on their feet, with ${hp} of ${full} health.${hp < full * 0.75 ? ' Let them rest before a fight.' : ''}`, 'good');
       playSfx(SFX.revive);
     },
@@ -440,6 +460,8 @@ export function createFlow(app, make) {
         const place = named.find((site) => session.game.map.sites[site.id].found);
         return void flow.whisper(told, 'info', place && siteAt(place.id), place && { siteId: place.id });
       }
+      // The King comes to say it himself in a moment.
+      if (/\bthe King\b/i.test(told) && speaks('white_king')) return void flow.whisper(told, 'info');
       for (const { id } of named) flow.hushed.delete(id); // told aloud now; other bases still count on their guard
       notice(told, 'info');
     },

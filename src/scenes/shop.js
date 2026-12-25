@@ -14,10 +14,13 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
   const at = siteId ? { siteId } : {};
   let chosen = null;
   let count = 1;
+  /** Who gains by the chosen item, in the order first shown: a second click must not fall on somebody else. */
+  let order = [];
 
   const pick = (id) => {
     chosen = id;
     count = 1;
+    order = [];
   };
   const owned = (id) => session.game.items[id] ?? 0;
 
@@ -75,7 +78,7 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
             drawLine(ctx, item.name, x + 28, y + 3, { w: 190, color: C.text });
             drawLine(ctx, itemLines(app, item)[0] ?? inShort(item), x + 28, y + 4 + lineHeight(), { font: 'small', color: item.stats ? C.good : C.dim, w: 220 });
             drawLine(ctx, price ? `${price} g` : 'Not for sale', x + w - 74, y + 3, { color: poor || !price ? C.bad : C.gold, w: 68, align: 'right' });
-            drawLine(ctx, poor ? 'too dear' : `have ${owned(id)}`, x + w - 74, y + 4 + lineHeight(), { font: 'small', color: poor ? C.bad : C.faint, w: 68, align: 'right' });
+            drawLine(ctx, poor ? 'too dear' : `have ${owned(id)}`, x + w - 74, y + 4 + lineHeight(), { font: 'small', color: poor ? C.bad : owned(id) ? C.text : C.dim, w: 68, align: 'right' });
           },
         });
       },
@@ -92,7 +95,7 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
     for (const text of itemLines(app, item)) y += ui.block(text, 386, y, 238, { color: C.good }) + 2;
     if (item.type === 'equipment') {
       y += 4;
-      whoGains(ui, item, ask.gains(chosen), y);
+      whoGains(ui, item, ask.gains(chosen), y, price);
     }
     const command = { type: tab, itemId: chosen, count, ...at };
     const refused = why(session.check(command));
@@ -112,11 +115,14 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
   }
 
   /** Everybody who can wear it, those it helps first, with what it would change. */
-  function whoGains(ui, item, list, y) {
+  function whoGains(ui, item, gains, y, price) {
+    if (!order.length) order = gains.map(({ unit }) => unit.id);
+    const list = [...gains].sort((a, b) => order.indexOf(a.unit.id) - order.indexOf(b.unit.id));
     const helped = list.filter(({ effect }) => effect.useful).length;
     if (!list.length) return y + ui.text('Nobody in the company can use this.', 386, y, { color: C.bad, w: 238 });
     if (!helped) y += ui.block(list.every(({ unit }) => Object.values(unit.equip).includes(item.id)) ? 'Everyone who can use this wears it already.' : `${plural(list.length, 'troll')} could wear this, but it would change nothing for any of them.`, 386, y, 238, { color: C.bad }) + 3;
     else y += ui.text(helped === list.length ? `Changes something for ${plural(helped, 'troll')}` : `Changes something for ${helped} of ${list.length} who can wear it`, 386, y, { font: 'small', color: C.info, w: 238 }) + 3;
+    if (tab === 'buy' && helped) y += ui.text(owned(item.id) ? 'Click a troll to give them the one you have.' : `Click a troll to buy one for them: ${price} gold.`, 386, y - 2, { font: 'small', color: C.gold, w: 238 });
     const room = Math.max(0, Math.floor((288 - y) / 13));
     const shown = list.length > room ? list.slice(0, room - 1) : list;
     for (const { unit, effect } of shown) {
@@ -126,6 +132,7 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
         ...(element ? [`${ELEMENTS[element.to]} attacks`] : []),
         ...Object.entries(effect.resist).map(([key, n]) => `${ELEMENTS[key]} ${signed(n)}%`),
       ].join(' ');
+      if (tab === 'buy' && effect.useful) give(ui, item, unit, y);
       ui.text(unit.name, 390, y, { font: 'small', w: 90, color: effect.useful ? C.text : C.faint });
       const worn = Object.values(unit.equip).includes(item.id);
       ui.text(worn ? 'wears it' : says || 'does nothing', 484, y, { font: 'small', color: effect.useful ? C.good : C.faint, w: 142, tip: says || undefined });
@@ -133,6 +140,24 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
     }
     if (shown.length < list.length) ui.text(`and ${list.length - shown.length} more`, 390, y, { font: 'small', color: C.faint, w: 236 });
     return y;
+  }
+
+  /** A row that puts the item straight on a troll: one from the supplies, or else one bought for them. */
+  function give(ui, item, unit, y) {
+    const buy = { type: 'buy', itemId: item.id, count: 1, ...at };
+    const wear = { type: 'equip', unitId: unit.id, slot: item.slot, itemId: item.id };
+    const have = owned(item.id) > 0;
+    const { ok, reason: code } = session.check(wear);
+    const refused = ok || code === 'not_enough_items' ? !have && why(session.check(buy)) : why({ ok, reason: code });
+    ui.hot({
+      id: `give:${unit.id}`, x: 386, y: y - 2, w: 238, h: 12, label: `Give it to ${unit.name}`, disabled: refused, sfx: SFX.equip,
+      tip: have ? `Give ${unit.name} the one in your supplies.` : `Buy one and give it to ${unit.name}. What they wear now goes to your supplies.`,
+      onClick() {
+        if ((!have && !act(app, buy)) || !act(app, wear)) return;
+        app.toasts.add(`${unit.name} now has ${item.name}.`, 'good', item.id);
+      },
+      draw: (ctx, { hover, disabled }) => { if (hover && !disabled) rect(ctx, 386, y - 2, 238, 12, C.panelLit); },
+    });
   }
 
   function hire(ui, list) {
@@ -170,7 +195,8 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
     y += ui.block(cls.description, 386, y, 238) + 8;
     y += rowActions(ui, content, 386, y, 238, cls.rows) + 6;
     y += ui.text(cls.canLead ? 'Can lead a squad.' : 'Cannot lead a squad.', 386, y, { font: 'small', color: C.info, w: 238 }) + 2;
-    ui.text(`${cls.cost} gold more each time their squad deploys.`, 386, y, { font: 'small', color: C.dim, w: 238 });
+    y += ui.text(`${cls.cost} gold more each time their squad deploys.`, 386, y, { font: 'small', color: C.dim, w: 238 }) + 2;
+    ui.text(`Joins the reserve (${app.ask.reserve().length} there now). Place them in Army.`, 386, y, { font: 'small', color: C.info, w: 238 });
     const command = { type: 'hire', classId: chosen, ...at };
     ui.text(`${cost} gold`, 386, 305, { color: C.gold, w: 238, align: 'right' });
     ui.button({ id: 'hire', x: 386, y: 326, w: 238, h: 22, label: `Hire a ${cls.name}`, key: 'KeyB', style: 'primary', disabled: why(session.check(command)), sfx: SFX.coin, onClick: () => act(app, command) });

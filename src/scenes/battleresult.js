@@ -64,6 +64,14 @@ export function mainReason({ content, ask, session }, input, played, { winner, d
   return `Main reason: they were ${rout ? 'simply too strong for us here' : 'a little stronger'}. ${remedy}`;
 }
 
+/** A commander who falls is beaten, whoever dealt more: a lost battle is the moment to say so. */
+export function marshalHint({ ask }, input, { winner }) {
+  const boss = winner !== 'left' && ask.mapDef()?.enemies.some((entry) => entry.id === input.right.squadId && entry.boss);
+  if (!boss || ask.squadData(input.left.squadId)?.tactic === 'leader') return '';
+  const { name } = input.right.units.find((unit) => unit.id === input.right.leaderId) ?? input.right;
+  return `If ${name} falls, that settles it, whatever the damage says. Try the Leader tactic.`;
+}
+
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 /** What the simulation says of those who did nothing: briefly, and in full. */
 const IDLE = {
@@ -214,7 +222,7 @@ export function battleResult(ui, app, { input, result, tally, cards, before, tri
   if (prizes.length) ui.text(`Found: ${prizes.join(', ')}`, x, y, { w: 236, align: 'right', color: C.gold });
   const heir = session.game.units[ask.squadData(input.left.squadId)?.leaderId];
   const change = !result.gone.left && heir && heir.id !== input.left.leaderId && heir.hp > 0 ? `${heir.name} leads ${input.left.name} now, and the squad can still take orders.` : '';
-  const lesson = triumph ? change : change || mainReason(app, input, Boolean(cards), outcome);
+  const lesson = triumph ? change : marshalHint(app, input, outcome) || change || mainReason(app, input, Boolean(cards), outcome);
   if (lesson) ui.text(lesson, 62, 301, { font: 'small', color: C.gold, w: 516, align: 'center' });
   if (!steps.has(result)) steps.set(result, nextSteps(app, input));
   const next = steps.get(result);

@@ -24,6 +24,7 @@ export function battleScene(app) {
   let intro = 0;
   let paused = false;
   let hand = null; // the card being read, while choosing one
+  let leaving = false; // the order to retreat has been given
   let wanted = false; // the cards have been asked for, and come once this turn has played out
   let score = { left: 0, right: 0 };
   let tally = {};
@@ -97,7 +98,7 @@ export function battleScene(app) {
     hand = null;
     wanted = false;
     age = 0;
-    playMusic(def().music);
+    playMusic(app.ask.mapMusic());
     if (result.result.winner === 'left' || flow.battle.triumph) playSfx(SFX.won);
   }
   /** Everything decided so far has been seen, so a card finds things as they look. */
@@ -288,11 +289,12 @@ export function battleScene(app) {
       ui.text('It is close. A card could decide it.', 230, y - 14, { font: 'small', color: C.gold, w: 166, align: 'center' });
     }
     ui.button({ id: 'cards', x: 270, y: y + 6, w: 86, h: 28, label: wanted ? 'Tarot...' : `Tarot ${cards.length}`, icon: 'cards', key: 'KeyC', showKey: false, active: wanted, disabled: over || noCard, tip: wanted ? 'The cards come out when this turn is over.' : ask.tooManyCards() ? 'You hold too many cards. Give one up, and then you can play one.' : 'Play one card per battle. They come out once the turn is over, and the fight waits while you choose.', onClick: () => { wanted = !wanted; } });
-    const stay = over || (!input.left.canRetreat ? 'There is no way out of this fight.' : why(session.check({ type: 'retreat' })) && 'You can retreat once the first round is over.');
+    const stay = (leaving && 'You are leaving the field.') || over || (!input.left.canRetreat ? 'There is no way out of this fight.' : why(session.check({ type: 'retreat' })) && 'You can retreat once the first round is over.');
     ui.button({
       id: 'retreat', x: 359, y: y + 6, w: 86, h: 28, label: 'Retreat', icon: 'retreat', key: 'KeyX', showKey: false, style: 'danger', disabled: stay, tip: 'Leave the field. It counts as a loss, but whoever still stands lives.',
       onClick() {
         if (!act(app, { type: 'retreat' })) return;
+        leaving = true;
         paused = false;
         collect();
       },

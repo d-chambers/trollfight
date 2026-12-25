@@ -227,7 +227,7 @@ export function createUi(app, { toast = () => {} } = {}) {
     },
 
     /** A scrolling list. `row(i, x, y, w)` builds one row. */
-    list({ id, x, y, w, h, rowH, count, row, empty = 'Nothing here yet.' }) {
+    list({ id, x, y, w, h, rowH, count, row, empty = 'Nothing here yet.', emptyColor = C.faint }) {
       ui.well(x, y, w, h);
       const state = recall(`scroll:${id}`, { at: 0 });
       const view = { x: x + 1, y: y + 1, w: w - 2, h: h - 2 };
@@ -239,7 +239,7 @@ export function createUi(app, { toast = () => {} } = {}) {
       const scrolls = most > 0;
       const rowW = view.w - (scrolls ? 7 : 0);
       if (!count) {
-        ui.block(empty, x + 6, y + 6, w - 12, { font: 'small', color: C.faint });
+        ui.block(empty, x + 6, y + 6, w - 12, { font: 'small', color: emptyColor });
         return state;
       }
       const outerList = listId;

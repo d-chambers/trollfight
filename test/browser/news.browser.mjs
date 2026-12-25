@@ -384,7 +384,7 @@ test('only those off the map are counted as ready for promotion', async () => {
   assert.ok(game.squads[own].members.some(({ unitId }) => sim.promotions(content, game, unitId).some(({ ok }) => ok)), 'somebody on the map would be ready');
   await play(game, async (p) => {
     await run(p);
-    assert.equal((await p.look()).targets.find((t) => t.id === 'army').label, `Army +${now.length}`);
+    assert.equal((await p.look()).targets.find((t) => t.id === 'army').label, `Promote (${now.length})`);
   });
 });
 

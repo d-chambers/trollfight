@@ -213,21 +213,21 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
     });
     let y = 243;
     const facts = [
-      ['Cost', String(info.cost), 'Gold to deploy this squad.'],
+      ['Deploy', info.cost ? `${info.cost} gold` : 'Free', 'Gold to deploy this squad.', C.gold],
       ['Speed', `${Math.round(info.speed * 10) / 10}`, 'Tiles an hour on a road. The slowest member sets the pace.'],
       ['Travel', MOVES[info.move] ?? info.move, 'Decides which ground is quick or slow.'],
       ['Alignment', `${alignmentWord(info.alignment)}`, `Average alignment ${Math.round(info.alignment)}. Kind squads fight better by day, grim ones by night.`],
     ];
-    facts.forEach(([name, value, tip], i) => {
+    facts.forEach(([name, value, tip, color = C.text], i) => {
       const left = 172 + (i % 2) * 96;
       const inset = i % 2 ? 50 : 38;
       const top = y + Math.floor(i / 2) * 13;
-      ui.text(name, left, top, { font: 'small', color: C.faint, w: inset });
-      ui.text(value, left + inset, top, { font: 'small', w: 94 - inset });
+      ui.text(name, left, top, { font: 'small', color: C.dim, w: inset });
+      ui.text(value, left + inset, top, { font: 'small', color, w: 94 - inset });
       ui.tip(`fact:${name}`, left, top, 94, 12, tip);
     });
     y += 28;
-    ui.text('Whom to attack', 172, y, { font: 'small', color: C.faint, w: 198 });
+    ui.text('Whom to attack', 172, y, { font: 'small', color: C.dim, w: 198 });
     ui.choice({
       id: 'tactic', x: 172, y: y + 10, w: 200, h: 15, value: entry.tactic, onChange: (tactic) => act(app, { type: 'setTactic', squadId: entry.id, tactic }),
       options: TACTICS.map((tactic) => ({ value: tactic.id, label: tactic.short, tip: { title: tactic.name, text: tactic.text } })), font: 'small',
@@ -289,8 +289,8 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
     const unit = session.game.units[selected];
     const free = unit && !ask.squadOfUnit(unit.id);
     ui.button({
-      id: 'dismiss', x: 390, y: 330, w: 118, h: 19, label: 'Send away', style: 'danger', disabled: !free ? 'Pick a unit in reserve first.' : why(session.check({ type: 'dismiss', unitId: selected })),
-      onClick: () => confirm(app, { title: `Send ${unit.name} away?`, text: 'They leave the company for good, with nothing but their hat.', yes: 'Send away', danger: true, onYes: () => { if (act(app, { type: 'dismiss', unitId: unit.id })) selected = null; } }),
+      id: 'dismiss', x: 390, y: 330, w: 118, h: 19, label: 'Let go', style: 'danger', disabled: !free ? 'Pick a unit in reserve first.' : why(session.check({ type: 'dismiss', unitId: selected })),
+      onClick: () => confirm(app, { title: `Let ${unit.name} go?`, text: 'They leave the company for good, with nothing but their hat.', yes: 'Let go', danger: true, onYes: () => { if (act(app, { type: 'dismiss', unitId: unit.id })) selected = null; } }),
     });
     ui.button({ id: 'lead', x: 512, y: 330, w: 118, h: 19, label: 'Lead new squad', disabled: !free ? 'Pick a unit in reserve first.' : why(session.check({ type: 'createSquad', unitId: selected, row: 1, col: content.classes[unit.class].size === 2 ? 0 : 1 })), onClick: () => makeSquad(selected) });
   }

@@ -171,7 +171,7 @@ export async function startPlayer({ query = '&seed=7', viewport, settings, game:
         if (scene !== 'dialogue') return;
         if (skip && targets.some((t) => t.id === 'skip')) {
           await player.click('skip');
-          await player.click('yes');
+          if ((await player.look()).scene === 'confirm') await player.click('yes');
         } else await player.read();
       }
     },

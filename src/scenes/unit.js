@@ -92,6 +92,10 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
     let y = 122 + lineHeight() * 2;
     ui.text(`Level ${u.level}`, 14, y, { w: 60 });
     ui.bar(80, y + 2, 98, 7, u.exp, 100, C.exp, { tip: `${u.exp} of 100 experience towards level ${u.level + 1}` });
+    if (u.level < content.rules.maxLevel) {
+      ui.text(`${100 - u.exp} to level ${u.level + 1}`, 80, y + 10, { font: 'small', color: C.dim, w: 98, align: 'right' });
+      y += 6;
+    }
     y += lineHeight() + 4;
     ui.text('Health', 14, y, { w: 60, color: C.dim });
     hpBar(ui, 80, y + 2, 98, u.hp, stats.hp, { h: 7, label: true });

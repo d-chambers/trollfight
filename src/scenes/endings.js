@@ -3,7 +3,7 @@ import { getBackground } from '../art/index.js';
 import { playMusic } from '../audio/index.js';
 import { drawFrame } from '../core/draw.js';
 import { act } from './army.js';
-import { confirm, saves } from './dialogs.js';
+import { confirm, saves, turnBack } from './dialogs.js';
 import { dim } from '../ui/paint.js';
 import { drawUnit } from '../ui/parts.js';
 import { createScene, open } from '../ui/scene.js';
@@ -27,9 +27,9 @@ const QUIET = new Set(['map3', 'finale']);
 
 export function victoryScene(app) {
   const { session, content, flow, ask } = app;
-  const { id, unlocks } = ask.mapDef();
+  const { id, unlocks, opens } = ask.mapDef();
   const quiet = QUIET.has(id);
-  const title = content.story.text[`victory_title_${id}`] ?? (unlocks.length ? 'The land is free' : 'The hall is yours');
+  const title = content.story.text[`victory_title_${id}`] ?? (opens ? 'It was worth the walk' : unlocks.length ? 'The land is free' : 'The hall is yours');
   let age = 0;
   return createScene(app, {
     name: 'victory',
@@ -74,7 +74,7 @@ export function victoryScene(app) {
         ui.text(name, box.x + 4, box.y + 2 + i * (lineHeight() + 3), { color: C.dim, w: 130 });
         ui.text(value, box.x + 130, box.y + 2 + i * (lineHeight() + 3), { w: box.w - 134, align: 'right' });
       });
-      ui.button({ id: 'leaveMap', x: 230, y: 306, w: 180, h: 24, label: map.unlocks.length ? 'Make camp' : 'Go on', style: 'primary', key: 'Enter', onClick: () => { if (act(app, { type: 'leaveMap' })) flow.sync(); } });
+      ui.button({ id: 'leaveMap', x: 230, y: 306, w: 180, h: 24, label: map.opens ? 'Back to camp' : map.unlocks.length ? 'Make camp' : 'Go on', style: 'primary', key: 'Enter', onClick: () => { if (act(app, { type: 'leaveMap' })) flow.sync(); } });
     },
     view: () => ({ quiet, title, said: !quiet || age > 2 }),
   });
@@ -123,10 +123,11 @@ export function defeatScene(app) {
       ui.block('Nothing is lost for good. Try the map again from the start, or go back to an earlier save. You can change your squads before you march.', 120, 206, 400, { font: 'small', align: 'center', color: C.dim });
       const entries = [
         ['retry', 'Try the map again', 'KeyR', flow.retry, flow.canRetry() ? false : 'There is no saved start for this map.', 'primary'],
+        ...(app.ask.mapDef()?.opens ? [['turnBack', 'Go back to camp', 'KeyC', () => turnBack(app), flow.canTurnBack() ? false : 'There is no saved start for this map.', 'normal']] : []),
         ['load', 'Load a save', 'KeyL', () => saves(app, 'load'), false, 'normal'],
         ['title', 'Leave for the title', undefined, () => confirm(app, { title: 'Leave?', text: 'Your saves stay as they are.', yes: 'Leave', onYes: () => flow.title() }), false, 'normal'],
       ];
-      entries.forEach(([id, label, key, onClick, disabled, style], i) => ui.button({ id, x: 230, y: 234 + i * 28, w: 180, h: 23, label, key, onClick, disabled, style }));
+      entries.forEach(([id, label, key, onClick, disabled, style], i) => ui.button({ id, x: 230, y: 234 + i * (entries.length > 3 ? 25 : 28), w: 180, h: 23, label, key, onClick, disabled, style }));
     },
   });
 }

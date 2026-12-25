@@ -2,20 +2,35 @@
 import { getBackground } from '../art/index.js';
 import { drawFrame } from '../core/draw.js';
 import { act, armyScene } from './army.js';
-import { menu, saves } from './dialogs.js';
+import { confirm, menu, saves } from './dialogs.js';
 import { shopScene } from './shop.js';
 import { drawUnit } from '../ui/parts.js';
-import { rect } from '../ui/paint.js';
+import { outline, rect } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
-import { blockHeight, lineHeight, wrap } from '../ui/text.js';
+import { SFX } from '../ui/sound.js';
+import { blockHeight, drawLine, lineHeight, wrap } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { plural, reputationWord, why } from '../ui/words.js';
 
 const BACKDROPS = { map1: 'camp_marsh', map2: 'camp_hills', map3: 'camp_snow' };
 
+/** What waits on a map: how strong they are, and what they carry. */
+function expect(content, map) {
+  const foes = map.enemies.filter((squad) => (squad.side ?? 'enemy') === 'enemy');
+  const levels = (squads) => squads.flatMap(({ members }) => members.map(({ level, character }) => level ?? content.characters[character]?.level)).filter(Number.isFinite);
+  const all = levels(foes);
+  const boss = levels(foes.filter((squad) => squad.boss));
+  const [low, high] = [Math.min(...all), Math.max(...all)];
+  return {
+    foes: `${plural(foes.length, 'enemy squad')}, level ${low === high ? low : `${low} to ${high}`}${boss.length ? `, commander ${Math.max(...boss)}` : ''}`,
+    offer: map.offer ?? `${foes.reduce((sum, { gold = 0 }) => sum + gold, 0)} gold in all`,
+  };
+}
+
 export function campScene(app) {
   const { session, content, flow } = app;
   let next = null;
+  let reminded = false; // of the fallen, once in this camp
 
   return createScene(app, {
     name: 'camp',
@@ -29,7 +44,8 @@ export function campScene(app) {
       flow.sync();
     },
     under(ctx, ui) {
-      const won = session.game.mapsWon.at(-1);
+      // An optional journey ends at the fire it started from.
+      const won = session.game.mapsWon.findLast((id) => BACKDROPS[id]);
       drawFrame(ctx, getBackground(BACKDROPS[won] ?? 'camp_marsh'), 0, 0);
       // The company around the fire.
       const living = Object.values(session.game.units).filter((unit) => unit.hp > 0).sort((a, b) => b.level - a.level).slice(0, 7);
@@ -38,7 +54,8 @@ export function campScene(app) {
     },
     build(ui) {
       const { game } = session;
-      const open_ = game.mapsOpen.map((id) => content.maps[id]).filter(Boolean);
+      // The main road first.
+      const open_ = game.mapsOpen.map((id) => content.maps[id]).filter(Boolean).sort((a, b) => Boolean(a.opens) - Boolean(b.opens));
       if (!open_.some((map) => map.id === next)) next = open_[0]?.id ?? null;
       const map = content.maps[next];
       const box = ui.window(8, 8, 186, 176, { title: 'Camp' });
@@ -72,24 +89,65 @@ export function campScene(app) {
 
       if (!map) return;
       const w = 262;
-      ui.window(370, 8, w, 176, { title: 'The road ahead' });
-      let y = 30;
-      if (open_.length > 1) {
-        ui.choice({ id: 'map', x: 380, y, w: w - 20, options: open_.map((entry) => ({ value: entry.id, label: entry.name })), value: next, onChange: (id) => { next = id; } });
-        y += 22;
-      } else y += ui.text(map.name, 380, y + 2, { font: 'title', color: C.gold, w: w - 20 }) + 4;
-      y += ui.block(map.briefing, 380, y, w - 20, { font: wrap(map.briefing, 'body', w - 20).length * lineHeight() > 118 - y ? 'small' : 'body' }) + 6;
+      const several = open_.length > 1;
+      const foot = several ? 240 : 184;
+      ui.window(370, 8, w, foot - 8, { title: 'The road ahead' });
+      let y = 28;
+      if (several) {
+        open_.forEach((entry) => {
+          const top = y;
+          const picked = entry.id === next;
+          ui.hot({
+            id: `map:${entry.id}`, x: 380, y: top, w: w - 20, h: 20, label: entry.name, sfx: SFX.tab, onClick: () => { next = entry.id; },
+            draw(ctx, { hover }) {
+              rect(ctx, 380, top, w - 20, 20, picked ? '#53331a' : hover ? C.panelLit : C.shade);
+              outline(ctx, 380, top, w - 20, 20, picked ? C.gold : C.edge);
+              drawLine(ctx, entry.name, 387, top + 5, { color: picked ? C.gold : C.text, w: 138 });
+              drawLine(ctx, entry.opens ? 'Side road, optional' : 'Main road', w + 354, top + 6, { font: 'small', color: entry.opens ? C.info : C.dim, align: 'right' });
+            },
+          });
+          y += 22;
+        });
+        y += 2;
+      } else y += ui.text(map.name, 380, y + 4, { font: 'title', color: C.gold, w: w - 20 }) + 6;
+      const lost = open_.filter((entry) => entry.opens?.before === next).map(({ name }) => name);
+      const { foes, offer } = expect(content, map);
+      // What else there is to know stands above the button, and the briefing has the rest.
+      const facts = [
+        [foes, C.text],
+        ...(map.opens ? [['You come back to this camp afterwards.', C.info], [`Reward: ${offer}`, C.gold], [`Closes when you march to ${content.maps[map.opens.before]?.name ?? 'the next map'}.`, C.dim]] : []),
+        ...lost.map((name) => [`Marching now closes ${name}.`, C.bad]),
+      ];
+      const tall = facts.reduce((sum, [text]) => sum + blockHeight(text, 'small', w - 20) + 1, 0);
+      const bottom = foot - 44;
+      const room = bottom - tall - y - 2;
+      ui.block(map.briefing, 380, y, w - 20, { font: wrap(map.briefing, 'body', w - 20).length * lineHeight() > room ? 'small' : 'body' });
+      let top = bottom - tall;
+      for (const [text, color] of facts) top += ui.block(text, 380, top, w - 20, { font: 'small', color }) + 1;
       const ready = Object.keys(game.squads).filter((id) => app.ask.squad(id).valid).length;
-      ui.text(ready ? `${plural(ready, 'squad')} ready to march` : 'No squad is ready to march', 380, 142, { color: ready ? C.info : C.bad, w: w - 20 });
+      ui.text(ready ? `${plural(ready, 'squad')} ready to march` : 'No squad is ready to march', 380, foot - 42, { color: ready ? C.info : C.bad, w: w - 20 });
+      const march = () => {
+        if (!act(app, { type: 'startMap', mapId: next })) return;
+        app.toasts.clear(); // camp news stays in camp
+        flow.sync();
+      };
       ui.button({
-        id: 'march', x: 380, y: 156, w: w - 20, h: 22, label: `March to ${map.name}`, style: 'primary', key: 'KeyM',
+        id: 'march', x: 380, y: foot - 28, w: w - 20, h: 22, label: `March to ${map.name}`, style: 'primary', key: 'KeyM',
         disabled: ready ? why(session.check({ type: 'startMap', mapId: next })) : 'Make a squad with a living leader first, in Army.',
         onClick() {
-          if (!act(app, { type: 'startMap', mapId: next })) return;
-          app.toasts.clear(); // camp news stays in camp
-          flow.sync();
+          if (fallen && !reminded) {
+            reminded = true;
+            return confirm(app, { title: `${plural(fallen, 'troll')} still down`, text: `${fallen === 1 ? 'One of you has' : `${fallen} of you have`} fallen, and cannot fight as they are. ${app.ask.wayBack()}`, yes: 'March on', no: 'Stay in camp', onYes: leave });
+          }
+          leave();
         },
       });
+      /** The main road closes the optional one, so that is said too. */
+      function leave() {
+        if (!lost.length) return march();
+        confirm(app, { title: `Leave ${lost[0]} behind?`, text: `Once you march to ${map.name}, you cannot go to ${lost.join(' or ')} any more. It is optional, and the story goes on without it.`, yes: 'March on', no: 'Stay in camp', onYes: march });
+      }
     },
+    view: () => ({ next }),
   });
 }

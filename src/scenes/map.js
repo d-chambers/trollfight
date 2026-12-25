@@ -238,6 +238,13 @@ export function mapScene(app) {
     pickSite(siteId);
   }
 
+  let tune = null;
+  /** What happens on a map may change its music. */
+  function playMapMusic() {
+    tune = ask.mapMusic();
+    playMusic(tune);
+  }
+
   let sky = null;
   /** Night changes the instruments. */
   function tellNight() {
@@ -251,7 +258,7 @@ export function mapScene(app) {
     fades: true,
     toasts: { x: VIEW.x + VIEW.w / 2, top: 30, highest: 26, shown: 3, hides: hidesName },
     enter() {
-      playMusic(def.music);
+      playMapMusic();
       const focus = playerSquads()[0] ?? (bases()[0] && centre(bases()[0]));
       if (focus) look(focus, true);
     },
@@ -262,7 +269,7 @@ export function mapScene(app) {
       crowd.close();
     },
     uncovered(result) {
-      if (!result?.quiet) playMusic(def.music);
+      if (!result?.quiet) playMapMusic();
       if (result?.deployed && mine(result.deployed)) select(result.deployed, true);
     },
     back(ui, event) {
@@ -311,6 +318,7 @@ export function mapScene(app) {
       moveCamera(dt, ui);
       spread(dt);
       tellNight();
+      if (ask.mapMusic() !== tune) playMapMusic();
       if (!notice && present()) {
         waiting = false;
         return;
@@ -680,7 +688,7 @@ export function mapScene(app) {
     /** "To Mile Nine". A long name keeps only its last part when there is little room: "At the Good Spade", then "At Good Spade". */
     const place = (word, { name }) => {
       const last = name.replace(/^.* of /, '');
-      const ways = [name.replace(/^The /, ''), last, last.replace(/^the /i, '')].map((way) => `${word} ${way}`);
+      const ways = [name.replace(/^The /, ''), last, last.replace(/^the /i, ''), last.replace(/^\S+'s /, '')].map((way) => `${word} ${way}`);
       return ways.find((way) => textWidth(way, 'small') <= room) ?? ways.at(-1);
     };
     if (entry.routed) return 'Nobody can lead';
@@ -699,6 +707,15 @@ export function mapScene(app) {
 
   // ---------------------------------------------------------------- top bar
 
+  /** What a day brings and costs. */
+  function daily() {
+    const { income, upkeep } = ask.upkeep();
+    const net = income - upkeep;
+    return {
+      income, upkeep, net,
+      tip: { title: `${session.game.gold} gold`, lines: [{ text: `At ${hhmm({ hour: content.rules.economy.payHour })} towns pay ${income} and squads on the map cost ${upkeep}.` }, { text: net >= 0 ? `You gain ${net} a day.` : `You lose ${-net} a day.`, color: net >= 0 ? C.good : C.bad }] },
+    };
+  }
   function topBar(ui) {
     const { game } = session;
     ui.paint((ctx) => {
@@ -707,7 +724,7 @@ export function mapScene(app) {
     });
     ui.button({ id: 'menu', x: 3, y: 3, w: 50, h: 17, label: 'Menu', style: 'plain', tip: 'Save, load, options and help. Escape opens it too.', onClick: () => menu(app) });
     const now = ask.clock();
-    const { dawnHour, duskHour, economy } = content.rules;
+    const { dawnHour, duskHour } = content.rules;
     ui.text(def.name, 60, 6, { color: C.gold, w: 116, tip: def.briefing });
     ui.icon(now.night ? 'night' : 'day', 180, 4);
     ui.text(`Day ${now.day}, ${hhmm({ hour: now.hour })}`, 199, 6, { w: 88 });
@@ -715,11 +732,9 @@ export function mapScene(app) {
       title: now.night ? 'Night' : 'Day',
       text: `Day runs from ${hhmm({ hour: dawnHour })} to ${hhmm({ hour: duskHour })}. The risen and grim trolls are stronger at night, kindly trolls by day.`,
     });
-    const { income, upkeep } = ask.upkeep();
-    const net = income - upkeep;
     ui.icon('gold', 290, 4);
     ui.text(String(game.gold), 308, 6, { color: C.gold, w: 44 });
-    ui.tip('gold', 290, 3, 62, 18, { title: `${game.gold} gold`, lines: [{ text: `At ${hhmm({ hour: economy.payHour })} towns pay ${income} and squads on the map cost ${upkeep}.` }, { text: net >= 0 ? `You gain ${net} a day.` : `You lose ${-net} a day.`, color: net >= 0 ? C.good : C.bad }] });
+    ui.tip('gold', 290, 3, 62, 18, daily().tip);
     if (flow.payday) {
       const { text, told, net: gained } = flow.payday;
       const w = textWidth(text, 'small') + 12;
@@ -767,8 +782,10 @@ export function mapScene(app) {
       ui.hot({ id, x: left, y: top, w: 11, h: 10, label, key, tip: label, sfx: null, onClick: () => cycle(dir), draw: (ctx, { hover }) => { for (let i = 0; i < 4; i++) rect(ctx, dir > 0 ? left + 3 + i : left + 7 - i, top + 1 + i, 1, 8 - i * 2, hover ? C.gold : C.dim); } });
     }
     y += 11;
+    const threatened = ask.sieges().find(({ isBase }) => isBase);
     ui.list({
-      id: 'roster', x: x + 1, y, w: w - 4, h: 314 - y, rowH: 25, count: list.length, empty: 'Nobody is out yet. Deploy a squad from your base.',
+      id: 'roster', x: x + 1, y, w: w - 4, h: 302 - y, rowH: 25, count: list.length, empty: threatened ? `${ask.siteDef(threatened.siteId).name} is under attack. Deploy a squad to defend it.` : 'Nobody is out yet. Deploy a squad from your base.',
+      emptyColor: threatened ? C.bad : undefined,
       row(i, left, top, width) {
         const entry = list[i];
         const squad = ask.squadData(entry.id);
@@ -790,11 +807,13 @@ export function mapScene(app) {
         });
       },
     });
+    const money = daily();
+    ui.text(`Towns +${money.income}, squads ${money.upkeep ? `-${money.upkeep}` : 0}`, x + 3, 305, { font: 'small', color: money.net >= 0 ? C.good : C.bad, w: w - 8, tip: money.tip });
     const todo = ask.suggestions();
     const free = Object.values(session.game.squads).filter((squad) => !state().deployed[squad.id]);
     ui.button({ id: 'deploy', x: x + 1, y: 318, w: w - 4, h: 19, label: 'Deploy', key: 'KeyB', style: list.length ? 'normal' : 'primary', disabled: !bases().length ? 'You hold no base to deploy from.' : !free.length ? 'Every squad is already on the map.' : false, tip: 'Send a squad out from your base.', onClick: () => deploy() });
-    ui.button({ id: 'army', x: x + 1, y: 339, w: 63, h: 18, label: ask.rising().length ? `Army +${ask.rising().length}` : todo.length ? 'Army!' : 'Army', key: 'KeyF', tip: { text: 'Change squads that are not on the map.', lines: todo.map((text) => ({ text: `${text}.`, color: C.gold })) }, onClick: () => open(app, armyScene(app)) });
-    ui.button({ id: 'log', x: x + 65, y: 339, w: 63, h: 18, label: 'Log', key: 'KeyL', tip: 'Everything that has happened on this map.', onClick: () => open(app, logScene(app)) });
+    ui.button({ id: 'army', x: x + 1, y: 339, w: 84, h: 18, label: ask.rising().length ? `Promote (${ask.rising().length})` : 'Army', key: 'KeyF', style: todo.length ? 'primary' : 'normal', tip: { text: 'Change squads that are not on the map.', lines: todo.map((text) => ({ text: `${text}.`, color: C.gold })) }, onClick: () => open(app, armyScene(app)) });
+    ui.button({ id: 'log', x: x + 86, y: 339, w: 42, h: 18, label: 'Log', key: 'KeyL', showKey: false, tip: 'Everything that has happened on this map.', onClick: () => open(app, logScene(app)) });
   }
 
   /** Returns the y below it. */
@@ -880,7 +899,9 @@ export function mapScene(app) {
     ui.side(entry.side, x + 62, y + 8, SIDE[entry.side].name);
     ui.text(squad.name, x + 75, y + 6, { color: C.gold, w: 128 });
     const doing = status(entry);
-    ui.text(textWidth(doing, 'small') <= 142 ? doing : doing.replace(/^(Pursuing|Off to take) The /, '$1 '), x + 62, y + 20, { font: 'small', w: 142 });
+    // A long name loses "The", then all but its last part.
+    const shorter = [doing, doing.replace(/^(Pursuing|Off to take) The /, '$1 '), doing.replace(/^(Off to take) .* of /, '$1 '), doing.replace(/^(Off to take) .* of the /, '$1 ')];
+    ui.text(shorter.find((words) => textWidth(words, 'small') <= 142) ?? shorter.at(-1), x + 62, y + 20, { font: 'small', w: 142 });
     const beaten = Math.ceil(ask.beatenFor(entry));
     if (beaten) ui.text(`Beaten: no towns for ${plural(beaten, 'hour')}`, x + 62, y + 30, { font: 'small', color: C.info, w: 142, tip: 'A beaten squad needs a few hours before it can take a place. It can still march and fight.' });
     else ui.text(`${MOVES[info.move]}, ${alignmentWord(info.alignment).toLowerCase()}`, x + 62, y + 30, { font: 'small', color: C.dim, w: 142, tip: `Average alignment ${Math.round(info.alignment)} of 100.` });

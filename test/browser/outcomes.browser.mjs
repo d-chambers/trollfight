@@ -32,6 +32,7 @@ test('a won map shows what it took, and leads to camp and the next map', async (
   await p.until(({ scene }) => scene === 'camp', { what: 'camp' });
   await p.shot('camp2');
   await p.click('march');
+  await p.click('yes'); // the main road closes the side road
   await p.story();
   assert.equal((await p.look()).scene, 'map');
   assert.equal((await p.state()).map.id, 'map2');
