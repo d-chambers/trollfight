@@ -135,6 +135,7 @@ startingLeader(content, answers) -> { leaderId }  // LeaderTypeDef id these answ
 trade(content, game, siteId?) -> { items: { itemId, buy }[], hires: { classId, level, cost }[] }   // no site: camp; final prices
 sellPrice(content, game, itemId) -> number
 reviveCost(content, game, unitId) -> number
+goals(content, game) -> { text, done }[]         // MapDef.goals of the active map
 upkeep(content, game) -> { income, upkeep }      // expected at the next pay hour
 ```
 

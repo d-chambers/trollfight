@@ -498,7 +498,7 @@
  * @property {Id} id                    MapDef id
  * @property {number} tick              since the map began; hour = startHour + tick / ticksPerHour
  * @property {'running'|'won'|'lost'} status
- * @property {string|null} reason       code for why it ended
+ * @property {'boss_defeated'|'base_lost'|null} reason  why the map ended
  * @property {Object<Id, SiteState>} sites
  * @property {Object<Id, Unit>} units   enemy and neutral units
  * @property {Object<Id, Squad>} squads enemy and neutral squads
@@ -651,8 +651,8 @@
 /**
  * Commands also produce events, in the order things happened.
  * @typedef {{type: 'mapStarted', mapId: Id}
- *   | {type: 'mapWon', mapId: Id, reason: string}
- *   | {type: 'mapLost', mapId: Id, reason: string}
+ *   | {type: 'mapWon', mapId: Id, reason: 'boss_defeated'}
+ *   | {type: 'mapLost', mapId: Id, reason: 'base_lost'}
  *   | {type: 'hour', day: number, hour: number}
  *   | {type: 'dawn', day: number}
  *   | {type: 'dusk', day: number}
@@ -753,6 +753,9 @@
  * @property {number} music
  * @property {number} sfx
  * @property {1|2|4} battleSpeed
+ * @property {1|2|4} mapSpeed
+ * @property {1|2|4|99} textSpeed      99: instant
+ * @property {boolean} screenShake
  * @property {boolean} autoPause        pause the map on important events
  * @property {boolean} tips             tutorial tips
  */
