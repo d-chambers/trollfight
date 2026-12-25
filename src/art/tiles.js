@@ -117,7 +117,7 @@ const PAINT = {
       const n = v % 8, inner = [[[4.6, 7], [10.6, 9]], [[7.6, 8, 2]], [], [[5, 9], [10.4, 7.4, 2]], [[7.4, 9]], [[4.6, 8, 2], [10.8, 9.4, 2]], [], [[5, 7.6], [8, 10], [11, 7.6]]][n], solid = mask === 15;
       if (!inner.length && solid) for (let y = 3; y < 13; y++) for (let x = 2; x < 14; x++) if (Math.hypot((x - 7.5) / 6, (y - 8) / 5) + (hash2(x >> 1, y >> 1, v) - 0.5) * 0.3 < 0.95) b.set(x, y, g[3 + (hash2(x, y >> 1, v) > 0.5)]);
       scatter(b, mask, [[15.6, 5, 0], [7.8, 15.4, 0]], 3, pine);
-      const S = new Sculpt(T, T); for (const q of inner) if (solid || depth(q[0], q[1], mask) > 3.4) pine(S, ...q); S.outline(); b.draw(S.bitmap(), 0, 0);
+      const S = new Sculpt(T, T); const fit = inner.filter((q) => solid || depth(q[0], q[1], mask) > 3.4); if (!fit.length && !solid) fit.push([7.6, 8, 0]); for (const q of fit) pine(S, ...q); S.outline(); b.draw(S.bitmap(), 0, 0);
       return;
     }
     // Two trees sit on the seams of every tile; what stands between them is up to the variant.
@@ -128,7 +128,7 @@ const PAINT = {
       if (n === 2) { put(b, [[6, 8], [7, 8], [8, 8], [6, 9], [7, 9], [8, 9]], pack('6d4a2e')); put(b, [[6, 7], [7, 7], [8, 7]], pack('c9a06a')); } else if (n === 6) for (const [x, y] of [[5, 7], [9, 6], [11, 9], [7, 11], [4, 10]]) { put(b, [[x, y], [x + 1, y]], pack('cc5236')); put(b, [[x, y + 1]], pack('dccfa8')); } else { for (let i = 0; i < 7; i++) put(b, [[4 + i, 9 - (i >> 2)]], pack('8f6640')), put(b, [[4 + i, 10 - (i >> 2)]], pack('4a3020')); }
     }
     scatter(b, mask, [[15.6, 3.4, 0, 1], [7.6, 15, 1, 1]], 3, tree);
-    const S = new Sculpt(T, T); for (const q of COPSE[n].sort((p, o) => p[1] - o[1])) if (solid || depth(q[0], q[1], mask) > 3.4) tree(S, ...q); S.outline(); b.draw(S.bitmap(), 0, 0);
+    const S = new Sculpt(T, T); const fit = COPSE[n].sort((p, o) => p[1] - o[1]).filter((q) => solid || depth(q[0], q[1], mask) > 3.4); if (!fit.length && !solid) fit.push([7.6, 8, 0]); for (const q of fit) tree(S, ...q); S.outline(); b.draw(S.bitmap(), 0, 0);
     function tree(S, x, y, k) {
       const q = [0.2, 0.6, 0.8, -0.3, 2, 0.5][k], hue = k === 5 ? turn : ramp;
       S.part('wood', (s) => s.limb(x, y + 3 + q * 0.4, 1.1, x, y + 5 + q * 0.6, 1.1), { shade: false });
@@ -195,7 +195,7 @@ const PAINT = {
     for (let i = 0; i < 7; i++) put(b, [[3 + i, 5 + ((i * (v + 2)) % 3)]], w[2]);
   },
   snow(b, { theme, v, mask }) {
-    const g = GROUND.snow; for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const d = theme === 'snow' ? 9 : depth(x, y, mask); if (d < 0) continue; const h = hash2(x >> 2, y >> 1, v + 60); b.set(x, y, d < 1 ? g[1] : h > 0.62 ? g[4] : g[3]); }
+    const g = GROUND.snow; for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const d = theme === 'snow' || theme === 'court' ? 9 : depth(x, y, mask); if (d < 0) continue; const h = hash2(x >> 2, y >> 1, v + 60); b.set(x, y, d < 1 ? g[1] : h > 0.62 ? g[4] : g[3]); }
     for (const [x, y] of v % 2 ? [[3, 5], [9, 11]] : [[8, 4], [2, 12]]) { for (let i = 0; i < 5; i++) { b.set(x + i, y, g[2]); if (i > 0 && i < 4) b.set(x + i, y - 1, pack('ffffff')); } b.set(x + 5, y - 1, g[2]); }
   },
   stone(b, { theme, v, mask }) {
@@ -229,6 +229,7 @@ function bridge(b, { mask }) {
 export const TILE_IDS = [...Object.keys(PAINT), 'road', 'bridge'];
 export const THEMES = Object.keys(GROUND);
 export function renderTile(id, { theme = 'marsh', variant = 0, mask = 15, same = mask, frame = 0 } = {}) {
+  if (theme === 'court' && (id === 'forest' || id === 'hill')) theme = 'snow'; // outside the Court it is still winter
   const o = { theme: GROUND[theme] ? theme : 'marsh', v: Math.abs(variant | 0) % 64, mask: mask & 255, same: same & 255, frame: ((frame % 4) + 4) % 4 };
   if (id === 'road' || id === 'bridge') { const b = new Bitmap(T, T); (id === 'road' ? road : bridge)(b, o); return { bmp: b, ax: 0, ay: 0 }; }
   if (!PAINT[id]) return null;

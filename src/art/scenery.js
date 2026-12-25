@@ -45,7 +45,7 @@ const PLAN = {
   marsh: { cover: [['forest', 2, 2, 7, ['marsh_oak', 'thicket', 'willow', 'thicket']], ['hill', 3, 2, 8, ['marsh_hill']]], marks: ['stilt_hut', 'standing_stones', 'wreck', 'willow', 'signpost', 'ring', 'willow', 'dead_tree'] },
   hills: { cover: [['forest', 2, 2, 7, ['great_oak', 'copse', 'gold_oak', 'copse']], ['hill', 3, 2, 8, ['long_hill', 'stone_hill', 'chalk_hill', 'long_hill']], ['farm', 2, 2, 26, ['scarecrow', 'haystacks']]], marks: ['windmill', 'haystacks', 'great_oak', 'beehives', 'windmill', 'signpost', 'gold_oak', 'haystacks', 'ring', 'great_oak'] },
   snow: { cover: [['forest', 2, 2, 6, ['pines', 'dead_grove', 'tall_pine', 'pines']], ['hill', 3, 2, 7, ['snow_hill']], ['mountain', 3, 2, 7, ['crag']]], marks: ['bones', 'candle_posts', 'lost_cart', 'dead_tree', 'cairn', 'candle_posts', 'dead_grove', 'cairn', 'dead_tree', 'candle_posts'] },
-  court: { cover: [], marks: ['column', 'column', 'candle_posts', 'column'] },
+  court: { cover: [['forest', 2, 2, 6, ['pines', 'dead_grove']], ['hill', 3, 2, 7, ['snow_hill']]], marks: ['column', 'column', 'candle_posts', 'column'] },
 };
 export const SCENERY_IDS = Object.keys(ART);
 // Hills wear the colours of the hill tiles around them, darkest first.
