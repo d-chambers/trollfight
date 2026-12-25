@@ -217,11 +217,12 @@ A commander met away from home gets another opening, chosen by whether one of ou
 
 ## Side maps
 
-Three optional journeys, each opened in a camp and closed for good when the next main map starts. Everything later must also make sense to a player who never went. What joins them: somebody kind kept quiet.
+Four optional journeys, each opened in a camp and closed for good when the next main map starts. Everything later must also make sense to a player who never went. What joins the first three: somebody kind kept quiet. The fourth is there for the fun of it.
 
 - **`side1`, the Drowned Toll** (camp 1). For thirty years Dunnock sent the King one letter each winter: the names of the marsh's drowned whom nobody had paid up for. In return the drums never crossed at Mudwick Span. She could have said the words herself. The letter two winters ago had Marrable's seven on it, and that is why he came south. His replies are under the loose step. Flags: `side1_rope`; then `side1_told`, `side1_burned` or `side1_letter` (one more letter, for 300); `side1_sib`.
 - **`side2`, the Night Fair** (camp 2). Hodd's second copies go to a Bridge Office that has not existed since the Pier Years, and from there to the King's roll. He never knew. Flags: `side2_copies`; then `side2_burned` or `side2_sent` (400); `side2_mags`.
 - **`side3`, the Quiet Quarry** (camp 3). Linnet Rook was alive when she first said "Here". She died five nights later and asked the cutters not to tell Osk. The next name on the roll was Wick Sedge: he was the first of the dead to answer, and nobody says so. Flags: `side3_stone`; then `side3_carry` or `side3_leave`.
+- **`side4`, the Bridge That Walked** (camp 3, beside the quarry, in either order or not at all). Patience, a bridge wyrm who had held up a village's bridge for so long that everybody forgot she was one, has got up and walked off with it. Bartle Plumb wants her for the Parade. No twist, and nothing later depends on it. Flags: `side4_met`; then `side4_joined` or `side4_home`.
 
 Side maps set no `story_` flag and never touch `story_kept`. Their echoes in the main story:
 

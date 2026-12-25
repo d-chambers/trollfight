@@ -18,7 +18,7 @@ Then open http://localhost:8080. Saves live in your browser and belong to that e
 - Space stops and starts the clock. You can give orders while it is stopped.
 - Press H on the map for all the controls.
 
-The campaign is three maps and a finale, with three endings.
+The campaign is three maps and a finale, with three endings. Between them, the camp offers four optional side roads: one after the first map, one after the second and two after the third. Each closes for good when you march on. A few things are hidden here and there; `docs/SECRETS.md` gives them all away.
 
 ## Develop
 

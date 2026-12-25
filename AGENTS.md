@@ -14,7 +14,6 @@ Read `docs/VISION.md` first. It is the PM's brief and wins over other docs. `doc
 - Do not commit unless your task says so; the PM commits. Never push. Never add AI attribution anywhere.
 - Do not hard-wrap Markdown prose.
 - Temporary output (screenshots, reports, logs) goes in `.scratch/`.
-- All work stops at 16:00 local time on 2026-12-25.
 
 ## Slow commands
 
