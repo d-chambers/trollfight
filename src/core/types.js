@@ -517,9 +517,10 @@
  */
 
 /**
- * @typedef {{owner: Side, found: boolean, liberated: boolean, siegeTick: number|null, lost: number}} SiteState
+ * @typedef {{owner: Side, found: boolean, liberated: boolean, siegeTick: number|null, lost: number,
+ *   changedTick: number|null, fit: 'great'|'good'|'poor'|null}} SiteState
  * liberated: the player has taken it at least once. siegeTick: when enemies began taking the player's base, or null.
- * lost: times the player has lost it.
+ * lost: times the player has lost it. changedTick: when it last changed hands. fit: how well the liberators suited it.
  */
 
 /**
@@ -531,13 +532,15 @@
  * @property {Point[]} path             remaining points, next first; empty is standing still
  * @property {'idle'|'moving'|'pushed'} state  pushed: being driven back, cannot be ordered or attacked
  * @property {'left'|'right'} facing
- * @property {number} readyTick         cannot fight again before this tick
+ * @property {number} readyTick         cannot be attacked before this tick, unless it moves or its last opponent comes after it
+ * @property {number} captureTick       cannot take a site before this tick
+ * @property {Id|null} lastFoe          squad it fought last
+ * @property {number} losses            battles lost on this map; a second defeat ends an enemy squad
  * @property {Id|null} siteId           site it stands on
  * @property {AiOrder|null} order       null for the player's
  * @property {Point} home               where it started
  * @property {number} orderStep         index into patrol points or capture sites
  * @property {boolean} routed           leader fell: walks home by itself, cannot be ordered or capture
- * @property {boolean} reformed         an enemy squad that has already reformed once
  * @property {number|null} restingSince tick at which it began resting, or null
  * @property {Id|null} pursuing         enemy squad it was ordered to follow, or null
  */
@@ -668,6 +671,10 @@
  * @typedef {{type: 'mapStarted', mapId: Id}
  *   | {type: 'mapWon', mapId: Id, reason: 'boss_defeated'}
  *   | {type: 'siege', siteId: Id, squadId: Id}
+ *   | {type: 'stronghold', siteId: Id}
+ *   | {type: 'freed', siteId: Id, squadId: Id, fit: 'great'|'good'|'poor'}
+ *   | {type: 'ready', squadId: Id}
+ *   | {type: 'pursuitEnded', squadId: Id, targetId: Id, reason: string}
  *   | {type: 'mapLost', mapId: Id, reason: 'base_lost'}
  *   | {type: 'hour', day: number, hour: number}
  *   | {type: 'dawn', day: number}

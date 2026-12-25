@@ -129,7 +129,7 @@ unitStats(content, game, unitId) -> UnitStats    // after equipment, night and a
 unitActions(content, game, unitId) -> { action, count }[]   // indexed by row
 squadInfo(content, game, squadId) -> SquadInfo
 promotions(content, game, unitId) -> { classId, ok, reasons }[]
-previewPath(content, game, squadId, to) -> { path, hours } | null
+previewPath(content, game, squadId, to) -> { path, hours } | null   // to: a point, or an enemy squad's id
 dialogueView(content, game) -> DialogueView | null
 startingLeader(content, answers) -> { leaderId }  // LeaderTypeDef id these answers would give; previews the reading
 trade(content, game, siteId?) -> { items: { itemId, buy }[], hires: { classId, level, cost }[] }   // no site: camp; final prices
@@ -137,6 +137,8 @@ sellPrice(content, game, itemId) -> number
 reviveCost(content, game, unitId) -> number
 goals(content, game) -> { text, done }[]         // MapDef.goals of the active map
 upkeep(content, game) -> { income, upkeep }      // expected at the next pay hour
+fitFor(content, game, squadId, siteId) -> 'great' | 'good' | 'poor'  // how a town would receive this squad
+siteIncome(content, game, siteId) -> number
 ```
 
 `issue` never throws for a bad command from the player: it returns `{ ok: false, reason }`. It throws only on programmer errors such as an unknown command type.
