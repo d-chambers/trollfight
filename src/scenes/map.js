@@ -94,9 +94,10 @@ export function mapScene(app) {
     const at = list.indexOf(selected);
     select(list[at < 0 ? 0 : (at + direction + list.length) % list.length], true);
   }
+  /** Whether Shift was held for the click or key being handled; by now it may have been let go. */
+  let shift = false;
   function order(point) {
-    const append = app.input.isDown('ShiftLeft') || app.input.isDown('ShiftRight');
-    if (!act(app, { type: 'move', squadId: selected, to: point, ...(append ? { append: true } : {}) })) return;
+    if (!act(app, { type: 'move', squadId: selected, to: point, ...(shift ? { append: true } : {}) })) return;
     playSfx(SFX.order);
     known.add('move');
     dismiss();
@@ -233,6 +234,7 @@ export function mapScene(app) {
       } else if (event.type === 'keydown') menu(app);
     },
     early(event) {
+      if ('shift' in event) shift = event.shift;
       if (event.type === 'move') edge.seen = true;
       if (event.type === 'cancel') {
         edge.seen = false;

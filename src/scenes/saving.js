@@ -26,7 +26,7 @@ export function createSaving(app, begin) {
     reputation: Math.round(game.reputation),
     activity: sim.activity(game),
   });
-  const write = (slot, game, start) => storage.save(slot, { version: sim.SAVE_VERSION, data: game, meta: metaOf(game), start });
+  const write = (slot, game, start) => storage.save(slot, { ...options, data: game, meta: metaOf(game), start });
 
   /** @returns {{ok: boolean, reason?: string}} */
   function save(slot) {

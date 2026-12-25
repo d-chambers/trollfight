@@ -89,6 +89,18 @@ test('a squad can be sent to a town where a friend stands, and after an enemy', 
     assert.equal((await q.look()).view.selected, away, 'the friend was not picked instead');
     const goal = (await q.state()).map.deployed[away].path.at(-1);
     assert.ok(Math.hypot(goal.x - 4.5, goal.y - 16.5) < 0.6, 'on its way');
+    // Shift is let go before the game gets round to the click.
+    const spot = await q.page.evaluate(([x, y]) => window.__game.toPage(x, y), [points[away].x + 40, points[away].y]);
+    await q.page.mouse.move(spot.x, spot.y);
+    await q.frames(1);
+    await q.page.keyboard.down('Shift');
+    await q.page.mouse.down();
+    await q.page.mouse.up();
+    await q.page.keyboard.up('Shift');
+    await q.frames(1);
+    const { path } = (await q.state()).map.deployed[away];
+    assert.ok(path.some(({ x, y }) => Math.hypot(x - goal.x, y - goal.y) < 0.01), 'the first goal stays on the way');
+    assert.notDeepEqual(path.at(-1), goal);
     await q.clickAt(points.pennywade_walkers.x, points.pennywade_walkers.y - 5);
     assert.equal((await q.state()).map.deployed[away].pursuing, 'pennywade_walkers');
     await q.shot('pursuit');

@@ -111,7 +111,7 @@ export const migrations;                         // { [fromVersion]: (data) => d
 
 createGame(content, options) -> GameState        // options: NewGameOptions
 issue(content, game, command) -> CommandResult   // applies it, or changes nothing and says why
-check(content, game, command) -> CommandResult   // same answer, never changes anything
+check(content, game, command) -> CommandResult   // same answer, never changes anything; for move and pursue also { path, hours }
 step(content, game) -> boolean                   // advance one step; false if waiting for a command
 drainEvents(game) -> GameEvent[]                 // returns and clears game.events
 activity(game) -> Activity                       // what is going on, see below
@@ -303,12 +303,12 @@ Changes asked for during an update or input handler take effect immediately, and
 update(dt) { for (let n = clock.advance(dt); n > 0 && session.activity() === 'march'; n--) session.step(); }
 ```
 
-**Input.** Events in logical pixels, delivered once each to `onInput`: `down`, `up`, `move`, `wheel` with `{ x, y, button, dy }`, and `keydown`, `keyup` with `{ key, code, shift, ctrl, repeat }`. `button` is 0 left, 1 middle, 2 right. `cancel` means focus was lost: drop any drag. `input.x`, `input.y` and `input.isDown(code)` give current state. The browser context menu is off.
+**Input.** Events in logical pixels, delivered once each to `onInput`: `down`, `up`, `move` with `{ x, y, button, shift }`, `wheel` with `{ x, y, dy }`, and `keydown`, `keyup` with `{ key, code, shift, ctrl, repeat }`. `button` is 0 left, 1 middle, 2 right. `cancel` means focus was lost: drop any drag. `input.x`, `input.y` and `input.isDown(code)` give current state. The browser context menu is off.
 
 **Storage.** `localStorage`, JSON, keys `trollfight.save.<slot>` and `trollfight.settings`.
 
 ```js
-storage.save(slot, { version, data, meta, start? }) -> { ok, reason? }
+storage.save(slot, { version, migrations, validate, data, meta, start? }) -> { ok, reason? }
 storage.load(slot, { version, migrations, validate }) -> { ok, data, start, meta, savedAt, recovered? } | { ok: false, reason }
 storage.read(slot, options)   // the same, but never repairs the slot
 storage.claim() / storage.owned / storage.onTaken(callback)   // which tab may save
@@ -320,8 +320,8 @@ storage.loadSettings(defaults) / storage.saveSettings(settings)
 - `src/scenes/saving.js` decides when to save and is the only caller of `save`, `load` and `claim`. Scenes use `flow.save`, `flow.autosave`, `flow.load`, `flow.continueGame` and `flow.retry`.
 - Slots: `auto`, `checkpoint` (start of the map last played, offered in the load window), and `1`, `2`, `3`. `meta` is `SaveMeta`, what the load screen shows. `auto` is written when a game begins, at the start of each map, each game day, after each battle, choice and won map, on arrival in camp, and when the page is hidden, closed or loses focus. A lost map is never autosaved.
 - Every save of a game on a map also holds `start`, the game at the start of that map. Retry uses that and no shared slot, so it always returns to this map of this game, also when storage is full. Saves of version 1 lack it; the `checkpoint` slot stands in when it belongs to the same game and map, and otherwise Retry is disabled.
-- Only one tab saves: the one that last began or loaded a game. `save` returns `elsewhere` in any other tab, which then offers to take over or leave.
-- Each save has a checksum, and the previous good save is kept as a backup. If the newest is damaged, `load` returns the backup with `recovered: true` and the UI says so. If both are bad it returns `corrupt`; nothing is deleted without the player asking.
+- Only one tab saves: the one that last began or loaded a game. `save` returns `elsewhere` in any other tab, which then offers to take over or leave. When there is no room to record which tab that is, no tab saves, and the player is told that storage is full.
+- Each save has a checksum, and the previous save is kept as a backup if it would load. If the newest is damaged, `load` returns the backup with `recovered: true` and the UI says so. If both are bad it returns `corrupt`; nothing is deleted without the player asking.
 - `version` is the sim's `SAVE_VERSION`. Older saves pass through `migrations[n]` one version at a time. Newer ones return `too_new`. `validate` returns a list of problems; any problem counts as corrupt.
 - Saving is legal at any time, including mid-battle. When storage is full or blocked, `save` returns `{ ok: false, reason: 'full' | 'unavailable' }` and the UI warns that progress will not be kept.
 

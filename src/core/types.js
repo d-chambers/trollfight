@@ -657,7 +657,10 @@
  * @typedef {{type: string} & Object<string, any>} Command
  */
 
-/** @typedef {{ok: true} | {ok: false, reason: ReasonCode}} CommandResult */
+/**
+ * path and hours: only from check, for move and pursue.
+ * @typedef {{ok: true, path?: Point[], hours?: number} | {ok: false, reason: ReasonCode}} CommandResult
+ */
 
 /**
  * @typedef {'wrong_activity'|'not_found'|'not_yours'|'not_enough_gold'|'squad_deployed'|'squad_not_deployed'
@@ -748,7 +751,7 @@
  */
 
 /**
- * @typedef {{type: 'down'|'up'|'move', x: number, y: number, button: number}
+ * @typedef {{type: 'down'|'up'|'move', x: number, y: number, button: number, shift: boolean}
  *   | {type: 'wheel', x: number, y: number, dy: number}
  *   | {type: 'keydown'|'keyup', key: string, code: string, shift: boolean, ctrl: boolean, repeat: boolean}
  *   | {type: 'cancel'}} InputEvent

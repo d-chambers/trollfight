@@ -74,7 +74,7 @@ test('two damaged copies are reported and kept', () => {
   backend.setItem(MAIN, 'x');
   backend.setItem(BACKUP, 'y');
   assert.deepEqual(storage.load('1', options), { ok: false, reason: 'corrupt' });
-  assert.equal(backend.length, 2);
+  assert.deepEqual([backend.getItem(MAIN), backend.getItem(BACKUP)], ['x', 'y']);
   assert.equal(storage.list()[0].ok, false);
 });
 
@@ -176,11 +176,57 @@ test('a full store still changes hands', () => {
   }
 });
 
-test('without room to claim, saving still works', () => {
-  save({ gold: 1 });
-  backend.limit = backend.getItem(MAIN).length + 5;
+test('without room to say which tab plays, no tab saves until there is some', () => {
+  const other = createStorage(backend);
+  const theirs = () => other.save('1', { version: 1, data: { gold: 7 }, meta: {} });
+  backend.setItem('x', 'x'.repeat(100));
+  backend.limit = 100;
   storage.claim();
-  assert.equal(save({ gold: 2 }).ok, true);
+  other.claim();
+  assert.deepEqual([save({ gold: 2 }), theirs()], [{ ok: false, reason: 'full' }, { ok: false, reason: 'full' }]);
+  backend.limit = Infinity;
+  assert.equal(save({ gold: 3 }).ok, true);
+  assert.equal(theirs().reason, 'elsewhere');
+});
+
+test('a save that would not load never costs a usable backup', () => {
+  const strict = { version: 1, validate: (data) => (data.gold < 0 ? ['negative gold'] : []) };
+  const put = (data) => storage.save('1', { ...strict, data, meta: {} });
+  put({ gold: 1 });
+  put({ gold: -2 });
+  const { limit } = backend;
+  backend.limit = 0; // the repair after loading fails
+  assert.equal(storage.load('1', strict).recovered, true);
+  assert.equal(put({ gold: 3 }).reason, 'full');
+  assert.equal(storage.load('1', strict).data.gold, 1);
+  backend.limit = limit;
+  put({ gold: 4 });
+  backend.setItem(MAIN, 'nonsense');
+  assert.equal(storage.load('1', strict).data.gold, 1);
+});
+
+test('storage that becomes blocked is reported and never throws', () => {
+  storage.claim();
+  save({ gold: 1 });
+  assert.equal(storage.available, true);
+  const deny = () => { throw new DOMException('denied', 'SecurityError'); };
+  const { getItem, setItem, removeItem, key } = FakeStorage.prototype;
+  Object.assign(backend, { getItem: deny, setItem: deny, removeItem: deny, key: deny });
+  storage.claim();
+  assert.equal(storage.available, false);
+  assert.equal(save({ gold: 2 }).reason, 'unavailable');
+  assert.equal(storage.load('1', options).reason, 'unavailable');
+  assert.deepEqual(storage.list(), []);
+  assert.equal(storage.owned, true, 'no other tab is to blame');
+  storage.remove('1');
+  storage.saveSettings({});
+  assert.deepEqual(storage.loadSettings({ a: 1 }), { a: 1 });
+  // Only writing is refused: the good copies stay.
+  Object.assign(backend, { getItem, removeItem, key });
+  assert.equal(save({ gold: 2 }).reason, 'unavailable');
+  Object.assign(backend, { setItem });
+  assert.equal(storage.load('1', options).data.gold, 1);
+  assert.equal(save({ gold: 3 }).ok, true);
 });
 
 test('list shows each slot once, newest first', () => {

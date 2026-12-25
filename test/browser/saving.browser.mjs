@@ -149,6 +149,21 @@ test('leaving says so when the game could not be saved', async () => {
   assert.deepEqual(await p.trouble(), []);
 });
 
+test('a game begun after storage was blocked can still be played', async () => {
+  const p = await begin();
+  await p.page.evaluate(() => {
+    for (const name of ['getItem', 'setItem', 'removeItem', 'key']) Storage.prototype[name] = () => { throw new DOMException('denied', 'SecurityError'); };
+  });
+  await p.newGame();
+  assert.equal((await p.look()).scene, 'camp');
+  await p.click('menu');
+  await p.click('quit');
+  assert.equal((await p.look()).targets.find((t) => t.id === 'yes').label, 'Leave anyway');
+  await p.click('yes');
+  assert.equal((await p.look()).scene, 'title');
+  assert.deepEqual(await p.trouble(), []);
+});
+
 test('a renamed leader is known by the new name everywhere', async () => {
   const p = await begin({ game: gameInCamp() });
   const { leaderId } = await p.state();
@@ -170,6 +185,7 @@ test('Continue picks the newest save that works, and says what happened', async 
   const items = new Map();
   createStorage({ getItem: (k) => items.get(k) ?? null, setItem: (k, v) => void items.set(k, v), removeItem: (k) => void items.delete(k) })
     .save('auto', { version: SAVE_VERSION + 1, data: JSON.parse(text.split('\n')[1]), meta: JSON.parse(text.split('\n')[0]).meta });
+  items.delete('trollfight.tab');
   const p = await begin({ stored: [...good, ...items] });
   await p.click('continue');
   assert.equal((await p.state()).gold, 4321);
@@ -193,6 +209,8 @@ test('saving is quick enough not to be seen', async () => {
   await p.click('menu');
   const worst = await p.page.evaluate(async () => {
     const { createStorage } = await import('/src/core/storage.js');
+    const { content } = await import('/src/data/index.js');
+    const sim = await import('/src/sim/index.js');
     const data = window.__game.state;
     data.log = Array.from({ length: 1500 }, () => 'forty letters of a very long campaign...'); // 60 KB more
     const storage = createStorage(localStorage);
@@ -200,7 +218,7 @@ test('saving is quick enough not to be seen', async () => {
     const times = [];
     for (let i = 0; i < 30; i++) {
       const from = performance.now();
-      storage.save('3', { version: 1, data, meta: {}, start: data });
+      storage.save('3', { version: sim.SAVE_VERSION, migrations: sim.migrations, validate: (game) => sim.validateGame(content, game), data, meta: {}, start: data });
       times.push(performance.now() - from);
     }
     return times.sort((a, b) => a - b)[15];

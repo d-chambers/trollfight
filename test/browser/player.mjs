@@ -16,6 +16,7 @@ export function saved(slot, game, start = null) {
   });
   const result = storage.save(slot, { version: sim.SAVE_VERSION, data: game, start, meta: { leaderName: game.leaderName, mapId: game.map?.id ?? null, day: 1, reputation: 50, activity: sim.activity(game) } });
   if (!result.ok) throw new Error(result.reason);
+  items.delete('trollfight.tab'); // the saves only, not who made them
   return [...items];
 }
 

@@ -79,67 +79,83 @@ export function browserStorage() {
   }
 }
 
+const reasonFor = (error) => (error?.name === 'QuotaExceededError' ? 'full' : 'unavailable');
+
 /** @param {Storage|null} backend */
 export function createStorage(backend) {
   const read = (key) => backend?.getItem(key) ?? null;
+  /** @returns {'full'|'unavailable'|null} why it was not written; what was there before then stays */
+  function write(key, text) {
+    try {
+      backend.setItem(key, text);
+      return null;
+    } catch (error) {
+      return reasonFor(error);
+    }
+  }
+  /** Permission to use storage can be taken away at any time. */
+  function guard(work, blocked) {
+    try {
+      return work();
+    } catch {
+      return blocked;
+    }
+  }
   // Always the same length, so that a tab can take over from another even when storage is full.
   const tab = String(Math.random()).slice(2, 12).padEnd(10, '0');
-  const owned = () => [null, tab].includes(read(OWNER_KEY));
+  const elsewhere = () => guard(() => ![null, tab].includes(read(OWNER_KEY)), false);
+  /** @returns {'full'|'unavailable'|null} why this tab could not be recorded as the one that saves */
+  const claim = () => (backend ? write(OWNER_KEY, tab) : 'unavailable');
 
-  return {
-    available: backend !== null,
-
-    /** Make this the tab that saves. Any other tab can no longer. */
-    claim() {
-      try {
-        backend?.setItem(OWNER_KEY, tab);
-      } catch {
-        backend.removeItem(OWNER_KEY); // no room: nobody owns the saves, so everybody may try
-      }
+  const storage = {
+    get available() {
+      return backend !== null && guard(() => {
+        read(OWNER_KEY);
+        return true;
+      }, false);
     },
-    /** Whether this tab may save. */
+
+    /** Make this the tab that saves. Any other tab can no longer. Without room, `save` tries again. */
+    claim: () => void claim(),
+    /** False when another tab has claimed the saves. */
     get owned() {
-      return owned();
+      return !elsewhere();
     },
     /** Call back when another tab has claimed the saves. */
     onTaken(callback) {
       window.addEventListener('storage', ({ key }) => {
-        if (key === OWNER_KEY && !owned()) callback();
+        if (key === OWNER_KEY && elsewhere()) callback();
       });
     },
 
-    /** `start` is the game at the start of its map, for trying again. */
-    save(slot, { version, data, meta, start = null }) {
+    /**
+     * `start` is the game at the start of its map, for trying again. `migrations` and `validate` tell whether the save
+     * being replaced is worth keeping as the backup.
+     */
+    save(slot, { version, data, meta, start = null, migrations, validate }) {
       if (!backend) return { ok: false, reason: 'unavailable' };
-      if (!owned()) return { ok: false, reason: 'elsewhere' };
-      const text = encode({ version, meta, savedAt: Date.now(), data, start });
-      const previous = read(mainKey(slot));
-      const sound = previous !== null && decode(previous) !== null;
-      if (sound) {
-        try {
-          backend.setItem(backupKey(slot), previous);
-        } catch {
-          backend.removeItem(backupKey(slot)); // no room for both: the new save matters more
+      return guard(() => {
+        if (elsewhere()) return { ok: false, reason: 'elsewhere' };
+        // Unless the tab that saves is on record, two could overwrite each other.
+        const refused = read(OWNER_KEY) === tab ? null : claim();
+        if (refused) return { ok: false, reason: refused };
+        const text = encode({ version, meta, savedAt: Date.now(), data, start });
+        const previous = read(mainKey(slot));
+        const loads = (json) => json !== null && restore(json, { version, migrations, validate }).ok;
+        const sound = loads(previous);
+        const drop = () => backend.removeItem(backupKey(slot)); // no room for both: the new save matters more
+        if (sound && write(backupKey(slot), previous) === 'full') drop();
+        let reason = write(mainKey(slot), text);
+        if (sound && reason === 'full') {
+          drop();
+          reason = write(mainKey(slot), text);
         }
-      }
-      const put = () => {
-        try {
-          backend.setItem(mainKey(slot), text);
-          return true;
-        } catch {
-          return false; // the old save is untouched
-        }
-      };
-      if (put()) return { ok: true };
-      if (sound) {
-        backend.removeItem(backupKey(slot));
-        if (put()) return { ok: true };
-      }
-      return { ok: false, reason: 'full' };
+        return reason ? { ok: false, reason } : { ok: true };
+      }, { ok: false, reason: 'unavailable' });
     },
 
     /** The newest sound copy in a slot. Changes nothing. */
-    read(slot, options) {
+    read: (slot, options) => guard(() => {
       const main = read(mainKey(slot));
       const backup = read(backupKey(slot));
       if (main === null && backup === null) return { ok: false, reason: 'empty' };
@@ -147,23 +163,17 @@ export function createStorage(backend) {
       if (first.ok || first.reason === 'too_new' || backup === null) return first;
       const second = restore(backup, options);
       return second.ok ? { ...second, recovered: true } : first;
-    },
+    }, { ok: false, reason: 'unavailable' }),
 
     load(slot, options) {
-      const result = this.read(slot, options);
-      if (result.recovered) {
-        // Put the good copy back, or the next save would push the bad one over it.
-        try {
-          backend.setItem(mainKey(slot), read(backupKey(slot)));
-        } catch {
-          // Full storage: the backup is still there.
-        }
-      }
+      const result = storage.read(slot, options);
+      // Put the good copy back. If there is no room, the backup is still there.
+      if (result.recovered) guard(() => write(mainKey(slot), read(backupKey(slot))));
       return result;
     },
 
     /** Every used slot, newest first. `ok: false` means only a damaged save is there. */
-    list() {
+    list: () => guard(() => {
       const slots = new Set();
       for (let i = 0; i < (backend?.length ?? 0); i++) {
         const match = /^trollfight\.(?:save|backup)\.(.+)$/.exec(backend.key(i));
@@ -175,11 +185,13 @@ export function createStorage(backend) {
           return { slot, ok: save !== null, meta: save?.meta ?? null, savedAt: save?.savedAt ?? 0 };
         })
         .sort((a, b) => b.savedAt - a.savedAt);
-    },
+    }, []),
 
     remove(slot) {
-      backend?.removeItem(mainKey(slot));
-      backend?.removeItem(backupKey(slot));
+      guard(() => {
+        backend?.removeItem(mainKey(slot));
+        backend?.removeItem(backupKey(slot));
+      });
     },
 
     /** Stored settings over `defaults`; unknown keys and wrong types are ignored. */
@@ -197,11 +209,8 @@ export function createStorage(backend) {
     },
 
     saveSettings(settings) {
-      try {
-        backend?.setItem(SETTINGS_KEY, JSON.stringify(settings));
-      } catch {
-        // Full storage is reported when saving the game.
-      }
+      if (backend) write(SETTINGS_KEY, JSON.stringify(settings)); // a failure is reported when saving the game
     },
   };
+  return storage;
 }

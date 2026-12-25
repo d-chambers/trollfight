@@ -29,9 +29,19 @@ test('mouse and keys arrive as logical events', async () => {
   await page.keyboard.down('KeyW');
   const { events, held } = await page.evaluate(() => ({ events: window.probe.drain(), held: window.probe.isDown('KeyW') }));
   assert.deepEqual(events.map((event) => event.type), ['move', 'down', 'up', 'keydown']);
-  assert.deepEqual(events[1], { type: 'down', x: 200, y: 100, button: 2 });
+  assert.deepEqual(events[1], { type: 'down', x: 200, y: 100, button: 2, shift: false });
   assert.equal(events[3].code, 'KeyW');
   assert.equal(held, true);
+});
+
+test('a click remembers the Shift it was made with', async () => {
+  const { page } = game;
+  await page.keyboard.down('Shift');
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  const events = await page.evaluate(() => window.probe.drain());
+  assert.deepEqual(events.filter(({ type }) => type === 'down' || type === 'up').map(({ shift }) => shift), [true, true]);
 });
 
 test('losing focus cancels and releases keys', async () => {

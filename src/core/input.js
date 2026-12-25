@@ -31,7 +31,7 @@ export function createInput(screen) {
     input.y = y;
     // Only the latest of a run of moves matters.
     if (type === 'move' && queue.at(-1)?.type === 'move') queue.pop();
-    queue.push({ type, x, y, button: Math.max(0, event.button) });
+    queue.push({ type, x, y, button: Math.max(0, event.button), shift: event.shiftKey });
   }
   function cancel() {
     held.clear();
