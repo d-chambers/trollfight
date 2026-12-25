@@ -62,6 +62,9 @@
  * @property {number} maxLevel
  * @property {number} maxDeployed      player squads on a map at once
  * @property {number} maxTurns         combat actions before a battle is called on damage
+ * @property {Object} battle, prep, unit, exp, conduct, reputation, map, economy  numbers for each system; see src/data/rules.js and docs/GDD.md
+ * @property {Object[]} campShop       stock sold in camp
+ * @property {Object[]} campHire       classes for hire in camp
  * @property {{when: Condition, ending: Id, sceneId: Id}[]} endings  first match wins; the last must always match
  */
 
@@ -527,6 +530,8 @@
  * @property {Point} home               where it started
  * @property {number} orderStep         index into patrol points or capture sites
  * @property {boolean} routed           leader fell: walks home by itself, cannot be ordered or capture
+ * @property {boolean} reformed         an enemy squad that has already reformed once
+ * @property {number|null} restingSince tick at which it began resting, or null
  */
 
 // ---------------------------------------------------------------- battle
@@ -537,6 +542,7 @@
  * @property {number} seed
  * @property {Id} terrain               under the defender
  * @property {boolean} night
+ * @property {number} defence          percent less damage to the defender: the higher of terrain and site
  * @property {'left'|'right'} attacker
  * @property {BattleSide} left          the player's squad in the campaign
  * @property {BattleSide} right
@@ -584,6 +590,7 @@
  * @property {Id[]} cardsPlayed
  * @property {BattleEvent[]} log        everything so far
  * @property {BattleResult|null} result set when over
+ * @property {number|null} swapEnds    round in which a row-swap card wears off
  */
 
 /**
@@ -644,8 +651,8 @@
  *   |'squad_full'|'squad_empty'|'too_many_deployed'|'cell_taken'|'bad_cell'|'needs_leader'|'cannot_lead'
  *   |'leader_required'|'unit_dead'|'unit_alive'|'unreachable'|'not_at_site'|'not_sold_here'|'not_enough_items'
  *   |'cannot_equip'|'requirements_not_met'|'no_effect'|'card_already_played'|'cannot_retreat'|'squad_busy'
- *   |'map_locked'|'bad_value'} ReasonCode
- * leader_required: the player's own character cannot be dismissed. squad_busy: being pushed back.
+ *   |'map_locked'|'bad_value'|'army_full'} ReasonCode
+ * leader_required: the player's own character and essential characters cannot be dismissed. army_full: rules.maxUnits reached. squad_busy: being pushed back.
  */
 
 /**
