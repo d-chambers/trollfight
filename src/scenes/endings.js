@@ -19,8 +19,6 @@ function bigTitle(ctx, text, y, color = C.gold) {
   ctx.restore();
 }
 
-/** Complaints appear at the foot of the screen: nothing may cover how it ended. */
-const UNDER = { only: 'bad', top: 334, highest: 300 };
 
 /** Maps whose last scene should not be followed by a fanfare. */
 const QUIET = new Set(['map3', 'finale']);
@@ -33,7 +31,8 @@ export function victoryScene(app) {
   let age = 0;
   return createScene(app, {
     name: 'victory',
-    toasts: UNDER,
+    toasts: false, // nothing may cover how it ended
+    enter: () => app.toasts.clear(),
     // In the quiet form the music of the last scene plays on.
     music: quiet ? undefined : 'victory',
     under: (ctx, ui) => {
@@ -109,7 +108,8 @@ export function defeatScene(app) {
   const mood = content.story.text[`defeat_${mapId}`] ?? (mapId === 'map1' ? content.story.text.defeat_base : '');
   return createScene(app, {
     name: 'defeat',
-    toasts: UNDER,
+    toasts: false, // nothing may cover how it ended
+    enter: () => app.toasts.clear(),
     music: 'defeat',
     under(ctx) {
       dim(ctx, 0.85);

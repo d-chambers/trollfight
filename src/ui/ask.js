@@ -42,6 +42,8 @@ export function createAsk(app) {
       const place = app.content.maps[game().map.id].sites.find(ask.revives);
       return !place ? '' : place.type === 'temple' ? 'A temple can bring them back.' : `They can be brought back at ${place.name}.`;
     },
+    /** Where a squad gets better by standing still, and how fast an hour, as the rules have it: "towns 8%, bases 12%". */
+    healing: () => ['town', 'temple', 'base'].filter(ask.hasPlace).map((type) => `${type}s ${app.content.rules.map.healPerHour[type]}%`).join(', '),
     /** A squad with nobody standing. */
     isWipedOut: (squad) => squad.members.every(({ unitId }) => ask.unit(unitId).hp <= 0),
     /** The leader of a squad in which everyone else has fallen, or null. */
@@ -71,7 +73,7 @@ export function createAsk(app) {
     /** Places the player holds with enemies at the gate, and how long each has; bases first. */
     sieges() {
       const { map } = game();
-      if (!map) return [];
+      if (map?.status !== 'running') return []; // what is over threatens nobody
       const { ticksPerHour, map: { siegeHours, holdHours } } = app.content.rules;
       return Object.entries(map.sites).filter(([, site]) => typeof site.siegeTick === 'number')
         .map(([siteId, site]) => {

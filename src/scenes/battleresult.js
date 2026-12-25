@@ -43,7 +43,7 @@ export function mainReason({ content, ask, session }, input, played, { winner, d
   const gap = mean(theirs.map((unit) => unit.level)) - mean(ours.map((unit) => unit.level));
   if (gap >= 1.5) found.push([gap * 2, `they are about ${Math.round(gap)} levels above us. Fight weaker squads first, or bring your best.`]);
   const health = mean(ours.map((unit) => unit.hp / unit.stats.hp));
-  if (health < 0.75) found.push([(1 - health) * 10, `we went in with ${Math.round(health * 100)}% of our health. Rest ${ask.hasPlace('town') ? 'in a town or temple' : 'at a base'} first.`]);
+  if (health < 0.75) found.push([(1 - health) * 10, `we went in with ${Math.round(health * 100)}% health. Standing in a place of ours heals, per hour: ${ask.healing()}.`]);
   if (input.night && theirs.filter((unit) => content.classes[unit.class].tags.includes('undead')).length * 2 >= theirs.length) found.push([4, 'it was night, when the risen hit harder. Meet them by day.']);
   if (dead.includes(input.left.leaderId)) found.push([3.5, 'our leader fell. Try leading from a safer row.']);
   if (theirs.length > ours.length) found.push([(theirs.length - ours.length) * 2, `there were ${theirs.length} of them and ${ours.length} of us. Fill the free slots.`]);

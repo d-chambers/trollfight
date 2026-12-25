@@ -141,6 +141,39 @@ test('a squad at rest is warned of the same enemy once, until it moves or is hur
   });
 });
 
+test('a commander who falls is beaten, even when the damage is against us', async () => {
+  await play(gameInCamp(), async (p) => {
+    const { heading, said } = await p.page.evaluate(async () => {
+      const { readResult } = await import('/src/scenes/battleresult.js');
+      const { content: data } = await import('/src/data/index.js');
+      const input = { left: { name: 'Ours', leaderId: 'a', units: [] }, right: { name: 'Theirs', leaderId: 'b', units: [] } };
+      return readResult({ content: data }, { input, result: { result: { winner: 'right', reason: 'damage', damage: { left: 118, right: 286 }, hp: {} } }, tally: {}, cards: null, triumph: { name: 'Warden Lull', won: true } });
+    });
+    assert.equal(heading, 'Warden Lull is beaten!');
+    assert.match(said, /settles it, whatever the damage says/);
+  });
+});
+
+test('a battle lost for want of health says what heals, by the rules', async () => {
+  const { healPerHour } = content.rules.map;
+  await play(gameOnMap([], { ticks: 60 }), async (p) => {
+    const told = await p.page.evaluate(async () => {
+      const { createAsk } = await import('/src/ui/ask.js');
+      const { mainReason } = await import('/src/scenes/battleresult.js');
+      const { textWidth } = await import('/src/ui/text.js');
+      const { content: data } = await import('/src/data/index.js');
+      const session = { game: window.__game.state, sim: null };
+      const unit = (id) => ({ id, name: id, class: Object.keys(data.classes)[0], level: 5, hp: 30, stats: { hp: 100 }, row: 1, rows: [{ count: 2 }, { count: 2 }, { count: 1 }] });
+      const app = { content: data, session };
+      app.ask = createAsk(app);
+      const text = mainReason(app, { left: { leaderId: 'a', units: [unit('a')] }, right: { units: [unit('x')] }, attacker: 'left', defence: 0 }, false, { winner: 'right', dead: [], reason: 'damage', damage: { left: 200, right: 300 } });
+      return { text, wide: textWidth(text, 'small') };
+    });
+    assert.match(told.text, new RegExp(`towns ${healPerHour.town}%, temples ${healPerHour.temple}%, bases ${healPerHour.base}%`));
+    assert.ok(told.wide <= 516, `${told.wide} wide`);
+  });
+});
+
 test('beating a commander is a triumph', async () => {
   const boss = content.maps.map1.enemies.find((entry) => entry.boss).id;
   const game = calm([boss]);
@@ -448,14 +481,18 @@ test('nothing covers the title of a defeat or a victory', async () => {
   for (const status of ['lost', 'won']) {
     const game = calm();
     placeSquad(game, 9.5, 16.5);
+    game.map.sites.mudwick_span.siegeTick = 1;
     finishMap(content, game, status);
     game.dialogue = null;
     game.dialogueQueue = [];
     game.events = [{ type: 'reputation', amount: -5, value: 45, cause: 'talk' }];
     await play(game, async (p) => {
       await p.until(({ scene }) => ['victory', 'defeat'].includes(scene), { what: 'the end' });
-      const { view } = await p.until(({ view: now }) => now.toastBoxes.length, { frames: 2, what: 'the message' });
-      assert.ok(view.toastBoxes.every((box) => box.y >= 300), JSON.stringify(view.toastBoxes));
+      await p.frames(20);
+      const { view, targets } = await p.look();
+      assert.deepEqual(view.toastBoxes, []);
+      assert.ok(!targets.some(({ id }) => id.startsWith('siege:')));
+      assert.ok(await p.page.evaluate(() => window.__game.state.map.sites.mudwick_span.siegeTick === 1), 'there was a siege');
       await p.shot(`message-${status}`);
     });
   }

@@ -96,8 +96,11 @@ export function mapScene(app) {
     else Object.assign(cam, { tx: x, ty: y });
   }
 
+  /** Whether a click on the map is awaited for the chosen squad. Its panel then makes room, so that no place lies hidden behind it. */
+  let aiming = false;
   function select(id, follow = false) {
     selected = id;
+    aiming = false;
     site = null;
     route = { key: '', found: null };
     if (!id) return;
@@ -121,6 +124,7 @@ export function mapScene(app) {
   const NO_CHASE = 'A chase cannot be a stop on the way.';
   function order(point) {
     if (!act(app, { type: 'move', squadId: selected, to: point, ...(shift ? { append: true } : {}) })) return;
+    aiming = false;
     playSfx(SFX.order);
     known.add('move');
     dismiss();
@@ -128,6 +132,7 @@ export function mapScene(app) {
   function pursue(targetId) {
     if (adding()) return deny(NO_CHASE);
     if (!act(app, { type: 'pursue', squadId: selected, targetId })) return false;
+    aiming = false;
     playSfx(SFX.order);
     known.add('move');
     dismiss();
@@ -273,7 +278,9 @@ export function mapScene(app) {
     },
     uncovered(result) {
       if (!result?.quiet) playMapMusic();
-      if (result?.deployed && mine(result.deployed)) select(result.deployed, true);
+      if (!result?.deployed || !mine(result.deployed)) return;
+      select(result.deployed, true);
+      aiming = true;
     },
     back(ui, event) {
       if (notice) dismiss();
@@ -694,7 +701,7 @@ export function mapScene(app) {
     /** "To Mile Nine". A long name keeps only its last part when there is little room: "At the Good Spade", then "At Good Spade". */
     const place = (word, { name }) => {
       const last = name.replace(/^.* of /, '');
-      const ways = [name.replace(/^The /, ''), last, last.replace(/^the /i, ''), last.replace(/^\S+'s /, '')].map((way) => `${word} ${way}`);
+      const ways = [name.replace(/^The /, ''), last, last.replace(/^(the|an?) /i, ''), last.replace(/^\S+'s /, '')].map((way) => `${word} ${way}`);
       return ways.find((way) => textWidth(way, 'small') <= room) ?? ways.at(-1);
     };
     if (entry.routed) return 'Nobody can lead';
@@ -875,8 +882,22 @@ export function mapScene(app) {
 
   // ---------------------------------------------------------------- panels at the bottom
 
-  function panelFrame(ui) {
-    ui.hot({ id: 'panel', ...PANEL, label: '', focusable: false, sfx: null, draw: (ctx) => windowFrame(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h) });
+  function panelFrame(ui, onClick) {
+    ui.hot({ id: 'panel', ...PANEL, label: '', focusable: false, sfx: null, onClick, draw: (ctx) => windowFrame(ctx, PANEL.x, PANEL.y, PANEL.w, PANEL.h) });
+  }
+
+  /** One line in place of the panel, while the map waits for a click. */
+  function aimStrip(ui, name) {
+    const at = { x: PANEL.x, y: 341, w: PANEL.w, h: 17 };
+    ui.hot({
+      id: 'aim', ...at, label: '', focusable: false, sfx: null,
+      draw(ctx) {
+        rect(ctx, at.x, at.y, at.w, at.h, C.panel);
+        outline(ctx, at.x, at.y, at.w, at.h, C.gold);
+      },
+    });
+    ui.text(adding() ? `Click the next stop for ${name}` : `Click where to send ${name}, Esc to stop`, at.x + 7, at.y + 3, { color: C.gold, w: at.w - 80 });
+    if (!adding()) ui.button({ id: 'showSquad', x: at.x + at.w - 68, y: at.y + 2, w: 66, h: 13, label: 'Orders', font: 'small', style: 'plain', tip: 'Back to the squad itself: whom it attacks first, Halt and Recall.', onClick: () => { aiming = false; } });
   }
 
   function squadPanel(ui) {
@@ -884,7 +905,9 @@ export function mapScene(app) {
     const squad = ask.squadData(selected);
     const own = entry.side === 'player';
     const { x, y } = PANEL;
-    panelFrame(ui);
+    if (own && !entry.routed && (aiming || adding())) return aimStrip(ui, squad.name);
+    // Whoever clicks on the panel, and on nothing in it, may have meant a place behind it.
+    panelFrame(ui, own && !entry.routed ? () => { aiming = true; } : undefined);
     // Tiny formation, front row on top.
     ui.paint((ctx) => {
       for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) rect(ctx, x + 8 + col * 16, y + 8 + row * 16, 15, 15, C.shade);
@@ -932,7 +955,7 @@ export function mapScene(app) {
     } else ui.button({ id: 'stop', x: right, y: y + 22, w: 89, h: 17, label: 'Halt', key: 'KeyX', disabled: entry.path.length ? why(session.check({ type: 'stop', squadId: selected })) : 'This squad is not marching.', onClick: () => act(app, { type: 'stop', squadId: selected }) });
     ui.button({ id: 'recall', x: right + 92, y: y + 22, w: 89, h: 17, label: 'Recall', key: 'KeyR', disabled: cannotRecall && 'Bring the squad to a base you hold first.', tip: 'Take this squad off the map. It stops costing money, and you can change it in Army.', onClick: () => act(app, { type: 'recall', squadId: selected }) });
     const here = entry.siteId && siteState(entry.siteId).owner === 'player' ? ask.siteDef(entry.siteId) : null;
-    ui.button({ id: 'here', x: right, y: y + 42, w: 181, h: 17, label: here ? `See ${here.name}` : 'Not in a town', disabled: here ? false : 'March into a place you hold to trade or rest there.', onClick: () => pickSite(here.id) });
+    ui.button({ id: 'here', x: right, y: y + 42, w: 181, h: 17, label: here ? `See ${here.name}` : 'Not in a town', tip: here && content.rules.map.healPerHour[here.type] ? `While they stand still here, they heal ${content.rules.map.healPerHour[here.type]}% an hour.` : undefined, disabled: here ? false : 'March into a place you hold to trade or rest there.', onClick: () => pickSite(here.id) });
   }
 
   function sitePanel(ui) {
@@ -963,6 +986,7 @@ export function mapScene(app) {
         id: 'send', label: 'Send a squad here', onClick() {
           const pick = playerSquads().find((squad) => !squad.path.length && squad.state === 'idle') ?? playerSquads()[0];
           select(pick.id);
+          aiming = true;
           look(centre(entry));
           app.toasts.add(`${ask.squadData(pick.id).name} is chosen. Click ${entry.name} to send it, or press E for another squad.`, 'info');
         },

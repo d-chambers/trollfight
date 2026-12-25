@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { content } from '../../src/data/index.js';
-import { gameOnMap, startPlayer } from './player.mjs';
+import * as sim from '../../src/sim/index.js';
+import { gameInCamp, gameOnMap, startPlayer } from './player.mjs';
 
 const crosses = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 let p;
@@ -189,5 +190,56 @@ test('Shift adds a place as a stop, and does not give up the way for a chase', a
     assert.deepEqual(await q.trouble(), []);
   } finally {
     await q.close();
+  }
+});
+
+test('no place is hidden behind the squad panel while a squad waits to be sent', async () => {
+  const game = gameInCamp();
+  game.mapsOpen = ['map2', 'side1'];
+  assert.ok(sim.issue(content, game, { type: 'startMap', mapId: 'side1' }).ok);
+  const p = await startPlayer({ game });
+  try {
+    await p.until(({ scene }) => scene !== 'load' && scene !== 'title', { what: 'the game' });
+    await p.story();
+    await p.until(({ scene }) => scene === 'map', { what: 'the map' });
+    for (let i = 0; i < 10 && (await p.look()).view.notice; i++) await p.click('continue');
+    const across = Object.values(game.squads).find(({ name }) => name === 'First Across').id;
+    await p.click('deploy');
+    await p.click(`choose:${across}`);
+    await p.click('send');
+    await p.until(({ scene }) => scene === 'map', { what: 'the map' });
+    await p.frames(60);
+    const place = async () => (await p.look()).view.points.mudlark_hythe;
+    const spot = await place();
+    assert.ok(spot.x < 402 && spot.y >= 291 && spot.y < 341, `where the panel used to be: ${JSON.stringify(spot)}`);
+    assert.ok((await p.look()).targets.some((t) => t.id === 'aim'));
+    await p.shot('aim');
+    const click = async ({ x, y }) => {
+      await p.clickAt(x, y);
+      await p.frames(5);
+    };
+    await click(spot);
+    const goal = (await p.state()).map.deployed[across].path.at(-1);
+    assert.deepEqual([Math.floor(goal.x), Math.floor(goal.y)], [12, 22]);
+    // With orders given the panel is back. A click on its bare parts makes room again, and Orders brings it back.
+    const ids = async () => (await p.look()).targets.map((t) => t.id);
+    assert.ok((await ids()).includes('stop'));
+    await click({ x: 70, y: 354 });
+    assert.ok((await ids()).includes('aim'));
+    await p.click('showSquad');
+    assert.ok((await ids()).includes('stop'));
+    // Adding stops needs the room too.
+    await p.page.keyboard.down('Shift');
+    await p.frames(3);
+    assert.ok((await ids()).includes('aim'));
+    await p.shot('aim-stop');
+    await p.page.keyboard.up('Shift');
+    await p.frames(3);
+    assert.ok((await ids()).includes('stop'));
+    await p.press('Escape');
+    assert.equal((await p.look()).view.selected, null);
+    assert.deepEqual(await p.trouble(), []);
+  } finally {
+    await p.close();
   }
 });

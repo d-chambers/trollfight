@@ -14,7 +14,7 @@ export const text = {
   tip_tactic: "Choose whom your squad goes for. If the enemy's leader falls, the rest lose their order.",
   tip_result: 'The squad that dealt more damage wins. The loser is pushed back.',
   tip_rows: 'A row changes what a fighter does and how often. Try a weak one somewhere else.',
-  tip_night: 'The risen are stronger at night. Rest in a town, or meet them by day.',
+  tip_night: 'The risen are stronger at night. Stand still in a town you hold to heal, or meet them by day.',
   tip_temple: 'Temples heal a waiting squad, and can bring back the fallen for a price.',
   tip_cards: 'Each card acts once when drawn. Keep it to play in one battle.',
   tip_reputation: 'Reputation is what towns think of you. It decides who joins, and how this ends.',
