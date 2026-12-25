@@ -1,5 +1,7 @@
 // 16x16 map tiles. Every terrain is painted over the theme's ground, so its edge can meet any neighbour: `mask` says
-// which sides continue (1 north, 2 east, 4 south, 8 west) and the open sides get a shore, a hedge or a tree line.
+// which sides continue (1 north, 2 east, 4 south, 8 west; 16, 32, 64, 128 an open corner, clockwise from north-east) and the
+// open sides get a shore, a hedge or a tree line. Water, shallows, marsh and ice are one body: `mask` joins them, `same` holds
+// the sides with the very same terrain, and both sides of a change fade to the same plain water. `tileEdges` works both out.
 import { Bitmap, Sculpt, hash2 } from './raster.js';
 import { pack } from './palette.js';
 
@@ -19,13 +21,35 @@ const ground = (t) => GROUND[t] || GROUND.marsh, near = (table, t) => table[t] |
 const wob = (t, k) => 1.6 + Math.sin((t / T) * Math.PI * 2 + k) * 0.7 + Math.sin((t / T) * Math.PI * 4 + k * 2) * 0.5;
 
 /** Depth of a pixel inside the terrain, in pixels from the nearest open side. Outer corners are rounded. */
-function depth(x, y, m) {
+function depth(x, y, m, R = 5) {
   const X = x + 0.5, Y = y + 0.5, n = m & 1 ? 99 : Y - wob(X, 0), e = m & 2 ? 99 : T - X - wob(Y, 1.3), s = m & 4 ? 99 : T - Y - wob(X, 2.6), w = m & 8 ? 99 : X - wob(Y, 3.9);
   let d = Math.min(n, e, s, w);
-  const R = 5;
   for (const [a, b] of [[n, e], [e, s], [s, w], [w, n]]) if (a < R && b < R) d = Math.min(d, R - Math.hypot(R - a, R - b));
+  const c = (bit, a, b, dx, dy) => { if (m & bit) d = Math.min(d, (Math.hypot(dx / a, dy / b) - 1) * 2); };
+  c(16, 2.5, 1.6, T - X, Y); c(32, 2.5, 1.5, T - X, T - Y); c(64, 1.6, 1.5, X, T - Y); c(128, 1.6, 1.6, X, Y);
   return d;
 }
+const WET = new Set(['water', 'shallows', 'marsh', 'ice']);
+/** Edge options for getTile. `near(dx, dy)` gives a neighbour's terrain id, or undefined off the map. */
+export function tileEdges(id, near) {
+  const wet = WET.has(id), kin = (n) => n === undefined || n === id || (wet && WET.has(n)), bits = (f) => {
+    const side = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([x, y]) => f(near(x, y))), corner = [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([x, y]) => f(near(x, y)));
+    return side.reduce((m, on, i) => m | (on ? 1 << i : 0), 0) | corner.reduce((m, on, i) => m | (!on && side[i] && side[(i + 1) % 4] ? 16 << i : 0), 0);
+  };
+  return { mask: bits(kin), same: bits((n) => n === undefined || n === id) };
+}
+/** Two-pixel clumps that roughen an edge. */
+const rough = (x, y, v) => (hash2(x >> 1, y >> 1, v + 90) - 0.5) * 2.4;
+/** Plain water with its bank: a mud face under the north shore, a pale lip elsewhere, a broken glint along the edge. */
+function flood(b, x, y, d, { theme, mask, frame }) {
+  const w = near(WATER, theme), snow = theme === 'snow', lip = snow ? pack('aebaca') : theme === 'court' ? pack('4a4956') : MUD[3], face = snow ? pack('77859a') : theme === 'court' ? pack('2b2a36') : MUD[2];
+  if (d < 0) { if (d > -1.1) b.set(x, y, lip); return false; }
+  const north = !(mask & 1) && y + 0.5 - wob(x + 0.5, 0) < d + 0.6;
+  if (d < (north ? 1.6 : 0.6)) { b.set(x, y, face); return false; }
+  b.set(x, y, d < 2.6 && (x * 2 + y + frame * 3) % 12 < 4 ? w[3] : w[2]); return true;
+}
+/** Short drifting glints, the same on every wet tile so they cross the joins. */
+const glint = (x, y, frame) => (y + (x >> 3) * 3) % 5 === 1 && (x + frame * 2 + y * 3) % 16 < 4;
 function base(theme, v) {
   const b = new Bitmap(T, T), g = ground(theme);
   for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
@@ -68,13 +92,16 @@ const PAINT = {
   plain(b, { theme, v }) { litter(b, theme, v); },
   farm(b, { theme, v, mask }) {
     const soil = theme === 'snow' ? cols('5a5560 77727c 938d92 c5cfd8 edf1ec') : cols('4a3020 6b4628 875c36 a3764a bd9160');
+    // Two broad ridges a tile, frayed where they meet the grass, with a turnip every few steps.
+    const inside = (x, y) => depth(x, y, mask, 8) - 0.8 + rough(x, y, v);
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-      const d = depth(x, y, mask); if (d < 0) continue;
-      const r = y & 3; b.set(x, y, d < 1 ? soil[0] : r === 0 ? soil[3] : r === 1 ? soil[2] : r === 2 ? soil[1] : soil[0]);
+      const d = inside(x, y); if (d < 0) continue;
+      const r = y & 7, h = hash2(x, y, v + 5); b.set(x, y, h > 0.95 ? soil[4] : d < 0.9 ? soil[2] : r === 0 ? soil[0] : r === 1 || r === 7 ? soil[1] : r === 3 && h > 0.3 ? soil[3] : soil[2]);
     }
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
-      const x = 2 + i * 4 + (j & 1 ? 1 : 0), y = j * 4 + 1; if (depth(x, y, mask) < 2 || depth(x + 1, y, mask) < 2 || hash2(i, j, v) < 0.12) continue;
-      put(b, [[x - 1, y - 1], [x + 1, y - 1]], pack('7d9c55')); put(b, [[x, y - 1]], pack('b7c47d')); put(b, [[x, y]], pack('e8a0b8')); put(b, [[x + 1, y]], pack('a75380'));
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) {
+      const x = 2 + i * 5 + j * 2, y = j * 8 + 5; if (x > 14 || inside(x - 1, y) < 1 || inside(x + 1, y - 3) < 0.6 || hash2(i, j, v + 2) < 0.14) continue;
+      put(b, [[x - 2, y - 3], [x - 1, y - 2], [x + 1, y - 2], [x + 2, y - 3]].filter(([X]) => X < T), pack('5f8a3a')); put(b, [[x, y - 3], [x, y - 2], [x - 1, y - 4], [x + 1, y - 4]].filter(([, Y]) => Y >= 0), pack('a9c062'));
+      put(b, [[x - 1, y - 1], [x, y - 1]], pack('f0b4c8')); put(b, [[x + 1, y - 1], [x - 1, y], [x, y]], pack('b8628c')); put(b, [[x + 1, y], [x, y + 1]], pack('6e3560'));
     }
   },
   forest(b, { theme, mask }) {
@@ -116,28 +143,33 @@ const PAINT = {
     rise(b, 8, foot, foot > 16 ? 9.4 : 7.8, foot - 3, PEAK(2), c, face(2));
     if (k > 1) rise(b, k === 2 ? 3.4 : 12.6, 16, 3.4, 5, PEAK(1), c, face(1));
   },
-  marsh(b, { theme, v, mask, frame }) {
-    const w = near(WATER, theme), snow = theme === 'snow', m = snow ? cols('5f6b7c 77859a 93a0b4 aebaca d9e0e2') : MUD;
-    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const d = depth(x, y, mask); if (d < 0) continue; const h = hash2(x >> 1, y >> 1, v + 40); b.set(x, y, d < 1 ? m[1] : h > 0.7 ? m[3] : m[2]); }
-    for (const [cx, cy, rx, ry] of v % 2 ? [[5, 5, 4, 2], [11, 11, 4.4, 2.4]] : [[10, 4, 4.4, 2], [4.5, 11, 3.6, 2.4]]) for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-      const q = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2; if (q > 1 || depth(x, y, mask) < 2) continue; b.set(x, y, q > 0.6 && y < cy ? m[0] : w[2]);
-      if (y === Math.round(cy) && (x + frame * 2) % 7 < 2) b.set(x, y, w[4]);
-    }
-    for (const [x, y] of v % 2 ? [[11, 6], [3, 12]] : [[4, 6], [12, 13]]) { const g = snow ? cols('5c503a 8f7c58') : cols('3f5a2a 8ea04a'); for (const [dx, h] of [[-1, 3], [0, 5], [2, 4]]) { for (let k = 0; k < h; k++) b.set(x + dx, y - k, g[k > 1 ? 1 : 0]); if (h > 3) put(b, [[x + dx, y - h], [x + dx, y - h - 1]], pack('6b3f26')); } }
-  },
-  water(b, { theme, mask, frame, v }, shallow = false) {
-    const w = near(WATER, theme), bank = theme === 'snow' ? cols('5f6b7c 93a0b4') : shallow ? [SAND[1], SAND[3]] : [MUD[0], MUD[3]];
+  marsh(b, o) {
+    const { theme, v, same, frame } = o, w = near(WATER, theme), snow = theme === 'snow', m = snow ? cols('5f6b7c 77859a 93a0b4 aebaca d9e0e2') : theme === 'court' ? cols('201f2a 2b2a36 3a3946 4a4956 5a5964') : [MUD[0], MUD[1], MUD[2], ...cols('4f5f34 6f8042')];
     for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-      const d = depth(x, y, mask); if (d < 0) { if (d > -1) b.set(x, y, bank[1]); continue; }
-      const deep = shallow ? 0 : d > 5 ? 1 : 0;
-      let c = d < 1 ? bank[0] : d < 2.2 ? (((x + y + frame * 3) % 8) < 5 ? w[4] : w[3]) : deep ? w[1] : shallow ? w[3] : w[2];
-      if (d >= 2.2 && ((y + (x >> 3) * 3) % 5 === 1) && (x + frame * 2 + y * 3 + (v % 3) * 0) % 16 < 4) c = deep ? w[3] : w[4];
-      b.set(x, y, c);
+      const d = depth(x, y, o.mask); if (!flood(b, x, y, d, o)) continue;
+      // Low islands of moss and mud. They are periodic, so neighbouring marsh joins, and they thin out toward open water.
+      const u = x / T * 2 * Math.PI, q = y / T * 2 * Math.PI, isle = Math.sin(u + 0.8) * Math.cos(q - 0.4) + 0.55 * Math.sin(2 * u + q) + rough(x, y, v) * 0.16 + (hash2(v, 1, 43) * 2.6 - 1.5) * Math.sin(u / 2) * Math.sin(q / 2) - Math.max(0, 5 - depth(x, y, same)) * 0.4;
+      if (isle > 0.05) b.set(x, y, isle < 0.22 ? m[2] : hash2(x >> 1, y, v + 40) > 0.72 ? m[4] : m[3]); else if (isle > -0.12) b.set(x, y, w[1]); else if (glint(x, y, frame)) b.set(x, y, w[3]);
     }
-    if (shallow) for (const [x, y] of [[4, 5], [10, 9], [6, 12]]) if (depth(x, y, mask) > 2) { put(b, [[x, y], [x + 1, y]], pack('a39d8c')); put(b, [[x, y + 1], [x + 1, y + 1]], pack('54525b')); }
-    if (theme === 'snow' && !shallow) for (const [x, y, l] of [[3, 4, 5], [9, 10, 5], [5, 12, 3]]) if (depth(x, y, mask) > 2 && depth(x + l, y, mask) > 2) for (let i = 0; i < l; i++) { b.set(x + i, y, pack('edf1ec')); if (i && i < l - 1) b.set(x + i, y - 1, pack('d9e0e2')); b.set(x + i, y + 1, w[1]); }
+    const g = snow ? cols('5c503a 8f7c58') : cols('3f5a2a 8ea04a');
+    for (let i = 0; i < 2 + (v % 3); i++) { const x = 2 + Math.floor(hash2(i, v, 41) * 12), y = 7 + Math.floor(hash2(i, v, 42) * 8); if (depth(x, y, o.mask) < 1.5) continue; for (const [dx, h] of [[-1, 3], [0, 5], [2, 4]].slice(0, 2 + (i & 1))) { if (x + dx < 0 || x + dx > 15) continue; for (let k = 0; k < h; k++) b.set(x + dx, y - k, g[k > 1 ? 1 : 0]); if (h > 3) put(b, [[x + dx, y - h], [x + dx, y - h - 1]], pack('6b3f26')); } }
   },
-  shallows(b, o) { PAINT.water(b, o, true); },
+  water(b, o) {
+    const { theme, frame, same, v } = o, w = near(WATER, theme);
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const d = depth(x, y, o.mask); if (!flood(b, x, y, d, o)) continue;
+      const deep = Math.min(d - 1, depth(x, y, same)) + rough(x, y, 0) * 0.5 > 4; if (deep) b.set(x, y, w[1]); if (d > 2.6 && glint(x, y, frame)) b.set(x, y, deep ? w[2] : w[3]);
+    }
+    if (theme === 'snow') for (const [x, y, l] of [[3, 4, 5], [9, 10, 5], [5, 12, 3]]) if (hash2(x, v, 3) > 0.4 && depth(x, y, o.mask) > 2 && depth(x + l, y, o.mask) > 2) for (let i = 0; i < l; i++) { b.set(x + i, y, pack('edf1ec')); if (i && i < l - 1) b.set(x + i, y - 1, pack('d9e0e2')); b.set(x + i, y + 1, w[1]); }
+  },
+  shallows(b, o) {
+    const { theme, frame, same, v } = o, w = near(WATER, theme);
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const d = depth(x, y, o.mask); if (!flood(b, x, y, d, o)) continue;
+      if (depth(x, y, same) + rough(x, y, 1) > 2) { const h = hash2(x >> 1, y, v + 33); b.set(x, y, glint(x, y, frame) ? w[4] : h > 0.86 && theme !== 'court' && theme !== 'snow' ? pack('6f8f7a') : w[3]); }
+    }
+    for (let i = 0; i < 3; i++) { const x = 2 + Math.floor(hash2(i, v, 51) * 11), y = 2 + Math.floor(hash2(i, v, 52) * 11); if (depth(x, y, o.mask) > 2) { put(b, [[x, y], [x + 1, y]], pack('a39d8c')); put(b, [[x, y + 1], [x + 1, y + 1]], pack('54525b')); } }
+  },
   ice(b, { mask, v }) {
     const w = WATER.snow; for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const d = depth(x, y, mask); if (d < 0) continue; b.set(x, y, d < 1 ? w[2] : (x - y + 32) % 11 < 2 ? w[4] : w[3]); }
     for (let i = 0; i < 7; i++) put(b, [[3 + i, 5 + ((i * (v + 2)) % 3)]], w[2]);
@@ -176,8 +208,8 @@ function bridge(b, { mask }) {
 }
 export const TILE_IDS = [...Object.keys(PAINT), 'road', 'bridge'];
 export const THEMES = Object.keys(GROUND);
-export function renderTile(id, { theme = 'marsh', variant = 0, mask = 15, frame = 0 } = {}) {
-  const o = { theme: GROUND[theme] ? theme : 'marsh', v: Math.abs(variant | 0) % 64, mask: mask & 15, frame: ((frame % 4) + 4) % 4 };
+export function renderTile(id, { theme = 'marsh', variant = 0, mask = 15, same = mask, frame = 0 } = {}) {
+  const o = { theme: GROUND[theme] ? theme : 'marsh', v: Math.abs(variant | 0) % 64, mask: mask & 255, same: same & 255, frame: ((frame % 4) + 4) % 4 };
   if (id === 'road' || id === 'bridge') { const b = new Bitmap(T, T); (id === 'road' ? road : bridge)(b, o); return { bmp: b, ax: 0, ay: 0 }; }
   if (!PAINT[id]) return null;
   const b = base(o.theme, o.v); PAINT[id](b, o);

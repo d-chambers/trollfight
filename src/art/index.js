@@ -40,8 +40,9 @@ export function getSprite(id, o = {}) {
   return fetch('sprite', id, `${palette}:${anim}:${frame}:${facing}:${size}`, () => (id?.startsWith?.('fx_') ? lib.renderEffect?.(id, frame) : lib.renderSprite(id, o)), size === 'map' ? [16, 24, 8, 23] : [32, 40, 16, 39]);
 }
 export function getAnim(id, anim) { return lib.animOf(id, anim); }
-export function getTile(id, { theme = 'marsh', variant = 0, mask = 15, frame = 0 } = {}) {
-  return fetch('tile', id, `${theme}:${variant}:${mask}:${frame}`, () => lib.renderTile?.(id, { theme, variant, mask, frame }), [16, 16, 0, 0]);
+export { tileEdges } from './tiles.js';
+export function getTile(id, { theme = 'marsh', variant = 0, mask = 15, same = mask, frame = 0 } = {}) {
+  return fetch('tile', id, `${theme}:${variant}:${mask}:${same}:${frame}`, () => lib.renderTile?.(id, { theme, variant, mask, same, frame }), [16, 16, 0, 0]);
 }
 export function getPortrait(id, { palette = 'hearth', mood = 'neutral' } = {}) {
   return fetch('portrait', id, `${palette}:${mood}`, () => lib.renderPortrait?.(id, { palette, mood }), [64, 64, 0, 0]);

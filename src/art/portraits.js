@@ -103,3 +103,8 @@ export function renderPortrait(id, { palette = 'hearth', mood = 'neutral' } = {}
   }
   return { bmp: S.outline().bitmap(), ax: 0, ay: 0 };
 }
+/** One of the cast's heads, with or without shoulders, for use inside another picture. */
+export function drawCast(S, id, x, y, k, { mood = 'neutral', shoulders = true, face = {} } = {}) {
+  const c = CAST[id]; S.portrait = { ...c.face, mood, ...face };
+  S.at(x, y, 0, (s) => { if (shoulders) c.back(s); bigHead(s, { head: [0, 0], b: {} }, c); }, k); S.portrait = null;
+}

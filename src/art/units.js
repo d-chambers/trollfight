@@ -8,8 +8,8 @@ import { HEARTH } from './units_hearth.js';
 import { PARADE } from './units_parade.js';
 import { BEASTS } from './units_large.js';
 
-export const SMALL = { w: 108, h: 76, ax: 50, ay: 68 };
-export const LARGE = { w: 144, h: 104, ax: 68, ay: 96 };
+export const SMALL = { w: 108, h: 94, ax: 50, ay: 68 };
+export const LARGE = { w: 156, h: 142, ax: 74, ay: 106 };
 export const UNITS = { ...HEARTH, ...BEASTS, ...PARADE };
 export const UNIT_IDS = Object.keys(UNITS);
 export const unitBox = (id) => (UNITS[id].large ? LARGE : SMALL);

@@ -28,15 +28,15 @@ The first four rows hold in greyscale. Never tell the sides apart by colour alon
 
 | Call | Ids | Size |
 | --- | --- | --- |
-| `getSprite` | class ids; `fx_<element>`, `fx_heal`, `fx_buff`, `fx_status`, `fx_raise` | battle 108x76 small, 144x104 large; `size: 'map'` 52x46 |
+| `getSprite` | class ids; `fx_<element>`, `fx_heal`, `fx_buff`, `fx_status`, `fx_raise` | battle 108x94 small, 156x142 large; `size: 'map'` 52x46; effects 72x72 |
 | `getTile` | terrain ids, `ice`, overlays `road` and `bridge` | 16x16 |
 | `getIcon` | items, elements, stats, statuses, interface names; cards; sites | 16x16; cards 48x80; sites 38x34 |
-| `getPortrait` | characters and classes | 64x64 |
+| `getPortrait` | characters and classes; moods `neutral`, `alarmed`, `grim`, `pale` | 64x64 |
 | `getBackground` | storyboard ids, `title`, `battle_*` | 640x360 |
 
-Animations: idle 4 frames, walk 4, attack 6 (contact on 2), cast 5 (release on 3), hurt 2, dead 3 (the last holds).
+Animations: idle 4 frames, walk 4, attack 6 (contact on 2), cast 5 (release on 3), hurt 2, dead 3 (the last holds). Effects have 8 frames in half a second and are placed by the middle of the target.
 
-**Tiles.** Themes `marsh`, `hills`, `snow`, `court`. Tiles are opaque except the overlays. The overlays' `mask` counts neighbouring road or bridge as the same. Pass a `variant` from 0 to 15 and, for water and marsh, a `frame` from 0 to 3.
+**Tiles.** Themes `marsh`, `hills`, `snow`, `court`. Tiles are opaque except the overlays. Spread `tileEdges(id, near)` into the options for ground tiles: water, shallows, marsh and ice then share one bank. The overlays' `mask` counts neighbouring road or bridge as the same. Pass a `variant` from 0 to 15 and, for water and marsh, a `frame` from 0 to 3.
 
 **Sites.** `site_<base|town|temple|hidden>`, then optionally `_player`, `_enemy` or `_neutral`, then optionally `_night` for lit windows.
 
