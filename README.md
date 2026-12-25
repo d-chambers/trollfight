@@ -6,7 +6,9 @@ It is plain JavaScript and Canvas. There is nothing to build, and the game itsel
 
 ## Play
 
-You need Node.js.
+**[Play it in your browser](https://derchambers.com/trollfight/)**, on a computer with a mouse. Nothing to install.
+
+To run it from this folder instead, you need Node.js.
 
 ```bash
 npm start
