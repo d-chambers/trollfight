@@ -4,7 +4,7 @@ import { drawFrame } from '../core/draw.js';
 import { bar, frameIn, outline, rect, well } from './paint.js';
 import { drawLine, lineHeight, textWidth, wrap } from './text.js';
 import { C, hpColor } from './theme.js';
-import { alignmentWord, ELEMENTS, signed, STATS, STATUSES } from './words.js';
+import { alignmentWord, ELEMENTS, ROWS, signed, STATS, STATUSES } from './words.js';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -90,7 +90,7 @@ export function actionTip(content, { action, count }) {
   if (!def) return action;
   const area = { one: 'one target', row: 'a whole row', column: 'a whole file', all: 'everyone', self: 'itself' }[def.area];
   const reach = {
-    melee: 'Weaker against anyone standing behind a squadmate.', ranged: 'Reaches over the front row.', magic: 'Magic. Reaches over the front row.',
+    melee: 'Cannot reach the back row until the front row has fallen.', ranged: 'Reaches over the front row.', magic: 'Magic. Reaches over the front row.',
     status: 'Magic. Reaches over the front row.', raise: 'Raises a fallen squadmate, or strikes if nobody has fallen.',
   }[def.kind];
   return {
@@ -107,7 +107,7 @@ export function actionTip(content, { action, count }) {
 /** What the unit does from each row. `current` marks where it stands. */
 export function rowActions(ui, content, x, y, w, rows, current = -1) {
   const step = lineHeight('body') + 5;
-  ['Front', 'Middle', 'Back'].forEach((name, row) => {
+  ROWS.forEach((name, row) => {
     const top = y + row * step;
     const entry = rows[row];
     const def = content.actions[entry.action];
@@ -121,7 +121,7 @@ export function rowActions(ui, content, x, y, w, rows, current = -1) {
     ui.text(entry.count === 1 ? '1 turn' : `${entry.count} turns`, x + w - 38, top + 5, { font: 'small', w: 34, align: 'right', color: entry.count ? C.gold : C.faint });
     ui.tip(`action:${x}:${top}`, x, top, w, step - 1, () => actionTip(content, entry));
   });
-  return 3 * step;
+  return ROWS.length * step;
 }
 
 /** Lines explaining a unit, for tooltips. */
@@ -176,20 +176,20 @@ function nameplate(ctx, unit, left, top, w, ch, max, leads) {
 }
 
 /**
- * The 3x3 grid as the squad sees it, front row on top. With `edit`, units can be dragged and cells clicked.
+ * The two rows of three as the squad sees them, front row on top. With `edit`, units can be dragged and cells clicked.
  * @param {{members: any[], unitOf: (id: string) => any, leaderId: string, selected?: string|null, edit?: any, cell?: [number, number], prefix?: string}} options
  */
-export function formation(ui, app, x, y, { members, unitOf, leaderId, selected, edit, cell = [66, 60], prefix = 'cell', onPick }) {
+export function formation(ui, app, x, y, { members, unitOf, leaderId, selected, edit, cell = [66, 90], prefix = 'cell', onPick }) {
   const [cw, ch] = cell;
   const sizeOf = (unit) => app.content.classes[unit.class].size;
-  for (let row = 0; row < 3; row++) {
+  for (let row = 0; row < ROWS.length; row++) {
     for (let col = 0; col < 3; col++) {
       const left = x + col * cw;
       const top = y + row * ch;
       const occupant = members.find((m) => m.row === row && (m.col === col || (m.col + 1 === col && sizeOf(unitOf(m.unitId)) === 2)));
       const plate = (ctx, look = {}) => {
         rect(ctx, left, top, cw - 2, ch - 2, C.ink);
-        rect(ctx, left + 1, top + 1, cw - 4, ch - 4, look.drop === true ? '#30553c' : typeof look.drop === 'string' ? '#5e1c22' : look.hover && edit ? C.panelLit : row === 0 ? '#2c2740' : row === 1 ? '#262236' : '#201c2d');
+        rect(ctx, left + 1, top + 1, cw - 4, ch - 4, look.drop === true ? '#30553c' : typeof look.drop === 'string' ? '#5e1c22' : look.hover && edit ? C.panelLit : row === 0 ? '#2c2740' : '#201c2d');
         if (!occupant && edit) {
           rect(ctx, left + cw / 2 - 4, top + ch / 2 - 1, 6, 1, C.faint);
           rect(ctx, left + cw / 2 - 2, top + ch / 2 - 3, 1, 5, C.faint);
@@ -198,7 +198,7 @@ export function formation(ui, app, x, y, { members, unitOf, leaderId, selected, 
       if (!edit) ui.paint(plate);
       else if (!occupant) {
         ui.hot({
-          id: `${prefix}:${row}:${col}`, x: left, y: top, w: cw - 2, h: ch - 2, label: `${['front', 'middle', 'back'][row]} ${col + 1}`,
+          id: `${prefix}:${row}:${col}`, x: left, y: top, w: cw - 2, h: ch - 2, label: `${ROWS[row].toLowerCase()} ${col + 1}`,
           draw: plate, tip: edit.emptyTip?.(row, col), onClick: () => edit.onCell(row, col),
           drop: (payload) => edit.drop(payload, row, col), onDrop: (payload) => edit.onDrop(payload, row, col),
         });
@@ -214,7 +214,7 @@ export function formation(ui, app, x, y, { members, unitOf, leaderId, selected, 
     const max = app.ask.stats(unit.id).hp;
     const draw = (ctx, look = {}) => {
       const on = selected === unit.id;
-      rect(ctx, left + 1, top + 1, w - 2, ch - 4, look.drop === true ? '#30553c' : typeof look.drop === 'string' ? '#5e1c22' : on ? '#53331a' : look.hover ? C.panelLit : ['#2c2740', '#262236', '#201c2d'][member.row]);
+      rect(ctx, left + 1, top + 1, w - 2, ch - 4, look.drop === true ? '#30553c' : typeof look.drop === 'string' ? '#5e1c22' : on ? '#53331a' : look.hover ? C.panelLit : ['#2c2740', '#201c2d'][member.row]);
       ctx.save();
       ctx.beginPath();
       ctx.rect(left + 1, top + 1, w - 2, ch - 4);

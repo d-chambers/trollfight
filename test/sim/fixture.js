@@ -6,11 +6,11 @@ const BASE = { hp: 100, str: 30, vit: 10, int: 20, men: 10, agi: 20, dex: 20 };
 const GROWTH = { hp: 5, str: 1, vit: 1, int: 1, men: 1, agi: 1, dex: 1 };
 
 const table = (list) => Object.fromEntries(list.map((entry) => [entry.id, entry]));
-const same = (action) => [0, 1, 2].map(() => ({ action, count: 2 }));
+const same = (action) => [0, 1].map(() => ({ action, count: 2 }));
 
 const kind = (id, extra = {}) => ({
   id, name: id, side: 'both', size: 1, tags: [], move: 'foot', canLead: true, base: BASE, growth: GROWTH, resist: {},
-  rows: [{ action: 'hit', count: 2 }, { action: 'hit', count: 1 }, { action: 'throw', count: 1 }],
+  rows: [{ action: 'hit', count: 2 }, { action: 'throw', count: 1 }],
   slots: ['weapon', 'accessory'], equipKinds: { weapon: ['blade'], accessory: ['charm'] }, abilities: [],
   alignment: 50, charisma: 50, cost: 20, hireCost: 100, promotions: [], ...extra,
 });
@@ -66,7 +66,7 @@ const rules = {
     { when: { type: 'always' }, ending: 'plain', sceneId: 'plain_end' },
   ],
   battle: {
-    rounds: 3, orderSpread: 12, damageScale: 1.35, damageSpread: 0.1, coveredDamage: 0.7, coveredAccuracy: 15,
+    rounds: 3, orderSpread: 12, damageScale: 1.35, damageSpread: 0.1,
     physicalHit: 0.6, magicHit: 0.3, minHit: 25, maxHit: 98, leaderlessDamage: 0.9, leaderlessAccuracy: 5,
     zealDamage: 1.1, friendDamage: 1.2, rageDamage: 1.25, weakenDealt: 0.8, weakenTaken: 1.15, inspiredDamage: 1.2, shieldedDamage: 0.8,
     guardChance: 35, guardDamage: 0.7, leaderTacticAccuracy: 8, critBase: 4, critFrom: 20, critPerDex: 0.15, critKeen: 8, critDamage: 1.5,
@@ -119,6 +119,7 @@ const base = {
     action('cudgel'),
     action('trip', { status: 'stun', statusChance: 90, power: 10 }),
     action('sweep', { area: 'row' }),
+    action('charge', { area: 'column' }),
     action('call', { kind: 'raise', target: 'ally', power: 50 }),
     action('cheer', { kind: 'buff', target: 'ally', area: 'row', status: 'inspired', statusChance: 100, power: 0, accuracy: 100 }),
     action('throw', { kind: 'ranged', power: 60 }),
@@ -155,7 +156,7 @@ const base = {
   }))),
   squads: table([
     { id: 'own', name: 'Own', members: [{ character: 'leader', row: 0, col: 1, leader: true }, { class: 'thug', level: 1, row: 0, col: 0 }] },
-    { id: 'second', name: 'Second', members: [{ character: 'pal', row: 0, col: 1, leader: true }, { class: 'monk', level: 1, row: 2, col: 1 }] },
+    { id: 'second', name: 'Second', members: [{ character: 'pal', row: 0, col: 1, leader: true }, { class: 'monk', level: 1, row: 1, col: 1 }] },
   ]),
   maps: { field, last: { ...field, id: 'last', name: 'Last', unlocks: [], onWin: [{ type: 'flag', flag: 'good', value: true }] } },
   story: {

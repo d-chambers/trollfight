@@ -57,7 +57,7 @@ export const TACTICS = [
 ];
 export const tacticName = (id) => TACTICS.find((t) => t.id === id)?.name ?? id;
 
-export const ROWS = ['Front', 'Middle', 'Back'];
+export const ROWS = ['Front', 'Back'];
 
 /** On the button that sends a squad to safety. */
 export const backTo = ({ name }) => `Back to ${name.replace(/^The /, '')}`;

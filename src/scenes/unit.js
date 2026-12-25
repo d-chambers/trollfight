@@ -8,7 +8,7 @@ import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { drawLine, lineHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
-import { ELEMENTS, MOVES, plural, reason, signed, SLOTS, STATS, why } from '../ui/words.js';
+import { ELEMENTS, MOVES, plural, reason, ROWS, signed, SLOTS, STATS, why } from '../ui/words.js';
 
 /** What an item does, as short lines. */
 export function itemLines(app, item) {
@@ -243,7 +243,7 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
         });
         next.rows.forEach((entry, row) => {
           const here = row === standing;
-          ui.text(['Front', 'Middle', 'Back'][row], x + 5, y + 66 + row * 10, { font: 'small', color: here ? C.gold : C.faint, w: 30 });
+          ui.text(ROWS[row], x + 5, y + 66 + row * 10, { font: 'small', color: here ? C.gold : C.faint, w: 30 });
           ui.text(`${content.actions[entry.action].name}, ${plural(entry.count, 'turn')}`, x + 37, y + 66 + row * 10, { font: 'small', color: here ? C.text : C.dim, w: 112, tip: actionTip(content, entry) });
         });
         const refused = why(session.check({ type: 'promote', unitId: id, classId }));

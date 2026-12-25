@@ -19,7 +19,7 @@ export const BAD_STATUS = new Set(['poison', 'sleep', 'stun', 'charm', 'weaken']
 function spot(side, row, col, size) {
   const across = col + (size === 2 ? 0.5 : 0);
   const lane = side === 'left' ? across : 2 - across;
-  const x = 266 - row * 86 - lane * 12;
+  const x = 258 - row * 112 - lane * 12;
   // Far enough apart that a health bar clears the head of whoever stands in front.
   return { x: side === 'left' ? x : 640 - x, y: 176 + lane * 61 };
 }

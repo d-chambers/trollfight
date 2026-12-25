@@ -82,7 +82,7 @@
  * @property {Stats} base               at level 1
  * @property {Stats} growth             average gain per level
  * @property {Object<Element, number>} resist  percent removed; missing is 0, negative is weak
- * @property {[RowAction, RowAction, RowAction]} rows  front, middle, back
+ * @property {[RowAction, RowAction]} rows  front, back
  * @property {Slot[]} slots
  * @property {Object<Slot, string[]>} equipKinds  ItemDef.kind values each slot accepts
  * @property {string[]} abilities       passive rule codes defined in docs/GDD.md, e.g. 'shield_allies'
@@ -110,7 +110,7 @@
  * @typedef {Object} ActionDef
  * @property {Id} id
  * @property {string} name
- * @property {'melee'|'ranged'|'magic'|'heal'|'status'|'buff'|'raise'} kind  melee may hit anyone, but a target behind a living squadmate in its column is covered (GDD)
+ * @property {'melee'|'ranged'|'magic'|'heal'|'status'|'buff'|'raise'} kind  melee reaches the back row only when nobody living stands in front (GDD)
  * @property {Element} element
  * @property {number} power             percent of the attacking stat
  * @property {number} accuracy          percent before evasion
@@ -194,7 +194,7 @@
  * @property {number} alignment
  * @property {number} charisma
  * @property {Partial<Stats>} stats     added to hearthlord's stats
- * @property {[RowAction, RowAction, RowAction]} rows  replaces hearthlord's rows
+ * @property {[RowAction, RowAction]} rows  replaces hearthlord's rows
  * @property {Id[]} squads              starting squads (SquadTemplate ids); the first contains `leader`
  * @property {Id[]} reserve             class ids of starting units outside squads
  * @property {Object<Id, number>} items
@@ -595,7 +595,7 @@
  * @property {Stats} stats              final: equipment, night, alignment, luck, leader charisma and banner already counted
  * @property {Element} element          of its physical attacks, or of its magic for classes with ability `channel`
  * @property {Object<Element, number>} resist
- * @property {[RowAction, RowAction, RowAction]} rows
+ * @property {[RowAction, RowAction]} rows
  * @property {number} alignment
  */
 

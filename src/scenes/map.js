@@ -912,20 +912,20 @@ export function mapScene(app) {
     panelFrame(ui, own && !entry.routed ? () => { aiming = true; } : undefined);
     // Tiny formation, front row on top.
     ui.paint((ctx) => {
-      for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) rect(ctx, x + 8 + col * 16, y + 8 + row * 16, 15, 15, C.shade);
+      for (let row = 0; row < 2; row++) for (let col = 0; col < 3; col++) rect(ctx, x + 8 + col * 16, y + 16 + row * 16, 15, 15, C.shade);
       for (const member of squad.members) {
         const unit = ask.unit(member.unitId);
         const mw = content.classes[unit.class].size * 16 - 1;
         const max = ask.stats(unit.id).hp;
         const px = x + 8 + member.col * 16;
-        const py = y + 8 + member.row * 16;
+        const py = y + 16 + member.row * 16;
         rect(ctx, px, py, mw, 15, C.panelLit);
         if (unit.hp > 0) frameIn(ctx, getPortrait(ask.portraitId(unit), { palette: unit.palette }), px, py, mw, 12, { scale: 0.25 });
         rect(ctx, px, py + 12, Math.round((mw * unit.hp) / max), 3, unit.hp * 2 <= max ? C.hpMid : C.hp);
         if (unit.id === squad.leaderId) outline(ctx, px, py, mw, 15, C.gold);
       }
     });
-    ui.tip('formation', x + 8, y + 8, 48, 48, 'The front row is on top. The leader has a gold frame.');
+    ui.tip('formation', x + 8, y + 16, 48, 32, 'The front row is on top. The leader has a gold frame.');
     const info = ask.squad(selected);
     ui.side(entry.side, x + 62, y + 8, SIDE[entry.side].name);
     ui.text(squad.name, x + 75, y + 6, { color: C.gold, w: 128 });

@@ -125,10 +125,10 @@ function createPlayer(content, game, style, rng) {
 
   /** Shooters and casters go behind; everyone else in front. */
   function rowFor(unit) {
-    if (chance(rng, style.whim)) return pick(rng, [0, 1, 2]);
+    if (chance(rng, style.whim)) return pick(rng, [0, 1]);
     const rows = sim.unitActions(content, game, unit.id);
     const worth = ({ action, count }) => count * (content.actions[action].kind === 'melee' ? 1 : 1.3);
-    return worth(rows[2]) >= worth(rows[0]) ? 2 : 0;
+    return worth(rows[1]) >= worth(rows[0]) ? 1 : 0;
   }
 
   /** Clears the fallen out of a squad, and finds it a new leader if it needs one. */
@@ -165,7 +165,7 @@ function createPlayer(content, game, style, rng) {
       // Placing on someone would swap them out, and a large unit covers the next column too.
       const isFree = (row, col) => !game.squads[squadId].members.some((member) => member.row === row
         && member.col < col + sizeOf(unit.id) && col < member.col + sizeOf(member.unitId));
-      return [first, first === 0 ? 1 : 0, 2 - first].some((row) => [1, 0, 2].some((col) =>
+      return [first, 1 - first].some((row) => [1, 0, 2].some((col) =>
         isFree(row, col) && attempt({ type: 'placeUnit', unitId: unit.id, squadId, row, col })));
     };
     const hire = () => {
@@ -357,7 +357,7 @@ function createPlayer(content, game, style, rng) {
     add('tactic', tactic);
     if (input.card) add('card', input.card);
     const large = units.filter((unit) => content.classes[unit.class].size === 2).length;
-    add('shape', `${[0, 1, 2].map((row) => units.filter((unit) => unit.row === row).length).join('-')}${large ? ` (${large} large)` : ''}`);
+    add('shape', `${[0, 1].map((row) => units.filter((unit) => unit.row === row).length).join('-')}${large ? ` (${large} large)` : ''}`);
   }
 
   /** Plays until the map is won or lost, or `maxDays` have gone by. */

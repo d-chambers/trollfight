@@ -27,8 +27,6 @@ export const rules = {
     orderSpread: 12,
     damageScale: 1.35,
     damageSpread: 0.1,
-    coveredDamage: 0.7,
-    coveredAccuracy: 15,
     physicalHit: 0.6,
     magicHit: 0.3,
     minHit: 25,

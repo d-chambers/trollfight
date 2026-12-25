@@ -1,4 +1,4 @@
-// Squads: the 3x3 grid, leaders, and moving units between squads and the reserve.
+// Squads: the grid of two rows by three, leaders, and moving units between squads and the reserve.
 
 import { canLead } from './units.js';
 import { changeItem, emit, nextSquadId, squadHolding, squadOf, unitOf } from './state.js';
@@ -14,7 +14,21 @@ export function cellsOf(size, row, col) {
 }
 
 export function isCell(size, row, col) {
-  return Number.isInteger(row) && Number.isInteger(col) && row >= 0 && row <= 2 && col >= 0 && col <= 3 - size;
+  return Number.isInteger(row) && Number.isInteger(col) && row >= 0 && row <= 1 && col >= 0 && col <= 3 - size;
+}
+
+/** Gives a place of their own to those who share one, as near to it as there is. A large unit goes first, as it fits in fewer. */
+export function seatEveryone(content, game, squad) {
+  const taken = new Set();
+  const sizeFor = ({ unitId }) => content.classes[unitOf(game, unitId)?.class]?.size ?? 1;
+  for (const member of squad.members.toSorted((a, b) => sizeFor(b) - sizeFor(a))) {
+    const size = sizeFor(member);
+    const places = [member.col, 1, 0, 2].map((col) => ({ row: member.row, col })).concat([1, 0, 2].map((col) => ({ row: 1 - member.row, col })));
+    const free = places.find(({ row, col }) => isCell(size, row, col) && cellsOf(size, row, col).every((cell) => !taken.has(cell)));
+    if (!free) continue; // more than a squad can hold: the save is refused elsewhere
+    Object.assign(member, free);
+    for (const cell of cellsOf(size, free.row, free.col)) taken.add(cell);
+  }
 }
 
 /** Why a line-up is not legal, or null. `members` is `{unitId, row, col}[]`. */

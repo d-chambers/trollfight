@@ -1,8 +1,11 @@
 // Brings saves of older builds up to date. Each function takes the data of one version and returns that of the next.
 
+import { createBattle } from './battle.js';
 import { repairDialogue } from './dialogue.js';
 import { openSideMaps } from './mapstate.js';
+import { seatEveryone } from './squads.js';
 import { livingArmy } from './state.js';
+import { battleSide } from './units.js';
 
 /** Version 1 to 2: sieges, setbacks, defeats and pursuit. Later builds of version 1 had some of these fields already. */
 export function toVersion2(game) {
@@ -38,10 +41,31 @@ export function toVersion5(game) {
 }
 
 /**
- * Fits a loaded save to the content as it is now, whatever its version: its scenes may have been rewritten, and optional
- * maps may have been added where it stands.
+ * Version 5 to 6: squads stand in two rows instead of three. The middle row joins the back one, or the front one where nobody
+ * stood there. `repairSave` parts those who end up in one place, and starts a fight in progress again.
+ */
+export function toVersion6(game) {
+  const inTwoRows = (squads) => Object.fromEntries(Object.entries(squads).map(([id, squad]) => {
+    const front = Math.min(...squad.members.map((member) => member.row));
+    return [id, { ...squad, members: squad.members.map((member) => ({ ...member, row: member.row === front ? 0 : 1 })) }];
+  }));
+  const map = game.map && { ...game.map, squads: inTwoRows(game.map.squads), battle: game.map.battle && { input: game.map.battle.input } };
+  return { ...game, squads: inTwoRows(game.squads), map };
+}
+
+/**
+ * Fits a loaded save to the content as it is now, whatever its version: its scenes may have been rewritten, optional
+ * maps may have been added where it stands, and a fight by older rules starts again.
  */
 export function repairSave(content, game) {
+  const { map } = game;
+  for (const squad of [...Object.values(game.squads), ...Object.values(map?.squads ?? {})]) seatEveryone(content, game, squad);
+  if (map?.battle && !map.battle.fighters) {
+    const { left, right } = map.contact;
+    map.battle = createBattle(content, {
+      ...map.battle.input, left: battleSide(content, game, left, 'player'), right: battleSide(content, game, right, map.deployed[right].side),
+    });
+  }
   // The King rises once, in his hall or on the road. Before version 5 only the hall was recorded.
   if (game.map?.events.king_rises) game.map.events.king_carried = true;
   openSideMaps(content, game);

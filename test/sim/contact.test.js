@@ -257,7 +257,7 @@ function trio(extra = three) {
   for (const [index, kind] of ['pal', 'mage'].entries()) {
     const { id } = play.unit(kind);
     for (const squad of Object.values(play.game.squads)) if (squad.id !== play.own) delete play.game.squads[squad.id];
-    members.push({ unitId: id, row: 2, col: index });
+    members.push({ unitId: id, row: 1, col: index });
     play.unit(kind).charisma = 40 + index * 30;
   }
   assert.ok(play.until(() => play.game.map.battle));

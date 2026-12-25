@@ -3,7 +3,6 @@
 import { chance, createRng, pick, random } from '../core/rng.js';
 import { clamp } from './state.js';
 
-const ROWS = [0, 1, 2];
 const PHYSICAL = ['melee', 'ranged'];
 const other = (side) => (side === 'left' ? 'right' : 'left');
 
@@ -55,10 +54,11 @@ function attackStat(one, kind) {
   return statOf(one, 'int');
 }
 
-/** A living squadmate ahead in the same column covers a unit from melee. */
-const isCovered = (target, team) =>
-  team.some((mate) => mate !== target && mate.fighter.row < target.fighter.row
-    && columnsOf(mate).some((col) => columnsOf(target).includes(col)));
+/** Whom a blow can reach: melee gets no further than the front row while anyone living stands in it. */
+function reachable(action, foes) {
+  const front = foes.filter((one) => one.fighter.row === 0);
+  return action.kind === 'melee' && front.length > 0 ? front : foes;
+}
 
 const log = (battle, event) => void battle.log.push(event);
 
@@ -171,10 +171,6 @@ function estimate(content, battle, view, source, target, action) {
   }
   if (!led) hit -= rules.leaderlessAccuracy;
   if (battle.tactics[source.side] === 'leader' && action.area === 'one') hit -= rules.leaderTacticAccuracy;
-  if (action.kind === 'melee' && isCovered(target, view.living(target.side))) {
-    damage *= rules.coveredDamage;
-    hit -= rules.coveredAccuracy;
-  }
   return { damage: Math.max(0, damage), hit: clamp(hit, rules.minHit, rules.maxHit), element };
 }
 
@@ -198,7 +194,7 @@ function threatOf(content, one) {
 
 /** Chooses a target by tactic; returns everyone the action will reach. */
 function chooseTargets(content, battle, view, source, action) {
-  const foes = view.living(other(source.side));
+  const foes = reachable(action, view.living(other(source.side)));
   const tactic = battle.tactics[source.side];
   const total = (target, column) => inArea(target, foes, action.area, column).reduce((sum, one) => {
     const { damage, hit } = estimate(content, battle, view, source, one, action);
@@ -211,13 +207,8 @@ function chooseTargets(content, battle, view, source, action) {
     if (tactic === 'weak') return (-Math.ceil(target.fighter.hp / Math.max(damage, 1)) * 1000) / hit;
     return threatOf(content, target) * Math.min(1, (damage * hit) / 100 / target.fighter.hp);
   };
-  let candidates = foes;
-  if (action.kind === 'melee' && tactic === 'strong') {
-    const open = foes.filter((one) => !isCovered(one, foes));
-    if (open.length > 0) candidates = open;
-  }
   let best = null;
-  for (const target of candidates) {
+  for (const target of foes) {
     for (const column of action.area === 'column' ? columnsOf(target) : [target.fighter.col]) {
       const value = score(target, column);
       if (!best || value > best.value || (value === best.value && target.id < best.target.id)) best = { value, target, column };
@@ -369,8 +360,8 @@ function actRaise(rules, battle, view, source, action) {
 function actBuff(rules, battle, view, source, action) {
   const useful = (one) => one !== source && one.fighter.actionsLeft > 0 && !hasStatus(one, action.status);
   const mates = view.living(source.side).filter(useful);
-  const row = ROWS.find((index) => mates.some((one) => one.fighter.row === index));
-  if (row === undefined) return false;
+  if (mates.length === 0) return false;
+  const row = Math.min(...mates.map((one) => one.fighter.row));
   const targets = action.area === 'all' ? mates : mates.filter((one) => one.fighter.row === row);
   announce(battle, source, action, targets);
   for (const target of targets) setStatus(battle, target, action.status, rules.statusRounds[action.status]);
@@ -523,7 +514,7 @@ export function playCard(content, battle, side, cardId) {
   log(battle, { type: 'card', cardId });
   if (effect.type === 'end') return finish(content, battle, 'card');
   if (effect.type === 'swap') {
-    for (const one of swappable(view.team(other(side)))) moveToRow(battle, one, 2 - one.fighter.row);
+    for (const one of swappable(view.team(other(side)))) moveToRow(battle, one, 1 - one.fighter.row);
     battle.swapEnds = battle.round + rules.swapRounds;
     return settle(content, battle);
   }
@@ -558,7 +549,7 @@ function swappable(team) {
   for (;;) {
     const staying = team.filter((one) => !moving.includes(one));
     const free = moving.filter((one) => !staying.some((mate) =>
-      mate.fighter.row === 2 - one.fighter.row && columnsOf(mate).some((col) => columnsOf(one).includes(col))));
+      mate.fighter.row === 1 - one.fighter.row && columnsOf(mate).some((col) => columnsOf(one).includes(col))));
     if (free.length === moving.length) return free;
     moving = free;
   }

@@ -75,7 +75,7 @@ function createChecks(content, say) {
   const classOf = (member) => member.class ?? content.characters[member.character]?.class;
 
   function rows(where, list) {
-    if (list?.length !== 3) return say(where, 'needs three rows');
+    if (list?.length !== 2) return say(where, 'needs two rows');
     list.forEach((row, index) => {
       needs('actions', `${where}[${index}]`, row.action);
       if (!Number.isInteger(row.count) || row.count < 1) say(`${where}[${index}]`, 'count must be 1 or more');

@@ -226,7 +226,7 @@ test('what an item would change for a unit, down to the element of each row', ()
   });
   const effect = (kind, itemId) => sim.equipEffect(play.content, play.game, play.unit(kind).id, itemId);
   const before = JSON.stringify(play.game);
-  const all = [0, 1, 2].map((row) => ({ row, from: 'fire', to: 'frost' }));
+  const all = [0, 1].map((row) => ({ row, from: 'fire', to: 'frost' }));
   assert.deepEqual(effect('mage', 'bead'), { stats: {}, resist: {}, elements: all, useful: true });
   assert.deepEqual(effect('thug', 'bead'), { stats: {}, resist: {}, elements: [], useful: false });
   assert.deepEqual(effect('thug', 'cloak'), { stats: { agi: -1 }, resist: { fire: 20 }, elements: [], useful: true });

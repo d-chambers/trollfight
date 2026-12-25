@@ -6,7 +6,7 @@ import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { drawLine, lineHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
-import { alignmentWord, MOVES, plural, reason, TACTICS, why } from '../ui/words.js';
+import { alignmentWord, MOVES, plural, reason, ROWS, TACTICS, why } from '../ui/words.js';
 import { askName, confirm } from './dialogs.js';
 import { shopScene } from './shop.js';
 import { unitScene } from './unit.js';
@@ -105,7 +105,7 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
     const unit = session.game.units[id];
     const before = new Set(Object.keys(session.game.squads));
     const col = content.classes[unit.class].size === 2 ? 0 : 1;
-    if (act(app, { type: 'createSquad', unitId: id, row: 1, col })) {
+    if (act(app, { type: 'createSquad', unitId: id, row: 0, col })) {
       current = Object.keys(session.game.squads).find((key) => !before.has(key));
       selected = id;
       creating = null;
@@ -189,7 +189,7 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
     ui.button({ id: 'rename', x: 340, y: 33, w: 34, h: 14, font: 'small', label: 'Name', style: 'plain', tip: 'Rename this squad', onClick: () => askName(app, { title: 'Name this squad', value: entry.name, max: 18, onDone: (name) => act(app, { type: 'renameSquad', squadId: entry.id, name }) }) });
     ui.text('Enemy this way', 162, 50, { font: 'small', color: C.faint, w: 218, align: 'center' });
     ui.paint((ctx) => { for (let i = 0; i < 4; i++) { rect(ctx, 214 - i, 52 + i, 1 + i * 2, 1, C.faint); rect(ctx, 327 - i, 52 + i, 1 + i * 2, 1, C.faint); } });
-    ['Front', 'Middle', 'Back'].forEach((name, row) => ui.text(name.slice(0, 1), 167, 84 + row * 60, { color: C.dim, w: 10, tip: { title: `${name} row`, text: ['Hits hardest up close, and shelters whoever stands behind.', 'Sheltered by the front row. Fewer or weaker blows for fighters.', 'Safest. Best for archers, casters and healers.'][row] } }));
+    ROWS.forEach((name, row) => ui.text(name.slice(0, 1), 167, 99 + row * 90, { color: C.dim, w: 10, tip: { title: `${name} row`, text: ['Hits hardest up close. While anyone here stands, no melee attack reaches the row behind.', 'Out of reach of melee while the front row stands. Best for archers, casters and healers.'][row] } }));
     formation(ui, app, 178, 60, {
       members: entry.members, unitOf: (id) => session.game.units[id], leaderId: entry.leaderId, selected,
       edit: {
@@ -281,7 +281,7 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
         const canLead = content.characters[unit.character]?.canLead ?? content.classes[unit.class].canLead;
         unitRow(ui, app, unit, x, y, w, 26, {
           id: `reserve:${unit.id}`, selected: selected === unit.id, right: content.classes[unit.class].size === 2 ? '2 slots' : '',
-          disabled: creating ? why(session.check({ type: 'createSquad', unitId: unit.id, row: 1, col: content.classes[unit.class].size === 2 ? 0 : 1 })) || (canLead ? false : reason('cannot_lead')) : false,
+          disabled: creating ? why(session.check({ type: 'createSquad', unitId: unit.id, row: 0, col: content.classes[unit.class].size === 2 ? 0 : 1 })) || (canLead ? false : reason('cannot_lead')) : false,
           onClick: () => (creating ? makeSquad(unit.id) : (selected = selected === unit.id ? null : unit.id)),
           onRight: () => open(app, unitScene(app, unit.id)),
           drag: () => ({ unitId: unit.id }), ghost: unitGhost(app, unit),
@@ -295,6 +295,6 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
       id: 'dismiss', x: 390, y: 330, w: 118, h: 19, label: 'Let go', style: 'danger', disabled: !free ? 'Pick a unit in reserve first.' : why(session.check({ type: 'dismiss', unitId: selected })),
       onClick: () => confirm(app, { title: `Let ${unit.name} go?`, text: 'They leave the company for good, with nothing but their hat.', yes: 'Let go', danger: true, onYes: () => { if (act(app, { type: 'dismiss', unitId: unit.id })) selected = null; } }),
     });
-    ui.button({ id: 'lead', x: 512, y: 330, w: 118, h: 19, label: 'Lead new squad', disabled: !free ? 'Pick a unit in reserve first.' : why(session.check({ type: 'createSquad', unitId: selected, row: 1, col: content.classes[unit.class].size === 2 ? 0 : 1 })), onClick: () => makeSquad(selected) });
+    ui.button({ id: 'lead', x: 512, y: 330, w: 118, h: 19, label: 'Lead new squad', disabled: !free ? 'Pick a unit in reserve first.' : why(session.check({ type: 'createSquad', unitId: selected, row: 0, col: content.classes[unit.class].size === 2 ? 0 : 1 })), onClick: () => makeSquad(selected) });
   }
 }

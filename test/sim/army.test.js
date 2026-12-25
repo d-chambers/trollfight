@@ -64,7 +64,7 @@ test('squads keep to the grid, five slots and a leader', () => {
   play.game.gold = 10000;
   const mage = play.unit('mage').id;
   const place = (unitId, row, col) => ({ type: 'placeUnit', unitId, squadId: play.own, row, col });
-  assert.equal(play.why(place(mage, 3, 0)), 'bad_cell');
+  assert.equal(play.why(place(mage, 2, 0)), 'bad_cell');
   assert.equal(play.why(place(mage, 0, 1)), 'leader_in_the_way', 'the leader cannot be pushed out');
   assert.equal(play.why({ type: 'removeUnit', unitId: play.game.leaderId }), 'needs_leader');
   assert.equal(play.why({ type: 'removeUnit', unitId: mage }), 'no_effect');
@@ -72,8 +72,9 @@ test('squads keep to the grid, five slots and a leader', () => {
     play.do({ type: 'hire', classId: 'giant' });
     return Object.values(play.game.units).at(-1).id;
   });
-  play.do(place(giants[0], 2, 1));
-  assert.equal(play.why(place(giants[1], 1, 1)), 'squad_full');
+  play.do(place(giants[0], 1, 1));
+  play.do(place(mage, 0, 2));
+  assert.equal(play.why(place(play.unit('monk').id, 1, 0)), 'squad_full');
   assert.equal(play.why(place(giants[1], 1, 2)), 'bad_cell');
   assert.equal(play.why({ type: 'createSquad', unitId: giants[1], row: 0, col: 0 }), 'cannot_lead');
 });
@@ -220,7 +221,7 @@ test('a squad on the map cannot be rearranged', () => {
   for (const command of [
     { type: 'removeUnit', unitId: recruitOf(play).id },
     { type: 'disbandSquad', squadId: play.own },
-    { type: 'placeUnit', unitId: play.unit('mage').id, squadId: play.own, row: 2, col: 2 },
+    { type: 'placeUnit', unitId: play.unit('mage').id, squadId: play.own, row: 1, col: 2 },
     { type: 'equip', unitId: play.game.leaderId, slot: 'weapon', itemId: 'blade' },
     { type: 'promote', unitId: recruitOf(play).id, classId: 'captain' },
   ]) assert.equal(play.why(command), 'squad_deployed', command.type);

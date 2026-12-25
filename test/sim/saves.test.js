@@ -9,8 +9,10 @@ import { applyEffects } from '../../src/sim/script.js';
 import { checkState } from './random.js';
 
 const folder = new URL('./saves/', import.meta.url);
-const load = ({ version, data }) => {
+const load = ({ version, data: saved }) => {
+  let data = structuredClone(saved);
   for (let v = version; v < sim.SAVE_VERSION; v++) data = sim.migrations[v](data);
+  sim.repairSave(content, data); // as the game does with every save it opens
   return data;
 };
 
@@ -49,6 +51,29 @@ for (const file of readdirSync(folder).filter((name) => name.endsWith('.json')))
     });
   }
 }
+
+test('squads of three rows stand in two, each in a place of their own, and a fight in progress starts again', () => {
+  const { version, saves } = JSON.parse(readFileSync(new URL('daa708c.json', folder), 'utf8'));
+  const { data } = saves.find((save) => save.when === 'battle');
+  const own = data.squads[data.map.contact.left];
+  const [a, b, c, d] = own.members;
+  Object.assign(a, { row: 0, col: 1 });
+  Object.assign(b, { row: 1, col: 1 });
+  Object.assign(c, { row: 2, col: 1 });
+  Object.assign(d, { row: 2, col: 2 });
+  const game = load({ version, data });
+  assert.deepEqual(sim.validateGame(content, game), []);
+  const { members } = game.squads[own.id];
+  assert.deepEqual(members.map((member) => member.row), [0, 1, 1, 1]);
+  assert.equal(new Set(members.map((member) => `${member.row}${member.col}`)).size, members.length);
+  const { battle } = game.map;
+  assert.deepEqual([battle.turns, battle.result], [0, null]);
+  for (const unit of [...battle.input.left.units, ...battle.input.right.units]) assert.equal(unit.rows.length, 2);
+
+  // With nobody in front, the middle row was the front.
+  own.members.forEach((member, i) => Object.assign(member, { row: i ? 2 : 1, col: i % 3 }));
+  assert.deepEqual(load({ version, data }).squads[own.id].members.map((member) => member.row), [0, 1, 1, 1]);
+});
 
 test('a migrated save has every field a new game has', () => {
   const { version, saves } = JSON.parse(readFileSync(new URL('daa708c.json', folder), 'utf8'));

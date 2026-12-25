@@ -252,7 +252,7 @@ const HELP = [
   ['The goal', 'The Parade holds this land. Send squads from your base, free the towns, and beat the commander who holds the far end. If your base falls, the map is lost. If you fall, you are back on your feet in the morning.'],
   ['The map', 'Click a base to deploy a squad. Click a squad, then a place, to send it there. Drag the map or push its edges to look around. Space pauses, and you can give orders while the clock is stopped.'],
   ['Battle', 'Squads fight on their own when they meet. You choose whom they aim for, when to play a tarot card and when to retreat. The side that deals more damage wins and pushes the other back.'],
-  ['Rows', 'Where a unit stands decides what it does. Fighters hit hardest in front, archers and casters at the back. The unit sheet shows all three rows for everyone.'],
+  ['Rows', 'Where a unit stands decides what it does. Melee cannot reach the back row until everyone in front has fallen. Arrows and magic can. The unit sheet shows both rows for everyone.'],
   ['Night and day', 'The risen are stronger at night. Kindly units are stronger by day.'],
   ['The risen', 'They are weak to fire and light. Felled by anything else, most stand up again after the battle, as long as one of their squad still stands.'],
   ['Kindness', 'Towns warm to a liberator as kind as they are. Killing the weak darkens a troll. Reputation is what people think of you, and it decides how this ends.'],

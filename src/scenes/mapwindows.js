@@ -58,7 +58,7 @@ export function deployScene(app, baseId) {
         const info = ask.squad(chosen);
         ui.text('Front row on top. Drag to rearrange.', 306, 60, { font: 'small', color: C.faint, w: 252, align: 'center' });
         formation(ui, app, 331, 71, {
-          members: squad.members, unitOf: ask.unit, leaderId: squad.leaderId, cell: [68, 57],
+          members: squad.members, unitOf: ask.unit, leaderId: squad.leaderId, cell: [68, 85],
           edit: {
             emptyTip: () => 'Drag someone here.', onCell: explain, onUnit: explain,
             drop: ({ unitId }, row, col) => why(session.check(placing(app, squad.id, unitId, row, col))) || true,
@@ -284,7 +284,7 @@ export function scoutScene(app, squadId) {
       const own = side === 'player';
       ui.window(40, 24, 560, 312, { title: `${squad.name}, ${SIDE[side].name}` });
       ui.text(own ? 'Front row on top, towards the enemy' : 'Their front row is on top', 52, 48, { font: 'small', color: C.faint, w: 206 });
-      formation(ui, app, 52, 60, { members: squad.members, unitOf: ask.unit, leaderId: squad.leaderId, selected: chosen, cell: [68, 60], onPick: (id) => { chosen = id; } });
+      formation(ui, app, 52, 60, { members: squad.members, unitOf: ask.unit, leaderId: squad.leaderId, selected: chosen, cell: [68, 90], onPick: (id) => { chosen = id; } });
       const info = ask.squad(squadId);
       const units = squad.members.map((m) => ask.unit(m.unitId));
       const average = Math.round(units.reduce((sum, unit) => sum + unit.level, 0) / units.length);

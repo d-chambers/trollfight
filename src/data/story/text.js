@@ -13,7 +13,7 @@ export const text = {
   tip_guard: 'Leave a squad at your base. If the base falls, the map is lost.',
   tip_tactic: "Choose whom your squad goes for. If the enemy's leader falls, the rest lose their order.",
   tip_result: 'The squad that dealt more damage wins. The loser is pushed back.',
-  tip_rows: 'A row changes what a fighter does and how often. Try a weak one somewhere else.',
+  tip_rows: 'Melee cannot reach the back row while anyone stands in front. Arrows and magic can.',
   tip_night: 'The risen are stronger at night. Stand still in a town you hold to heal, or meet them by day.',
   tip_temple: 'Temples heal a waiting squad, and can bring back the fallen for a price.',
   tip_cards: 'Each card acts once when drawn. Keep it to play in one battle.',

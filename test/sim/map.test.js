@@ -203,7 +203,7 @@ test('a player squad left without anybody who can lead walks home, and the base 
   const play = march((content) => void content.maps.field.enemies.push(foe('ogre', 7, 1, strong)));
   play.do({ type: 'deploy', squadId: play.second, siteId: 'home' });
   play.unit('pal').hp = 1;
-  play.game.squads[play.second].members.push({ unitId: play.unit('mage').id, row: 2, col: 2 });
+  play.game.squads[play.second].members.push({ unitId: play.unit('mage').id, row: 1, col: 2 });
   play.drop(play.second, 7, 1.5);
   play.unit('mage').stats.vit = 900;
   play.unit('monk').stats.vit = 900;

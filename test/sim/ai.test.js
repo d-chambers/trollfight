@@ -81,7 +81,7 @@ test('a battered squad falls back to a site of its own, heals, and goes out agai
 
 test('an enemy squad without its leader runs to its base, reforms once, and stands guard there', () => {
   const extra = { members: [
-    { class: 'thug', level: 1, row: 0, col: 1, leader: true }, { class: 'giant', level: 1, row: 2, col: 1 },
+    { class: 'thug', level: 1, row: 0, col: 1, leader: true }, { class: 'giant', level: 1, row: 1, col: 1 },
   ] };
   const play = withBand(extra, 7.3, 1.5);
   play.game.squads[play.own].tactic = 'leader';

@@ -7,7 +7,7 @@ import { duel, side, world } from './fixture.js';
 const content = world();
 const { base } = content.classes.thug;
 const of = (battle, type) => battle.log.filter((event) => event.type === type);
-const rowOf = (action, count = 2) => [0, 1, 2].map(() => ({ action, count }));
+const rowOf = (action, count = 2) => [0, 1].map(() => ({ action, count }));
 const stats = (changes) => ({ stats: { ...base, ...changes } });
 /** Plays one battle for each seed and returns them all. */
 const many = (count, make) => Array.from({ length: count }, (_, index) => sim.resolveBattle(content, { ...make(), seed: index + 1 }));
@@ -55,10 +55,37 @@ test('defence, resistance and a lost leader change damage by the rules\' share',
   about(() => ({ ...pair(), left: side(content, 'l', [['thug', 0, 1], ['thug', 0, 2, { hp: 0 }]], { leaderId: 'l1' }) }), 0.85, 'no leader');
 });
 
-test('melee is weaker against a covered unit than against one in the open', () => {
-  const line = (front) => duel(side(content, 'l', [['thug', 0, 1]], { tactic: 'leader' }), side(content, 'r', [['thug', 2, 1], ['thug', 0, front]]));
-  const taken = (front) => many(100, () => line(front)).reduce((sum, battle) => sum + 100 - battle.result.hp.r0, 0);
-  assert.ok(taken(1) < taken(0) * 0.75);
+test('melee reaches the back row only when nobody in front is left standing; everything else always does', () => {
+  // The one at the back is the leader and nearly down, so every tactic but `strong` would rather have him.
+  const line = (tactic, action) => duel(
+    side(content, 'l', [['thug', 0, 0, { rows: rowOf(action), ...stats({ str: 45 }) }], ['thug', 0, 1, { rows: rowOf(action), ...stats({ str: 45 }) }], ['thug', 0, 2, { rows: rowOf(action), ...stats({ str: 45 }) }]], { tactic }),
+    side(content, 'r', [['thug', 1, 1, { hp: 60 }], ['thug', 0, 0]]),
+  );
+  for (const tactic of ['best', 'weak', 'strong', 'leader']) {
+    let reached = 0;
+    for (const battle of many(40, () => line(tactic, 'hit'))) {
+      let front = true;
+      for (const event of battle.log) {
+        if (event.type === 'turn' && event.unitId.startsWith('l')) {
+          assert.deepEqual(event.targets, [front ? 'r1' : 'r0'], tactic);
+          if (!front) reached++;
+        }
+        if (event.type === 'death' && event.unitId === 'r1') front = false;
+      }
+    }
+    assert.ok(reached > 10, `${tactic}: the back row is open once the front has fallen`);
+  }
+  for (const action of ['throw', 'spark']) {
+    const first = of(many(1, () => line('leader', action))[0], 'turn').find((event) => event.unitId.startsWith('l'));
+    assert.deepEqual(first.targets, ['r0'], action);
+  }
+});
+
+test('a sweeping blow stays in the front row too, and an empty front row shelters nobody', () => {
+  const sweeper = side(content, 'l', [['thug', 0, 1, { rows: rowOf('charge'), ...stats({ agi: 99 }) }]], { tactic: 'leader' });
+  const targets = (line) => of(firstStep(sweeper, side(content, 'r', line)), 'turn')[0].targets.toSorted();
+  assert.deepEqual(targets([['thug', 1, 1], ['thug', 0, 1]]), ['r1'], 'down the file, but no further than the front');
+  assert.deepEqual(targets([['thug', 1, 1], ['thug', 0, 0, { hp: 0 }]]), ['r0'], 'the fallen are in nobody\'s way');
 });
 
 test('each tactic picks the target it promises', () => {
@@ -70,7 +97,7 @@ test('each tactic picks the target it promises', () => {
 test('a row attack reaches the whole row and nobody else', () => {
   const battle = firstStep(
     side(content, 'l', [['thug', 0, 1, { rows: rowOf('sweep'), ...stats({ agi: 99 }) }]]),
-    side(content, 'r', [['thug', 0, 0], ['thug', 0, 2], ['thug', 2, 1]]),
+    side(content, 'r', [['thug', 0, 0], ['thug', 0, 2], ['thug', 1, 1]]),
   );
   assert.deepEqual(of(battle, 'turn')[0].targets.toSorted(), ['r0', 'r1']);
 });
@@ -88,7 +115,7 @@ test('a stunned unit loses its next action', () => {
 });
 
 test('healers mend the worst hurt first, never past full, and attack when nobody is hurt', () => {
-  const healer = ['monk', 2, 1, stats({ agi: 99 })];
+  const healer = ['monk', 1, 1, stats({ agi: 99 })];
   const foe = side(content, 'r', [['thug', 0, 1]]);
   const hurt = side(content, 'l', [['thug', 0, 0, { hp: 10 }], ['thug', 0, 1, { hp: 60 }], healer]);
   assert.equal(of(firstStep(hurt, foe), 'heal')[0].target, 'l0');
@@ -99,7 +126,7 @@ test('healers mend the worst hurt first, never past full, and attack when nobody
 test('the dead are raised, but not after fire', () => {
   const raised = (action) => many(20, () => duel(
     side(content, 'l', [['thug', 0, 1, { rows: rowOf(action, 1), ...stats({ str: 500, int: 500, agi: 99, dex: 99 }) }]], { tactic: 'leader' }),
-    side(content, 'r', [['mage', 2, 1, { rows: rowOf('call'), ...stats({ agi: 0 }) }], ['ghoul', 0, 1, { hp: 1 }]], { leaderId: 'r1' }),
+    side(content, 'r', [['mage', 1, 1, { rows: rowOf('call'), ...stats({ agi: 0 }) }], ['ghoul', 0, 1, { hp: 1 }]], { leaderId: 'r1' }),
   )).filter((battle) => of(battle, 'raise').some((event) => event.source === 'r0')).length;
   assert.ok(raised('hit') > 10);
   assert.equal(raised('spark'), 0);
@@ -133,12 +160,12 @@ test('a damage card hurts every enemy and nobody else, and its kills have no kil
 });
 
 test('a swap card turns the enemy round for one round, and they keep their actions', () => {
-  const battle = sim.createBattle(content, duel(side(content, 'l', [['thug', 0, 1]]), side(content, 'r', [['thug', 0, 1], ['thug', 2, 0]])));
+  const battle = sim.createBattle(content, duel(side(content, 'l', [['thug', 0, 1]]), side(content, 'r', [['thug', 0, 1], ['thug', 1, 0]])));
   playCard(content, battle, 'left', 'turn');
-  assert.deepEqual(['r0', 'r1'].map((id) => battle.fighters[id].row), [2, 0]);
+  assert.deepEqual(['r0', 'r1'].map((id) => battle.fighters[id].row), [1, 0]);
   assert.equal(battle.fighters.r0.actionsLeft, 2);
   while (battle.round < 2) assert.ok(sim.stepBattle(content, battle));
-  assert.deepEqual(['r0', 'r1'].map((id) => battle.fighters[id].row), [0, 2]);
+  assert.deepEqual(['r0', 'r1'].map((id) => battle.fighters[id].row), [0, 1]);
 });
 
 test('a new tactic applies from then on', () => {
@@ -150,7 +177,7 @@ test('a new tactic applies from then on', () => {
 
 test('the log alone gives the final hit points, seeds repeat, and the input never changes', () => {
   const kinds = ['thug', 'mage', 'monk', 'ghoul', 'bird'];
-  const cells = [[0, 1], [0, 0], [2, 0], [2, 2], [1, 1]];
+  const cells = [[0, 1], [0, 0], [1, 0], [1, 2], [1, 1]];
   const line = (shift) => cells.map(([row, col], index) => [kinds[(index + shift) % 5], row, col]);
   for (let seed = 0; seed < 60; seed++) {
     const input = duel(side(content, 'l', line(seed)), side(content, 'r', line(seed * 3 + 1)), { seed });
@@ -169,7 +196,7 @@ test('a leader who fell and was raised does not lead again in that battle', () =
   const line = (leaderId) => duel(
     side(content, 'l', [['thug', 0, 0, stats({ str: 60, agi: 99 })]], { tactic: 'weak' }),
     side(content, 'r', [['ghoul', 0, 0, { hp: 5, resist: {} }], ['thug', 0, 1, stats({ str: 40, agi: 1 })],
-      ['thug', 2, 2, { rows: rowOf('call'), stats: { ...base, agi: 50 } }]], { leaderId }),
+      ['thug', 1, 2, { rows: rowOf('call'), stats: { ...base, agi: 50 } }]], { leaderId }),
   );
   const dealt = (leaderId) => many(60, () => line(leaderId)).filter((battle) => of(battle, 'raise').some((event) => event.target === 'r0'))
     .flatMap((battle) => of(battle, 'hit').filter((event) => event.source === 'r1' && !event.critical).map((event) => event.amount));
@@ -213,7 +240,7 @@ test('the result says why anyone did nothing useful, on either side', () => {
   const stopped = sim.createBattle(content, pair());
   retreatFrom(content, stopped, 'left');
   assert.deepEqual(stopped.result.idle.l0, { reason: 'cut_short', times: 2 });
-  const nurse = duel(side(content, 'l', [['monk', 2, 1], ['thug', 0, 1, { hp: 20 }]]), side(content, 'r', [['thug', 0, 1, proof]]));
+  const nurse = duel(side(content, 'l', [['monk', 1, 1], ['thug', 0, 1, { hp: 20 }]]), side(content, 'r', [['thug', 0, 1, proof]]));
   assert.ok(!('l0' in sim.resolveBattle(content, nurse).result.idle), 'healing is useful');
 });
 
