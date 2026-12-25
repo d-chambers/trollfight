@@ -539,6 +539,7 @@
  * @property {Point[]} path             remaining points, next first; empty is standing still
  * @property {'idle'|'moving'|'pushed'} state  pushed: being driven back, cannot be ordered or attacked
  * @property {'left'|'right'} facing
+ * @property {Id} [takes]             site it goes on to take once the pursuit is over
  * @property {number} readyTick         no battle before this tick, whatever anybody does
  * @property {number} captureTick       cannot take a site before this tick
  * @property {Id|null} lastFoe          squad it fought last
@@ -664,8 +665,8 @@
  */
 
 /**
- * path and hours: only from check, for move and pursue.
- * @typedef {{ok: true, path?: Point[], hours?: number} | {ok: false, reason: ReasonCode}} CommandResult
+ * path and hours: only from check, for move and pursue. takes: the site it would go on to take, for pursue.
+ * @typedef {{ok: true, path?: Point[], hours?: number, takes?: Id} | {ok: false, reason: ReasonCode}} CommandResult
  */
 
 /**
@@ -690,7 +691,7 @@
  *   | {type: 'freed', siteId: Id, squadId: Id, fit: 'great'|'good'|'poor'}
  *   | {type: 'ready', squadId: Id}
  *   | {type: 'routeLost', squadId: Id}
- *   | {type: 'pursuitEnded', squadId: Id, targetId: Id, reason: string}
+ *   | {type: 'pursuitEnded', squadId: Id, targetId: Id, reason: string, takes?: Id}
  *   | {type: 'mapLost', mapId: Id, reason: 'base_lost'}
  *   | {type: 'hour', day: number, hour: number}
  *   | {type: 'dawn', day: number}

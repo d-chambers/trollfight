@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as sim from '../../src/sim/index.js';
+import { applyEffects } from '../../src/sim/script.js';
 import { foe, march } from './fixture.js';
 import { checkState } from './random.js';
 
@@ -525,4 +526,88 @@ test('a beaten enemy squad does not heal', () => {
   play.squad('band').losses = 1;
   play.hours(2);
   assert.equal(unit.hp, hp);
+});
+
+/** The player's squad sent after `band`, which stands in the enemy's town. */
+function storming(change) {
+  const play = facing({ order: { type: 'hold' } }, at(1, 6), change);
+  play.drop('band', 4.5, 6.5);
+  play.squad('band').home = at(4, 6);
+  play.do({ type: 'pursue', squadId: play.own, targetId: 'band' });
+  return play;
+}
+const remove = (play, ...ids) => applyEffects(play.content, play.game, ids.map((squadId) => ({ type: 'removeSquad', squadId })));
+const holds = (play) => play.squad(play.own).siteId === 'town' && play.squad(play.own).state === 'idle' && play.game.map.sites.town.owner === 'player';
+
+test('a squad sent after the garrison of a town takes the town once they are beaten, also after a save and load', () => {
+  const play = storming();
+  assert.equal(play.squad(play.own).takes, 'town');
+  Object.assign(play.game, JSON.parse(JSON.stringify(play.game)));
+  assert.deepEqual(sim.validateGame(play.content, play.game), []);
+  assert.ok(play.until(() => play.game.map.battle));
+  settle(play, 'left', play.game.map.squads.band.members.map(({ unitId }) => unitId));
+  assert.ok(play.until(() => holds(play), 1000));
+  assert.deepEqual(play.seen('pursuitEnded'), [{ type: 'pursuitEnded', squadId: play.own, targetId: 'band', reason: 'gone', takes: 'town' }]);
+  assert.equal(play.seen('arrived').at(-1).siteId, 'town');
+  assert.ok(!('takes' in play.squad(play.own)));
+});
+
+test('it goes on into the town too when somebody else finishes the garrison, and stops there if the town is ours by then', () => {
+  for (const owner of ['enemy', 'player']) {
+    const play = storming();
+    play.hours(0.2);
+    remove(play, 'band');
+    play.game.map.sites.town.owner = owner;
+    assert.ok(play.until(() => holds(play), 1000), owner);
+    play.hours(1);
+    assert.ok(holds(play));
+  }
+});
+
+test('it goes back for a town the enemy has retaken meanwhile', () => {
+  const play = storming();
+  play.game.map.sites.town.owner = 'player';
+  play.hours(0.2);
+  Object.assign(play.game.map.sites.town, { owner: 'enemy', retaken: 1 });
+  remove(play, 'band');
+  assert.ok(play.until(() => holds(play), 1000));
+});
+
+test('a garrison that leaves its town is followed first, and the town comes after', () => {
+  const play = storming();
+  play.squad(play.own).readyTick = play.squad('band').readyTick = 1e9;
+  play.squad('band').home = at(9, 6);
+  assert.ok(play.until(() => play.squad('band').x > 9 && play.squad(play.own).x > 7, 3000), 'on its heels, past the town');
+  assert.equal(play.squad(play.own).pursuing, 'band');
+  remove(play, 'band');
+  assert.ok(play.until(() => holds(play), 3000));
+});
+
+test('a new order, or a defeat, ends the errand to the town', () => {
+  for (const order of [{ type: 'move', to: at(1, 1) }, { type: 'stop' }, { type: 'pursue', targetId: 'far' }]) {
+    const play = storming((content) => void content.maps.field.enemies.push(foe('far', 7, 1)));
+    play.do({ ...order, squadId: play.own });
+    assert.ok(!('takes' in play.squad(play.own)), order.type);
+    remove(play, 'band', 'far');
+    play.hours(4);
+    assert.equal(play.game.map.sites.town.owner, 'enemy', order.type);
+  }
+  const beaten = storming();
+  assert.ok(beaten.until(() => beaten.game.map.battle));
+  settle(beaten, 'right', []);
+  assert.ok(!('takes' in beaten.squad(beaten.own)));
+});
+
+test('only an enemy at rest in a place that is not ours brings the place along', () => {
+  const takes = (change) => {
+    const play = facing({ order: { type: 'hold' } }, at(1, 6));
+    play.drop('band', 4.5, 6.5);
+    change(play);
+    return sim.check(play.content, play.game, { type: 'pursue', squadId: play.own, targetId: 'band' }).takes;
+  };
+  assert.equal(takes(() => {}), 'town');
+  assert.equal(takes((play) => void (play.game.map.sites.town.owner = 'neutral')), 'town');
+  assert.equal(takes((play) => void (play.game.map.sites.town.owner = 'player')), undefined);
+  assert.equal(takes((play) => Object.assign(play.squad('band'), { state: 'moving', path: [at(7, 6)] })), undefined);
+  assert.equal(takes((play) => play.drop('band', 7.5, 6.5)), undefined);
 });

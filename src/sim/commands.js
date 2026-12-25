@@ -5,7 +5,7 @@ import { changeTactic, playCard, retreatFrom } from './battle.js';
 import { isHandTooFull, planGiveUpCard } from './cards.js';
 import { reportBattle } from './contact.js';
 import { planChoose, planNext } from './dialogue.js';
-import { halt, leaveMap, place, siteCentre, setOff, siteDef, startMap, recall } from './mapstate.js';
+import { endPursuit, halt, leaveMap, place, siteCentre, setOff, siteDef, startMap, recall } from './mapstate.js';
 import { finishBattle } from './march.js';
 import { planAnswer } from './newgame.js';
 import { distance, findPath, pathCost } from './path.js';
@@ -97,7 +97,7 @@ function planMove(content, game, { squadId, to, append = false }) {
   const route = append && squad.path.length > 0 ? longerPath(content, game, squad, target) : previewPath(content, game, squadId, target);
   if (!route) return 'unreachable';
   return withRoute(route, () => {
-    squad.pursuing = null;
+    endPursuit(squad);
     setOff(squad, route.path);
   });
 }
@@ -111,7 +111,7 @@ function longerPath(content, game, squad, target) {
   return { path, hours: pathCost(content, game.map.id, move, squad, path) / speed };
 }
 
-/** Follows an enemy squad until they touch. */
+/** Follows an enemy squad until it is gone, and then takes the place where it stands now, unless the player holds that. */
 function planPursue(content, game, { squadId, targetId }) {
   const squad = commandable(game, squadId);
   if (typeof squad === 'string') return squad;
@@ -120,8 +120,12 @@ function planPursue(content, game, { squadId, targetId }) {
   if (target.side === 'player') return 'bad_value';
   const route = previewPath(content, game, squadId, targetId);
   if (!route) return 'unreachable';
-  return withRoute(route, () => {
-    squad.pursuing = targetId;
+  const { siteId } = target;
+  const isPost = siteId && target.state === 'idle' && game.map.sites[siteId].owner !== 'player' && siteDef(content, game.map.id, siteId).type !== 'hidden';
+  const errand = isPost ? { takes: siteId } : {};
+  return withRoute({ ...route, ...errand }, () => {
+    endPursuit(squad);
+    Object.assign(squad, { pursuing: targetId, ...errand });
     setOff(squad, route.path);
   });
 }
@@ -141,7 +145,7 @@ function planStop(content, game, { squadId }) {
   if (typeof squad === 'string') return squad;
   if (squad.path.length === 0 && !squad.pursuing) return 'no_effect';
   return () => {
-    squad.pursuing = null;
+    endPursuit(squad);
     halt(squad);
   };
 }

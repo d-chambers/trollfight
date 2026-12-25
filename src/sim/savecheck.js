@@ -119,6 +119,7 @@ function checkMap(content, game, say, number) {
     number(`${id}.captureTick`, squad.captureTick, 0);
     number(`${id}.losses`, squad.losses, 0);
     if (!Array.isArray(squad.path)) say(`${id} has no path`);
+    if (squad.takes !== undefined && !map.sites[squad.takes]) say(`${id} is to take unknown site '${squad.takes}'`);
     if (squad.siteId !== null && !map.sites[squad.siteId]) say(`${id} stands on unknown site '${squad.siteId}'`);
   }
   if (map.battle && !(map.deployed[map.contact?.left] && map.deployed[map.contact?.right])) say('there is a battle without its squads');

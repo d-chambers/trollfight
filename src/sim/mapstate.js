@@ -309,8 +309,14 @@ export function reroute(content, game, squad) {
   const { move } = paceOf(content, game, squadOf(game, squad.id));
   if (isPassable(content, game.map.id, move, squad, squad.path) || walkTo(content, game, squad, squad.path.at(-1))) return;
   halt(squad);
-  squad.pursuing = null;
+  endPursuit(squad);
   emit(game, { type: 'routeLost', squadId: squad.id });
+}
+
+/** Forgets whom a squad was after, and the place it was to take from them. */
+export function endPursuit(squad) {
+  squad.pursuing = null;
+  delete squad.takes;
 }
 
 export function halt(squad) {

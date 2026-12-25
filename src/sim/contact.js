@@ -3,7 +3,7 @@
 import { deriveSeed } from '../core/rng.js';
 import { decide } from './ai.js';
 import { createBattle, hasLeaderFallen } from './battle.js';
-import { defeat, halt, isBoss, reroute, sendHome, siteDef, withdraw } from './mapstate.js';
+import { defeat, endPursuit, halt, isBoss, reroute, sendHome, siteDef, withdraw } from './mapstate.js';
 import { distance, pushPath, terrainAt } from './path.js';
 import { paceOf, takeOver } from './squads.js';
 import { clamp, clockOf, emit, livingOf, setback, squadOf, unitOf } from './state.js';
@@ -91,7 +91,8 @@ export function concludeBattle(content, game) {
   for (const squad of [own, foe]) {
     const group = squadOf(game, squad.id);
     if (squad.side === 'player' ? takeOver(content, game, group) : unitOf(game, group.leaderId).hp > 0) continue;
-    Object.assign(squad, { routed: true, pursuing: null, restingSince: null });
+    Object.assign(squad, { routed: true, restingSince: null });
+    endPursuit(squad);
   }
   push(content, game, own, foe, battle.result.winner);
   let spoils = { gold: 0, items: [] };
@@ -141,7 +142,7 @@ function push(content, game, own, foe, winner) {
     const path = paths[index];
     if (!path) return;
     halt(squad);
-    squad.pursuing = null;
+    endPursuit(squad);
     if (path.length > 0) Object.assign(squad, { path, state: 'pushed' });
   });
 }

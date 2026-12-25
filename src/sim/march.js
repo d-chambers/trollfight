@@ -2,7 +2,7 @@
 
 import { decide, healthOf } from './ai.js';
 import { areOpposed, concludeBattle, meet } from './contact.js';
-import { arriveHome, finishMap, halt, hasStronghold, isBoss, isFreeForGood, noteSite, sendHome, setOwner, siteDef, spawnReady, siteIncome, walkTo } from './mapstate.js';
+import { arriveHome, endPursuit, finishMap, halt, hasStronghold, isBoss, isFreeForGood, noteSite, sendHome, setOwner, siteCentre, siteDef, spawnReady, siteIncome, walkTo } from './mapstate.js';
 import { distance, speedAt } from './path.js';
 import { applyEffects, test } from './script.js';
 import { costOf, paceOf } from './squads.js';
@@ -142,9 +142,12 @@ function follow(content, game, squad) {
   const target = game.map.deployed[squad.pursuing];
   if (target && squad.path.length > 0 && game.map.tick % FOLLOW_EVERY !== 0) return true;
   if (target && walkTo(content, game, squad, target)) return true;
-  emit(game, { type: 'pursuitEnded', squadId: squad.id, targetId: squad.pursuing, reason: target ? 'unreachable' : 'gone' });
-  squad.pursuing = null;
-  halt(squad);
+  const ended = { type: 'pursuitEnded', squadId: squad.id, targetId: squad.pursuing, reason: target ? 'unreachable' : 'gone' };
+  const { takes } = squad;
+  endPursuit(squad);
+  const goesOn = takes !== undefined && walkTo(content, game, squad, siteCentre(content, game.map.id, takes));
+  if (!goesOn) halt(squad);
+  emit(game, goesOn ? { ...ended, takes } : ended);
   return false;
 }
 
