@@ -16,7 +16,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const MUSIC_TARGET = -17; // integrated LUFS
 export const SFX_TARGET = -14; // loudest 100 ms
 // Intended departures from the common level, in LU.
-const OFFSET = { battle: 1, battle_boss: 1.5, finale: 1.5, victory: 0.5, liberation: 1.5, story_quiet: -2, story_tense: -2, story_grief: -3, questionnaire: -1, defeat: -1, ending_ashes: -2 };
+const OFFSET = { battle: 1, battle_boss: 1.5, finale: 1.5, victory: 0.5, liberation: 1.5, story_quiet: -2, story_tense: -2, story_grief: -3, questionnaire: -1, defeat: -1, ending_ashes: -2, side2: -1.5, side2_broken: 1, side3: -2.5, revelation: -1.5 };
+/** Tracks with separate parts for night. */
+export const NIGHT_TRACKS = Object.keys(TRACKS).filter((id) => Object.values(TRACKS[id].sections).some((s) => s.parts.some((p) => p.lay === 'night')));
 const trackTarget = (id) => MUSIC_TARGET + (OFFSET[id] ?? 0);
 
 /** Run jobs across several pages of one browser. Each job is [function name in render.js, ...args]. */
@@ -77,7 +79,7 @@ async function main() {
   await mkdir(dir, { recursive: true });
   const jobs = [
     ...tracks.map((id) => ['measureTrack', id, { wav, ...(id === 'questionnaire' ? { layers: ['i1', 'i2', 'i3'] } : {}) }]),
-    ...(write ? [] : ['map1', 'map2', 'map3'].filter(wanted).map((id) => ['measureTrack', id, { wav, layers: ['night'] }])),
+    ...(write ? [] : NIGHT_TRACKS.filter(wanted).map((id) => ['measureTrack', id, { wav, layers: ['night'] }])),
     ...Object.keys(SFX).filter(wanted).map((id) => ['measureSfx', id]),
   ];
   if (!only) for (const name of ['fiddle', 'concertina', 'whistle', 'flute', 'clarinet', 'bassoon', 'horn', 'trumpet', 'brass', 'tuba', 'strings', 'spiccato', 'tremolo', 'choir', 'organ', 'chip', 'drone', 'lute', 'harp', 'pizz', 'bass', 'dulcimer', 'celesta', 'musicbox', 'marimba', 'bell', 'timpani']) for (const midi of [50, 63, 73]) jobs.push(['measureTuning', name, midi]);

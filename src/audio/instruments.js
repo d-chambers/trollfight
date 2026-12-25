@@ -75,6 +75,7 @@ const DRUMS = {
   stomp: { len: 0.35, tone: [98, 58, 0.03, 0.1, 1], hiss: [80, 900, 0.045, 0.8], g: 0.62, send: 0.14 },
   clap: { len: 0.35, hiss: [900, 5200, 0.07, 1], flam: true, g: 0.36, send: 0.26, pan: 0.12 },
   wood: { len: 0.16, tone: [980, 900, 0.01, 0.028, 1], hiss: [600, 4000, 0.006, 0.4], g: 0.32, send: 0.24, pan: -0.3 },
+  chisel: { len: 0.9, tone: [3150, 3040, 0.01, 0.02, 0.8], hiss: [1800, 9000, 0.005, 0.7], ping: [[2870, 0.4, 0.09], [4410, 0.22, 0.06], [7020, 0.1, 0.03]], g: 0.26, send: 0.75, pan: -0.35 },
   crash: { len: 2.2, hiss: [3000, 12000, 0.6, 0.9], jingle: true, g: 0.3, send: 0.35, pan: -0.2 },
   wind: { len: 7, hiss: [250, 900, 2.4, 1], soft: 2.2, g: 0.24, send: 0.4 },
 };
@@ -157,6 +158,7 @@ function drumData(spec, name) {
     }
   }
   if (spec.jingle) for (const [f, v] of [[5130, 0.12], [6470, 0.1], [7890, 0.09], [9240, 0.06]]) addPartial(out, f, v, spec.len * 0.18);
+  for (const [f, v, decay] of spec.ping ?? []) addPartial(out, f, v, decay);
   if (!spec.soft) for (let i = 0; i < 24; i++) out[i] *= i / 24;
   return normalize(out, spec.len * 0.2);
 }

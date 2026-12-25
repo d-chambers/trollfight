@@ -9,12 +9,13 @@ Owner: Audio Director. Code in `src/audio/`, tools in `tools/audio/`. The interf
 | Function | Use |
 | --- | --- |
 | `setMuted(bool)` | Options screen. Keeps the volume settings. |
-| `setNight(bool)` | Call when map time crosses into night or day. `map1` to `map3` change instruments without restarting. |
+| `setNight(bool)` | Call when map time crosses into night or day. The six map tracks change instruments without restarting. |
 | `setIntensity(0..3)` | In `questionnaire`, adds a drum layer per step (storyboard: "the drums grow by one layer every two questions"). Reset it to 0 afterwards. |
 | `MUSIC_IDS`, `SFX_IDS` | Every accepted id, aliases included. |
 
-- `map1`, `map2`, `map3` and `camp` pick up where they left off when they return after another track.
-- `liberation` plays once (9 seconds), pausing the current track, which then returns by itself. Do not call `playMusic` for the map again.
+- `map1` to `map3`, `side1` to `side3` and `camp` pick up where they left off when they return after another track.
+- `liberation` plays once (9 seconds), pausing the current track, which then returns by itself. Calling `playMusic` for the map again meanwhile does nothing.
+- `revelation` works the same way in a story scene: 10 seconds, then the scene's earlier music returns. Set it on the node where the discovery lands. Setting the earlier mood again on the next node does not cut it off; a different mood does.
 - Everything else loops. Openings marked "intro" play once and are not repeated.
 - `playMusic('silence')` fades out, so storyboard moods can be passed straight through.
 
@@ -29,6 +30,10 @@ Owner: Audio Director. Code in `src/audio/`, tools in `tools/audio/`. The interf
 | `map1` | | Low Bridges | intro + 107 s |
 | `map2` | | Turnip Hills. The Parade's march interrupts the reel halfway. | intro + 108 s |
 | `map3` | | The Long White Road | intro + 109 s |
+| `side1` | | The Drowned Toll. The `map1` tune in a rocking minor. The ferry bell rings once where two are owed; halfway, the Parade's march is under the boat, and there it rings twice. | intro + 90 s |
+| `side2` | | The Night Fair. The Hearthfolk tune forced into 3+3+2 and a harmonic minor. Thin by day, a full band at night. A march walks through it at 1:05. | intro + 87 s |
+| `side2_broken` | | The same dance once the truce is off. Ask for it with `playMusic`; no map uses it by itself. | intro + 65 s |
+| `side3` | | The Quiet Quarry. Chisel strokes, and the march with notes missing. The missing notes come later, alone. The last note never comes. | intro + 87 s |
 | `battle` | | Ordinary battles | intro + 90 s |
 | `battle_boss` | `boss` | Marshals | intro + 96 s |
 | `finale` | | The Standing Court battles | intro + 99 s |
@@ -40,6 +45,7 @@ Owner: Audio Director. Code in `src/audio/`, tools in `tools/audio/`. The interf
 | `story_tense` | `dread` | Low, sparse | 65 s |
 | `story_march` | `march` | The Parade nearby | intro + 50 s |
 | `story_grief` | `grief` | One voice | 57 s |
+| `revelation` | | A twist lands: one bar of the tune as you know it, the same bar in minor, no answer | 10 s, once |
 | `ending_hearth` | | Good ending | intro + 79 s |
 | `ending_crown` | | The player becomes the King | intro + 116 s |
 | `ending_ashes` | | The drums stop in the second bar | intro + 87 s |

@@ -49,6 +49,30 @@ export function tune(motif, rhythm, mode, [from, to] = [0, motif.length]) {
     .join(' | ');
 }
 
+/** Play only the notes a mask keeps, or with `missing` only the ones it drops. '1' keeps, '0' drops, 'x' is never played. */
+export function broken(motif, rhythm, mode, mask, missing = false) {
+  const keep = missing ? '0' : '1';
+  const flags = mask.split(' ');
+  return tune(motif, rhythm, mode).split(' | ')
+    .map((bar, b) => bar.split(' ').map((n, i) => (flags[b][i] === keep ? n : n.replace(/^[^:]+/, '-'))).join(' '))
+    .join(' | ');
+}
+
+/** The same line one eighth late, cut off at each bar line: an echo that cannot keep up. */
+export function late(text, bar) {
+  return text.split(' | ').map((line) => {
+    let at = 1;
+    const out = ['-:1'];
+    for (const token of line.split(' ')) {
+      const [sym, len = '1'] = token.split(':');
+      const room = Math.min(Number(len), bar - at);
+      if (room > 0) out.push(`${sym === '-' ? sym : `${sym.replace('*', '')}*`}:${room}`);
+      at += Number(len);
+    }
+    return out.join(' ');
+  }).join(' | ');
+}
+
 export function harmony(key, rhythm, mode, [from, to] = [0, 8]) {
   const { bar, half } = RHYTHMS[rhythm];
   return HARMONY[key][mode].split(' ').slice(from, to).map((pair) => {

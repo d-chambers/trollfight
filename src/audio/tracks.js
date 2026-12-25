@@ -2,7 +2,7 @@
 // Every section is written with its own metre, tempo and chord line; `tr` transposes a section.
 // Layers: `lay: 'day' | 'night'` on map tracks, `i1` to `i3` for intensity.
 
-import { HEARTH_A, HEARTH_B, tune, harmony, broadTune, broadHarmony } from './motifs.js';
+import { HEARTH_A, HEARTH_B, tune, harmony, broadTune, broadHarmony, broken, late } from './motifs.js';
 
 const FOUR = [4, 4];
 const SEVEN = [2, 2, 3];
@@ -800,10 +800,230 @@ const ending_ashes = {
   },
 };
 
+// ---- Side maps ----------------------------------------------------------------------------
+
+const ferry = { key: 'G minor', meter: SIX, bpm: 96 };
+const ferryA = { ...ferry, chords: 'Gm:3 Cm:3 | Dm:3 Gm:3 | Cm:6 | Gm:3 D:3 | Gm:3 Cm:3 | Eb:3 Bb:3 | Cm:3 D:3 | Gm:6' };
+const ferryB = { ...ferry, chords: 'Eb:6 | Bb:6 | Cm:6 | Gm:6 | Eb:6 | F:6 | D:6 | D7:6' };
+// The toll is two pennies. The bell rings once, and waits; only over the hidden march is it paid.
+const oneToll = { i: 'bell', pat: 'R:6 | -:6 | -:6 | -:6', lo: 'G3', v: 0.4 };
+const twoTolls = { i: 'bell', pat: 'R:3 R:3 | -:6 | -:6 | -:6', lo: 'D3', v: 0.4 };
+const ferryBed = [
+  { i: 'harp', pat: 'r 1 2 3 2 1', lo: 'G3', v: 0.5 },
+  { i: 'bass', pat: 'r:5 f', lo: 'E2', v: 0.65 },
+  { i: 'shaker', d: 'o.....|o..o..', v: 0.55 },
+  { i: 'bodhran', d: 'x....o', v: 0.4, lay: 'day' },
+  { i: 'drone', pat: 'r:6', lo: 'E2', v: 0.35, lay: 'night' },
+  { i: 'choir', pat: '[012]:6', lo: 'G3', v: 0.25, lay: 'night' },
+];
+const side1 = {
+  mood: 'The drowned toll: the Low Bridges tune with water over it, and one penny short.',
+  form: ['open', 'A', 'B', 'A2', 'owed', 'B2', 'A3'],
+  loopFrom: 1,
+  sections: {
+    open: { ...ferry, chords: 'Gm:6 | Eb:6 | Cm:6 | D:6', parts: [oneToll, ...ferryBed] },
+    A: {
+      ...ferryA,
+      parts: [
+        ...dayNight({ i: 'clarinet', v: 0.95 }, { i: 'flute', v: 0.8 }, { n: 'D5:2 Bb4 C5:2 Eb5 | D5:2 A4 Bb4:3 | C5:2 Bb4 G4:2 C5 | Bb4:2 G4 A4:3 | D5:2 Bb4 C5:2 Eb5 | G5:2 Eb5 D5:3 | Eb5:2 C5 A4:2 F#4 | G4:5 -' }),
+        oneToll, ...ferryBed,
+      ],
+    },
+    B: {
+      ...ferryB,
+      parts: [
+        ...dayNight({ i: 'horn', v: 0.95 }, { i: 'clarinet', v: 0.9 }, { n: 'G4:3 Bb4:3 | F4:2 G4 F4:3 | Eb4:3 G4:3 | D4:5 - | G4:3 Eb5:3 | C5:2 D5 C5:3 | A4:3 F#4:3 | A4:2 C5 D5:3' }),
+        { i: 'strings', pat: '[012]:6', lo: 'G3', v: 0.4, lay: 'day' }, oneToll, ...ferryBed,
+      ],
+    },
+    A2: {
+      ...ferryA,
+      parts: [
+        ...dayNight({ i: 'concertina', v: 0.8 }, { i: 'celesta', v: 0.9 }, { n: 'G5:2 D5 Eb5:2 C5 | D5:2 F5 G5:3 | Eb5:2 D5 C5:2 G4 | Bb4:2 D5 F#5:3 | G5:2 D5 Eb5:2 G5 | Bb5:2 G5 F5:3 | Eb5:2 G5 F#5:2 A5 | G5:5 -' }),
+        { i: 'clarinet', n: 'Bb4:3 G4:3 | A4:3 Bb4:3 | G4:6 | G4:3 F#4:3 | Bb4:3 C5:3 | G4:3 Bb4:3 | C5:3 A4:3 | Bb4:5 -', v: 0.45, lay: 'day' },
+        oneToll, ...ferryBed,
+      ],
+    },
+    // Her bargain: the Parade's march, rocking in the bottom of the boat.
+    owed: {
+      ...ferry, key: 'D minor', tr: 5, chords: harmony('A', 'waltz', 'minor'),
+      parts: [
+        ...dayNight({ i: 'bassoon', v: 1.15 }, { i: 'horn', v: 0.9 }, { n: tune(HEARTH_A, 'waltz', 'minor'), oct: -1 }),
+        { i: 'tremolo', pat: '[012]:6', lo: 'A3', v: 0.35 }, { i: 'harp', pat: '- 1 2 3 2 1', lo: 'A3', v: 0.4 },
+        { i: 'drone', pat: 'r:6', lo: 'D2', v: 0.35 }, twoTolls, { i: 'shaker', d: 'o.....|o..o..', v: 0.55 },
+      ],
+    },
+    B2: {
+      ...ferryB,
+      parts: [
+        ...dayNight({ i: 'fiddle', v: 0.85 }, { i: 'flute', v: 0.8 }, { n: 'G4:2 Bb4 Eb5:3 | D5:2 Eb5 F5:3 | Eb5:2 D5 C5:3 | Bb4:5 - | Eb5:2 G5 Bb5:3 | A5:2 G5 F5:3 | F#5:3 A5:3 | C5:2 D5 F#5:3' }),
+        { i: 'strings', pat: '[012]:6', lo: 'G3', v: 0.4, lay: 'day' }, oneToll, ...ferryBed,
+      ],
+    },
+    A3: {
+      ...ferryA,
+      parts: [
+        ...dayNight({ i: 'whistle', v: 0.8 }, { i: 'musicbox', v: 0.9 }, { n: 'D5:2 Bb4 C5:2 Eb5 | D5:2 A4 Bb4:3 | C5:2 Eb5 G5:2 Eb5 | D5:2 Bb4 A4:3 | D5:2 Bb4 C5:2 Eb5 | G5:2 Eb5 F5:3 | Eb5:2 C5 A4:2 C5 | Bb4:5 -' }),
+        oneToll, ...ferryBed,
+      ],
+    },
+  },
+};
+
+const LIMP = [3, 3, 2];
+const fair = { key: 'D harmonic', meter: LIMP, bpm: 132 };
+// The Hearthfolk tune again, squeezed into three uneven steps and the wrong sort of minor.
+const FAIR_A = {
+  n: 'A4:3 F4:3 G4 Bb4 | A4:2 E4 F4:5 | G4:2 E4 D4:3 F4:2 | E4:3 C#4:3 A3:2 | A4:3 F4:3 G4 Bb4 | D5:2 C5 A4:5 | Bb4:2 G4 E4:3 C#4:2 | D4:6 -:2',
+  chords: 'Dm:6 Gm:2 | A:3 Dm:5 | Gm:3 Dm:5 | A:8 | Dm:6 Gm:2 | Bb:2 F:6 | Gm:3 A:5 | Dm:8',
+};
+const FAIR_B = {
+  n: 'Bb4:3 D5:3 G5:2 | F5:2 E5 D5:3 A4:2 | G4:2 Bb4 Eb5:3 Bb4:2 | C#5:3 E5:3 A4:2 | Bb4:3 D5:3 G5:2 | A5:2 G5 F5:3 D5:2 | Eb5:2 G4 A4:3 C#5:2 | D5:6 -:2',
+  chords: 'Gm:8 | Dm:8 | Eb:8 | A:8 | Gm:8 | Dm:8 | Eb:3 A:5 | Dm:8',
+};
+const fairBed = [
+  { i: 'dulcimer', pat: '0 2 1 0 2 1 3 1', lo: 'A3', v: 0.45 },
+  { i: 'bass', pat: 'r:3 f:3 r:2', lo: 'E2', v: 0.75 },
+  // By day the stalls are shut. The band only turns up after dark.
+  { i: 'wood', d: 'o.....o.', v: 0.5, lay: 'day' },
+  { i: 'bodhran', d: 'X.ox.ox.|X.ox.oxo', v: 0.55, lay: 'night' },
+  { i: 'tambourine', d: 'x..x..xo', v: 0.5, lay: 'night' },
+  { i: 'concertina', pat: '-:1 [12]:2 -:1 [12]:2 [12]:2', lo: 'A3', v: 0.25, lay: 'night', gate: 0.6 },
+];
+const side2 = {
+  mood: 'The night fair: everybody knows this dance, and nobody has it quite right.',
+  form: ['open', 'A', 'B', 'A2', 'stalls', 'turn', 'B2'],
+  loopFrom: 1,
+  sections: {
+    open: { ...fair, chords: 'Dm:8 | A:8 | Dm:8 | Eb:3 A:5', parts: fairBed },
+    A: { ...fair, chords: FAIR_A.chords, parts: [...dayNight({ i: 'musicbox', oct: 1, v: 0.8 }, { i: 'concertina', v: 1 }, { n: FAIR_A.n }), ...fairBed] },
+    B: { ...fair, chords: FAIR_B.chords, parts: [...dayNight({ i: 'clarinet', v: 0.8 }, { i: 'fiddle', v: 1 }, { n: FAIR_B.n }), ...fairBed] },
+    A2: {
+      ...fair, chords: FAIR_A.chords,
+      parts: [
+        ...dayNight({ i: 'flute', v: 0.8 }, { i: 'fiddle', v: 1 }, { n: FAIR_A.n }),
+        { i: 'musicbox', n: late(FAIR_A.n, 8), oct: 1, v: 0.35 }, ...fairBed,
+      ],
+    },
+    stalls: {
+      ...fair, key: 'D major', chords: 'D:8 | G:8 | D:8 | A:8 | Bm:8 | G:8 | Eb:3 A:5 | D:8',
+      parts: [
+        ...dayNight({ i: 'celesta', v: 0.8 }, { i: 'whistle', v: 0.95 }, { n: 'F#5:2 E5 D5:3 A4:2 | B4:2 D5 G5:5 | F#5:2 G5 A5:3 F#5:2 | E5:3 C#5:3 A4:2 | D5:2 C#5 B4:3 F#5:2 | G5:2 F#5 D5:3 B4:2 | Bb4:2 G4 A4:3 C#5:2 | D5:6 -:2' }),
+        ...fairBed,
+      ],
+    },
+    // The other customers join in. They keep better time.
+    turn: {
+      key: 'D minor', meter: FOUR, bpm: 132, chords: harmony('A', 'straight', 'minor'),
+      parts: [
+        ...dayNight({ i: 'horn', v: 0.8 }, { i: 'brass', v: 1 }, { n: marchA }),
+        { i: 'dulcimer', pat: '0 2 1 0 2 1 3 1', lo: 'A3', v: 0.45 }, { i: 'bass', pat: 'r:4 r:4', lo: 'E2', v: 0.75 },
+        { i: 'drag', d: 'x..ox.oo', v: 0.5 }, { i: 'wardrum', d: 'x...x...', v: 0.4, lay: 'night' },
+      ],
+    },
+    B2: {
+      ...fair, chords: FAIR_B.chords,
+      parts: [
+        ...dayNight({ i: 'celesta', v: 0.8 }, { i: 'fiddle', v: 1 }, { n: FAIR_B.n }),
+        ...dayNight({ i: 'clarinet', v: 0.45 }, { i: 'horn', v: 0.6 }, { n: 'G4:6 Bb4:2 | A4:8 | G4:6 Bb4:2 | A4:8 | G4:6 Bb4:2 | A4:8 | Bb4:3 A4:5 | F4:6 -:2' }),
+        ...fairBed,
+      ],
+    },
+  },
+};
+
+const brawl = { ...fair, bpm: 148 };
+const brawlBed = [
+  { i: 'spiccato', pat: '0 0 1 2 0 1 3 1', lo: 'D3', v: 0.7 }, { i: 'bass', pat: 'r r:2 r r:2 r r', lo: 'E2', v: 0.8 },
+  { i: 'wardrum', d: 'X..x..x.', v: 0.5 }, { i: 'snare', d: 'x.ox.oxo', v: 0.45 }, { i: 'tambourine', d: 'x..x..xo', v: 0.5 },
+];
+const side2_broken = {
+  mood: 'The truce is off: the same dance with the tables going over.',
+  form: ['crack', 'march', 'B', 'A', 'B'],
+  loopFrom: 1,
+  sections: {
+    crack: { ...brawl, chords: 'Eb:8 | Eb:8 | A:8 | A7:8', parts: [{ i: 'brass', pat: '[012]:3 [012]:3 [012]:2', lo: 'G3', v: 0.9, gate: 0.6 }, crash, { i: 'bell', n: 'Eb4:8 | -:8 | A3:8 | -:8', v: 0.6 }, ...brawlBed] },
+    march: {
+      key: 'D minor', meter: FOUR, bpm: 148, chords: broadHarmony('A', 'minor'),
+      parts: [
+        { i: 'brass', n: broadTune(HEARTH_A, 'minor'), v: 1.2 }, { i: 'trumpet', n: broadTune(HEARTH_A, 'minor'), v: 0.5 },
+        { i: 'dulcimer', pat: '0 2 1 0 2 1 3 1', lo: 'A3', v: 0.5 }, { i: 'strings', pat: '[012]:8', lo: 'A3', v: 0.4 }, ...bossBed,
+      ],
+    },
+    B: {
+      ...brawl, chords: FAIR_B.chords,
+      parts: [{ i: 'fiddle', n: FAIR_B.n, v: 1.15 }, { i: 'trumpet', n: FAIR_B.n, v: 0.55 }, { i: 'strings', pat: '[012]:8', lo: 'A3', v: 0.35 }, crash, ...brawlBed],
+    },
+    A: {
+      ...brawl, chords: FAIR_A.chords,
+      parts: [{ i: 'concertina', n: FAIR_A.n, oct: 1, v: 0.9 }, { i: 'horn', n: FAIR_A.n, v: 0.9 }, { i: 'chip', n: late(FAIR_A.n, 8), oct: 1, v: 0.35 }, crash, ...brawlBed],
+    },
+  },
+};
+
+const quarry = { key: 'D minor', meter: FOUR, bpm: 66 };
+// 1: played the first time. 0: missing, and played on its own the second time. x: never played at all.
+export const QUARRY_MASK = '1110 100 0011 10 1100 110 0110 x';
+const strokes = [
+  { i: 'chisel', d: 'x...x.x.|........|x..x....|........', v: 0.8, lay: 'day' },
+  { i: 'chisel', d: 'o.......|........|........|........', v: 0.8, lay: 'night' },
+  { i: 'wind', d: 'x.......|........', v: 0.6 },
+  { i: 'drone', pat: 'r:8', lo: 'D2', v: 0.4 },
+];
+const side3 = {
+  mood: 'The quiet quarry: a tune with pieces cut out of it. The pieces turn up later, without the tune.',
+  form: ['open', 'cut', 'face', 'chips'],
+  loopFrom: 1,
+  sections: {
+    open: { ...quarry, chords: 'Dm:8 | Dm:8', parts: strokes },
+    cut: {
+      ...quarry, chords: harmony('A', 'straight', 'minor'),
+      parts: [
+        ...dayNight({ i: 'dulcimer', v: 1.3 }, { i: 'celesta', v: 1.1, oct: 1 }, { n: broken(HEARTH_A, 'straight', 'minor', QUARRY_MASK) }),
+        { i: 'strings', pat: '[02]:8', lo: 'F3', v: 0.3 }, ...strokes,
+      ],
+    },
+    face: {
+      ...quarry, chords: 'Bb:8 | F:8 | Gm:8 | Dm:8 | Bb:8 | C:8 | A:8 | A:8',
+      parts: [
+        ...dayNight({ i: 'horn', v: 0.85 }, { i: 'choir', v: 0.8 }, { n: 'D5:6 -:2 | C5:4 A4:4 | -:8 | F4:6 -:2 | D5:4 F5:4 | E5:4 -:4 | -:4 C#5:4 | A4:8' }),
+        { i: 'strings', pat: '[012]:8', lo: 'F3', v: 0.4 }, { i: 'harp', pat: 'r:2 1:2 2:4', lo: 'F3', v: 0.4 }, ...strokes,
+      ],
+    },
+    chips: {
+      ...quarry, chords: harmony('A', 'straight', 'minor'),
+      parts: [
+        ...dayNight({ i: 'fiddle', v: 0.8 }, { i: 'flute', v: 0.8 }, { n: broken(HEARTH_A, 'straight', 'minor', QUARRY_MASK, true) }),
+        { i: 'strings', pat: '[02]:8', lo: 'F3', v: 0.3 }, ...strokes,
+      ],
+    },
+  },
+};
+
+const revelation = {
+  mood: 'You had the tune the wrong way round. Plays once, then the scene goes on.',
+  loop: false,
+  form: ['turn'],
+  sections: {
+    turn: {
+      // One bar as you remember it, the same bar as it was, and no answer. Quiet: nobody explains.
+      key: 'D minor', meter: FOUR, bpm: 74, bpmEnd: 62, chords: 'D:4 G:4 | Dm:4 Gm:4 | A:8',
+      parts: [
+        { i: 'musicbox', n: `${tune(HEARTH_A, 'straight', 'major', [0, 1])} | -:8 | -:8`, oct: 1 },
+        { i: 'horn', n: `-:8 | ${tune(HEARTH_A, 'straight', 'minor', [0, 1])} | A4:6 -:2` },
+        { i: 'bell', n: 'D4:8 | D3:8 | A3:8', v: 0.8 }, { i: 'wardrum', d: '........|o.......|........', v: 0.6 },
+        { i: 'tremolo', pat: '-:8 | [012]:4 [012]:4 | [012]:6 -:2', lo: 'D3', v: 0.45 }, { i: 'choir', pat: '-:8 | [12]:4 [12]:4 | [12]:6 -:2', lo: 'A3', v: 0.4 },
+        { i: 'drone', pat: '-:8 | r:8 | r:6 -:2', lo: 'D2', v: 0.7 },
+      ],
+    },
+  },
+};
+
 export const TRACKS = {
   title, questionnaire, briefing, camp, map1, map2, map3, battle, battle_boss, finale, king,
   victory, defeat, liberation, story_quiet, story_tense, story_march, story_grief,
   ending_hearth, ending_crown, ending_ashes,
+  side1, side2, side2_broken, side3, revelation,
 };
 
 /** Other names other departments use for the same music. */

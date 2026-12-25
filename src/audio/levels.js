@@ -21,6 +21,11 @@ export const TRACK_LEVELS = {
   ending_hearth: -8.15,
   ending_crown: -6.39,
   ending_ashes: -4.26,
+  side1: -5.48,
+  side2: -7.47,
+  side2_broken: -7.62,
+  side3: -3.91,
+  revelation: -8.54,
 };
 export const SFX_LEVELS = {
   ui_move: 0.04,

@@ -5,6 +5,7 @@ import { SCALES, pitchClass } from '../../src/audio/theory.js';
 /** Eighth positions in a bar that carry the harmony. */
 function strongBeats(meter) {
   if (meter.length === 2) return [0, meter[0]];
+  if (meter[0] === 3) return [0, meter[0], meter[0] + meter[1]]; // 3+3+2
   return meter.at(-1) === 3 ? [0, meter[0] + meter[1]] : [0];
 }
 
