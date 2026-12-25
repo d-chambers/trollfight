@@ -9,7 +9,7 @@ import { hhmm, lasting, plural, why } from '../ui/words.js';
 
 /** How long is left, and the time of day it means. */
 function countdown(app, hours) {
-  const minutes = Math.ceil(hours * 60);
+  const minutes = Math.max(1, Math.ceil(hours * 60));
   const { hour, minute } = app.ask.clock();
   const at = Math.floor(hour * 60 + minute + minutes) % (24 * 60);
   return { left: lasting(minutes), at: hhmm({ hour: Math.floor(at / 60), minute: at % 60 }) };

@@ -87,7 +87,7 @@ function nextSteps({ ask, session }, input) {
   const foe = Object.values(map.deployed).filter((squad) => squad.side !== 'player' && squad.id !== input.right.squadId && gap(squad) <= NEAR).sort((a, b) => gap(a) - gap(b))[0];
   if (!foe) return null;
   const hold = { type: 'stop', squadId: own.id };
-  return { foe: ask.squadData(foe.id).name, hold: session.check(hold).ok ? hold : null, back: ask.refuge(own.id) };
+  return { foe: ask.squadData(foe.id).name, hold: session.check(hold).ok ? hold : null, back: ask.refuge(own.id), home: ask.isHome(own.id) };
 }
 /** Looked up once for each result, since it is drawn over and over. */
 const steps = new WeakMap();
@@ -168,10 +168,11 @@ export function battleResult(ui, app, { input, result, tally, cards, before, tri
   }
   // Everything that made up our total, so that the column adds up.
   const { byCard, healing, other } = sum;
-  const parts = [healing && `healing counts for ${healing}`, Math.abs(other) > 2 && `poison and their own blows ${other}`].filter(Boolean).join(', ');
+  const harm = Math.abs(other) > 2;
+  const parts = [healing && (harm ? `healing ${healing}` : `healing counts for ${healing}`), harm && `poison and own blows ${other}`].filter(Boolean).join(', ');
   ui.text(cards ? `Card: ${content.cards[cards.id].name}` : 'Together', at.name, y, { font: 'small', color: C.dim, w: 200 });
   ui.text(cards ? String(byCard) : String(damage.left), at.dealt, y, { font: 'small', w: 54, color: cards ? C.text : C.gold });
-  ui.text(cards ? `Together ${damage.left}${parts ? `: ${parts}` : ''}` : parts, at.exp - 16, y, { font: 'small', color: cards ? C.gold : C.dim, w: 224 });
+  ui.text(cards ? `Together ${damage.left}${parts ? `: ${parts}` : ''}` : parts, at.exp - 24, y, { font: 'small', color: cards ? C.gold : C.dim, w: 232 });
 
   y = 241;
   ui.text(input.right.name, 62, y, { font: 'small', color: C.faint, w: 220 });
@@ -220,7 +221,8 @@ export function battleResult(ui, app, { input, result, tally, cards, before, tri
   const go = { id: 'continue', label: 'Carry on', style: 'primary', key: ['Enter', 'Space'], onClick: () => onDone() };
   if (!next) return void ui.button({ ...go, x: 230, y: 317, w: 180, h: 22 });
   const tip = `${next.foe} is close.`;
-  ui.button({ ...go, x: 62, y: 317, w: 130, h: 22, tip: `${tip} The squad goes on with what it was doing.` });
-  ui.button({ id: 'hold', x: 198, y: 317, w: 130, h: 22, label: 'Hold here', key: 'KeyX', disabled: next.hold ? false : 'They are already standing still.', tip: `${tip} The squad stops and waits for orders.`, onClick: () => onDone(next.hold) });
-  ui.button({ id: 'fallBack', x: 334, y: 317, w: 244, h: 22, label: next.back ? backTo(next.back.site) : 'Fall back', key: 'KeyR', disabled: next.back ? false : 'There is no place of ours they can get to.', tip: `${tip} The squad goes to the nearest place you hold, to rest.`, onClick: () => onDone(next.back.command) });
+  const from = next.home ? 187 : 62; // at home there is nowhere to fall back to
+  ui.button({ ...go, x: from, y: 317, w: 130, h: 22, tip: `${tip} The squad goes on with what it was doing.` });
+  ui.button({ id: 'hold', x: from + 136, y: 317, w: 130, h: 22, label: 'Hold here', key: 'KeyX', disabled: next.hold ? false : 'They are already standing still.', tip: `${tip} The squad stops and waits for orders.`, onClick: () => onDone(next.hold) });
+  if (!next.home) ui.button({ id: 'fallBack', x: 334, y: 317, w: 244, h: 22, label: next.back ? backTo(next.back.site) : 'Fall back', key: 'KeyR', disabled: next.back ? false : 'There is no place of ours they can get to.', tip: `${tip} The squad goes to the nearest place you hold, to rest.`, onClick: () => onDone(next.back.command) });
 }

@@ -249,8 +249,9 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
     });
     const last = ask.lastOneStanding(entry);
     if (last) ui.button({
-      id: 'release', x: 239, y, w: 65, font: 'small', label: 'Free leader', style: 'primary', disabled: why(session.check({ type: 'disbandSquad', squadId: entry.id })), sfx: null,
-      tip: `Only ${session.game.units[last].name} still stands. They go to the reserve, ready for another squad. The fallen go there too, and ${entry.name} is no more.`, onClick: () => release(entry),
+      id: 'release', x: 239, y, w: 65, font: 'small', label: 'Free leader', style: 'primary', disabled: why(session.check({ type: 'disbandSquad', squadId: entry.id })),
+      tip: `Only ${session.game.units[last].name} still stands. They go to the reserve, ready for another squad. The fallen go there too, and ${entry.name} is no more.`,
+      onClick: () => confirm(app, { title: `Break up ${entry.name}?`, text: `${session.game.units[last].name} and the fallen go to the reserve. Nobody leaves the company.`, yes: 'Free leader', onYes: () => release(entry) }),
     });
     else ui.button({
       id: 'remove', x: 239, y, w: 65, font: 'small', label: 'To reserve', disabled: !unit ? 'Pick a unit in this squad first.' : why(session.check({ type: 'removeUnit', unitId: selected })),

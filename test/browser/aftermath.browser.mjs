@@ -125,6 +125,11 @@ test('squads with nobody standing come last, and the last one standing can be se
     assert.ok(!(await p.look()).targets.some((t) => t.id === 'remove'));
     await p.shot('last-one');
     await p.click('release');
+    assert.equal((await p.look()).scene, 'confirm', 'it asks first');
+    await p.click('no');
+    assert.ok((await p.state()).squads[lone]);
+    await p.click('release');
+    await p.click('yes');
     const state = await p.state();
     assert.equal(state.squads[lone], undefined);
     assert.ok((await p.look()).targets.some((t) => t.id === `reserve:${leaderId}` && t.enabled));

@@ -48,14 +48,20 @@ export function createAsk(app) {
       const up = squad.members.filter(({ unitId }) => ask.unit(unitId).hp > 0);
       return squad.members.length > 1 && up.length === 1 && up[0].unitId === squad.leaderId ? up[0].unitId : null;
     },
-    /** The nearest other place of ours this squad can march to, and the order that sends it there, or null. */
-    refuge(squadId) {
+    /** Whether a squad stands in a place we hold. */
+    isHome(squadId) {
       const { map } = game();
-      const own = map.deployed[squadId];
+      const { x, y } = map.deployed[squadId];
+      return app.content.maps[map.id].sites.some((site) => map.sites[site.id].owner === 'player' && Math.hypot(site.x + 0.5 - x, site.y + 0.5 - y) <= 0.6);
+    },
+    /** The nearest place of ours this squad can march to, and the order that sends it there. Null when there is none, or it is home already. */
+    refuge(squadId) {
+      if (ask.isHome(squadId)) return null;
+      const { map } = game();
       return app.content.maps[map.id].sites.filter((site) => map.sites[site.id].owner === 'player' && site.type !== 'hidden').map((site) => {
         const command = { type: 'move', squadId, to: { x: site.x + 0.5, y: site.y + 0.5 } };
         return { site, command, ...app.session.check(command) };
-      }).filter(({ ok, command: { to } }) => ok && Math.hypot(to.x - own.x, to.y - own.y) > 0.6).sort((a, b) => a.hours - b.hours)[0] ?? null;
+      }).filter(({ ok }) => ok).sort((a, b) => a.hours - b.hours)[0] ?? null;
     },
     /** How many cards must be given up before any can be played. */
     tooManyCards: () => Math.max(0, game().cards.length - app.content.rules.handLimit),

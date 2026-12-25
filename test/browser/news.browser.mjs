@@ -486,3 +486,40 @@ test('every loss has a reason, and a rout is not blamed on a detail', async () =
     assert.match(close, /a little stronger/);
   });
 });
+
+test('a squad that fought at home is not offered a way back there', async () => {
+  const game = calm(['soakham_watch', 'wild_mossback']);
+  const base = site('mudwick_span');
+  const own = placeSquad(game, base.x + 0.5, base.y + 0.5);
+  game.map.deployed[own].siteId = 'mudwick_span';
+  put(game, 'soakham_watch', base.x + 0.6, base.y + 0.5);
+  put(game, 'wild_mossback', base.x + 3.5, base.y + 0.5);
+  brink(game, 'soakham_watch');
+  await play(game, async (p) => {
+    await p.marchToBattle();
+    await result(p);
+    const { targets } = await p.look();
+    assert.ok(targets.some((t) => t.id === 'hold') && targets.some((t) => t.id === 'continue'));
+    assert.ok(!targets.some((t) => t.id === 'fallBack'));
+    await p.shot('home-steps');
+  });
+});
+
+test('every item fits its line in the shop', async () => {
+  const game = gameInCamp();
+  for (const id of Object.keys(content.items)) game.items[id] = 1;
+  await play(game, async (p) => {
+    await p.click('trade');
+    await p.click('tab:sell');
+    const seen = new Set();
+    const at = await p.page.evaluate(() => window.__game.toPage(180, 200));
+    await p.page.mouse.move(at.x, at.y);
+    for (let i = 0; i < 80 && seen.size < Object.keys(content.items).length; i++) {
+      for (const { id } of (await p.look()).targets) if (id.startsWith('item:')) seen.add(id);
+      await p.page.mouse.wheel(0, 100);
+      await p.frames(3);
+    }
+    assert.equal(seen.size, Object.keys(content.items).length);
+    await p.shot('shop-end');
+  });
+});

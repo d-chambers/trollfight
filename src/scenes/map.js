@@ -795,7 +795,8 @@ export function mapScene(app) {
     const info = ask.squad(selected);
     ui.side(entry.side, x + 62, y + 8, SIDE[entry.side].name);
     ui.text(squad.name, x + 75, y + 6, { color: C.gold, w: 128 });
-    ui.text(status(entry), x + 62, y + 20, { font: 'small', w: 142 });
+    const doing = status(entry);
+    ui.text(textWidth(doing, 'small') <= 142 ? doing : doing.replace(/^(Pursuing|Off to take) The /, '$1 '), x + 62, y + 20, { font: 'small', w: 142 });
     const beaten = Math.ceil(ask.beatenFor(entry));
     if (beaten) ui.text(`Beaten: no towns for ${plural(beaten, 'hour')}`, x + 62, y + 30, { font: 'small', color: C.info, w: 142, tip: 'A beaten squad needs a few hours before it can take a place. It can still march and fight.' });
     else ui.text(`${MOVES[info.move]}, ${alignmentWord(info.alignment).toLowerCase()}`, x + 62, y + 30, { font: 'small', color: C.dim, w: 142, tip: `Average alignment ${Math.round(info.alignment)} of 100.` });

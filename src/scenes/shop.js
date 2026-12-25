@@ -5,7 +5,7 @@ import { icon, outline, rect } from '../ui/paint.js';
 import { drawUnit, rowActions } from '../ui/parts.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { drawLine, lineHeight } from '../ui/text.js';
+import { drawLine, lineHeight, textWidth } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { ELEMENTS, MOVES, plural, signed, SLOTS, STATS, why } from '../ui/words.js';
 
@@ -48,6 +48,12 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
     },
   });
 
+  /** One line for the list: the whole text, or the sentence that matters most. The rest is beside the list. */
+  function inShort({ description, type }) {
+    if (textWidth(description, 'small') <= 220) return description;
+    const sentences = description.split(/(?<=\.) /);
+    return type === 'key' ? sentences.at(-1) : sentences[0];
+  }
   function ownedItems() {
     return Object.keys(session.game.items).map((id) => ({ id, price: ask.sellPrice(id) }));
   }
@@ -67,7 +73,7 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
             if (chosen === id) outline(ctx, x, y, w, 27, C.edgeLit);
             icon(ctx, id, x + 6, y + 5, 16);
             drawLine(ctx, item.name, x + 28, y + 3, { w: 190, color: C.text });
-            drawLine(ctx, itemLines(app, item)[0] ?? item.description, x + 28, y + 4 + lineHeight(), { font: 'small', color: item.stats ? C.good : C.dim, w: 220 });
+            drawLine(ctx, itemLines(app, item)[0] ?? inShort(item), x + 28, y + 4 + lineHeight(), { font: 'small', color: item.stats ? C.good : C.dim, w: 220 });
             drawLine(ctx, price ? `${price} g` : 'Not for sale', x + w - 74, y + 3, { color: poor || !price ? C.bad : C.gold, w: 68, align: 'right' });
             drawLine(ctx, poor ? 'too dear' : `have ${owned(id)}`, x + w - 74, y + 4 + lineHeight(), { font: 'small', color: poor ? C.bad : C.faint, w: 68, align: 'right' });
           },
