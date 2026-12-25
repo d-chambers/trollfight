@@ -16,6 +16,19 @@ export function drawUnit(ctx, unit, x, y, { anim = 'idle', time = 0, facing = 'r
   drawFrame(ctx, getSprite(unit.class, { palette: unit.palette, anim, frame: shown, facing, size }), x, y, { alpha });
 }
 
+const heights = new Map();
+/** Pixels from a standing unit's feet to the top of its head. */
+function heightOf(unit) {
+  if (!heights.has(unit.class)) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 200, height: 160 });
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    drawUnit(ctx, unit, 100, 150, { frame: 0 });
+    const first = ctx.getImageData(0, 0, 200, 160).data.findIndex((value, i) => i % 4 === 3 && value > 127);
+    heights.set(unit.class, first < 0 ? 0 : 150 - Math.floor(first / 800));
+  }
+  return heights.get(unit.class);
+}
+
 export function drawPortrait(ctx, id, x, y, size, { palette, mood, flip } = {}) {
   well(ctx, x, y, size, size, C.shade);
   const frame = getPortrait(id, { palette, mood });
@@ -62,10 +75,10 @@ export function statBlock(ui, x, y, w, stats, base) {
   keys.forEach((key, i) => {
     const left = x + (i % 2) * (half + 10);
     const top = y + Math.floor(i / 2) * step;
-    ui.text(STATS[key][1], left, top, { color: C.dim });
+    ui.text(STATS[key][0], left, top + 2, { font: 'small', color: C.dim });
     ui.text(String(stats[key]), left, top, { w: half, align: 'right' });
     const extra = base ? stats[key] - base[key] : 0;
-    if (extra) ui.text(signed(extra), left + 24, top + 1, { font: 'small', color: extra > 0 ? C.good : C.bad });
+    if (extra) ui.text(signed(extra), left, top + 2, { w: half - 22, align: 'right', font: 'small', color: extra > 0 ? C.good : C.bad });
     ui.tip(`stat:${key}:${left}:${top}`, left, top, half, step, statTip(key));
   });
   return 3 * step;
@@ -103,8 +116,8 @@ export function rowActions(ui, content, x, y, w, rows, current = -1) {
       if (here) for (let i = 0; i < 4; i++) rect(ctx, x + 2 + i, top + 3 + i, 1, 7 - i * 2, C.gold);
     });
     ui.text(name, x + 9, top + 3, { color: here ? C.gold : C.dim, w: 44 });
-    ui.text(def?.name ?? entry.action, x + 54, top + 3, { w: w - 78 });
-    ui.text(`x${entry.count}`, x + w - 24, top + 3, { w: 20, align: 'right', color: entry.count ? C.text : C.faint });
+    ui.text(def?.name ?? entry.action, x + 54, top + 3, { w: w - 92 });
+    ui.text(entry.count === 1 ? '1 turn' : `${entry.count} turns`, x + w - 38, top + 5, { font: 'small', w: 34, align: 'right', color: entry.count ? C.gold : C.faint });
     ui.tip(`action:${x}:${top}`, x, top, w, step - 1, () => actionTip(content, entry));
   });
   return 3 * step;
@@ -140,11 +153,23 @@ export function leaderMark(ctx, x, y) {
   ['#..#..#', '##.#.##', '#######', '.#####.'].forEach((line, j) => [...line].forEach((c, i) => c === '#' && rect(ctx, x + i, y + j, 1, 1, C.gold)));
 }
 
+/** Who stands in a formation cell: name on top, gold and crowned for the leader; level and health below. */
+function nameplate(ctx, unit, left, top, w, ch, max, leads) {
+  const room = w - (leads ? 14 : 6);
+  const name = textWidth(unit.name, 'small') <= room ? unit.name : unit.name.split(' ')[0];
+  rect(ctx, left + 1, top + 1, w - 2, 10, leads ? '#7a4f14' : 'rgba(13,10,20,0.78)');
+  if (leads) leaderMark(ctx, left + 3, top + 4);
+  drawLine(ctx, name, left + (leads ? 11 : 3), top + 2, { font: 'small', color: leads ? '#ffe9a8' : C.text, align: 'center', w: room });
+  rect(ctx, left + 1, top + ch - 17, w - 2, 10, 'rgba(13,10,20,0.78)');
+  drawLine(ctx, `Lv${unit.level}`, left + 3, top + ch - 16, { font: 'small', color: C.dim });
+  drawLine(ctx, unit.hp > 0 ? `${unit.hp}/${max}` : 'Fallen', left + w - 3, top + ch - 16, { font: 'small', color: unit.hp > 0 ? C.text : C.bad, align: 'right' });
+}
+
 /**
  * The 3x3 grid as the squad sees it, front row on top. With `edit`, units can be dragged and cells clicked.
  * @param {{members: any[], unitOf: (id: string) => any, leaderId: string, selected?: string|null, edit?: any, cell?: [number, number], prefix?: string}} options
  */
-export function formation(ui, app, x, y, { members, unitOf, leaderId, selected, edit, cell = [62, 52], prefix = 'cell', onPick }) {
+export function formation(ui, app, x, y, { members, unitOf, leaderId, selected, edit, cell = [66, 60], prefix = 'cell', onPick }) {
   const [cw, ch] = cell;
   const sizeOf = (unit) => app.content.classes[unit.class].size;
   for (let row = 0; row < 3; row++) {
@@ -184,12 +209,13 @@ export function formation(ui, app, x, y, { members, unitOf, leaderId, selected, 
       ctx.beginPath();
       ctx.rect(left + 1, top + 1, w - 2, ch - 4);
       ctx.clip();
-      drawUnit(ctx, unit, left + w / 2, top + ch - 9, { time: ui.time + member.col * 0.3, anim: unit.hp > 0 ? 'idle' : 'dead', alpha: unit.hp > 0 ? 1 : 0.6 });
+      // Someone too tall for the cell shows head and shoulders rather than boots.
+      drawUnit(ctx, unit, left + w / 2, top + (unit.hp > 0 ? Math.max(ch - 13, 12 + heightOf(unit)) : ch - 13), { time: ui.time + member.col * 0.3, anim: unit.hp > 0 ? 'idle' : 'dead', alpha: unit.hp > 0 ? 1 : 0.6 });
       ctx.restore();
+      nameplate(ctx, unit, left, top, w, ch, max, unit.id === leaderId);
       if (on) outline(ctx, left, top, w, ch - 2, C.edgeLit);
       bar(ctx, left + 2, top + ch - 7, w - 4, 4, unit.hp, max, hpColor(unit.hp, max));
-      if (unit.id === leaderId) leaderMark(ctx, left + 3, top + 3);
-      if (unit.hp <= 0) fallenMark(ctx, left + w - 13, top + 3, 8);
+      if (unit.hp <= 0) fallenMark(ctx, left + w / 2 - 6, top + 18, 11);
     };
     const common = { id: `unit:${unit.id}`, x: left, y: top, w, h: ch - 2, label: unit.name, tip: () => unitTip(app, unit), draw };
     if (edit) {

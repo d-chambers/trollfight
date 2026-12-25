@@ -80,6 +80,13 @@ export const SITES = {
   hidden: ['Hidden place', 'Found by squads that pass nearby.'],
 };
 
+/** How well a squad's leader suits a town. */
+export const FITS = {
+  great: ['Fine match', 'They like you here. It pays more, and hiring is cheap.', 'good'],
+  good: ['Fair match', 'They are glad enough that you came.', 'info'],
+  poor: ['Poor match', 'They would rather it had been someone else. It pays less, and hiring costs more.', 'bad'],
+};
+
 export const alignmentWord = (value) => (value >= 80 ? 'Radiant' : value >= 60 ? 'Kindly' : value >= 40 ? 'Even' : value >= 20 ? 'Grim' : 'Pale');
 export const reputationWord = (value) => (value >= 80 ? 'Sung about, badly' : value >= 60 ? 'Welcomed' : value >= 45 ? 'Tolerated' : value >= 30 ? 'Doubted' : 'Feared');
 
@@ -92,10 +99,13 @@ export const RESULT_REASONS = {
   leader_lost: 'the leader fell',
 };
 
+export const SLOT_NAMES = { auto: 'Autosave', checkpoint: 'Start of map', 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3' };
+
+/** Why saving or loading failed. */
 export const LOAD_REASONS = {
   empty: 'There is no save in this slot.',
-  corrupt: 'This save is damaged, and so is its backup.',
-  too_new: 'This save comes from a newer version of the game.',
+  corrupt: 'It is damaged, and there is no good copy.',
+  too_new: 'It comes from a newer version of the game.',
   full: 'The browser has no room left. Progress is not being saved.',
   unavailable: 'This browser is blocking storage. Progress will be lost when you close the page.',
 };

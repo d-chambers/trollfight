@@ -7,7 +7,7 @@ import { shopScene } from './shop.js';
 import { drawUnit } from '../ui/parts.js';
 import { rect } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
-import { lineHeight } from '../ui/text.js';
+import { blockHeight, lineHeight, wrap } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { plural, reputationWord, why } from '../ui/words.js';
 
@@ -42,13 +42,27 @@ export function campScene(app) {
       const map = content.maps[next];
       const box = ui.window(8, 8, 186, 176, { title: 'Camp' });
       ui.icon('gold', box.x, box.y, { size: 16 });
-      ui.text(`${game.gold} gold`, box.x + 20, box.y + 3, { color: C.gold, w: 60 });
-      ui.icon('reputation', box.x + 84, box.y, { size: 16 });
-      ui.text(reputationWord(game.reputation), box.x + 104, box.y + 3, { w: 66, tip: `Reputation ${Math.round(game.reputation)} of 100. It decides who joins you, and how this ends.` });
+      ui.text(String(game.gold), box.x + 20, box.y + 3, { color: C.gold, w: 40, tip: 'Gold' });
+      ui.icon('reputation', box.x + 60, box.y, { size: 16 });
+      ui.text(reputationWord(game.reputation), box.x + 79, box.y + 3, { w: box.w - 79, tip: `Reputation ${Math.round(game.reputation)} of 100. It decides who joins you, and how this ends.` });
       const fallen = Object.values(game.units).filter((unit) => unit.hp <= 0).length;
       ui.text(`${plural(Object.keys(game.units).length, 'troll')}, ${plural(Object.keys(game.squads).length, 'squad')}${fallen ? `, ${fallen} fallen` : ''}`, box.x, box.y + 20, { font: 'small', color: fallen ? C.bad : C.dim, w: box.w });
+      const todo = app.ask.suggestions();
+      if (todo.length) {
+        // Under the camp window, where it can be read before marching off.
+        const h = todo.reduce((sum, text) => sum + blockHeight(`${text}.`, 'small', 166) + 2, 0) + 6;
+        ui.hot({
+          id: 'todo', x: 8, y: 188, w: 186, h, label: 'Things to do in Army', focusable: false, onClick: () => open(app, armyScene(app)),
+          draw(ctx) {
+            rect(ctx, 8, 188, 186, h, 'rgba(13,10,20,0.85)');
+            rect(ctx, 8, 188, 2, h, C.gold);
+          },
+        });
+        let top = 192;
+        for (const text of todo) top += ui.block(`${text}.`, 16, top, 166, { font: 'small', color: C.gold }) + 2;
+      }
       const entries = [
-        ['army', 'Army', 'KeyA', () => open(app, armyScene(app)), 'Squads, formations, equipment and promotions.'],
+        ['army', 'Army', 'KeyA', () => open(app, armyScene(app)), todo.length ? { text: 'Squads, formations, equipment and promotions.', lines: todo.map((text) => ({ text: `${text}.`, color: C.gold })) } : 'Squads, formations, equipment and promotions.'],
         ['trade', 'Trade and hire', 'KeyT', () => open(app, shopScene(app, null)), 'Buy supplies and equipment, sell spares, hire trolls.'],
         ['save', 'Save', 'KeyS', () => saves(app, 'save'), 'Keep this moment in a slot of your own.'],
         ['menu', 'Menu', 'Escape', () => menu(app), 'Options, loading and leaving.'],
@@ -63,7 +77,7 @@ export function campScene(app) {
         ui.choice({ id: 'map', x: 380, y, w: w - 20, options: open_.map((entry) => ({ value: entry.id, label: entry.name })), value: next, onChange: (id) => { next = id; } });
         y += 22;
       } else y += ui.text(map.name, 380, y + 2, { font: 'title', color: C.gold, w: w - 20 }) + 4;
-      y += ui.block(map.briefing, 380, y, w - 20, { lines: Math.floor((118 - y) / lineHeight()) }) + 6;
+      y += ui.block(map.briefing, 380, y, w - 20, { font: wrap(map.briefing, 'body', w - 20).length * lineHeight() > 118 - y ? 'small' : 'body' }) + 6;
       const ready = Object.keys(game.squads).filter((id) => app.ask.squad(id).valid).length;
       ui.text(ready ? `${plural(ready, 'squad')} ready to march` : 'No squad is ready to march', 380, 142, { color: ready ? C.info : C.bad, w: w - 20 });
       ui.button({

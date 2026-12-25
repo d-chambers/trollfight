@@ -43,7 +43,11 @@ export function createInput(screen) {
     pointer('down', event);
   });
   canvas.addEventListener('pointerup', (event) => pointer('up', event));
-  canvas.addEventListener('pointermove', (event) => pointer('move', event));
+  canvas.addEventListener('pointermove', (event) => {
+    // With one button held, pressing or letting go of another arrives as a move that names the button.
+    if (event.button >= 0) pointer(event.buttons & [1, 4, 2][event.button] ? 'down' : 'up', event);
+    else pointer('move', event);
+  });
   canvas.addEventListener('pointercancel', cancel);
   canvas.addEventListener('wheel', (event) => {
     event.preventDefault();

@@ -19,15 +19,19 @@ function snow(ctx, time) {
 }
 
 export function titleScene(app) {
-  const newest = () => app.storage.list().find((save) => save.ok);
-  let latest = newest();
+  const { flow, storage } = app;
+  let latest;
+  let any;
+  function look() {
+    latest = flow.newest().best;
+    any = storage.list().length > 0;
+  }
+  look();
   return createScene(app, {
     name: 'title',
     opaque: true,
     music: 'title',
-    uncovered() {
-      latest = newest();
-    },
+    uncovered: look,
     under(ctx, ui) {
       drawFrame(ctx, getBackground('title'), 0, 0);
       snow(ctx, ui.time);
@@ -50,11 +54,11 @@ export function titleScene(app) {
     build(ui) {
       const begin = () => open(app, naming(app));
       const entries = [
-        latest && ['continue', 'Continue', () => app.flow.load(latest.slot), { style: 'primary', tip: `Pick up where ${latest.meta.leaderName} left off.` }],
+        latest && ['continue', 'Continue', flow.continueGame, { style: 'primary', tip: `Pick up where ${latest.meta.leaderName} left off.` }],
         ['new', 'New game', latest
           ? () => confirm(app, { title: 'Start again?', text: 'A new game replaces the autosave once it begins. Your numbered saves stay.', yes: 'New game', onYes: begin })
           : begin, { style: latest ? 'normal' : 'primary' }],
-        ['load', 'Load', () => saves(app, 'load'), { disabled: latest ? false : 'There are no saved games yet.' }],
+        ['load', 'Load', () => saves(app, 'load'), { disabled: any ? false : 'There are no saved games yet.' }],
         ['options', 'Options', () => options(app), {}],
         ['credits', 'Credits', () => open(app, credits(app)), {}],
       ].filter(Boolean);
@@ -62,7 +66,12 @@ export function titleScene(app) {
       const each = 118;
       const left = 320 - (entries.length * each) / 2;
       entries.forEach(([id, label, onClick, more], i) => ui.button({ id, x: left + i * each + 4, y: 318, w: each - 8, h: 24, label, onClick, ...more }));
-      if (!app.storage.available) ui.text('This browser is blocking storage, so games cannot be saved.', 0, 300, { font: 'small', color: C.bad, w: 640, align: 'center', shadow: true });
+      const warning = !storage.available ? 'This browser is blocking storage, so games cannot be saved.' : any && !latest ? 'None of your saves can be loaded. Load shows what is there.' : null;
+      if (warning) {
+        const w = textWidth(warning, 'small') + 16;
+        ui.paint((ctx) => rect(ctx, 320 - w / 2, 297, w, 15, 'rgba(13,10,20,0.88)'));
+        ui.text(warning, 0, 300, { font: 'small', color: C.bad, w: 640, align: 'center' });
+      }
     },
   });
 }

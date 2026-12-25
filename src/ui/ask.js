@@ -18,6 +18,41 @@ export function createAsk(app) {
     reviveCost: bind('reviveCost'),
     upkeep: bind('upkeep'),
     goals: bind('goals'),
+    income: bind('siteIncome'),
+    /** What freeing a place with this squad would bring, or null where that no longer matters. */
+    fit(squadId, siteId) {
+      const def = ask.siteDef(siteId);
+      if (!game().squads[squadId] || game().map.sites[siteId].liberated || !['town', 'temple'].includes(def.type)) return null;
+      const grade = sim.fitFor(app.content, game(), squadId, siteId);
+      const { economy, reputation } = app.content.rules;
+      return { grade, income: Math.round((def.income * economy.fitIncome[grade]) / 100), cards: def.type === 'town' ? reputation.fitCards[grade] : null };
+    },
+    /** Hours until a beaten squad can take a town again; 0 when it can. */
+    beatenFor: (squad) => Math.max(0, (squad.captureTick - game().map.tick) / app.content.rules.ticksPerHour),
+    /** The player's bases with enemies at the gate, and how long each has. */
+    sieges() {
+      const { map } = game();
+      if (!map) return [];
+      const { ticksPerHour, map: { siegeHours } } = app.content.rules;
+      return Object.entries(map.sites).filter(([, site]) => typeof site.siegeTick === 'number')
+        .map(([siteId, site]) => ({ siteId, hours: Math.max(0, siegeHours - (map.tick - site.siegeTick) / ticksPerHour) }));
+    },
+    /** Whether a unit has met everything a better trade asks for. */
+    canRise(unitId) {
+      const unit = game().units[unitId];
+      return Boolean(unit) && ask.promotions(unitId).some(({ classId, ok }) => ok && app.content.classes[unit.class].promotions.some(({ to }) => to === classId));
+    },
+    /** What the player might want to look at in Army, most useful first. */
+    suggestions() {
+      const { units, squads, map } = game();
+      const out = [];
+      const rising = Object.keys(units).filter(ask.canRise);
+      if (rising.length) out.push(`${units[rising[0]].name}${rising.length > 1 ? ` and ${rising.length - 1} more` : ''} can be promoted`);
+      const spare = ask.reserve().filter((unit) => unit.hp > 0 && app.content.classes[unit.class].size === 1);
+      const roomy = Object.values(squads).find((squad) => !map?.deployed[squad.id] && ask.squad(squad.id).slots < 5);
+      if (roomy && spare.length) out.push(`${roomy.name} has a free slot, and ${spare.length > 1 ? `${spare.length} trolls are` : `${spare[0].name} is`} in reserve`);
+      return out;
+    },
     /** Plain lookups over both sides. */
     unit: (id) => game().units[id] ?? game().map?.units[id],
     squadData: (id) => game().squads[id] ?? game().map?.squads[id],

@@ -11,7 +11,8 @@ export async function openGame({ query = '', viewport = { width: 1280, height: 7
   let browser;
   try {
     browser = await chromium.launch();
-    const page = await browser.newPage({ viewport });
+    // A context of its own, so that a test can open a second tab beside this one.
+    const page = await (await browser.newContext({ viewport })).newPage();
     /** @type {string[]} */
     const problems = [];
     page.on('console', (message) => {

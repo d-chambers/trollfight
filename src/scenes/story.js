@@ -2,7 +2,7 @@
 import { playMusic, stopMusic } from '../audio/index.js';
 import { createScene } from '../ui/scene.js';
 import { choiceList, createSpeech } from '../ui/speech.js';
-import { confirm } from './dialogs.js';
+import { confirm, menu } from './dialogs.js';
 
 export function dialogueScene(app) {
   const speech = createSpeech(app);
@@ -51,6 +51,7 @@ export function dialogueScene(app) {
       if (session.activity() === 'dialogue') read();
       else flow.sync();
     },
+    back: () => menu(app),
     update: (dt) => speech.update(dt),
     under: (ctx) => speech.drawBackground(ctx),
     build(ui) {
@@ -62,6 +63,7 @@ export function dialogueScene(app) {
         choiceList(ui, view.choices, (choice) => {
           session.issue({ type: 'dialogueChoose', choiceId: choice.id });
           after();
+          flow.autosave();
         });
       } else {
         ui.button({

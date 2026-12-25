@@ -34,7 +34,10 @@ async function boot() {
       ctx.fillRect(0, 0, width, height);
       app.scenes.draw(ctx);
     },
-    onError: fail,
+    onError(error) {
+      app.broken = true; // so that a game that has gone wrong is not saved
+      fail(error);
+    },
   });
   if (app.test) window.__game = createTestHook(app, { loop, errors });
   await start(app);

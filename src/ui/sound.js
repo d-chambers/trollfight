@@ -5,7 +5,7 @@ export const SFX = {
   select: 'squad_select', order: 'march_order', deploy: 'squad_deploy', arrive: 'march_order',
   dawn: 'day_break', dusk: 'night_fall', lost: 'town_lost', siteLost: 'town_lost', siteTaken: 'town_captured', 
   found: 'item_found', promote: 'promotion', revive: 'heal', recruit: 'level_up', levelUp: 'level_up',
-  card: 'card_draw', cardPlay: 'card_play', coin: 'coin', equip: 'ui_confirm', encounter: 'battle_start', won: 'promotion',
+  card: 'card_draw', cardPlay: 'card_play', coin: 'coin', equip: 'ui_confirm', encounter: 'battle_start', alarm: 'town_lost', won: 'promotion',
 };
 
 const VOICES = { leader: 'blip_warm', hodd: 'blip_gruff', grumma: 'blip_old', dunnock: 'blip_old', nettle: 'blip_small', pell: 'blip_small', dob: 'blip_warm', olm: 'blip_huge' };

@@ -3,7 +3,7 @@
 import { getAnim, getSprite } from '../art/index.js';
 import { playSfx } from '../audio/index.js';
 import { drawFrame } from '../core/draw.js';
-import { bar, rect } from '../ui/paint.js';
+import { bar, icon, outline, rect } from '../ui/paint.js';
 import { drawUnit, fallenMark, leaderMark } from '../ui/parts.js';
 import { drawLine, textWidth } from '../ui/text.js';
 import { C, hpColor } from '../ui/theme.js';
@@ -23,6 +23,9 @@ function spot(side, row, col, size) {
   // Far enough apart that a health bar clears the head of whoever stands in front.
   return { x: side === 'left' ? x : 640 - x, y: 176 + lane * 61 };
 }
+
+/** Conditions explained since the page opened. */
+const seen = new Set();
 
 export function createField(app, input, fighters) {
   const { content, settings } = app;
@@ -49,6 +52,14 @@ export function createField(app, input, fighters) {
   let banner = null;
   let card = null;
   let acting = null;
+
+  let lessons = [];
+  /** Say what a condition does, the first time one is seen. */
+  function explain(status) {
+    if (seen.has(status)) return;
+    seen.add(status);
+    lessons.push({ status, left: 5 });
+  }
 
   const pose = (unit, anim) => {
     unit.anim = anim;
@@ -126,6 +137,7 @@ export function createField(app, input, fighters) {
           } else if (event.type === 'status') {
             if (event.on) {
               unit.statuses.add(event.status);
+              explain(event.status);
               float(unit, STATUSES[event.status][0], BAD_STATUS.has(event.status) ? C.bad : C.good, { delay: 0.12 });
               effects.push({ id: BAD_STATUS.has(event.status) ? 'fx_status' : 'fx_buff', unit, age: 0 });
               hear(BAD_STATUS.has(event.status) ? 'debuff' : 'buff', { pan });
@@ -267,6 +279,8 @@ export function createField(app, input, fighters) {
       shake = Math.max(0, shake - dt * 14);
       if (banner) banner.age += dt;
       if (card) card.age += dt;
+      for (const lesson of lessons) lesson.left -= dt / settings.battleSpeed;
+      lessons = lessons.filter((lesson) => lesson.left > 0);
       for (const unit of Object.values(units)) {
         unit.since += dt;
         unit.tint = Math.max(0, unit.tint - dt * 5);
@@ -322,13 +336,14 @@ export function createField(app, input, fighters) {
           ctx.restore();
         }
       }
-      for (const unit of all) drawBars(ctx, unit, time);
+      for (const unit of all) drawBars(ctx, unit);
       for (const { id, unit, age } of effects) {
         const { frames } = getAnim(id, 'idle');
         drawFrame(ctx, getSprite(id, { frame: Math.min(frames - 1, Math.floor((age / 0.5) * frames)) }), unit.x, unit.y - (unit.size === 2 ? 26 : 18), {});
       }
       for (const f of floats) drawFloat(ctx, f);
       ctx.restore();
+      drawLessons(ctx);
       if (banner) drawBanner(ctx, banner);
     },
     /** For hover boxes. */
@@ -348,7 +363,22 @@ export function createField(app, input, fighters) {
     };
   }
 
-  function drawBars(ctx, unit, time) {
+  function drawLessons(ctx) {
+    lessons.slice(-3).forEach(({ status }, i) => {
+      const [name, meaning] = STATUSES[status];
+      const text = `${name}: ${meaning}.`;
+      const w = textWidth(text, 'body') + 34;
+      const x = Math.round(320 - w / 2);
+      const y = 86 + i * 22; // in the sky, clear of everyone
+      const color = BAD_STATUS.has(status) ? C.bad : C.good;
+      rect(ctx, x, y, w, 20, C.ink);
+      outline(ctx, x, y, w, 20, color);
+      icon(ctx, status, x + 4, y + 2, 16);
+      drawLine(ctx, text, x + 25, y + 5, { color: C.text });
+    });
+  }
+
+  function drawBars(ctx, unit) {
     if (unit.hp <= 0 && unit.ghost < 1) {
       fallenMark(ctx, unit.x - 5, unit.y - 8, 8);
       return;
@@ -361,11 +391,13 @@ export function createField(app, input, fighters) {
     if (unit.leader) leaderMark(ctx, x - 10, y + 1);
     let left = x + w + 2;
     for (const status of unit.statuses) {
-      const color = BAD_STATUS.has(status) ? C.bad : C.good;
-      const letter = STATUSES[status][0][0];
-      rect(ctx, left, y - 2, 8, 9, C.ink);
-      drawLine(ctx, letter, left + 2, y - 1, { font: 'small', color: Math.floor(time * 2) % 4 === 3 ? C.text : color });
-      left += 9;
+      // Good ones have a pointed frame, bad ones a square one.
+      const good = !BAD_STATUS.has(status);
+      rect(ctx, left, y - 6, 18, 18, C.ink);
+      outline(ctx, left, y - 6, 18, 18, good ? C.good : C.bad);
+      if (good) for (let i = 0; i < 3; i++) rect(ctx, left + 6 + i, y - 7 - i, 6 - i * 2, 1, C.good);
+      icon(ctx, status, left + 1, y - 5, 16);
+      left += 19;
     }
   }
 

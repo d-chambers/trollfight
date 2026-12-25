@@ -221,7 +221,10 @@ Scenes never call `sim.issue` or `sim.step` directly. They use `app.session`, wh
 
 ```js
 session.game                  // GameState or null. Read only.
-session.start(game)           // after createGame or a load; begins a new replay
+session.start(game, mapStart) // after createGame or a load; begins a new replay
+session.end()                 // back to no game, on the title screen
+session.mapStart              // copy of the game at the start of its map, or null. Read only.
+session.changes               // a number that goes up with every change, to tell whether to save
 session.issue(command)        // -> CommandResult
 session.check(command)        // -> CommandResult
 session.step()                // -> boolean
@@ -304,14 +307,19 @@ update(dt) { for (let n = clock.advance(dt); n > 0 && session.activity() === 'ma
 **Storage.** `localStorage`, JSON, keys `trollfight.save.<slot>` and `trollfight.settings`.
 
 ```js
-storage.save(slot, { version, data, meta }) -> { ok, reason? }
-storage.load(slot, { version, migrations, validate }) -> { ok, data, meta, recovered? } | { ok: false, reason }
+storage.save(slot, { version, data, meta, start? }) -> { ok, reason? }
+storage.load(slot, { version, migrations, validate }) -> { ok, data, start, meta, savedAt, recovered? } | { ok: false, reason }
+storage.read(slot, options)   // the same, but never repairs the slot
+storage.claim() / storage.owned / storage.onTaken(callback)   // which tab may save
 storage.list() -> { slot, meta, savedAt, ok }[]
 storage.remove(slot)
 storage.loadSettings(defaults) / storage.saveSettings(settings)
 ```
 
-- Slots: `auto` (start of each map, each game day, after each battle, arrival in camp), `checkpoint` (start of the current map, used by Retry after a defeat), and `1`, `2`, `3`. `meta` is `SaveMeta`, what the load screen shows.
+- `src/scenes/saving.js` decides when to save and is the only caller of `save`, `load` and `claim`. Scenes use `flow.save`, `flow.autosave`, `flow.load`, `flow.continueGame` and `flow.retry`.
+- Slots: `auto`, `checkpoint` (start of the map last played, offered in the load window), and `1`, `2`, `3`. `meta` is `SaveMeta`, what the load screen shows. `auto` is written when a game begins, at the start of each map, each game day, after each battle, choice and won map, on arrival in camp, and when the page is hidden, closed or loses focus. A lost map is never autosaved.
+- Every save of a game on a map also holds `start`, the game at the start of that map. Retry uses that and no shared slot, so it always returns to this map of this game, also when storage is full. Saves of version 1 lack it; the `checkpoint` slot stands in when it belongs to the same game and map, and otherwise Retry is disabled.
+- Only one tab saves: the one that last began or loaded a game. `save` returns `elsewhere` in any other tab, which then offers to take over or leave.
 - Each save has a checksum, and the previous good save is kept as a backup. If the newest is damaged, `load` returns the backup with `recovered: true` and the UI says so. If both are bad it returns `corrupt`; nothing is deleted without the player asking.
 - `version` is the sim's `SAVE_VERSION`. Older saves pass through `migrations[n]` one version at a time. Newer ones return `too_new`. `validate` returns a list of problems; any problem counts as corrupt.
 - Saving is legal at any time, including mid-battle. When storage is full or blocked, `save` returns `{ ok: false, reason: 'full' | 'unavailable' }` and the UI warns that progress will not be kept.

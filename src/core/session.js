@@ -11,6 +11,8 @@ export function createSession(sim, content) {
   let initial = null;
   let commands = [];
   let events = [];
+  let mapStart = null;
+  let changes = 0;
 
   function collect() {
     for (const event of sim.drainEvents(game)) events.push(event);
@@ -20,13 +22,31 @@ export function createSession(sim, content) {
     get game() {
       return game;
     },
+    /** The game as it was at the start of its map, or null. Read only. */
+    get mapStart() {
+      return mapStart;
+    },
+    /** Goes up whenever the game changes, to tell whether it needs saving. */
+    get changes() {
+      return changes;
+    },
     /** Take over a new or loaded game. */
-    start(state) {
+    start(state, startOfMap = null) {
       game = state;
+      mapStart = structuredClone(startOfMap);
+      changes++;
       initial = structuredClone(state);
       commands = [];
       events = [];
       collect();
+    },
+    /** Back to no game at all. */
+    end() {
+      game = null;
+      initial = null;
+      mapStart = null;
+      commands = [];
+      events = [];
     },
     activity: () => (game ? sim.activity(game) : null),
     check: (command) => sim.check(content, game, command),
@@ -34,13 +54,19 @@ export function createSession(sim, content) {
       const at = game.steps;
       const copy = structuredClone(command);
       const result = sim.issue(content, game, command);
-      if (result.ok) commands.push({ at, command: copy });
+      if (result.ok) {
+        commands.push({ at, command: copy });
+        changes++;
+      }
       collect();
+      if (result.ok && command.type === 'startMap') mapStart = structuredClone(game);
+      else if (!game.map) mapStart = null;
       return result;
     },
     step() {
       if (!game) return false;
       const moved = sim.step(content, game);
+      if (moved) changes++;
       collect();
       return moved;
     },

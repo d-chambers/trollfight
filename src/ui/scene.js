@@ -47,6 +47,7 @@ export function createScene(app, spec) {
     exit: () => spec.exit?.(),
     covered() {
       covered = true;
+      fade = 0; // Time stands still down here, so a half-done fade would hide the scene.
       spec.covered?.();
     },
     uncovered(result) {
@@ -71,9 +72,9 @@ export function createScene(app, spec) {
     update(dt) {
       fade = Math.max(0, fade - dt);
       ui.update(dt);
-      if (toastSpot) app.toasts.update(dt, toastSpot);
       spec.update?.(dt, ui);
       refresh();
+      if (toastSpot && isTop()) app.toasts.update(dt, toastSpot, ui.isFree);
     },
     draw(ctx) {
       if (hidden) return;
@@ -93,7 +94,7 @@ export function createScene(app, spec) {
       }
     },
     targets: () => ui.targets(),
-    view: () => ({ ...spec.view?.(), toasts: app.toasts.texts, cut: [...cutText] }),
+    view: () => ({ ...spec.view?.(), toasts: app.toasts.texts, toastBoxes: app.toasts.boxes, cut: [...cutText] }),
     resync() {
       spec.resync?.();
       refresh();

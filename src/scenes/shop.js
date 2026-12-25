@@ -99,7 +99,7 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
     ui.rule(386, 292, 238);
     ui.button({ id: 'less', x: 386, y: 300, w: 22, h: 20, label: '-', key: 'Minus', showKey: false, disabled: count > 1 ? false : 'One is the least.', onClick: () => { count--; } });
     ui.text(String(count), 408, 305, { w: 34, align: 'center' });
-    ui.button({ id: 'more', x: 442, y: 300, w: 22, h: 20, label: '+', key: 'Equal', showKey: false, disabled: why(session.check({ ...command, count: count + 1 })), onClick: () => { count++; } });
+    ui.button({ id: 'more', x: 442, y: 300, w: 22, h: 20, label: '+', key: 'Equal', showKey: false, disabled: count >= 99 ? 'Ninety-nine at a time is the most.' : why(session.check({ ...command, count: count + 1 })), onClick: () => { count++; } });
     ui.text(`Total ${price * count} gold`, 474, 305, { color: C.gold, w: 150, align: 'right' });
     ui.button({
       id: tab, x: 386, y: 326, w: 238, h: 22, label: tab === 'buy' ? 'Buy' : 'Sell', key: 'KeyB', style: 'primary', disabled: refused, sfx: SFX.coin,

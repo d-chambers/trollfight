@@ -3,7 +3,7 @@ import { dim, rect } from '../ui/paint.js';
 import { drawUnit, fallenMark, hpBar, leaderMark } from '../ui/parts.js';
 import { drawLine } from '../ui/text.js';
 import { C, hpColor } from '../ui/theme.js';
-import { signed } from '../ui/words.js';
+import { ROWS, signed } from '../ui/words.js';
 
 /** One or two sentences on who won and why. */
 function explain(app, input, { winner, reason, damage }) {
@@ -19,6 +19,31 @@ function explain(app, input, { winner, reason, damage }) {
     leader_lost: `${rest} lost its leader.`,
   }[reason] ?? `${best} did more damage, ${numbers}.`;
   return `${because} ${rest} is pushed back.`;
+}
+
+const mean = (list) => list.reduce((sum, n) => sum + n, 0) / list.length;
+/** The one thing that most likely cost the fight, as the player could have seen it beforehand. */
+function mainReason({ content }, input, { winner, damage, dead, reason }) {
+  if (winner !== 'right' || reason === 'retreat') return '';
+  const ours = input.left.units;
+  const theirs = input.right.units;
+  const found = [];
+  const gap = mean(theirs.map((unit) => unit.level)) - mean(ours.map((unit) => unit.level));
+  if (gap >= 1.5) found.push([gap * 2, `they are about ${Math.round(gap)} levels above us. Fight weaker squads first, or bring your best.`]);
+  const health = mean(ours.map((unit) => unit.hp / unit.stats.hp));
+  if (health < 0.75) found.push([(1 - health) * 10, `we went in with ${Math.round(health * 100)}% of our health. Rest in a town or temple first.`]);
+  if (input.night && theirs.filter((unit) => content.classes[unit.class].tags.includes('undead')).length * 2 >= theirs.length) found.push([4, 'it was night, when the risen hit harder. Meet them by day.']);
+  if (dead.includes(input.left.leaderId)) found.push([3.5, 'our leader fell, and the rest lost heart. Try leading from a safer row.']);
+  if (theirs.length > ours.length) found.push([(theirs.length - ours.length) * 2, `there were ${theirs.length} of them and ${ours.length} of us. Fill the free slots.`]);
+  for (const unit of ours) {
+    const best = Math.max(...unit.rows.map((row) => row.count));
+    const { count } = unit.rows[unit.row];
+    if (count < best) found.push([2.5, `${unit.name} stood in the ${ROWS[unit.row].toLowerCase()} row and got ${count} of ${best} turns. Try the ${ROWS[unit.rows.findIndex((row) => row.count === best)].toLowerCase()} row.`]);
+  }
+  if (input.attacker === 'left' && input.defence >= 15) found.push([input.defence / 10, `the ground gave them ${input.defence}% less damage. Lure them into the open.`]);
+  if (damage.right - damage.left <= (damage.right + damage.left) * 0.06) found.push([5, 'almost nothing. A card, or another choice of whom to attack, could have turned it.']);
+  const top = found.sort((a, b) => b[0] - a[0])[0];
+  return top ? `Main reason: ${top[1]}` : '';
 }
 
 export function battleResult(ui, app, { input, result, tally, before, onDone }) {
@@ -107,5 +132,7 @@ export function battleResult(ui, app, { input, result, tally, before, onDone }) 
   y += ui.text(up ? `Felled ${gone + up} of ${foes.length}, but ${up} got up` : `Felled ${gone} of ${foes.length}`, x, y, { w: 236, align: 'right', color: C.info }) + 2;
   if (up) y += ui.block('The risen stand up again after a battle while any of their squad still stands. Those felled by fire or light stay down.', x, y, 236, { font: 'small', color: C.magic, align: 'right' }) + 2;
   if (prizes.length) ui.text(`Found: ${prizes.join(', ')}`, x, y, { w: 236, align: 'right', color: C.gold });
+  const lesson = mainReason(app, input, outcome);
+  if (lesson) ui.text(lesson, 62, 301, { font: 'small', color: C.gold, w: 516, align: 'center' });
   ui.button({ id: 'continue', x: 230, y: 317, w: 180, h: 22, label: 'Carry on', style: 'primary', key: ['Enter', 'Space'], onClick: onDone });
 }

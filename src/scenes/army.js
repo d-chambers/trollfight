@@ -1,7 +1,9 @@
 // Squads and the reserve: formation, leader, tactic, and who stands where.
+import { playSfx } from '../audio/index.js';
 import { rect } from '../ui/paint.js';
 import { formation, purse, unitGhost, unitRow } from '../ui/parts.js';
 import { createScene, open } from '../ui/scene.js';
+import { SFX } from '../ui/sound.js';
 import { drawLine, lineHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { alignmentWord, MOVES, plural, reason, TACTICS, why } from '../ui/words.js';
@@ -42,6 +44,8 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
   const { session, ask, content } = app;
   let current = squadId;
   let selected = unitId;
+  let moving = false; // after "Move": the next click says where to
+  let past = []; // formations to go back to
   let creating = null; // cell chosen for a new squad's leader
 
   const squads = () => Object.values(session.game.squads);
@@ -53,7 +57,36 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
   const fit = (id, col) => (content.classes[session.game.units[id].class].size === 2 ? Math.min(col, 1) : col);
 
   function put(id, row, col) {
-    if (act(app, place(id, row, fit(id, col)))) selected = id;
+    change(place(id, row, fit(id, col)));
+    selected = id;
+    moving = false;
+  }
+  /** Change the formation in a way that can be undone. */
+  function change(command) {
+    const before = squad();
+    const members = before?.members.map((member) => ({ ...member }));
+    if (!act(app, command)) return;
+    if (before) past.push({ squadId: before.id, members });
+    playSfx(SFX.order);
+  }
+  /** Put everyone back where they stood. */
+  function undo() {
+    const { squadId: id, members } = past.pop();
+    current = id;
+    moving = false;
+    const now = () => session.game.squads[id]?.members ?? [];
+    const issue = (command) => session.issue(command);
+    for (const { unitId } of now().filter((member) => !members.some((old) => old.unitId === member.unitId))) issue({ type: 'removeUnit', unitId });
+    for (let tries = 0; tries < 3; tries++) {
+      for (const { unitId, row, col } of members) {
+        const at = now().find((member) => member.unitId === unitId);
+        if (session.game.units[unitId] && !(at?.row === row && at.col === col)) issue({ type: 'placeUnit', unitId, squadId: id, row, col });
+      }
+    }
+    app.flow.pump();
+    const same = members.every((old) => now().some((member) => member.unitId === old.unitId && member.row === old.row && member.col === old.col));
+    app.toasts.add(same ? 'Undone. Everyone is back where they stood.' : 'Only part of that could be undone.', same ? 'info' : 'bad');
+    playSfx(SFX.back);
   }
   function makeSquad(id) {
     const unit = session.game.units[id];
@@ -70,13 +103,16 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
     name: 'army',
     opaque: true,
     back() {
-      if (creating) creating = null;
+      if (moving) moving = false;
+      else if (creating) creating = null;
       else app.scenes.pop();
     },
     under: drawBackdrop,
     build(ui) {
       if (!squad()) current = squads()[0]?.id ?? null;
       if (selected && !session.game.units[selected]) selected = null;
+      if (!selected) moving = false;
+      past = past.filter((entry) => session.game.squads[entry.squadId] && !deployed(entry.squadId));
       header(ui, app, 'Army', () => app.scenes.pop(), (right) => {
         const inCamp = session.activity() === 'camp';
         ui.button({ id: 'shop', x: right - 92, y: 4, w: 90, h: 17, label: 'Trade', icon: 'shop', key: 'KeyT', disabled: inCamp ? false : 'You can trade in camp, or in a town where a squad of yours stands.', onClick: () => open(app, shopScene(app, null)) });
@@ -99,7 +135,7 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
         const leader = session.game.units[entry.leaderId];
         const out = deployed(entry.id);
         ui.hot({
-          id: `squad:${entry.id}`, x, y, w, h: 33, label: entry.name, onClick: () => { current = entry.id; selected = null; creating = null; },
+          id: `squad:${entry.id}`, x, y, w, h: 33, label: entry.name, onClick: () => { current = entry.id; selected = null; creating = null; moving = false; },
           tip: { title: entry.name, lines: [{ text: `Led by ${leader?.name ?? 'nobody'}` }, { text: `${info.slots} of 5 slots, costs ${info.cost} to deploy` }, ...info.problems.map((code) => ({ text: reason(code), color: C.bad }))] },
           drop: (payload) => (payload.unitId ? (ask.squadOfUnit(payload.unitId)?.id === entry.id ? null : 'Pick the squad first, then drag onto its grid.') : null),
           draw(ctx, look) {
@@ -130,22 +166,24 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
     const info = ask.squad(entry.id);
     const out = deployed(entry.id) ? reason('squad_deployed') : false;
     ui.button({ id: 'rename', x: 316, y: 33, w: 58, h: 14, font: 'small', label: 'Rename', style: 'plain', onClick: () => askName(app, { title: 'Name this squad', value: entry.name, max: 18, onDone: (name) => act(app, { type: 'renameSquad', squadId: entry.id, name }) }) });
-    ui.text('Enemy this way', 162, 52, { font: 'small', color: C.faint, w: 218, align: 'center' });
-    ui.paint((ctx) => { for (let i = 0; i < 4; i++) { rect(ctx, 214 - i, 54 + i, 1 + i * 2, 1, C.faint); rect(ctx, 327 - i, 54 + i, 1 + i * 2, 1, C.faint); } });
-    ['Front', 'Middle', 'Back'].forEach((name, row) => ui.text(name.slice(0, 1), 168, 80 + row * 52, { color: C.dim, w: 10, tip: { title: `${name} row`, text: ['Hits hardest up close, and shelters whoever stands behind.', 'Sheltered by the front row. Fewer or weaker blows for fighters.', 'Safest. Best for archers, casters and healers.'][row] } }));
-    formation(ui, app, 180, 62, {
+    ui.text('Enemy this way', 162, 50, { font: 'small', color: C.faint, w: 218, align: 'center' });
+    ui.paint((ctx) => { for (let i = 0; i < 4; i++) { rect(ctx, 214 - i, 52 + i, 1 + i * 2, 1, C.faint); rect(ctx, 327 - i, 52 + i, 1 + i * 2, 1, C.faint); } });
+    ['Front', 'Middle', 'Back'].forEach((name, row) => ui.text(name.slice(0, 1), 167, 84 + row * 60, { color: C.dim, w: 10, tip: { title: `${name} row`, text: ['Hits hardest up close, and shelters whoever stands behind.', 'Sheltered by the front row. Fewer or weaker blows for fighters.', 'Safest. Best for archers, casters and healers.'][row] } }));
+    formation(ui, app, 178, 60, {
       members: entry.members, unitOf: (id) => session.game.units[id], leaderId: entry.leaderId, selected,
       edit: {
-        emptyTip: () => (selected && !out ? `Put ${session.game.units[selected].name} here` : 'Drag someone here, or pick a unit and click.'),
+        emptyTip: () => (moving ? `Put ${session.game.units[selected].name} here` : 'Drag someone here. Or pick a unit, press Move, then click here.'),
         onCell(row, col) {
-          if (selected) put(selected, row, col);
-          else app.toasts.add('Pick a unit first, then a place for them.', 'info');
+          if (moving) put(selected, row, col);
+          else app.toasts.add(selected ? `To put ${session.game.units[selected].name} here, press Move first, or drag them.` : 'Drag someone here. Or pick a unit, press Move, then click a place.', 'info');
         },
         onUnit(id) {
           const target = memberOf(id);
-          // Clicking a second unit swaps them.
-          if (selected && selected !== id && !out) put(selected, target.row, target.col);
-          else selected = selected === id ? null : id;
+          if (moving && selected !== id) put(selected, target.row, target.col);
+          else {
+            selected = selected === id && !moving ? null : id;
+            moving = false;
+          }
         },
         onInspect: (id) => open(app, unitScene(app, id)),
         drop(payload, row, col) {
@@ -155,7 +193,7 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
         onDrop: (payload, row, col) => put(payload.unitId, row, col),
       },
     });
-    let y = 222;
+    let y = 243;
     const facts = [
       ['Cost', String(info.cost), 'Gold to deploy this squad.'],
       ['Speed', `${Math.round(info.speed * 10) / 10}`, 'Tiles an hour on a road. The slowest member sets the pace.'],
@@ -169,29 +207,34 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
       ui.text(value, left + 38, top, { font: 'small', w: 60 });
       ui.tip(`fact:${name}`, left, top, 98, 12, tip);
     });
-    y += 29;
+    y += 28;
     ui.text('Whom to attack', 172, y, { font: 'small', color: C.faint, w: 198 });
     ui.choice({
-      id: 'tactic', x: 172, y: y + 10, w: 200, value: entry.tactic, onChange: (tactic) => act(app, { type: 'setTactic', squadId: entry.id, tactic }),
+      id: 'tactic', x: 172, y: y + 10, w: 200, h: 15, value: entry.tactic, onChange: (tactic) => act(app, { type: 'setTactic', squadId: entry.id, tactic }),
       options: TACTICS.map((tactic) => ({ value: tactic.id, label: tactic.short, tip: { title: tactic.name, text: tactic.text } })), font: 'small',
     });
-    y += 31;
+    y += 28;
     const member = memberOf(selected);
     const unit = member && session.game.units[selected];
+    const who = session.game.units[selected];
     ui.button({
-      id: 'leader', x: 172, y, w: 98, label: 'Make leader', disabled: !unit ? 'Pick a unit in this squad first.' : selected === entry.leaderId ? `${unit.name} already leads.` : why(session.check({ type: 'setLeader', squadId: entry.id, unitId: selected })),
+      id: 'move', x: 172, y, w: 65, label: moving ? 'Where?' : 'Move', key: 'KeyM', showKey: false, active: moving, style: 'primary', disabled: !who ? 'Pick a unit first.' : out,
+      tip: 'Then click a place in the grid. Someone standing there swaps places. Dragging does the same.', onClick: () => { moving = !moving; },
+    });
+    ui.button({ id: 'undo', x: 239, y, w: 65, label: 'Undo', key: 'KeyZ', showKey: false, sfx: null, disabled: past.length ? false : 'Nobody has been moved yet.', tip: 'Put everyone back where they stood before the last move.', onClick: undo });
+    ui.button({ id: 'inspect', x: 306, y, w: 65, label: 'Sheet', key: 'KeyU', showKey: false, disabled: selected ? false : 'Pick a unit first.', tip: 'Everything about this unit: strengths, gear, promotion.', onClick: () => open(app, unitScene(app, selected)) });
+    y += 20;
+    ui.button({
+      id: 'leader', x: 172, y, w: 65, font: 'small', label: 'Make leader', disabled: !unit ? 'Pick a unit in this squad first.' : selected === entry.leaderId ? `${unit.name} already leads.` : why(session.check({ type: 'setLeader', squadId: entry.id, unitId: selected })),
       onClick: () => act(app, { type: 'setLeader', squadId: entry.id, unitId: selected }),
     });
     ui.button({
-      id: 'remove', x: 273, y, w: 98, label: 'To reserve', disabled: !unit ? 'Pick a unit in this squad first.' : why(session.check({ type: 'removeUnit', unitId: selected })),
-      onClick: () => act(app, { type: 'removeUnit', unitId: selected }),
+      id: 'remove', x: 239, y, w: 65, font: 'small', label: 'To reserve', disabled: !unit ? 'Pick a unit in this squad first.' : why(session.check({ type: 'removeUnit', unitId: selected })),
+      onClick: () => change({ type: 'removeUnit', unitId: selected }),
     });
     ui.button({
-      id: 'disband', x: 172, y: y + 21, w: 98, label: 'Disband', style: 'danger', disabled: why(session.check({ type: 'disbandSquad', squadId: entry.id })),
+      id: 'disband', x: 306, y, w: 65, font: 'small', label: 'Disband', style: 'danger', disabled: why(session.check({ type: 'disbandSquad', squadId: entry.id })),
       onClick: () => confirm(app, { title: `Disband ${entry.name}?`, text: 'Everyone goes back to the reserve. Nobody leaves the company.', yes: 'Disband', danger: true, onYes: () => act(app, { type: 'disbandSquad', squadId: entry.id }) }),
-    });
-    ui.button({
-      id: 'inspect', x: 273, y: y + 21, w: 98, label: 'Unit sheet', key: 'KeyU', style: 'primary', disabled: selected ? false : 'Pick a unit first.', onClick: () => open(app, unitScene(app, selected)),
     });
   }
 
@@ -201,7 +244,7 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
     ui.hot({
       id: 'reserve', x: 390, y: 52, w: 240, h: 250, label: 'Reserve', passive: false, focusable: false, sfx: null,
       drop: (payload) => (!payload.unitId || !ask.squadOfUnit(payload.unitId) ? null : why(session.check({ type: 'removeUnit', unitId: payload.unitId })) || true),
-      onDrop: (payload) => act(app, { type: 'removeUnit', unitId: payload.unitId }),
+      onDrop: (payload) => change({ type: 'removeUnit', unitId: payload.unitId }),
     });
     ui.list({
       id: 'reserve', x: 390, y: 52, w: 240, h: 250, rowH: 26, count: list.length, empty: 'Everyone is in a squad. Hire more trolls where you can trade.',
@@ -217,7 +260,7 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
         });
       },
     });
-    ui.block(creating ? 'Pick who leads the new squad. Greyed units cannot lead.' : selected ? 'Click a place in the grid, or drag. Right click opens the unit sheet.' : `${plural(squads().length, 'squad')}. Drag units between the grid and here.`, 392, 306, 236, { font: 'small', color: C.info, lines: 2 });
+    ui.block(creating ? 'Pick who leads the new squad. Greyed units cannot lead.' : selected ? 'Drag them onto the grid, or press Move and click a place. Right click opens the unit sheet.' : `${plural(squads().length, 'squad')}. Drag units between the grid and here.`, 392, 306, 236, { font: 'small', color: C.info, lines: 2 });
     const unit = session.game.units[selected];
     const free = unit && !ask.squadOfUnit(unit.id);
     ui.button({

@@ -1,4 +1,5 @@
 // Windows over the map: deploying, a freed town and its card, the log, reviving, and looking closely at a squad.
+import { getIcon } from '../art/index.js';
 import { playMusic, playSfx } from '../audio/index.js';
 import { act } from './army.js';
 import { drawCard } from './newgame.js';
@@ -7,9 +8,9 @@ import { dim, rect } from '../ui/paint.js';
 import { formation, rowActions, statBlock, unitRow } from '../ui/parts.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { drawLine, lineHeight, wrap } from '../ui/text.js';
+import { blockHeight, drawLine, lineHeight, wrap } from '../ui/text.js';
 import { C, SIDE } from '../ui/theme.js';
-import { alignmentWord, MOVES, plural, reason, signed, tacticName, why } from '../ui/words.js';
+import { alignmentWord, FITS, MOVES, plural, reason, signed, tacticName, why } from '../ui/words.js';
 
 export function deployScene(app, baseId) {
   const { session, ask, content } = app;
@@ -47,11 +48,11 @@ export function deployScene(app, baseId) {
       if (squad) {
         const info = ask.squad(chosen);
         ui.text('Front', 306, 60, { font: 'small', color: C.faint, w: 252, align: 'center' });
-        formation(ui, app, 331, 71, { members: squad.members, unitOf: ask.unit, leaderId: squad.leaderId, cell: [68, 50] });
-        ui.text(`${Math.round(info.speed * 10) / 10} tiles an hour on a road, ${info.slots} of 5 slots`, 306, 226, { font: 'small', color: C.dim, w: 252, align: 'center' });
+        formation(ui, app, 331, 71, { members: squad.members, unitOf: ask.unit, leaderId: squad.leaderId, cell: [68, 57] });
+        ui.text(`${Math.round(info.speed * 10) / 10} tiles an hour on a road, ${info.slots} of 5 slots`, 306, 245, { font: 'small', color: C.dim, w: 252, align: 'center' });
         const daily = Math.round((info.cost * content.rules.economy.upkeepPercent) / 100);
-        ui.block(info.cost ? `Costs ${info.cost} gold now, and about ${daily} each day it stays out.` : 'Costs nothing to send or keep out.', 306, 239, 252, { font: 'small', color: C.info, align: 'center' });
-        if (refused) ui.block(refused, 306, 262, 252, { font: 'small', color: C.bad, align: 'center' });
+        ui.block(info.cost ? `Costs ${info.cost} gold now, and about ${daily} each day it stays out.` : 'Costs nothing to send or keep out.', 306, 256, 252, { font: 'small', color: C.info, align: 'center' });
+        if (refused) ui.block(refused, 306, 276, 252, { font: 'small', color: C.bad, align: 'center' });
       }
       ui.button({ id: 'cancel', x: 80, y: 298, w: 120, h: 20, label: 'Cancel', onClick: () => app.scenes.pop() });
       ui.button({ id: 'send', x: 340, y: 298, w: 218, h: 20, label: squad ? `Send ${squad.name}` : 'Send', style: 'primary', key: 'Enter', disabled: refused, sfx: SFX.deploy, onClick: send });
@@ -78,8 +79,11 @@ function outcomeLines({ content, ask, session }, events) {
 export function liberationScene(app, cue) {
   const { content, ask } = app;
   const site = ask.siteDef(cue.siteId);
-  const cardId = cue.events.find((event) => event.type === 'cardDrawn')?.cardId;
-  const card = content.cards[cardId];
+  const cards = cue.events.filter((event) => event.type === 'cardDrawn').map((event) => event.cardId);
+  const fit = FITS[cue.events.find((event) => event.type === 'freed')?.fit];
+  let at = 0;
+  let cardId = cards[0];
+  let card = content.cards[cardId];
   let turned = card ? 0 : 1;
   let turning = false;
   let age = 0;
@@ -90,7 +94,15 @@ export function liberationScene(app, cue) {
     turning = true;
     playSfx(SFX.card);
   }
-  const close = () => app.scenes.pop({ quiet: true });
+  /** On to the next card, or back to the map. */
+  function close() {
+    if (at + 1 >= cards.length) return app.scenes.pop({ quiet: true });
+    at++;
+    cardId = cards[at];
+    card = content.cards[cardId];
+    turned = 0;
+    turning = false;
+  }
 
   return createScene(app, {
     name: 'liberation',
@@ -103,35 +115,73 @@ export function liberationScene(app, cue) {
       if (turning) turned = Math.min(1, turned + dt * 1.8);
     },
     build(ui) {
+      if (!card) return plain(ui);
       ui.window(96, 20, 448, 320);
       ui.text(`${site.name} is free`, 96, 30, { font: 'title', color: C.gold, w: 448, align: 'center' });
       const squad = ask.squadData(cue.squadId);
-      ui.block(`${squad?.name ?? 'Your company'} opened the gates.${site.income ? ` It pays ${site.income} gold a day while you hold it.` : ''}`, 116, 58, 408, { align: 'center', color: C.info });
-      if (card) ui.paint((ctx) => drawCard(ctx, card, 118, 94 + (turned < 1 ? Math.round(Math.sin(ui.time * 3) * 2) : 0), turned));
-      const x = card ? 244 : 180;
+      ui.block(`${squad?.name ?? 'Your company'} opened the gates.${fit ? ` ${fit[1]}` : ''}${site.income ? ` It pays ${ask.income(site.id)} gold a day while you hold it.` : ''}`, 116, 54, 408, { align: 'center', color: C.info, lines: 3 });
+      ui.paint((ctx) => drawCard(ctx, card, 118, 94 + (turned < 1 ? Math.round(Math.sin(ui.time * 3) * 2) : 0), turned));
+      const x = 244;
       const w = 280;
       if (turned < 1) {
         ui.hot({ id: 'card', x: 118, y: 94, w: 104, h: 186, label: 'Turn the card', key: 'Space', onClick: draw, sfx: null });
+        if (cards.length > 1) ui.text(`Card ${at + 1} of ${cards.length}`, x, 100, { color: C.gold, w });
         ui.block('Folk give you a card when you have done them a good turn. Its picture comes true at once. Then the card is yours, to play once in a battle.', x, 116, w);
         ui.button({ id: 'draw', x, y: 200, w, h: 24, label: 'Turn it over', style: 'primary', key: 'Enter', disabled: turning ? 'It is turning.' : false, sfx: null, onClick: draw });
         return;
       }
       let y = 96;
-      if (card) {
-        y += ui.text(card.name, x, y, { color: C.gold, w }) + 1;
-        y += ui.block(content.story.text[`card_${cardId}`] ?? '', x, y, w, { font: 'small', color: C.dim }) + 6;
-        y += ui.text('Now', x, y, { font: 'small', color: C.faint, w });
-        y += ui.block(card.drawText, x, y, w, { lines: 2 }) + 4;
-        y += ui.text('When you play it in a battle', x, y, { font: 'small', color: C.faint, w });
-        y += ui.block(card.battleText, x, y, w, { lines: 2 }) + 6;
-        ui.rule(x, y - 3, w);
-      }
-      outcomeLines(app, cue.events).forEach(([text, color], i) => ui.text(text, x + (i % 2) * (w / 2), y + 2 + Math.floor(i / 2) * 12, { font: 'small', color, w: w / 2 - 4 }));
-      ui.button({ id: 'continue', x: 220, y: 308, w: 200, h: 22, label: 'Onward', style: 'primary', key: ['Enter', 'Space'], onClick: close });
+      y += ui.text(card.name, x, y, { color: C.gold, w }) + 1;
+      y += ui.block(content.story.text[`card_${cardId}`] ?? '', x, y, w, { font: 'small', color: C.dim }) + 6;
+      y += ui.text('Now', x, y, { font: 'small', color: C.faint, w });
+      y += ui.block(card.drawText, x, y, w, { lines: 2 }) + 4;
+      y += ui.text('When you play it in a battle', x, y, { font: 'small', color: C.faint, w });
+      y += ui.block(card.battleText, x, y, w, { lines: 2 }) + 6;
+      ui.rule(x, y - 3, w);
+      const last = at + 1 >= cards.length;
+      if (last) outcomeLines(app, cue.events).forEach(([text, color], i) => ui.text(text, x + (i % 2) * (w / 2), y + 2 + Math.floor(i / 2) * 12, { font: 'small', color, w: w / 2 - 4 }));
+      ui.button({ id: 'continue', x: 220, y: 308, w: 200, h: 22, label: last ? 'Onward' : 'And another card', style: 'primary', key: ['Enter', 'Space'], onClick: close });
     },
     view: () => ({ siteId: cue.siteId, cardId, turned }),
   });
+
+  /** Temples, headquarters and hidden places give no card: show the place, what it is good for, and what it brought. */
+  function plain(ui) {
+    const squad = ask.squadData(cue.squadId);
+    const [title, uses] = GAINED[site.type];
+    const lines = outcomeLines(app, cue.events);
+    const w = 400;
+    const text = `${squad?.name ?? 'Your company'} ${site.type === 'base' ? 'walked in and sat down in the big chair.' : 'opened the gates.'}`;
+    const height = 124 + uses.reduce((sum, use) => sum + blockHeight(use, 'body', w - 130) + 4, 0) + Math.ceil(lines.length / 2) * 14 + (lines.length ? 10 : 0) + (fit ? blockHeight(fit[1], 'body', w - 130) + 4 : 0);
+    const x = 320 - w / 2;
+    let y = Math.round(170 - height / 2);
+    ui.window(x, y, w, height);
+    ui.text(title.replace('{name}', site.name), x, y + 10, { font: 'title', color: C.gold, w, align: 'center' });
+    ui.text(text, x + 10, y + 36, { w: w - 20, color: C.info, align: 'center' });
+    const bottom = y + height - 30;
+    y += 58;
+    const picture = y;
+    ui.paint((ctx) => {
+      const frame = getIcon(`site_${site.type}_player`);
+      rect(ctx, x + 14, picture, 84, 76, C.shade);
+      ctx.drawImage(frame.image, frame.sx, frame.sy, frame.w, frame.h, x + 18, picture + 4, frame.w * 2, frame.h * 2);
+    });
+    if (site.income) y += ui.text(`Pays ${ask.income(site.id)} gold a day while you hold it.`, x + 112, y, { w: w - 130, color: C.gold }) + 4;
+    if (fit) y += ui.block(fit[1], x + 112, y, w - 130, { color: C[fit[2]] }) + 4;
+    for (const use of uses) y += ui.block(use, x + 112, y, w - 130) + 4;
+    y = Math.max(y, picture + 80);
+    lines.forEach(([line, color], i) => ui.text(line, x + 16 + (i % 2) * (w / 2 - 10), y + 2 + Math.floor(i / 2) * 14, { color, w: w / 2 - 24 }));
+    ui.button({ id: 'continue', x: 220, y: bottom, w: 200, h: 22, label: 'Onward', style: 'primary', key: ['Enter', 'Space'], onClick: close });
+  }
 }
+
+/** What each kind of place is good for once it is yours. */
+const GAINED = {
+  base: ['{name} is ours', ['No more of them will come, and none of them can rest and heal.', 'Your squads can deploy, rest and be recalled here.']],
+  temple: ['{name} is open again', ['Squads that rest here heal much faster.', 'For gold, it brings back the fallen, wherever they fell.']],
+  town: ['{name} is free', ['Squads can rest here, and stock up if there is a shop.']],
+  hidden: ['{name}', ['Nobody had been here for a long time.']],
+};
 
 export function logScene(app) {
   const { flow } = app;

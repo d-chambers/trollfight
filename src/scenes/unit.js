@@ -220,7 +220,7 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
           ui.text(label, x + 73, top, { font: 'small', color: met ? C.dim : C.bad, w: w - 124 });
           ui.text(now, x + w - 50, top, { font: 'small', color: C.faint, w: 46, align: 'right' });
         });
-        ui.text(['F', 'M', 'B'].map((letter, row) => `${letter}: ${content.actions[next.rows[row].action].name} x${next.rows[row].count}`)[0], x + 5, y + 72, { font: 'small', color: C.faint, w: 130, tip: { title: 'Rows', lines: next.rows.map((entry, row) => ({ text: `${['Front', 'Middle', 'Back'][row]}: ${actionTip(content, entry).title}` })) } });
+        ui.text(['F', 'M', 'B'].map((letter, row) => `${letter}: ${content.actions[next.rows[row].action].name}, ${next.rows[row].count === 1 ? '1 turn' : `${next.rows[row].count} turns`}`)[0], x + 5, y + 72, { font: 'small', color: C.faint, w: 130, tip: { title: 'Rows', lines: next.rows.map((entry, row) => ({ text: `${['Front', 'Middle', 'Back'][row]}: ${actionTip(content, entry).title}` })) } });
         const refused = ok ? why(session.check({ type: 'promote', unitId: id, classId })) : 'The crossed requirements are not met yet.';
         ui.button({ id: `promote:${classId}`, x: x + w - 84, y: y + 67, w: 80, h: 17, label: 'Promote', style: 'primary', disabled: refused, onClick: () => act(app, { type: 'promote', unitId: id, classId }) });
       },

@@ -4,20 +4,24 @@ import { playMusic, playSfx, setNight } from '../audio/index.js';
 import { createClock } from '../core/clock.js';
 import { act, armyScene } from './army.js';
 import { help, menu } from './dialogs.js';
-import { createGround, darkness, drawGlow, drawSky, drawPath, drawSite, drawSiteName, drawSquad, TILE, VIEW } from './mapview.js';
+import { createGround, darkness, drawGlow, drawSky, drawChase, drawPath, drawSite, drawSiteName, drawSquad, TILE, VIEW } from './mapview.js';
 import { deployScene, liberationScene, logScene, reviveScene, scoutScene } from './mapwindows.js';
+import { siegeBanner, siegeNotice } from './siege.js';
 import { shopScene } from './shop.js';
 import { frameIn, outline, rect, windowFrame } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { blockHeight, drawLine, textWidth, wrap } from '../ui/text.js';
 import { C, SIDE } from '../ui/theme.js';
-import { alignmentWord, hhmm, MOVES, plural, reason, reputationWord, SITES, TACTICS, why } from '../ui/words.js';
+import { alignmentWord, FITS, hhmm, MOVES, plural, reason, reputationWord, SITES, TACTICS, why } from '../ui/words.js';
 
 const SIDEBAR = { x: 508, w: 132 };
 const PANEL = { x: 4, y: 291, w: 398, h: 67 };
 const PAN = 260;
 const EDGE = 3;
+
+/** How many times faster than normal the night goes by when waiting for morning. */
+const WAIT_SPEED = 40;
 
 export function mapScene(app) {
   const { session, content, ask, flow, settings } = app;
@@ -32,8 +36,10 @@ export function mapScene(app) {
   let site = null; // site id
   let notice = null;
   let pan = null;
+  let waiting = false; // running fast until dawn
   const edge = { seen: false, since: 0 };
   let route = { key: '', found: null };
+  const fan = new Map(); // how far each token is drawn from its place, and who shares it
   const known = new Set(); // tips already followed
 
   const state = () => session.game.map;
@@ -54,16 +60,18 @@ export function mapScene(app) {
   };
   const isBoss = (id) => def.enemies.some((entry) => entry.id === id && entry.boss);
 
+  /** The nearest camera position that shows no more than the map. */
+  function within(x, y) {
+    const hold = (value, size, view) => (size <= view ? (size - view) / 2 : Math.max(0, Math.min(size - view, value)));
+    return { x: hold(x, ground.width, VIEW.w), y: hold(y, ground.height, VIEW.h) };
+  }
   function clampCam() {
-    cam.x = ground.width <= VIEW.w ? (ground.width - VIEW.w) / 2 : Math.max(0, Math.min(ground.width - VIEW.w, cam.x));
-    cam.y = ground.height <= VIEW.h ? (ground.height - VIEW.h) / 2 : Math.max(0, Math.min(ground.height - VIEW.h, cam.y));
+    Object.assign(cam, within(cam.x, cam.y));
   }
   function look(point, now = false) {
-    const x = point.x * TILE - VIEW.w / 2;
-    const y = point.y * TILE - VIEW.h / 2;
+    const { x, y } = within(point.x * TILE - VIEW.w / 2, point.y * TILE - VIEW.h / 2);
     if (now) Object.assign(cam, { x, y, tx: null, ty: null });
     else Object.assign(cam, { tx: x, ty: y });
-    clampCam();
   }
 
   function select(id, follow = false) {
@@ -91,7 +99,18 @@ export function mapScene(app) {
     known.add('move');
     dismiss();
   }
+  function pursue(targetId) {
+    if (!act(app, { type: 'pursue', squadId: selected, targetId })) return;
+    playSfx(SFX.order);
+    known.add('move');
+    dismiss();
+  }
   function togglePause() {
+    if (waiting) {
+      waiting = false;
+      clock.paused = true;
+      return;
+    }
     if (notice) return dismiss();
     clock.paused = !clock.paused;
     if (clock.paused) known.add('pause');
@@ -114,14 +133,28 @@ export function mapScene(app) {
   /** Show the next thing that happened. Returns true when the map must wait. */
   function present() {
     const { cues } = flow;
-    while (cues.length) {
-      const cue = cues.shift();
+    // A siege asks for orders, so it waits until orders can be given.
+    const orders = session.activity() === 'march';
+    for (;;) {
+      const next = cues.findIndex((cue) => orders || cue.type !== 'siege');
+      if (next < 0) return false;
+      const [cue] = cues.splice(next, 1);
       if (cue.type === 'liberation') {
         // Arriving in the town it just freed needs no notice of its own.
         for (let i = cues.length - 1; i >= 0; i--) if (cues[i].squadId === cue.squadId && cues[i].type === 'notice') cues.splice(i, 1);
         if (cue.at) look(cue.at, true);
         known.add('liberate');
         open(app, liberationScene(app, cue));
+        return true;
+      }
+      if (cue.type === 'siege') {
+        // It may be over already: a battle can end it before the news is read.
+        if (!ask.sieges().some(({ siteId }) => siteId === cue.siteId)) continue;
+        notice = { ...cue, text: '', wasPaused: notice ? notice.wasPaused : clock.paused };
+        clock.paused = true;
+        selected = null;
+        look(cue.at);
+        playSfx(SFX.alarm);
         return true;
       }
       if (cue.squadId && (!mine(cue.squadId) || cues.some((other) => other.type === 'liberation' && other.squadId === cue.squadId))) continue;
@@ -135,10 +168,30 @@ export function mapScene(app) {
       if (cue.squadId) select(cue.squadId);
       return true;
     }
-    return false;
   }
 
   // ---------------------------------------------------------------- scene
+
+  let besieged = [];
+  /** Say when a siege is over and the base still stands. */
+  function watchSieges() {
+    const now = ask.sieges().map(({ siteId }) => siteId);
+    for (const id of besieged) {
+      if (now.includes(id) || siteState(id)?.owner !== 'player') continue;
+      const text = `${ask.siteDef(id).name} is safe. They have been driven off.`;
+      flow.note(text, 'good', centre(ask.siteDef(id)));
+      app.toasts.add(text, 'good');
+      playSfx(SFX.siteTaken);
+    }
+    besieged = now;
+  }
+  /** Close the warning, stay stopped, and put the base in the middle with its panel open. */
+  function goToSiege() {
+    const { siteId } = notice;
+    notice = null;
+    look(centre(ask.siteDef(siteId)));
+    pickSite(siteId);
+  }
 
   let sky = null;
   /** Night changes the instruments. */
@@ -150,7 +203,7 @@ export function mapScene(app) {
 
   return createScene(app, {
     name: 'map',
-    toasts: { x: VIEW.x + VIEW.w / 2, top: 62, shown: 3 },
+    toasts: { x: VIEW.x + VIEW.w / 2, top: 30, highest: 26, shown: 3 },
     enter() {
       playMusic(def.music);
       const focus = playerSquads()[0] ?? (bases()[0] && centre(bases()[0]));
@@ -198,14 +251,23 @@ export function mapScene(app) {
         return;
       }
       moveCamera(dt, ui);
+      spread(dt);
       tellNight();
       if (!notice && present()) return;
-      for (let n = clock.advance(dt); n > 0 && session.activity() === 'march'; n--) {
+      if (flow.payday && (flow.payday.left -= dt) <= 0) flow.payday = null;
+      if (clock.paused || !ask.clock().night) waiting = false;
+      for (let n = clock.advance(waiting ? (dt * WAIT_SPEED) / clock.speed : dt); n > 0 && session.activity() === 'march'; n--) {
         session.step();
         flow.pump();
         if (flow.cues.length) break;
+        if (waiting && !ask.clock().night) {
+          clock.paused = true;
+          app.toasts.add('It is morning. The clock is stopped.', 'info');
+          break;
+        }
       }
       if (selected && !state().deployed[selected]) selected = null;
+      watchSieges();
     },
     resync() {
       flow.pump();
@@ -223,13 +285,14 @@ export function mapScene(app) {
       if (selected && state().deployed[selected]) squadPanel(ui);
       else if (site) sitePanel(ui);
       else logLines(ui);
-      hint(ui);
-      if (notice) noticeBox(ui);
+      if (!siegeBanner(ui, app, { show: (siteId) => look(centre(ask.siteDef(siteId))) })) hint(ui);
+      if (notice?.type === 'siege') siegeNotice(ui, app, { siteId: notice.siteId, squadId: notice.squadId, onShow: goToSiege, onDeploy: () => deploy(notice.siteId), onDone: dismiss, onStray: nudge, roomFor: (w, h) => (notice.spot ??= roomFor(w, h)) });
+      else if (notice) noticeBox(ui);
     },
     view: () => ({
-      selected, site, paused: clock.paused, speed: clock.speed, notice: notice?.text ?? null, camera: { x: cam.x, y: cam.y },
+      selected, site, paused: clock.paused, speed: clock.speed, notice: notice ? notice.text || notice.type : null, sieges: ask.sieges(), camera: { x: cam.x, y: cam.y },
       // Where things are on screen, for tests that click the ground.
-      points: state() ? Object.fromEntries([...visibleSites().map((entry) => [entry.id, toScreen(centre(entry))]), ...Object.values(state().deployed).map((entry) => [entry.id, toScreen(entry)])]) : {},
+      points: state() ? Object.fromEntries([...visibleSites().map((entry) => [entry.id, toScreen(centre(entry))]), ...Object.values(state().deployed).map((entry) => [entry.id, tokenAt(entry)])]) : {},
       tip: tip().text, log: flow.log.slice(-8).map((entry) => entry.text),
     }),
   });
@@ -277,20 +340,32 @@ export function mapScene(app) {
     return { now, max };
   }
 
+  function under(entry, x, y) {
+    const at = tokenAt(entry);
+    return x >= at.x - 11 && x < at.x + 11 && y >= at.y - 28 && y < at.y + 6;
+  }
+  function foeUnder(x, y) {
+    return Object.values(state().deployed).filter((entry) => entry.side !== 'player' && under(entry, x, y)).sort((a, b) => b.y - a.y)[0];
+  }
+  function siteUnder(x, y) {
+    return visibleSites().find((entry) => {
+      const at = toScreen(centre(entry));
+      return Math.abs(at.x - x) < 17 && Math.abs(at.y - 5 - y) < 15;
+    });
+  }
+
   /** The route to whatever is under the mouse, for the selected squad. */
   function preview(ui) {
     const { x, y } = ui.mouse;
     const blocked = app.scenes.top?.name !== 'map' || !selected || !mine(selected) || !inView(x, y) || pan?.moved || notice || y > PANEL.y && x < PANEL.x + PANEL.w;
     if (blocked) return null;
-    const over = visibleSites().find((entry) => {
-      const at = toScreen(centre(entry));
-      return Math.abs(at.x - x) < 17 && Math.abs(at.y - 5 - y) < 15;
-    });
-    const point = over ? centre(over) : toMap(x, y);
+    const over = siteUnder(x, y);
+    const foe = over ? undefined : foeUnder(x, y);
+    const point = over ? centre(over) : foe ? { x: foe.x, y: foe.y } : toMap(x, y);
     const from = state().deployed[selected];
     const key = `${selected}:${Math.floor(point.x)}:${Math.floor(point.y)}:${Math.floor(from.x)}:${Math.floor(from.y)}`;
     if (route.key !== key) route = { key, found: ask.path(selected, point) };
-    return { point, over, found: route.found };
+    return { point, over, foe, found: route.found };
   }
 
   function drawMap(ctx, ui) {
@@ -314,16 +389,29 @@ export function mapScene(app) {
     drawSky(ctx, now);
     if (night) sites.forEach(place);
     const marching = selected && map.deployed[selected];
-    if (marching?.path.length) drawPath(ctx, [marching, ...marching.path], toScreen, { color: SIDE[marching.side].color, time });
+    const quarry = marching?.pursuing && map.deployed[marching.pursuing];
+    if (quarry) drawChase(ctx, [marching, ...marching.path.slice(0, -1), quarry], toScreen, time);
+    else if (marching?.path.length) drawPath(ctx, [marching, ...marching.path], toScreen, { color: SIDE[marching.side].color, time });
     const plan = preview(ui);
-    if (plan?.found) drawPath(ctx, [map.deployed[selected], ...plan.found.path], toScreen, { color: C.gold, time });
+    const hunted = plan?.foe?.id ?? quarry?.id;
+    if (plan?.found && plan.foe) drawChase(ctx, [map.deployed[selected], ...plan.found.path], toScreen, time);
+    else if (plan?.found) drawPath(ctx, [map.deployed[selected], ...plan.found.path], toScreen, { color: C.gold, time });
 
     for (const squad of Object.values(map.deployed).sort((a, b) => a.y - b.y)) {
-      const at = toScreen(squad);
+      const at = tokenAt(squad);
       if (at.x < -40 || at.y < -10 || at.x > VIEW.w + 40 || at.y > VIEW.y + VIEW.h + 50) continue;
       drawSquad(ctx, {
-        leader: face(squad.id), entry: squad, health: health(squad.id), resting: squad.readyTick > map.tick, boss: isBoss(squad.id),
-      }, at.x, at.y, { time, moving: !clock.paused && squad.path.length > 0, selected: selected === squad.id });
+        leader: face(squad.id), entry: squad, health: health(squad.id), resting: squad.captureTick > map.tick, boss: isBoss(squad.id),
+      }, at.x, at.y, { time, moving: !clock.paused && squad.path.length > 0, selected: selected === squad.id, hunted: hunted === squad.id });
+    }
+    for (const [id, { group }] of fan) {
+      if (group.length < 2 || group[0] !== id) continue;
+      const spots = group.map((one) => map.deployed[one]).filter(Boolean).map(tokenAt);
+      const right = Math.max(...spots.map((at) => at.x)) + 13;
+      const top = Math.min(...spots.map((at) => at.y)) - 36;
+      rect(ctx, right - 1, top - 1, 18, 11, C.ink);
+      outline(ctx, right - 1, top - 1, 18, 11, C.edgeLit);
+      drawLine(ctx, `x${group.length}`, right + 8, top + 1, { font: 'small', color: C.text, align: 'center' });
     }
     if (dark > 0.2) for (const { entry, at } of sites) if (map.sites[entry.id].owner !== 'enemy') drawGlow(ctx, at.x, at.y - 4, 34, dark * (0.9 + 0.1 * Math.sin(time * 5 + entry.x)));
     for (const { entry, at } of sites) drawSiteName(ctx, entry, at.x, at.y, site === entry.id);
@@ -347,13 +435,13 @@ export function mapScene(app) {
     if (selected || site || notice || !inView(x, y) || app.scenes.top?.name !== 'map') return;
     const text = groundLine(toMap(x, y), 'foot');
     const w = textWidth(text, 'small') + 10;
-    const top = VIEW.y + 3;
+    const top = VIEW.y + (ask.clock().night ? 22 : 3);
     const left = VIEW.x + VIEW.w - w - 3;
     rect(ctx, left, top, w, 13, 'rgba(13,10,20,0.8)');
     drawLine(ctx, text, left + 5, top + 2, { font: 'small', color: C.text });
   }
 
-  function drawPlan(ctx, ui, { point, over, found }) {
+  function drawPlan(ctx, ui, { point, over, foe, found }) {
     const { x, y } = ui.mouse;
     const lines = [];
     const terrain = groundLine(point, ask.squad(selected).move);
@@ -362,7 +450,11 @@ export function mapScene(app) {
       const at = hour + minute / 60 + found.hours;
       const arrive = Math.floor(at) % 24;
       const later = Math.floor(at / 24);
-      if (over) lines.push([over.name, C.gold]);
+      lines.push(foe ? [`Pursue ${ask.squadData(foe.id).name}`, C.bad] : [`Send ${ask.squadData(selected).name}${over ? ` to ${over.name}` : ' here'}`, C.gold]);
+      const fit = over && ask.fit(selected, over.id);
+      if (fit) lines.push([`${FITS[fit.grade][0]}: ${fit.income} gold a day${fit.cards === null ? '' : `, ${fit.cards ? plural(fit.cards, 'card') : 'no card'}`}`, C[FITS[fit.grade][2]]]);
+      const other = over && Object.values(state().deployed).find((entry) => entry.id !== selected && under(entry, x, y));
+      if (other) lines.push([`Right click: ${other.side === 'player' ? 'pick' : 'pursue'} ${ask.squadData(other.id).name}`, C.dim]);
       lines.push([`${found.hours < 1 ? 'Under an hour' : plural(Math.round(found.hours), 'hour')}, about ${hhmm({ hour: arrive })}${later ? ` on day ${day + later}` : ''}`, C.text]);
       if (arrive < content.rules.dawnHour || arrive >= content.rules.duskHour) lines.push(['After dark: the risen are stronger', C.bad]);
     } else lines.push([reason('unreachable'), C.bad]);
@@ -383,8 +475,8 @@ export function mapScene(app) {
         const at = toScreen(centre(entry));
         const { owner } = siteState(entry.id);
         ui.hot({
-          id: `site:${entry.id}`, x: at.x - 17, y: at.y - 20, w: 34, h: 30, label: entry.name, sfx: null,
-          tip: choosing ? undefined : { title: entry.name, lines: [{ text: `${SITES[entry.type][0]}, ${holder(owner)}` }, entry.income && { text: `Pays ${entry.income} gold a day` }] },
+          id: `site:${entry.id}`, ground: true, x: at.x - 17, y: at.y - 20, w: 34, h: 30, label: entry.name, sfx: null,
+          tip: choosing ? undefined : { title: entry.name, lines: [{ text: `${SITES[entry.type][0]}, ${holder(owner)}` }, entry.income && { text: `Pays ${ask.income(entry.id)} gold a day` }] },
           onClick() {
             if (choosing && state().deployed[selected].siteId !== entry.id) order(centre(entry));
             else pickSite(entry.id);
@@ -392,17 +484,31 @@ export function mapScene(app) {
         });
       }
       for (const entry of Object.values(state().deployed).sort((a, b) => a.y - b.y)) {
-        const at = toScreen(entry);
+        const at = tokenAt(entry);
         const squad = ask.squadData(entry.id);
+        // While a squad is waiting to hear where to go, a town counts for more than whoever stands in it.
+        const town = () => {
+          const { x, y } = ui.mouse;
+          return choosing && selected !== entry.id ? siteUnder(x, y) : undefined;
+        };
         ui.hot({
-          id: `token:${entry.id}`, x: at.x - 11, y: at.y - 28, w: 22, h: 34, label: squad.name, sfx: null,
-          tip: { title: squad.name, lines: [{ text: `${SIDE[entry.side].name}, ${plural(squad.members.filter((m) => ask.unit(m.unitId).hp > 0).length, 'fighter')}` }, { text: status(entry), color: C.dim }] },
+          id: `token:${entry.id}`, ground: true, x: at.x - 11, y: at.y - 28, w: 22, h: 34, label: squad.name, sfx: null,
+          tip: () => !town() && { title: squad.name, lines: [{ text: `${SIDE[entry.side].name}, ${plural(squad.members.filter((m) => ask.unit(m.unitId).hp > 0).length, 'fighter')}` }, { text: status(entry), color: C.dim }, ask.beatenFor(entry) > 0 && { text: `Beaten: cannot take a town for ${plural(Math.ceil(ask.beatenFor(entry)), 'hour')}`, color: C.info }, entry.side === 'enemy' && entry.losses > 0 && { text: 'Shaken: one more defeat finishes them', color: C.good }] },
           onClick() {
-            // Sending a squad onto an enemy means going there to fight.
-            if (entry.side !== 'player' && choosing) order({ x: entry.x, y: entry.y });
-            else if (selected === entry.id && entry.siteId) pickSite(entry.siteId);
+            const under = town();
+            if (under && state().deployed[selected].siteId !== under.id) order(centre(under));
+            else if (entry.side !== 'player' && choosing) pursue(entry.id);
+            else if (selected === entry.id) {
+              // Clicking again goes round everyone on this spot, then to the place itself.
+              const { group } = fan.get(entry.id) ?? { group: [entry.id] };
+              const next = group[group.indexOf(entry.id) + 1];
+              if (next) select(next);
+              else if (entry.siteId) pickSite(entry.siteId);
+            }
             else select(entry.id);
           },
+          // Always about the squad itself, even when it stands in a town.
+          onRight: selected === entry.id || !choosing ? undefined : () => (entry.side === 'player' ? select(entry.id) : pursue(entry.id)),
         });
       }
     });
@@ -412,11 +518,12 @@ export function mapScene(app) {
   }
 
   /** Short enough for the list of squads. */
-  function status(entry) {
+  function status(entry, brief = false) {
     const place = ({ name }) => name.replace(/^The /, '');
     if (entry.routed) return 'Routed, walking home';
     if (entry.state === 'pushed') return 'Falling back';
     if (entry.side !== 'player') return { hold: 'Holding its ground', guard: 'On guard', patrol: 'On patrol', capture: 'After a town', hunt: 'Hunting your squads' }[entry.order?.type] ?? 'Waiting';
+    if (entry.pursuing) return brief ? 'Pursuing the enemy' : `Pursuing ${ask.squadData(entry.pursuing)?.name ?? 'them'}`;
     const goal = entry.path.at(-1);
     if (goal) {
       const target = visibleSites().find((s) => Math.hypot(s.x + 0.5 - goal.x, s.y + 0.5 - goal.y) < 0.6);
@@ -448,6 +555,14 @@ export function mapScene(app) {
     ui.icon('gold', 290, 4);
     ui.text(String(game.gold), 308, 6, { color: C.gold, w: 44 });
     ui.tip('gold', 290, 3, 62, 18, { title: `${game.gold} gold`, lines: [{ text: `At ${hhmm({ hour: economy.payHour })} towns pay ${income} and squads on the map cost ${upkeep}.` }, { text: net >= 0 ? `You gain ${net} a day.` : `You lose ${-net} a day.`, color: net >= 0 ? C.good : C.bad }] });
+    if (flow.payday) {
+      const { text, net: gained } = flow.payday;
+      ui.paint((ctx) => {
+        rect(ctx, 288, 24, textWidth(text, 'small') + 12, 13, C.ink);
+        drawLine(ctx, text, 294, 26, { font: 'small', color: gained >= 0 ? C.good : C.bad });
+      });
+    }
+    if (now.night) ui.button({ id: 'untilDawn', x: 404, y: 28, w: 100, h: 15, font: 'small', label: waiting ? 'Stop waiting' : 'Wait for morning', key: 'KeyN', active: waiting, disabled: notice ? 'Deal with the news first.' : false, tip: 'Let time run fast until dawn. It stops if anything happens.', onClick: () => { waiting = !waiting; clock.paused = !waiting; } });
     ui.icon('reputation', 354, 4);
     ui.text(reputationWord(game.reputation), 372, 6, { w: 92, color: game.reputation >= 60 ? C.gold : game.reputation < 30 ? C.bad : C.text });
     ui.tip('reputation', 354, 3, 110, 18, { title: `Reputation ${Math.round(game.reputation)} of 100`, text: content.story.text.tip_reputation });
@@ -495,7 +610,7 @@ export function mapScene(app) {
             const leader = face(entry.id);
             frameIn(ctx, getPortrait(ask.portraitId(leader), { palette: leader.palette }), left + 1, top + 1, 22, 22, { scale: 0.5 });
             drawLine(ctx, squad.name, left + 26, top + 2, { font: 'small', color: selected === entry.id ? C.gold : C.text, w: width - 28 });
-            drawLine(ctx, status(entry), left + 26, top + 11, { font: 'small', color: waiting ? C.bad : C.dim, w: width - 28 });
+            drawLine(ctx, status(entry, true), left + 26, top + 11, { font: 'small', color: waiting ? C.bad : C.dim, w: width - 28 });
             const { now, max } = health(entry.id);
             rect(ctx, left + 26, top + 20, width - 30, 3, C.ink);
             rect(ctx, left + 26, top + 20, Math.round(((width - 30) * now) / max), 3, now * 2 <= max ? C.hpMid : C.hp);
@@ -503,9 +618,10 @@ export function mapScene(app) {
         });
       },
     });
+    const todo = ask.suggestions();
     const free = Object.values(session.game.squads).filter((squad) => !state().deployed[squad.id]);
     ui.button({ id: 'deploy', x: x + 1, y: 318, w: w - 4, h: 19, label: 'Deploy', key: 'KeyB', style: list.length ? 'normal' : 'primary', disabled: !bases().length ? 'You hold no base to deploy from.' : !free.length ? 'Every squad is already on the map.' : false, tip: 'Send a squad out from your base.', onClick: () => deploy() });
-    ui.button({ id: 'army', x: x + 1, y: 339, w: 63, h: 18, label: 'Army', key: 'KeyF', tip: 'Change squads that are not on the map.', onClick: () => open(app, armyScene(app)) });
+    ui.button({ id: 'army', x: x + 1, y: 339, w: 63, h: 18, label: todo.length ? 'Army!' : 'Army', key: 'KeyF', tip: { text: 'Change squads that are not on the map.', lines: todo.map((text) => ({ text: `${text}.`, color: C.gold })) }, onClick: () => open(app, armyScene(app)) });
     ui.button({ id: 'log', x: x + 65, y: 339, w: 63, h: 18, label: 'Log', key: 'KeyL', tip: 'Everything that has happened on this map.', onClick: () => open(app, logScene(app)) });
   }
 
@@ -531,6 +647,16 @@ export function mapScene(app) {
           rect(ctx, px - 3, py - 3, 6, 6, C.ink);
           rect(ctx, px - 2, py - 2, 4, 4, SIDE[owner].color);
           if (owner === 'enemy') rect(ctx, px - 1, py - 1, 2, 2, C.ink);
+        }
+        // A base under siege blinks inside a wide frame.
+        for (const { siteId } of ask.sieges()) {
+          const { x: sx, y: sy } = centre(ask.siteDef(siteId));
+          const px = Math.round(mx + sx * scale);
+          const py = Math.round(my + sy * scale);
+          const r = 6 + (Math.floor(ui.time * 3) % 2) * 2;
+          outline(ctx, px - r - 1, py - r - 1, r * 2 + 2, r * 2 + 2, C.ink);
+          outline(ctx, px - r, py - r, r * 2, r * 2, C.bad);
+          drawLine(ctx, '!', px + r + 2, py - 5, { color: C.bad, shadow: true });
         }
         const diamond = (px, py, r, color) => { for (let i = -r; i <= r; i++) rect(ctx, px - (r - Math.abs(i)), py + i, (r - Math.abs(i)) * 2 + 1, 1, color); };
         for (const entry of Object.values(state().deployed)) {
@@ -582,13 +708,15 @@ export function mapScene(app) {
     ui.side(entry.side, x + 62, y + 8, SIDE[entry.side].name);
     ui.text(squad.name, x + 75, y + 6, { color: C.gold, w: 128 });
     ui.text(status(entry), x + 62, y + 20, { font: 'small', w: 142 });
-    ui.text(`${MOVES[info.move]}, ${alignmentWord(info.alignment).toLowerCase()}`, x + 62, y + 30, { font: 'small', color: C.dim, w: 142, tip: `Average alignment ${Math.round(info.alignment)} of 100.` });
+    const beaten = Math.ceil(ask.beatenFor(entry));
+    if (beaten) ui.text(`Beaten: no towns for ${plural(beaten, 'hour')}`, x + 62, y + 30, { font: 'small', color: C.info, w: 142, tip: 'A beaten squad needs a few hours before it can take a place. It can still march and fight.' });
+    else ui.text(`${MOVES[info.move]}, ${alignmentWord(info.alignment).toLowerCase()}`, x + 62, y + 30, { font: 'small', color: C.dim, w: 142, tip: `Average alignment ${Math.round(info.alignment)} of 100.` });
     const { now, max } = health(selected);
     ui.text(`Health ${now} of ${max}`, x + 62, y + 40, { font: 'small', color: C.dim, w: 142 });
     ui.button({ id: 'details', x: x + 60, y: y + 50, w: 70, h: 12, label: own ? 'Inspect' : 'Scout', font: 'small', style: 'plain', key: 'KeyI', showKey: false, tip: own ? 'See everyone in this squad.' : 'Look closely at who is in this squad.', onClick: () => open(app, scoutScene(app, selected)) });
     const right = x + 210;
     if (!own) {
-      ui.block('Pick one of your squads, then click this one to march against it. Ground and time of day matter as much as numbers.', right, y + 8, 156, { font: 'small', color: C.info, lines: 5 });
+      ui.block(entry.side === 'enemy' && entry.losses > 0 ? 'Shaken: one more defeat and they are finished. Pick one of your squads, then click this one to pursue it.' : 'Pick one of your squads, then click this one to pursue it. Ground and time of day matter as much as numbers.', right, y + 8, 156, { font: 'small', color: C.info, lines: 5 });
       return;
     }
         ui.choice({ id: 'tactic', x: right, y: y + 5, w: 182, h: 14, font: 'small', value: squad.tactic, onChange: (tactic) => act(app, { type: 'setTactic', squadId: selected, tactic }), options: TACTICS.map((t) => ({ value: t.id, label: t.short, tip: { title: t.name, text: t.text } })) });
@@ -607,10 +735,14 @@ export function mapScene(app) {
     ui.icon(`site_${entry.type}_${owner}`, x + 7, y + 7, { size: 38, tip: SITES[entry.type][1] });
     ui.side(owner, x + 48, y + 8, SIDE[owner].name);
     ui.text(entry.name, x + 61, y + 6, { color: C.gold, w: 146 });
-    ui.text(`${SITES[entry.type][0]}, ${holder(owner)}`, x + 48, y + 20, { font: 'small', w: 160 });
-    const facts = [entry.income && `${entry.income} gold a day`, entry.alignment !== undefined && `folk are ${alignmentWord(entry.alignment).toLowerCase()}`].filter(Boolean).join(', ');
+    const facts = [entry.income && `${ask.income(site)} gold a day`, entry.alignment !== undefined && `folk are ${alignmentWord(entry.alignment).toLowerCase()}`].filter(Boolean).join(', ');
     if (facts) ui.text(facts, x + 48, y + 30, { font: 'small', color: C.dim, w: 160, tip: entry.alignment === undefined ? undefined : `This place leans ${Math.round(entry.alignment)} of 100. A leader of the same leaning is welcomed.` });
-    ui.block(entry.text ?? SITES[entry.type][1], x + 8, y + 39, 232, { font: 'small', color: C.info, lines: 3 });
+    const rank = ['great', 'good', 'poor'];
+    const best = owner === 'player' ? undefined : Object.keys(session.game.squads).map((id) => ({ id, fit: ask.fit(id, site) })).filter(({ fit }) => fit).sort((a, b) => rank.indexOf(a.fit.grade) - rank.indexOf(b.fit.grade))[0];
+    const about = entry.text ?? SITES[entry.type][1];
+    ui.block(about, x + 8, y + 39, 232, { font: 'small', color: C.info });
+    if (!best) ui.text(`${SITES[entry.type][0]}, ${holder(owner)}`, x + 48, y + 20, { font: 'small', w: 160 });
+    else ui.text(`Best freed by ${ask.squadData(best.id).name}`, x + 48, y + 20, { font: 'small', color: C[FITS[best.fit.grade][2]], w: 160, tip: `${FITS[best.fit.grade][0]}: ${best.fit.income} gold a day. A leader whose leaning is close to the town's is welcomed, and brings more.` });
     const present_ = playerSquads().find((squad) => squad.siteId === site);
     const free = 'Free this place first.';
     const buttons = [];
@@ -633,11 +765,13 @@ export function mapScene(app) {
   }
 
   function logLines(ui) {
-    // Only a glance: the full log has every word.
-    const lines = flow.log.slice(-3).map(({ text, ...entry }) => {
-      const [first, ...more] = wrap(text, 'small', 316);
-      return { ...entry, text: more.length ? `${first} ..` : first };
-    });
+    // The newest entries that fit in four rows, each in full.
+    const lines = [];
+    for (const { text, ...entry } of flow.log.slice(-5).reverse()) {
+      const rows = wrap(text, 'small', 326).map((row, i) => ({ ...entry, when: i ? '' : entry.when, text: row }));
+      if (lines.length && lines.length + rows.length > 4) break;
+      lines.unshift(...rows);
+    }
     if (!lines.length) return;
     const h = lines.length * 11 + 4;
     const top = 358 - h;
@@ -707,18 +841,76 @@ export function mapScene(app) {
   function noticeBox(ui) {
     const w = 300;
     const h = blockHeight(notice.text, 'body', w - 24) + 42;
-    const x = 104;
-    const y = 40;
+    const { x, y } = (notice.spot ??= roomFor(w, h));
     const { kind } = notice;
     ui.hot({
-      id: 'noticePanel', x, y, w, h, label: '', focusable: false, sfx: null,
+      id: 'noticePanel', x, y, w, h, label: '', focusable: false, sfx: SFX.deny, onClick: nudge,
       draw(ctx) {
         windowFrame(ctx, x, y, w, h);
         rect(ctx, x + 3, y + 3, 3, h - 6, { bad: C.bad, good: C.good }[kind] ?? C.info);
       },
     });
     ui.block(notice.text, x + 14, y + 9, w - 24);
-    ui.text(notice.squadId ? 'Click where they should go next, or:' : 'The clock is stopped.', x + 14, y + h - 21, { font: 'small', color: C.dim, w: 184 });
+    const { resume } = notice;
+    if (resume) {
+      ui.button({
+        id: 'resume', x: x + 12, y: y + h - 26, w: 184, h: 19, label: resume.targetId ? `Pursue ${ask.squadData(resume.targetId)?.name}` : `On to ${resume.name}`, key: 'KeyG', style: 'primary', sfx: null,
+        disabled: why(session.check(resume.command)), tip: 'They were on their way there before they were pushed back.',
+        onClick: () => { if (act(app, resume.command)) { playSfx(SFX.order); dismiss(); } },
+      });
+    } else ui.text(notice.squadId ? 'Click where they should go next, or:' : 'The clock is stopped.', x + 14, y + h - 21, { font: 'small', color: C.dim, w: 184 });
     ui.button({ id: 'continue', x: x + w - 98, y: y + h - 26, w: 90, h: 19, label: 'Carry on', key: ['Enter', 'NumpadEnter'], showKey: false, style: 'primary', onClick: dismiss });
+    nudged(ui, x + w - 98, y + h - 26, 90);
+  }
+
+  /** Squads on one spot stand side by side, so each can be seen and clicked. */
+  function spread(dt) {
+    const left = Object.values(state().deployed).sort((a, b) => (a.side === 'player' ? 0 : 1) - (b.side === 'player' ? 0 : 1) || a.id.localeCompare(b.id));
+    for (const id of fan.keys()) if (!state().deployed[id]) fan.delete(id);
+    while (left.length) {
+      const group = [left.shift()];
+      for (let i = 0; i < left.length; i++) {
+        if (group.some((one) => Math.hypot(one.x - left[i].x, one.y - left[i].y) * TILE < 13)) {
+          group.push(...left.splice(i, 1));
+          i = -1;
+        }
+      }
+      const gap = Math.min(26, 96 / group.length);
+      const middle = group.reduce((sum, one) => sum + one.x, 0) / group.length;
+      group.forEach((one, i) => {
+        const goal = group.length === 1 ? 0 : (middle - one.x) * TILE + (i - (group.length - 1) / 2) * gap;
+        const was = fan.get(one.id)?.x ?? goal;
+        fan.set(one.id, { x: Math.abs(goal - was) < 1 ? goal : was + (goal - was) * Math.min(1, dt * 10), group: group.map(({ id }) => id) });
+      });
+    }
+  }
+  function tokenAt(entry) {
+    const at = toScreen(entry);
+    return { x: Math.round(at.x + (fan.get(entry.id)?.x ?? 0)), y: at.y };
+  }
+
+  /** Where a notice hides the fewest towns and squads, once the camera has stopped. */
+  function roomFor(w, h) {
+    const shift = { x: cam.x - (cam.tx ?? cam.x), y: cam.y - (cam.ty ?? cam.y) };
+    const things = [...visibleSites().map((entry) => ({ ...toScreen(centre(entry)), weight: notice.siteId === entry.id ? 50 : 3 })), ...Object.values(state().deployed).map((entry) => ({ ...toScreen(entry), weight: entry.id === notice.squadId ? 4 : 2 }))]
+      .map(({ x, y, weight }) => ({ x: x + shift.x, y: y + shift.y, weight }));
+    const top = ask.sieges().length ? 52 : 30;
+    let best = null;
+    for (const y of [top, PANEL.y - h - 6, top + 40, top + 90].filter((at) => at >= top && at + h < PANEL.y)) {
+      for (const x of [104, 6, VIEW.x + VIEW.w - w - 6]) {
+        const hidden = things.reduce((sum, at) => sum + (at.x > x - 18 && at.x < x + w + 18 && at.y > y - 12 && at.y < y + h + 26 ? at.weight : 0), 0);
+        if (!best || hidden < best.hidden) best = { x, y, hidden };
+      }
+    }
+    return best;
+  }
+
+  /** A click on the notice itself does nothing, so point at what does. */
+  function nudge() {
+    notice.nudge = performance.now();
+  }
+  function nudged(ui, x, y, w) {
+    const since = performance.now() - (notice.nudge ?? -Infinity);
+    if (since < 900 && Math.floor(since / 150) % 2 === 0) ui.paint((ctx) => { outline(ctx, x - 2, y - 2, w + 4, 23, '#ffffff'); outline(ctx, x - 3, y - 3, w + 6, 25, C.gold); });
   }
 }

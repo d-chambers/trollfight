@@ -7,14 +7,14 @@ import * as sim from '../../src/sim/index.js';
 import { openGame } from './harness.mjs';
 
 /** The localStorage entries of a game saved in a slot, made by the game's own code. */
-function saved(slot, game) {
+export function saved(slot, game, start = null) {
   const items = new Map();
   const storage = createStorage({
     getItem: (key) => items.get(key) ?? null,
     setItem: (key, value) => void items.set(key, value),
     removeItem: (key) => void items.delete(key),
   });
-  const result = storage.save(slot, { version: sim.SAVE_VERSION, data: game, meta: { leaderName: game.leaderName, mapId: game.map?.id ?? null, day: 1, reputation: 50, activity: sim.activity(game) } });
+  const result = storage.save(slot, { version: sim.SAVE_VERSION, data: game, start, meta: { leaderName: game.leaderName, mapId: game.map?.id ?? null, day: 1, reputation: 50, activity: sim.activity(game) } });
   if (!result.ok) throw new Error(result.reason);
   return [...items];
 }
@@ -34,16 +34,38 @@ export function talkThrough(game) {
 /** A game led to its first camp without anyone at the keyboard. */
 export const gameInCamp = (seed = 7) => talkThrough(sim.createGame(content, { seed, leaderName: 'Moss', answers: content.story.questionnaire.map((question) => question.answers[0].id) }));
 
+/** A map with these squads sent out, each to a point, or left at the base when it is null. */
+export function gameOnMap(orders, { ticks = 0, seed = 7, mapId = 'map1' } = {}) {
+  const game = gameInCamp(seed);
+  const issue = (command) => {
+    const result = sim.issue(content, game, command);
+    if (!result.ok) throw new Error(`${command.type}: ${result.reason}`);
+    talkThrough(game);
+  };
+  issue({ type: 'startMap', mapId });
+  const base = content.maps[mapId].sites.find((site) => site.type === 'base' && site.owner === 'player').id;
+  const squads = Object.keys(game.squads);
+  orders.forEach((to, i) => {
+    issue({ type: 'deploy', squadId: squads[i], siteId: base });
+    if (to) issue({ type: 'move', squadId: squads[i], to });
+  });
+  for (let i = 0; i < ticks && sim.activity(game) !== 'victory'; i++) {
+    sim.step(content, game);
+    talkThrough(game);
+  }
+  return game;
+}
 
 /**
- * @param {{query?: string, viewport?: {width: number, height: number}, settings?: object, game?: object}} [options]
+ * @param {{query?: string, viewport?: {width: number, height: number}, settings?: object, game?: object, stored?: [string, string][]}} [options]
  *   game: a state to load from the first save slot before the test begins
+ *   stored: what the browser's storage holds at the start
  */
-export async function startPlayer({ query = '&seed=7', viewport, settings, game: state } = {}) {
+export async function startPlayer({ query = '&seed=7', viewport, settings, game: state, stored = [] } = {}) {
   const game = await openGame({ query, ...(viewport && { viewport }) });
   const { page } = game;
-  if (settings || state) {
-    const items = [...(state ? saved('1', state) : []), ...(settings ? [['trollfight.settings', JSON.stringify(settings)]] : [])];
+  if (settings || state || stored.length) {
+    const items = [...stored, ...(state ? saved('1', state) : []), ...(settings ? [['trollfight.settings', JSON.stringify(settings)]] : [])];
     await page.evaluate((entries) => entries.forEach(([key, value]) => localStorage.setItem(key, value)), items);
     await page.reload();
     await page.waitForFunction(() => window.__game?.scene);
@@ -177,11 +199,18 @@ export async function startPlayer({ query = '&seed=7', viewport, settings, game:
       const { scenes, activity } = await player.look();
       throw new Error(`Never reached ${wanted}. In ${scenes} (${activity})`);
     },
-    /** At a freed town: turn the card, if there is one, and go on. */
+    /** Let map time run until the controls of a battle can be used. */
+    async marchToBattle() {
+      await player.marchTo('battle');
+      await player.until(({ scene, targets }) => scene === 'battle' && targets.some((t) => t.id === 'cards'), { frames: 2, what: 'the controls' });
+    },
+    /** At a freed town: turn every card there is, and go on. */
     async takeCard() {
-      if ((await player.look()).targets.some((t) => t.id === 'draw')) await player.click('draw');
-      await player.until(({ targets }) => targets.some((t) => t.id === 'continue'), { what: 'the card to turn' });
-      await player.click('continue');
+      while ((await player.look()).scene === 'liberation') {
+        if ((await player.look()).targets.some((t) => t.id === 'draw')) await player.click('draw');
+        await player.until(({ targets }) => targets.some((t) => t.id === 'continue'), { what: 'the card to turn' });
+        await player.click('continue');
+      }
     },
     /** Watch a battle to its result, then carry on. */
     async fight({ skip = false } = {}) {

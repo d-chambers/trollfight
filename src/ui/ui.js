@@ -33,6 +33,7 @@ const DRAG_DISTANCE = 4;
  * @property {(payload: any) => void} [onDrop]
  * @property {(x: number, y: number) => void} [slide]     called while pressed
  * @property {boolean} [passive]              tooltip only
+ * @property {boolean} [ground]              part of the scenery: messages may pass over it
  * @property {string} [sfx]
  */
 /** @typedef {{hover: boolean, down: boolean, focus: boolean, disabled: boolean, drop: true|string|null}} Look */
@@ -53,6 +54,7 @@ export function createUi(app, { toast = () => {} } = {}) {
   let press = null;
   let drag = null;
   let editing = null;
+  let layer = 0; // goes up with every window opened inside the scene
   const memory = new Map();
 
   const recall = (id, initial) => {
@@ -61,8 +63,10 @@ export function createUi(app, { toast = () => {} } = {}) {
   };
   const inside = (r, x, y) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
   const hits = (item, x, y) => item.hot && inside(item, x, y) && (!item.clip || inside(item.clip, x, y));
-  const at = (x, y, test = () => true) => items.findLast((item) => hits(item, x, y) && test(item)) ?? null;
-  const byId = (id) => (id === null ? null : items.find((item) => item.hot && item.id === id) ?? null);
+  /** Whether something can be used: not when a window lies over it. */
+  const live = (item) => item.hot && item.layer === layer;
+  const at = (x, y, test = () => true) => items.findLast((item) => live(item) && hits(item, x, y) && test(item)) ?? null;
+  const byId = (id) => (id === null ? null : items.find((item) => live(item) && item.id === id) ?? null);
   /** The part of an item that can be seen, or null. */
   function visible(item) {
     if (!item.clip) return item;
@@ -115,13 +119,17 @@ export function createUi(app, { toast = () => {} } = {}) {
     },
     /** @param {Hot} spec */
     hot(spec) {
-      items.push({ ...spec, hot: true, clip, listId });
+      items.push({ ...spec, hot: true, clip, listId, layer });
     },
     /** Explains an area on hover. */
     tip(id, x, y, w, h, tip) {
-      items.push({ id, x, y, w, h, tip, hot: true, passive: true, clip });
+      items.push({ id, x, y, w, h, tip, hot: true, passive: true, clip, layer });
     },
 
+    /** Everything added so far is behind a window: it is still drawn, but no click or key reaches it. */
+    modal() {
+      layer++;
+    },
     window(x, y, w, h, { title, fill, alpha } = {}) {
       const bandHeight = title ? lineHeight('body') + 5 : 0;
       ui.paint((ctx) => {
@@ -295,7 +303,7 @@ export function createUi(app, { toast = () => {} } = {}) {
       const each = Math.floor(w / options.length);
       options.forEach((option, i) => ui.button({
         id: `${id}:${option.value}`, x: x + i * each, y, w: each - 1, h, label: option.label, font, tip: option.tip, disabled: option.disabled,
-        key: option.key, active: option.value === value, style: 'plain', onClick: () => onChange(option.value),
+        key: option.key, active: option.value === value, style: 'plain', onClick: () => option.value !== value && onChange(option.value),
       }));
     },
     input({ id, x, y, w, value, onChange, max = 16, label, onEnter }) {
@@ -323,6 +331,7 @@ export function createUi(app, { toast = () => {} } = {}) {
     /** Rebuild from the scene's description. */
     rebuild(build) {
       items = [];
+      layer = 0;
       clip = null;
       listId = null;
       build(ui);
@@ -473,10 +482,19 @@ export function createUi(app, { toast = () => {} } = {}) {
       }
     },
 
+    /** Whether a box leaves every control uncovered. Things standing on the map may be passed under. */
+    isFree(box) {
+      return !items.some((item) => {
+        if (!item.hot || item.passive || item.ground || item.w * item.h > 100000) return false;
+        const seen = visible(item);
+        return seen && box.x < seen.x + seen.w && seen.x < box.x + box.w && box.y < seen.y + seen.h && seen.y < box.y + box.h;
+      });
+    },
+
     targets() {
       const out = [];
       for (const item of items) {
-        if (!item.hot || item.passive) continue;
+        if (!live(item) || item.passive) continue;
         const seen = visible(item);
         if (!seen) continue;
         out.push({
@@ -513,7 +531,7 @@ export function createUi(app, { toast = () => {} } = {}) {
       return true;
     }
     if (event.ctrl || event.repeat) return false;
-    const item = items.findLast((i) => i.hot && i.key && (Array.isArray(i.key) ? i.key.includes(event.code) : i.key === event.code));
+    const item = items.findLast((i) => live(i) && i.key && (Array.isArray(i.key) ? i.key.includes(event.code) : i.key === event.code));
     if (!item) return false;
     activate(item);
     return true;
@@ -527,11 +545,18 @@ export function createUi(app, { toast = () => {} } = {}) {
       return true;
     }
     if (event.code === 'Backspace') onChange(event.ctrl ? '' : value.slice(0, -1));
-    else if (event.key.length === 1 && !event.ctrl && value.length < max && /[\p{L}\p{N} '.-]/u.test(event.key)) onChange(value + event.key);
+    else if (event.key.length === 1 && !event.ctrl && value.length < max && /[\p{L}\p{N} '.-]/u.test(event.key)) {
+      // Letters the game's own font can draw, with or without accents.
+      if (/^[A-Za-z0-9 '.-]/.test(event.key.normalize('NFD'))) onChange(value + event.key);
+      else {
+        playSfx(SFX.deny);
+        toast('Only Latin letters, please. The clerk has no others.', 'bad');
+      }
+    }
     return true;
   }
 
-  const focusable = () => items.filter((item) => item.hot && !item.passive && item.focusable !== false);
+  const focusable = () => items.filter((item) => live(item) && !item.passive && item.focusable !== false);
 
   function setFocus(item) {
     focusId = item.id;

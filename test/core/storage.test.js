@@ -33,7 +33,9 @@ beforeEach(() => {
 
 test('round trip', () => {
   assert.deepEqual(save({ gold: 5, name: 'Üna\n"x"' }), { ok: true });
-  assert.deepEqual(storage.load('1', options), { ok: true, data: { gold: 5, name: 'Üna\n"x"' }, meta: { gold: 5 } });
+  const { savedAt, ...loaded } = storage.load('1', options);
+  assert.ok(savedAt > 0);
+  assert.deepEqual(loaded, { ok: true, data: { gold: 5, name: 'Üna\n"x"' }, start: null, meta: { gold: 5 } });
   assert.deepEqual(storage.load('2', options), { ok: false, reason: 'empty' });
 });
 
@@ -111,6 +113,64 @@ test('full storage gives up the backup first, then keeps the old save', () => {
   assert.equal(storage.load('1', options).data.gold, 2);
 });
 
+test('a bigger save takes the room of its backup', () => {
+  save({ gold: 1 });
+  save({ gold: 2 });
+  backend.limit = 2 * backend.getItem(MAIN).length + 10;
+  assert.deepEqual(save({ gold: 3, extra: 'x'.repeat(50) }), { ok: true });
+  assert.equal(storage.load('1', options).data.gold, 3);
+});
+
+test('a failed save never costs the last good copy', () => {
+  save({ gold: 1 });
+  save({ gold: 2 });
+  backend.setItem(MAIN, 'nonsense');
+  backend.limit = 0;
+  assert.equal(save({ gold: 3 }).reason, 'full');
+  assert.equal(storage.load('1', options).data.gold, 1);
+});
+
+test('the start of the map is kept with the game, and migrated with it', () => {
+  storage.save('1', { version: 1, data: { gold: 9 }, start: { gold: 1 }, meta: {} });
+  assert.deepEqual(storage.load('1', options).start, { gold: 1 });
+  const migrations = { 1: (d) => ({ ...d, silver: 2 }) };
+  assert.deepEqual(storage.load('1', { version: 2, migrations }).start, { gold: 1, silver: 2 });
+  const picky = { version: 1, validate: (data) => (data.gold === 1 ? ['one'] : []) };
+  const loaded = storage.load('1', picky);
+  assert.deepEqual([loaded.ok, loaded.start], [true, null], 'a bad start does not spoil the game');
+});
+
+test('reading changes nothing, loading repairs', () => {
+  save({ gold: 1 });
+  save({ gold: 2 });
+  backend.setItem(MAIN, 'nonsense');
+  assert.equal(storage.read('1', options).recovered, true);
+  assert.equal(backend.getItem(MAIN), 'nonsense');
+  storage.load('1', options);
+  assert.equal(backend.getItem(MAIN), backend.getItem(BACKUP));
+});
+
+test('only the tab that claimed last can save', () => {
+  const other = createStorage(backend);
+  storage.claim();
+  assert.equal(save({ gold: 1 }).ok, true);
+  other.claim();
+  assert.deepEqual([storage.owned, other.owned], [false, true]);
+  assert.deepEqual(save({ gold: 2 }), { ok: false, reason: 'elsewhere' });
+  assert.equal(other.load('1', options).data.gold, 1);
+  storage.claim();
+  assert.equal(save({ gold: 3 }).ok, true);
+  assert.equal(other.save('1', { version: 1, data: {}, meta: {} }).reason, 'elsewhere');
+  assert.deepEqual(storage.list().map(({ slot }) => slot), ['1']);
+});
+
+test('without room to claim, saving still works', () => {
+  save({ gold: 1 });
+  backend.limit = backend.getItem(MAIN).length + 5;
+  storage.claim();
+  assert.equal(save({ gold: 2 }).ok, true);
+});
+
 test('list shows each slot once, newest first', () => {
   const now = mock.method(Date, 'now', () => 100);
   save({ gold: 1 });
@@ -140,6 +200,8 @@ test('blocked storage never throws', () => {
   assert.deepEqual(blocked.save('1', { version: 1, data: {}, meta: {} }), { ok: false, reason: 'unavailable' });
   assert.deepEqual(blocked.load('1', options), { ok: false, reason: 'empty' });
   assert.deepEqual(blocked.list(), []);
+  blocked.claim();
+  assert.equal(blocked.owned, true);
   blocked.remove('1');
   blocked.saveSettings({});
   assert.deepEqual(blocked.loadSettings({ a: 1 }), { a: 1 });

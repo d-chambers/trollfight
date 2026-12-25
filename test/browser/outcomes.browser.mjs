@@ -65,8 +65,63 @@ test('a lost base ends the map, and it can be tried again', async () => {
   assert.deepEqual(await p.trouble(), []);
 });
 
+const lastDay = won('finale');
+/** From the won finale, through the last scene with one choice, to its ending. */
+async function endWith(choice) {
+  const game = structuredClone(lastDay);
+  // Whatever the headless player did, this company could go either way.
+  game.reputation = 90;
+  game.units[game.leaderId].alignment = 60;
+  game.flags.story_dob_paid = true;
+  delete game.flags.story_end;
+  game.dialogue = { sceneId: 'finale_outro', nodeId: content.story.scenes.finale_outro.start, line: 0, background: 'standing_court', music: 'dialogue', squadId: null };
+  const p = await begin(game);
+  await p.until(({ scene }) => scene === 'dialogue', { what: 'the last scene' });
+  await p.read([choice]);
+  await p.click('leaveMap');
+  await p.story();
+  return p;
+}
+
+for (const choice of ['hearth', 'crown', 'ashes']) {
+  test(`the choice "${choice}" leads to its own ending`, async () => {
+    const p = await endWith(choice);
+    await p.until(({ scene }) => scene === 'ending', { what: 'an ending' });
+    assert.equal((await p.state()).ending, choice);
+    await p.frames(130);
+    await p.shot(`ending-${choice}`);
+    assert.deepEqual((await p.look()).view.toasts, []);
+    assert.deepEqual(await p.trouble(), []);
+  });
+}
+
+test('late in the campaign a unit takes up a better trade', async () => {
+  const p = await begin(won('map3'));
+  await p.click('leaveMap');
+  await p.story();
+  await p.until(({ scene }) => scene === 'camp', { what: 'the last camp' });
+  const state = await p.state();
+  const ready = Object.values(state.units).flatMap((unit) => {
+    const step = content.classes[unit.class].promotions.find(({ to }) => sim.promotions(content, state, unit.id).some((entry) => entry.ok && entry.classId === to));
+    return step ? [{ unit, to: step.to }] : [];
+  });
+  assert.ok(ready.length, 'somebody has learned enough by now');
+  const { unit, to } = ready[0];
+  assert.ok((await p.look()).targets.some((t) => t.id === 'todo'), 'camp says so');
+  await p.click('army');
+  const squad = Object.values(state.squads).find((entry) => entry.members.some((member) => member.unitId === unit.id));
+  if (squad) await p.click(`squad:${squad.id}`);
+  await p.click(squad ? `unit:${unit.id}` : `reserve:${unit.id}`);
+  await p.click('inspect');
+  await p.click('tab:promote');
+  await p.shot('promote-late');
+  await p.click(`promote:${to}`);
+  assert.equal((await p.state()).units[unit.id].class, to);
+  assert.deepEqual(await p.trouble(), []);
+});
+
 test('the last map leads through the choice to an ending and the credits', async () => {
-  const p = await begin(won('finale'));
+  const p = await begin(structuredClone(lastDay));
   await p.click('leaveMap');
   await p.story();
   await p.until(({ scene }) => scene === 'ending', { what: 'an ending' });

@@ -26,7 +26,7 @@ export function victoryScene(app) {
     music: 'victory',
     under: (ctx, ui) => {
       dim(ctx, 0.75);
-      bigTitle(ctx, 'The land is free', 40);
+      bigTitle(ctx, ask.mapDef()?.unlocks.length === 0 ? 'The Parade has stopped' : 'The land is free', 40);
       const best = Object.values(session.game.units).filter((unit) => unit.hp > 0).sort((a, b) => b.kills - a.kills).slice(0, 5);
       best.forEach((unit, i) => drawUnit(ctx, unit, 200 + i * 60, 152, { time: ui.time + i * 0.2 }));
     },
@@ -58,26 +58,52 @@ export function victoryScene(app) {
   });
 }
 
+/** Which base fell, to whom, and what might have kept it: all read from the map as it stands. */
+function whatHappened({ ask, session, content }) {
+  const { map, squads, gold } = session.game;
+  const base = ask.mapDef().sites.find((site) => site.type === 'base' && site.owner === 'player' && map.sites[site.id].owner !== 'player');
+  if (!base) return { title: 'Your base has fallen', lines: [] };
+  const { day, hour } = ask.clock();
+  const at = { x: base.x + 0.5, y: base.y + 0.5 };
+  const far = (squad) => Math.hypot(squad.x - at.x, squad.y - at.y);
+  const out = Object.values(map.deployed);
+  const taker = out.filter((squad) => squad.side === 'enemy').sort((a, b) => far(a) - far(b))[0];
+  const level = taker && Math.max(...ask.squadData(taker.id).members.map(({ unitId }) => ask.unit(unitId).level));
+  const lines = [`${taker ? `${ask.squadData(taker.id).name}, up to level ${level}, took it` : 'The Parade took it'} on day ${day} at ${String(hour).padStart(2, '0')}:00.`];
+  const near = out.filter((squad) => squad.side === 'player').map((squad) => ({ name: ask.squadData(squad.id).name, hours: ask.path(squad.id, at)?.hours ?? Infinity })).sort((a, b) => a.hours - b.hours)[0];
+  const spare = Object.values(squads).find((squad) => !map.deployed[squad.id] && ask.squad(squad.id).valid);
+  if (spare && gold >= ask.squad(spare.id).cost) lines.push(`${spare.name} was inside, ready to march, and was never sent out. Deploy them when the warning comes.`);
+  else if (near?.hours < 1.5) lines.push(`${near.name} stood close by, but could not hold it. Two squads at the base can cover for each other while one rests.`);
+  else if (near && near.hours < Infinity) lines.push(`${near.name} was nearest, ${Math.round(near.hours)} hours away. The base holds for ${content.rules.map.siegeHours} hours after the warning, so keep a squad closer than that.`);
+  else lines.push('Nobody was left to come and help. Keep a rested squad at home, and bring hurt ones back before they fall.');
+  return { title: `${base.name} has fallen`, lines };
+}
+
 export function defeatScene(app) {
-  const { content, flow, storage } = app;
+  const { content, flow } = app;
+  const { title, lines } = whatHappened(app);
+  const { id: mapId } = app.ask.mapDef();
+  // The writer's line is about a bridge, which only the first map has.
+  const mood = content.story.text[`defeat_${mapId}`] ?? (mapId === 'map1' ? content.story.text.defeat_base : '');
   return createScene(app, {
     name: 'defeat',
     music: 'defeat',
     under(ctx) {
       dim(ctx, 0.75);
-      bigTitle(ctx, 'The Parade goes on', 60, C.bad);
+      bigTitle(ctx, 'The Parade goes on', 48, C.bad);
     },
     build(ui) {
-      ui.block(content.story.text.defeat_base, 140, 120, 360, { align: 'center', color: C.info });
-      ui.block('Nothing is lost for good. Try this map again from the start, or go back to an earlier save. You can change your squads before you march.', 140, 150, 360, { align: 'center', color: C.dim });
-      ui.text('Your base was taken.', 140, 104, { w: 360, align: 'center' });
-      const kept = storage.list().some((save) => save.slot === 'checkpoint' && save.ok);
+      let y = 92;
+      y += ui.text(title, 120, y, { font: 'title', w: 400, align: 'center', color: C.gold }) + 4;
+      for (const line of lines) y += ui.block(line, 120, y, 400, { align: 'center' }) + 3;
+      if (mood) y += ui.block(mood, 120, y + 2, 400, { font: 'small', align: 'center', color: C.info }) + 4;
+      ui.block('Nothing is lost for good. Try the map again from the start, or go back to an earlier save. You can change your squads before you march.', 120, 206, 400, { font: 'small', align: 'center', color: C.dim });
       const entries = [
-        ['retry', 'Try the map again', 'KeyR', () => flow.load('checkpoint'), kept ? false : 'There is no saved start for this map.', 'primary'],
+        ['retry', 'Try the map again', 'KeyR', flow.retry, flow.canRetry() ? false : 'There is no saved start for this map.', 'primary'],
         ['load', 'Load a save', 'KeyL', () => saves(app, 'load'), false, 'normal'],
         ['title', 'Leave for the title', undefined, () => confirm(app, { title: 'Leave?', text: 'Your saves stay as they are.', yes: 'Leave', onYes: () => flow.title() }), false, 'normal'],
       ];
-      entries.forEach(([id, label, key, onClick, disabled, style], i) => ui.button({ id, x: 230, y: 206 + i * 28, w: 180, h: 23, label, key, onClick, disabled, style }));
+      entries.forEach(([id, label, key, onClick, disabled, style], i) => ui.button({ id, x: 230, y: 234 + i * 28, w: 180, h: 23, label, key, onClick, disabled, style }));
     },
   });
 }
@@ -92,7 +118,10 @@ export function endingScene(app) {
     name: 'ending',
     toasts: false,
     opaque: true,
-    enter: () => playMusic(`ending_${ending}`),
+    enter() {
+      app.toasts.clear(); // yesterday's news has no place here
+      playMusic(`ending_${ending}`);
+    },
     update(dt) {
       app.flow.pump();
       app.flow.sync();

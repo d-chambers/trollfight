@@ -1,10 +1,13 @@
-// Saves and settings. Each save is a one-line JSON header, a newline, then the JSON data.
+// Saves and settings. Each save is a one-line JSON header, a newline, then the JSON data; for a game on a map, another
+// newline and the JSON of the game as it was at the start of that map.
 // The previous good save of a slot is kept beside it as a backup.
 
 const PREFIX = 'trollfight.';
 const mainKey = (slot) => `${PREFIX}save.${slot}`;
 const backupKey = (slot) => `${PREFIX}backup.${slot}`;
 const SETTINGS_KEY = `${PREFIX}settings`;
+/** Which tab may save. */
+const OWNER_KEY = `${PREFIX}tab`;
 
 /** FNV-1a. Detects damage, not cheating. */
 function checksum(text) {
@@ -15,20 +18,22 @@ function checksum(text) {
   return hash >>> 0;
 }
 
-function encode({ version, meta, savedAt, data }) {
-  const body = JSON.stringify(data);
+function encode({ version, meta, savedAt, data, start }) {
+  const body = JSON.stringify(data) + (start ? `\n${JSON.stringify(start)}` : '');
   const head = { version, savedAt, meta };
   return `${JSON.stringify({ ...head, sum: checksum(JSON.stringify(head) + body) })}\n${body}`;
 }
 
-/** @returns {{version: number, savedAt: number, meta: any, body: string} | null} null when damaged */
+/** @returns {{version: number, savedAt: number, meta: any, data: string, start?: string} | null} null when damaged */
 function decode(text) {
   const split = text.indexOf('\n');
   if (split < 0) return null;
   try {
     const { sum, ...head } = JSON.parse(text.slice(0, split));
     const body = text.slice(split + 1);
-    return checksum(JSON.stringify(head) + body) === sum ? { ...head, body } : null;
+    if (checksum(JSON.stringify(head) + body) !== sum) return null;
+    const [data, start] = body.split('\n');
+    return { ...head, data, start };
   } catch {
     return null;
   }
@@ -39,19 +44,21 @@ function restore(text, { version, migrations = {}, validate = () => [] }) {
   const save = decode(text);
   if (!save) return { ok: false, reason: 'corrupt' };
   if (save.version > version) return { ok: false, reason: 'too_new' };
-  try {
-    let data = JSON.parse(save.body);
-    for (let v = save.version; v < version; v++) data = migrations[v](data);
-    const problems = validate(data);
-    if (problems.length) {
+  const parse = (json) => {
+    try {
+      let data = JSON.parse(json);
+      for (let v = save.version; v < version; v++) data = migrations[v](data);
+      const problems = validate(data);
+      if (!problems.length) return data;
       console.warn('Save rejected:', problems);
-      return { ok: false, reason: 'corrupt' };
+    } catch (error) {
+      console.warn('Save could not be read:', error);
     }
-    return { ok: true, data, meta: save.meta };
-  } catch (error) {
-    console.warn('Save could not be read:', error);
-    return { ok: false, reason: 'corrupt' };
-  }
+    return null;
+  };
+  const data = parse(save.data);
+  if (data === null) return { ok: false, reason: 'corrupt' };
+  return { ok: true, data, start: save.start ? parse(save.start) : null, meta: save.meta, savedAt: save.savedAt };
 }
 
 /** The browser's localStorage, or null where it is blocked. */
@@ -75,44 +82,83 @@ export function browserStorage() {
 /** @param {Storage|null} backend */
 export function createStorage(backend) {
   const read = (key) => backend?.getItem(key) ?? null;
+  const tab = String(Math.random());
+  const owned = () => [null, tab].includes(read(OWNER_KEY));
 
   return {
     available: backend !== null,
 
-    save(slot, { version, data, meta }) {
+    /** Make this the tab that saves. Any other tab can no longer. */
+    claim() {
+      try {
+        backend?.setItem(OWNER_KEY, tab);
+      } catch {
+        backend.removeItem(OWNER_KEY); // no room: nobody owns the saves, so everybody may try
+      }
+    },
+    /** Whether this tab may save. */
+    get owned() {
+      return owned();
+    },
+    /** Call back when another tab has claimed the saves. */
+    onTaken(callback) {
+      window.addEventListener('storage', ({ key }) => {
+        if (key === OWNER_KEY && !owned()) callback();
+      });
+    },
+
+    /** `start` is the game at the start of its map, for trying again. */
+    save(slot, { version, data, meta, start = null }) {
       if (!backend) return { ok: false, reason: 'unavailable' };
-      const text = encode({ version, meta, savedAt: Date.now(), data });
+      if (!owned()) return { ok: false, reason: 'elsewhere' };
+      const text = encode({ version, meta, savedAt: Date.now(), data, start });
       const previous = read(mainKey(slot));
-      if (previous && decode(previous)) {
+      const sound = previous !== null && decode(previous) !== null;
+      if (sound) {
         try {
           backend.setItem(backupKey(slot), previous);
         } catch {
           backend.removeItem(backupKey(slot)); // no room for both: the new save matters more
         }
       }
-      try {
-        backend.setItem(mainKey(slot), text);
-        return { ok: true };
-      } catch {
-        return { ok: false, reason: 'full' }; // the old save is untouched
+      const put = () => {
+        try {
+          backend.setItem(mainKey(slot), text);
+          return true;
+        } catch {
+          return false; // the old save is untouched
+        }
+      };
+      if (put()) return { ok: true };
+      if (sound) {
+        backend.removeItem(backupKey(slot));
+        if (put()) return { ok: true };
       }
+      return { ok: false, reason: 'full' };
     },
 
-    load(slot, options) {
+    /** The newest sound copy in a slot. Changes nothing. */
+    read(slot, options) {
       const main = read(mainKey(slot));
       const backup = read(backupKey(slot));
       if (main === null && backup === null) return { ok: false, reason: 'empty' };
       const first = main === null ? { ok: false, reason: 'corrupt' } : restore(main, options);
       if (first.ok || first.reason === 'too_new' || backup === null) return first;
       const second = restore(backup, options);
-      if (!second.ok) return first;
-      // Put the good copy back, or the next save would push the bad one over it.
-      try {
-        backend.setItem(mainKey(slot), backup);
-      } catch {
-        // Full storage: the backup is still there.
+      return second.ok ? { ...second, recovered: true } : first;
+    },
+
+    load(slot, options) {
+      const result = this.read(slot, options);
+      if (result.recovered) {
+        // Put the good copy back, or the next save would push the bad one over it.
+        try {
+          backend.setItem(mainKey(slot), read(backupKey(slot)));
+        } catch {
+          // Full storage: the backup is still there.
+        }
       }
-      return { ...second, recovered: true };
+      return result;
     },
 
     /** Every used slot, newest first. `ok: false` means only a damaged save is there. */

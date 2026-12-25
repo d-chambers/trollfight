@@ -35,7 +35,8 @@ export function battleScene(app) {
       if (event.type === 'heal' && event.source) entry(event.source).healed += event.amount;
       if (event.type === 'death') {
         entry(event.unitId).fell = true;
-        if (event.killer) entry(event.killer).felled++;
+        // A charmed troll that fells a friend gets no credit for it.
+        if (event.killer && field.units[event.killer]?.side !== field.units[event.unitId]?.side) entry(event.killer).felled++;
       }
       if (event.type === 'raise') entry(event.target).rose = true;
     }
@@ -105,6 +106,9 @@ export function battleScene(app) {
       if (!tallyStarted()) field.announce(input.attacker === 'left' ? 'We attack' : 'They attack us');
       music();
       playSfx(SFX.encounter);
+    },
+    covered() {
+      intro = 1; // Whoever interrupts talks about what can be seen.
     },
     uncovered() {
       if (!result) music();
@@ -240,6 +244,15 @@ export function battleScene(app) {
     }));
     const { cards } = game;
     const noCard = cards.length ? why(session.check({ type: 'playCard', cardId: cards[0] })) : 'You hold no cards. Freeing a town for the first time gives you one.';
+    const total = score.left + score.right;
+    if (!over && !noCard && battle.round >= 2 && Math.abs(score.left - score.right) <= total * 0.15) {
+      ui.paint((ctx) => {
+        if (Math.floor(ui.time * 3) % 2) outline(ctx, 268, y + 4, 90, 32, C.gold);
+        rect(ctx, 226, y - 17, 174, 14, C.ink);
+        outline(ctx, 226, y - 17, 174, 14, C.gold);
+      });
+      ui.text('It is close. A card could decide it.', 230, y - 14, { font: 'small', color: C.gold, w: 166, align: 'center' });
+    }
     ui.button({ id: 'cards', x: 270, y: y + 6, w: 86, h: 28, label: `Tarot ${cards.length}`, icon: 'cards', key: 'KeyC', showKey: false, disabled: over || noCard, tip: 'Play one card per battle. The fight waits while you choose.', onClick: () => { hand = cards[0]; } });
     const stay = over || (!input.left.canRetreat ? 'There is no way out of this fight.' : why(session.check({ type: 'retreat' })) && 'You can retreat once the first round is over.');
     ui.button({
@@ -266,6 +279,7 @@ export function battleScene(app) {
     if (hand === null) return;
     const card = content.cards[hand];
     ui.paint((ctx) => dim(ctx, 0.55));
+    ui.modal();
     ui.hot({ id: 'closeHand', x: 0, y: 0, w: 640, h: 360, label: 'Close', focusable: false, sfx: null, onClick: () => { hand = null; } });
     ui.hot({ id: 'handPanel', x: 60, y: 60, w: 520, h: 240, label: '', focusable: false, sfx: null, draw: (ctx) => windowFrame(ctx, 60, 60, 520, 240, { title: 18 }) });
     ui.text('Choose a card to play. The rest stay with you.', 70, 65, { color: C.gold, w: 480 });

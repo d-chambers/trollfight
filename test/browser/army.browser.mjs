@@ -37,6 +37,46 @@ test('dragging moves a unit in its formation', async () => {
   assert.deepEqual([member.row, member.col], cell.id.split(':').slice(1).map(Number));
 });
 
+test('looking at units moves nobody; Move does, and Undo puts them back', async () => {
+  const { squad } = (await p.look()).view;
+  const members = async () => Object.fromEntries((await p.state()).squads[squad].members.map(({ unitId, row, col }) => [unitId, `${row}${col}`]));
+  const before = await members();
+  const [a, b] = (await p.look()).targets.filter((t) => t.id.startsWith('unit:')).map((t) => t.id);
+  await p.click(a);
+  await p.click(b);
+  assert.deepEqual(await members(), before);
+  await p.click('move');
+  await p.click(a);
+  const moved = await members();
+  assert.equal(moved[b.slice(5)], before[a.slice(5)]);
+  assert.equal(moved[a.slice(5)], before[b.slice(5)]);
+  await p.click('undo');
+  assert.deepEqual(await members(), before);
+});
+
+test('the right button lets go of a unit being dragged', async () => {
+  const { targets } = await p.look();
+  const unit = targets.find((t) => t.id.startsWith('unit:'));
+  const cell = targets.find((t) => /^[a-z]+:[0-2]:\d$/.test(t.id));
+  const before = (await p.state()).squads;
+  const [from, to] = await p.page.evaluate((list) => list.map((t) => window.__game.toPage(t.x + t.w / 2, t.y + t.h / 2)), [unit, cell]);
+  await p.page.mouse.move(from.x, from.y);
+  await p.page.mouse.down();
+  await p.frames(1);
+  await p.page.mouse.move(to.x, to.y, { steps: 3 });
+  await p.frames(1);
+  await p.page.mouse.down({ button: 'right' });
+  await p.frames(1);
+  await p.page.mouse.up();
+  await p.page.mouse.up({ button: 'right' });
+  await p.frames(1);
+  assert.deepEqual((await p.state()).squads, before, 'nobody moved');
+  // The next click is an ordinary one again.
+  await p.click(unit.id);
+  assert.equal((await p.look()).view.selected, unit.id.slice(5));
+  await p.click(unit.id);
+});
+
 test('a unit in reserve leads a new squad', async () => {
   const count = Object.keys((await p.state()).squads).length;
   const reserve = (await p.look()).targets.find((t) => t.id.startsWith('reserve:'));

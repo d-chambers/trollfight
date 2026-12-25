@@ -128,7 +128,7 @@ export function drawSiteName(ctx, def, x, y, lit) {
 }
 
 /** A squad's token: its leader, a side badge, health and what it is up to. */
-export function drawSquad(ctx, { leader, entry, health, resting, boss }, x, y, { time, moving, selected, hover }) {
+export function drawSquad(ctx, { leader, entry, health, resting, boss }, x, y, { time, moving, selected, hover, hunted }) {
   if (selected || hover) {
     ctx.save();
     ctx.strokeStyle = selected ? C.gold : C.text;
@@ -138,6 +138,7 @@ export function drawSquad(ctx, { leader, entry, health, resting, boss }, x, y, {
     ctx.stroke();
     ctx.restore();
   }
+  if (hunted) drawReticle(ctx, x, y - 8, time);
   const hop = entry.state === 'pushed' ? Math.abs(Math.sin(time * 14)) * 3 : 0;
   drawUnit(ctx, leader, x, y - hop, { size: 'map', anim: moving ? 'walk' : 'idle', time: time + x, facing: entry.facing });
   bar(ctx, x - 11, y + 5, 22, 5, health.now, health.max, hpColor(health.now, health.max));
@@ -147,6 +148,37 @@ export function drawSquad(ctx, { leader, entry, health, resting, boss }, x, y, {
     const lift = Math.floor(time * 2) % 3;
     drawLine(ctx, 'z', x + 9, y - 24 - lift, { font: 'small', color: C.info, shadow: true });
     drawLine(ctx, 'z', x + 14, y - 30 - lift, { font: 'small', color: C.info, shadow: true });
+  }
+}
+
+/** Four closing corners around a squad that is being, or would be, pursued. */
+function drawReticle(ctx, x, y, time) {
+  const r = 19 + (Math.floor(time * 4) % 2) * 2;
+  for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const [grow, color] of [[1, C.ink], [0, C.bad]]) {
+    const cx = x + dx * r;
+    const cy = y + dy * r;
+    rect(ctx, (dx > 0 ? cx - 7 : cx) - grow, cy - grow, 8 + grow * 2, 2 + grow * 2, color);
+    rect(ctx, cx - (dx > 0 ? 1 : 0) - grow, (dy > 0 ? cy - 7 : cy) - grow, 2 + grow * 2, 8 + grow * 2, color);
+  }
+}
+
+/** Red arrowheads running along the way to a squad being pursued. */
+export function drawChase(ctx, points, toScreen, time) {
+  let next = (time * 16) % 14;
+  for (let i = 1; i < points.length; i++) {
+    const a = toScreen(points[i - 1]);
+    const b = toScreen(points[i]);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (!length) continue;
+    const [ux, uy] = [(b.x - a.x) / length, (b.y - a.y) / length];
+    for (; next < length; next += 14) {
+      const x = a.x + ux * next;
+      const y = a.y + uy * next;
+      for (const [grow, color] of [[1, C.ink], [0, C.bad]]) {
+        for (let s = 0; s < 5; s++) for (const side of s ? [-1, 1] : [1]) rect(ctx, Math.round(x - ux * s - uy * s * side) - 1 - grow, Math.round(y - uy * s + ux * s * side) - 1 - grow, 2 + grow * 2, 2 + grow * 2, color);
+      }
+    }
+    next -= length;
   }
 }
 

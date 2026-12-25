@@ -15,6 +15,8 @@ export function createApp(canvas, params) {
     /** Set by src/scenes/index.js. @type {ReturnType<import('./session.js').createSession>|null} */
     session: null,
     test: params.get('test') === '1',
+    /** The game has stopped on an error. */
+    broken: false,
     /** Seed for a new game: `&seed=` in test mode, otherwise random. */
     seed() {
       if (this.test && params.has('seed')) return Number(params.get('seed')) >>> 0;

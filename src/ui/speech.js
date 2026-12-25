@@ -130,7 +130,9 @@ export function createSpeech(app) {
         });
         if (shown >= length() && !choices) {
           const bob = Math.floor(ui.time * 3) % 2;
-          for (let i = 0; i < 4; i++) rect(ctx, BOX.x + BOX.w - 22 + i, BOX.y + BOX.h - 16 + i + bob, 8 - i * 2, 1, C.gold);
+          // Left of the Skip button, which would hide it.
+          drawLine(ctx, 'Click to go on', BOX.x + BOX.w - 106, BOX.y + BOX.h - 14, { font: 'small', color: C.gold, align: 'right' });
+          for (let i = 0; i < 4; i++) rect(ctx, BOX.x + BOX.w - 101 + i, BOX.y + BOX.h - 12 + i + bob, 8 - i * 2, 1, C.gold);
         }
       });
     },

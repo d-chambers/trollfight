@@ -4,7 +4,7 @@ import { dim } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
 import { blockHeight, lineHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
-import { plural } from '../ui/words.js';
+import { plural, SLOT_NAMES } from '../ui/words.js';
 
 /** Ask before doing something that cannot be undone. */
 export function confirm(app, { title, text, yes, no = 'Cancel', danger = false, onYes }) {
@@ -33,11 +33,12 @@ export function confirm(app, { title, text, yes, no = 'Cancel', danger = false, 
 
 /** Ask for a short name. */
 export function askName(app, { title, value, max = 16, onDone }) {
-  let text = value;
+  let text = value.slice(0, max).trim(); // some names given at the start are longer than allowed here
+  const start = text;
   const done = () => {
     if (!text.trim()) return;
     app.scenes.pop();
-    onDone(text.trim());
+    if (text.trim() !== start) onDone(text.trim());
   };
   open(app, createScene(app, {
     name: 'rename',
@@ -126,7 +127,6 @@ export function options(app) {
 
 // ---------------------------------------------------------------- saving and loading
 
-const SLOT_NAMES = { auto: 'Autosave', checkpoint: 'Start of map', 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3' };
 const ago = (then) => {
   const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
   if (minutes < 1) return 'just now';
@@ -142,7 +142,7 @@ export function saves(app, mode) {
   read();
   const slots = mode === 'save' ? ['1', '2', '3'] : ['auto', 'checkpoint', '1', '2', '3'];
   const write = (slot) => {
-    if (app.flow.save(slot)) app.toasts.add(`Saved in ${SLOT_NAMES[slot]}.`, 'good');
+    if (app.flow.save(slot).ok) app.toasts.add(`Saved in ${SLOT_NAMES[slot]}.`, 'good');
     read();
   };
   function use(slot, save) {
@@ -195,6 +195,15 @@ export function saves(app, mode) {
   }));
 }
 
+/** Save first, so that the question tells the truth about what leaving costs. */
+function quit(app) {
+  const { ok } = app.flow.save('auto');
+  confirm(app, {
+    title: 'Leave the game?', yes: ok ? 'Leave' : 'Leave anyway', danger: !ok, onYes: app.flow.title,
+    text: ok ? 'Your progress is kept in the autosave.' : 'Your progress could not be saved. If you leave now, everything since your last save is lost.',
+  });
+}
+
 /** The pause menu, from the map or camp. */
 export function menu(app) {
   const entries = [
@@ -203,13 +212,7 @@ export function menu(app) {
     ['load', 'Load', () => saves(app, 'load')],
     ['options', 'Options', () => options(app)],
     ['help', 'How to play', () => help(app)],
-    ['quit', 'Leave for the title', () => confirm(app, {
-      title: 'Leave the game?', text: 'Your progress is kept in the autosave.', yes: 'Leave',
-      onYes() {
-        app.flow.save('auto');
-        app.flow.title();
-      },
-    })],
+    ['quit', 'Leave for the title', () => quit(app)],
   ];
   open(app, createScene(app, {
     name: 'menu',

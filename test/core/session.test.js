@@ -66,6 +66,36 @@ test('a replay reproduces the game exactly, whole or in part', () => {
   assert.deepEqual(playReplay(sim, content, replay, 7), atSeven);
 });
 
+test('the start of the map stays as it was until the map is left', () => {
+  const maps = {
+    ...sim,
+    issue(_, game, { type }) {
+      game.map = type === 'startMap' ? { tick: 0 } : null;
+      return { ok: true };
+    },
+    step(_, game) {
+      game.map.tick++;
+      return true;
+    },
+  };
+  const session = createSession(maps, content);
+  session.start(newGame());
+  assert.equal(session.mapStart, null);
+  session.issue({ type: 'startMap' });
+  const { changes } = session;
+  session.step();
+  assert.ok(session.changes > changes);
+  assert.equal(session.game.map.tick, 1);
+  assert.equal(session.mapStart.map.tick, 0);
+  session.start(session.mapStart, session.mapStart);
+  session.step();
+  assert.equal(session.mapStart.map.tick, 0);
+  session.issue({ type: 'leaveMap' });
+  assert.equal(session.mapStart, null);
+  session.end();
+  assert.deepEqual([session.game, session.activity(), session.replay(), session.takeEvents()], [null, null, null, []]);
+});
+
 test('a replay that no longer fits is reported', () => {
   const session = startedSession();
   session.step();

@@ -1,17 +1,17 @@
-// Decides which screen is showing, turns simulation events into log lines and sounds, and saves the game.
+// Decides which screen is showing, turns simulation events into log lines and sounds, and says when to autosave.
 import { playSfx } from '../audio/index.js';
 import * as sim from '../sim/index.js';
 import { open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { LOAD_REASONS, plural, signed } from '../ui/words.js';
+import { plural, signed } from '../ui/words.js';
+import { createSaving } from './saving.js';
 
 /**
  * @param {any} app
  * @param {Record<string, () => any>} make  scene factories by name: camp map battle dialogue questionnaire victory defeat ending title
  */
 export function createFlow(app, make) {
-  const { content, session, storage, toasts } = app;
-  let warned = false;
+  const { content, session, toasts } = app;
   let previousActivity = null;
   let founding = false;
 
@@ -20,15 +20,14 @@ export function createFlow(app, make) {
     log: [],
     /** Things the map must stop and show, oldest first. */
     cues: [],
+    /** The last daily sum, shown beside the gold for a moment. */
+    payday: null,
     /** Battle events not yet played, and the summary once it ends. */
     battle: { events: [], input: null, before: {}, ended: null, extras: [] },
 
     // ---------------------------------------------------------------- starting
 
-    newGame(options) {
-      session.start(sim.createGame(content, options));
-      flow.begin();
-    },
+    ...createSaving(app, () => flow.begin()),
     begin() {
       flow.log = [];
       flow.cues = [];
@@ -39,42 +38,8 @@ export function createFlow(app, make) {
       flow.sync(true);
     },
     title() {
+      session.end();
       app.scenes.replace(make.title());
-    },
-
-    // ---------------------------------------------------------------- saves
-
-    saveOptions: { version: sim.SAVE_VERSION, migrations: sim.migrations, validate: (data) => sim.validateGame(content, data) },
-
-    save(slot) {
-      const { game } = session;
-      const result = storage.save(slot, {
-        version: sim.SAVE_VERSION,
-        data: game,
-        meta: {
-          leaderName: game.leaderName,
-          mapId: game.map?.id ?? null,
-          day: game.map ? app.ask.clock().day : 1,
-          reputation: Math.round(game.reputation),
-          activity: session.activity(),
-        },
-      });
-      if (!result.ok && (!warned || !['auto', 'checkpoint'].includes(slot))) {
-        warned = true;
-        toasts.add(LOAD_REASONS[result.reason], 'bad');
-      }
-      return result.ok;
-    },
-    load(slot) {
-      const result = storage.load(slot, flow.saveOptions);
-      if (!result.ok) {
-        toasts.add(LOAD_REASONS[result.reason], 'bad');
-        return false;
-      }
-      session.start(result.data);
-      flow.begin();
-      if (result.recovered) toasts.add('That save was damaged, so an older copy of it was loaded.', 'bad');
-      return true;
     },
 
     // ---------------------------------------------------------------- events
@@ -101,7 +66,7 @@ export function createFlow(app, make) {
         // The day's income names its own sum.
         if (event.type === 'gold' && [events[i - 1], events[i + 1]].some((near) => near?.type === 'income')) continue;
         const handler = handlers[event.type];
-        if (liberation && ['cardDrawn', 'reputation', 'gold', 'item', 'recruited', 'siteFound', 'levelUp'].includes(event.type)) liberation.events.push(event);
+        if (liberation && ['cardDrawn', 'reputation', 'gold', 'item', 'recruited', 'siteFound', 'levelUp', 'freed', 'stronghold'].includes(event.type)) liberation.events.push(event);
         const did = handler?.(event);
         if (did?.liberation) liberation = did.liberation;
         if (did?.save) save = true;
@@ -109,7 +74,7 @@ export function createFlow(app, make) {
       const activity = session.activity();
       if (activity === 'camp' && previousActivity !== 'camp' && previousActivity !== null) save = true;
       previousActivity = activity;
-      if (save) flow.save('auto');
+      if (save) flow.autosave();
       return events.length;
     },
 
@@ -117,6 +82,7 @@ export function createFlow(app, make) {
 
     /** Show the screens the game's state calls for. Only call when one of those screens is on top. */
     sync(fresh = false) {
+      skipLearnt();
       const activity = session.activity();
       if (!activity) return;
       const { game } = session;
@@ -146,6 +112,19 @@ export function createFlow(app, make) {
     },
   };
 
+  const sent = () => Object.values(session.game.map?.deployed ?? {}).filter((squad) => squad.side === 'player');
+  /** Lessons about something to do, and how to tell that it has been done. */
+  const learnt = {
+    tut_deploy: () => sent().length > 0,
+    tut_move: () => sent().some((squad) => squad.path.length > 0),
+  };
+  function skipLearnt() {
+    for (let id = session.game?.dialogue?.sceneId; learnt[id]?.(); id = session.game.dialogue?.sceneId) {
+      while (session.game.dialogue?.sceneId === id) session.issue({ type: 'dialogueNext' });
+      flow.pump();
+    }
+  }
+
   const unitName = (id) => app.ask.unit(id)?.name ?? 'Someone';
   const squadName = (id) => app.ask.squadData(id)?.name ?? 'A squad';
   const siteName = (id) => app.ask.siteDef(id)?.name ?? 'a site';
@@ -157,6 +136,24 @@ export function createFlow(app, make) {
     const found = app.ask.deployed(id);
     return found ? { x: found.x, y: found.y } : undefined;
   };
+  /** Where squads were going when a battle stopped them, so a squad that is pushed back can take it up again. */
+  const plans = new Map();
+  function rememberPlan(squadId) {
+    const squad = app.ask.deployed(squadId);
+    const to = squad?.path.at(-1);
+    if (squad?.pursuing) plans.set(squadId, { targetId: squad.pursuing });
+    else if (to) plans.set(squadId, { to: { x: to.x, y: to.y } });
+  }
+  /** The order that takes up an interrupted march again, or null. */
+  function resumeOf(squadId) {
+    const plan = plans.get(squadId);
+    plans.delete(squadId);
+    if (!plan) return null;
+    const { targetId, to } = plan;
+    if (targetId) return app.ask.deployed(targetId) ? { targetId, command: { type: 'pursue', squadId, targetId } } : null;
+    const site = app.ask.mapDef().sites.find((entry) => session.game.map.sites[entry.id].found && Math.hypot(entry.x + 0.5 - to.x, entry.y + 0.5 - to.y) < 0.6);
+    return { name: site?.name.replace(/^The /, '') ?? 'where they were going', command: { type: 'move', squadId, to } };
+  }
   /** Log it, and stop the map to point at it. */
   function notice(text, kind, at, sfx) {
     flow.note(text, kind, at);
@@ -171,9 +168,9 @@ export function createFlow(app, make) {
 
   const handlers = {
     mapStarted() {
+      plans.clear();
       flow.log = [];
       flow.cues = [];
-      flow.save('checkpoint');
       return { save: true };
     },
     mapWon: () => ({ save: true }),
@@ -188,6 +185,7 @@ export function createFlow(app, make) {
     },
     income({ amount, upkeep }) {
       const net = amount - upkeep;
+      flow.payday = { text: `+${amount} -${upkeep}`, net, left: 8 };
       tell(`Towns paid ${amount} gold${upkeep ? `, squads cost ${upkeep}: ${signed(net)}` : ''}.`, net >= 0 ? 'gold' : 'bad', 'gold');
     },
     deployed({ squadId, side, x, y }) {
@@ -201,7 +199,15 @@ export function createFlow(app, make) {
       notice(`${squadName(squadId)} has arrived${siteId ? ` at ${siteName(siteId)}` : ''}.`, 'info', { x: squad.x, y: squad.y }, SFX.arrive);
       flow.cues.at(-1).squadId = squadId;
     },
+    ready({ squadId }) {
+      const squad = app.ask.deployed(squadId);
+      if (!squad) return;
+      const resume = resumeOf(squadId);
+      notice(`${squadName(squadId)} was pushed back, and can take orders again.${squad.captureTick > session.game.map.tick ? ` It cannot take a town for ${plural(Math.ceil(app.ask.beatenFor(squad)), 'more hour')}.` : ''}`, 'info', { x: squad.x, y: squad.y }, SFX.arrive);
+      Object.assign(flow.cues.at(-1), { squadId, resume });
+    },
     recalled({ squadId }) {
+      plans.delete(squadId);
       flow.note(`${squadName(squadId)} returns to base.`);
     },
     squadLost({ squadId, side }) {
@@ -224,6 +230,24 @@ export function createFlow(app, make) {
       flow.cues.push(cue);
       return { liberation: cue };
     },
+    siege({ siteId, squadId }) {
+      const at = siteAt(siteId);
+      flow.note(`${squadName(squadId)} is taking ${siteName(siteId)}. Drive them off, or the map is lost.`, 'bad', at);
+      flow.cues.push({ type: 'siege', siteId, squadId, at, kind: 'bad', must: true });
+    },
+    stronghold({ siteId }) {
+      flow.note(`${siteName(siteId)} was their headquarters. No more of them will come, and none can rest.`, 'good', siteAt(siteId));
+    },
+    pursuitEnded({ squadId, targetId, reason }) {
+      const who = app.ask.squadData(targetId)?.name ?? 'the squad they were after';
+      notice(`${squadName(squadId)} ${reason === 'gone' ? `has nobody left to pursue: ${who === 'the squad they were after' ? 'the enemy is' : `${who} is`} gone` : `cannot get any closer to ${who}`}.`, 'info', squadAt(squadId), SFX.arrive);
+      flow.cues.at(-1).squadId = squadId;
+    },
+    routeLost({ squadId }) {
+      plans.delete(squadId);
+      notice(`${squadName(squadId)} has lost whoever carried them, and there is no way on foot to where they were going. They have stopped.`, 'bad', squadAt(squadId), SFX.lost);
+      flow.cues.at(-1).squadId = squadId;
+    },
     siteFound({ siteId }) {
       notice(`Your scouts found ${siteName(siteId)}.`, 'good', siteAt(siteId), SFX.found);
     },
@@ -231,6 +255,7 @@ export function createFlow(app, make) {
       flow.note(`Pell draws ${content.cards[cardId].name}.`, 'gold');
     },
     battleStarted({ input }) {
+      rememberPlan(input.left.squadId);
       const before = {};
       for (const unit of [...input.left.units, ...input.right.units]) {
         const real = app.ask.unit(unit.id);
@@ -250,7 +275,7 @@ export function createFlow(app, make) {
     },
     levelUp({ unitId, level }) {
       if (!session.game.units[unitId]) return;
-      tell(`${unitName(unitId)} reaches level ${level}.`, 'good');
+      tell(`${unitName(unitId)} reaches level ${level}${app.ask.canRise(unitId) ? ' and can be promoted, in Army' : ''}.`, 'good');
     },
     promoted({ unitId, to }) {
       tell(`${unitName(unitId)} is now a ${content.classes[to].name}.`, 'good');
