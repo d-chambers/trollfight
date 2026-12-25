@@ -236,13 +236,13 @@ export const HEARTH = {
       robe(S, j, coat, { flare: 3, lift: 3, folds: 3, ragged: 2 });
       S.part('mustard', (s) => s.poly([[h[0] - 5, h[1]], [h[0] - 1, h[1] - 0.6], [h[0] - 1, h[1] + 4], [h[0] - 5, h[1] + 4]], { bevel: 1 }), { shade: false }); S.dots([[h[0] - 5, h[1] + 1], [h[0] - 1, h[1] + 3]], 'linen', 5);
       belt(S, j, 'leather', { buckle: null }); S.dots([[h[0] + 1, h[1]], [h[0] + 1, h[1] + 1], [h[0] + 4, h[1]], [h[0] + 4, h[1] + 1], [h[0] + 4, h[1] + 2]], 'brass', 5).dots([[h[0] - 2, h[1]], [h[0] - 2, h[1] + 1]], 'steel', 5);
-      if (!o.hat) S.part('forest', (s) => { for (const [x, y, r] of [[-6, 2, 5], [-1, 4, 5], [4, 3.4, 4.4], [-7, 7, 4]]) s.ball(c[0] + x, c[1] + y, r, r * 0.9); });
+      if (!o.hat) S.part('forest', (s) => { for (const [x, y, r] of [[-6, 1, 4.4], [-1.6, 1.6, 3.4]]) s.ball(c[0] + x, c[1] + y, r, r * 0.9); });
       head(S, j, { skin, nose: [5.4, 5, 2.3], ear: [7, -1], jaw: 3.8, wart: 1, ...o.head, over: o.hat ? (s) => o.hat(s, p) : (s) => {
         const w = p.sway * 0.5;
-        s.part('forest', (q) => { for (const [x, y, r] of [[-7, 2, 3.8], [-7.4, -3, 4.2], [-3.6, -6.6, 5], [2, -7, 4.6], [5.4, -5, 2.6], [-5.6, 6, 3]]) q.ball(x, y, r); });
-        s.part('forest', (q) => { q.ball(-2 + w, -14, 6.4, 4.8, -0.2); q.poly([[-6 + w, -13], [-13 + w, -22], [-7 + w, -21], [-3 + w, -16]], { bevel: 2.4 }); q.limb(2 + w, -15, 3, 4.6 + w, -20, 2.6); q.poly([[6 + w, -21.4], [10 + w, -19.6], [6 + w, -18.4]], { bevel: 1 }); });
-        s.dots([[-9, -4], [-5, -8], [0, -9], [-3 + w, -17], [-10 + w, -20], [4 + w, -21], [-6, 0], [2, -7]], 'mosstuft', 5).dots([[-7, -1], [-3, -5], [1, -5], [0, -12], [-4, -12], [-8, 4], [-9, -17]], 'forest', 1);
-        s.part('mushroom', (q) => q.ball(4.6 + w, -22.8, 1.6, 1.2), { shade: false }); s.dot(5 + w, -20.4, 'dark', 0).dots([[-6, -5], [-4, 1], [3, -8]], 'mushroom', 4);
+        s.part('forest', (q) => { for (const [x, y, r] of [[-7, 2, 3.8], [-7.4, -3, 4.2], [-3.6, -7, 4.8], [2, -7.8, 4.4]]) q.ball(x, y, r); });
+        s.part('mosstuft', (q) => { q.ball(-2 + w, -14, 6.4, 4.8, -0.2); q.poly([[-6 + w, -13], [-13 + w, -22], [-7 + w, -21], [-3 + w, -16]], { bevel: 2.4 }); q.limb(2 + w, -15, 3, 4.6 + w, -20, 2.6); q.poly([[6 + w, -21.4], [10 + w, -19.6], [6 + w, -18.4]], { bevel: 1 }); });
+        s.dots([[-9, -4], [-5, -8], [0, -9], [-6, 0], [2, -7]], 'mosstuft', 5).dots([[-7, -1], [-3, -5], [1, -5]], 'forest', 1);
+        s.part('mushroom', (q) => q.ball(4.6 + w, -22.8, 2, 1.6), { shade: false }); s.dot(5 + w, -20.4, 'dark', 0).dots([[-6, -5], [-4, 1], [3, -8]], 'mushroom', 4);
       } });
       near(S, j, (s) => (o.staff ? o.staff(s) : W.shears(s, p.anim === 'cast' || p.anim === 'attack' ? [0.5, 0.9, 1, 0.1, 0.1, 0.3, 0.5, 0.5][p.key] : 0.5)));
       arm(S, j, true, { skin, sleeve: coat, long: 'bell' });
@@ -253,10 +253,10 @@ export const HEARTH = {
     style: 'staff', magic: 'earth', wick: [1, -8], build: { reach: 1.7, leg: 7, torso: 10, chest: 7, hip: 6, headX: 2.6, headY: -3.4, armR: 2.6, hand: 3.6, stance: 5 },
     draw(S, j, p, o = {}) {
       const skin = o.skin || 'slate', c = j.chest, h = j.hip;
-      arm(S, j, false, { skin: 'earth', r: 0.6 });
-      legs(S, j, { skin: 'earth', cloth: 'earth', wide: 0.6 });
-      S.part('earth', (s) => { s.ball(c[0], c[1] + 4, 9, 6.4); s.ball(h[0], h[1] - 2, 9.6, 7.4); s.ball(h[0] - 5, h[1] + 3, 3.4, 4); s.ball(h[0] + 4, h[1] + 3.6, 3.4, 4); s.ball(h[0], h[1] + 4, 3, 5); });
-      S.dots([[c[0] - 4, c[1] + 6], [c[0] + 2, c[1] + 9], [h[0] - 6, h[1] - 1], [h[0] + 5, h[1] - 3]], 'earth', 5).dots([[c[0] - 3, c[1] + 7], [c[0] + 3, c[1] + 10], [h[0] - 5, h[1]], [h[0] + 6, h[1] - 2]], 'earth', 1);
+      arm(S, j, false, { skin: 'leather', r: 0.6 });
+      legs(S, j, { skin: 'leather', cloth: 'leather', wide: 0.6 });
+      S.part('leather', (s) => { s.ball(c[0], c[1] + 4, 9, 6.4); s.ball(h[0], h[1] - 2, 9.6, 7.4); s.ball(h[0] - 5, h[1] + 3, 3.4, 4); s.ball(h[0] + 4, h[1] + 3.6, 3.4, 4); s.ball(h[0], h[1] + 4, 3, 5); });
+      S.dots([[c[0] - 4, c[1] + 6], [c[0] + 2, c[1] + 9], [h[0] - 6, h[1] - 1], [h[0] + 5, h[1] - 3]], 'earth', 4).dots([[c[0] - 3, c[1] + 7], [c[0] + 3, c[1] + 10], [h[0] - 5, h[1]], [h[0] + 6, h[1] - 2]], 'leather', 1);
       S.part('mosstuft', (s) => { s.ball(c[0] - 5, c[1] + 1, 3.4, 1.8); s.ball(h[0] + 5, h[1] - 5, 2.4, 1.6); }, { shade: false });
       head(S, j, { skin, nose: [4.4, 3.4, 2.9], ear: [6, -2], jaw: 4.6, over: (s) => {
         s.part('earth', (q) => { q.ball(-1, -5, 7.4, 4.2); q.ball(-5.4, -1, 2.6, 4.6); q.limb(2.4, -5, 2, 2.6, -2.8, 1); });
@@ -268,8 +268,8 @@ export const HEARTH = {
           if (l > 10) s.part('leather', (q) => q.limb(ex, ey, 1.3, x + (ex - x) * 0.7, -7 + (ey + 7) * 0.7, 1.3), { shade: false });
         }
       } });
-      near(S, j, (s) => W.staff(s, { up: 13, down: 13, top: (q, y) => { q.part('mustard', (r) => { r.ball(0, y - 3, 4, 4.2); r.ball(0, y - 8, 2.4, 2.4); r.limb(0, y - 10, 0.8, 1.6, y - 12, 0.7); }, { shade: false }); q.line(-3, y - 2, 3, y - 2, 'russet', 3, { over: true }); q.dots([[-1, y - 4], [1, y - 4]], 'dark', 0); } }));
-      arm(S, j, true, { skin: 'earth', r: 0.7 });
+      near(S, j, (s) => W.staff(s, { up: 13, down: 13, top: (q, y) => { q.part('mustard', (r) => { r.ball(-1, y - 3, 5, 5); r.ball(-1, y - 9, 3, 3); r.limb(-1, y - 12, 0.9, 1, y - 14.6, 0.8); }, { shade: false }); q.line(-5, y - 1.6, 3, y - 1.6, 'russet', 3, { over: true }); q.dots([[-1, y - 4], [1, y - 4]], 'dark', 0); } }));
+      arm(S, j, true, { skin: 'leather', r: 0.7 });
     },
   },
   // Weather mage: an umbrella blown inside out, held up to catch it, and hair and beard streaming in a wind of their own.

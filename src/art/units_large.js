@@ -83,19 +83,19 @@ export const BEASTS = {
   },
   // Dragon of the river spans: it surfaced under a bridge one spring and kept it, toll house and all. Its beard is weed.
   bridgewyrm: {
-    large: true, style: 'fist', magic: 'fire',
+    large: true, token: 0.5, style: 'fist', magic: 'fire',
     draw(S, p, info, o = {}) { // `o`: skin, a bridge of their own, and what is on their head
       const b = beast(p, info, 'bridgewyrm'), skin = o.skin || 'teal', sp = b.sag * 6, w = p.sway;
       place(S, b, -8, -14);
       // A whole span of somebody's bridge, with the toll house still on it and a lamp in the window.
       const span = () => {
         S.push(-3, -30 + b.y, info.anim === 'dead' ? b.sag * 0.05 : 0);
-        for (const [x, h] of [[-19, 8], [-8, 14], [4, 14], [15, 8]]) S.part('stone', (s) => s.poly([[x - 3.4, 6], [x - 2.6, -h], [x + 2.6, -h], [x + 3.4, 6]], { bevel: 1.8 }), { bias: -0.08 });
+        for (const [x, h] of [[-19, 8], [-8, 14], [4, 14], [15, 8]]) S.part('linen', (s) => s.poly([[x - 3.4, 6], [x - 2.6, -h], [x + 2.6, -h], [x + 3.4, 6]], { bevel: 1.8 }), { bias: -0.08 });
         const deck = [[-29, -4], [-19, -11.6], [-8, -16], [4, -16], [15, -11.6], [24, -5]];
-        S.part('stone', (s) => s.chain(deck.map(([x, y]) => [x, y, 2.8]))); for (let i = 1; i < deck.length; i++) for (const t of [0.25, 0.75]) { const x = deck[i - 1][0] + (deck[i][0] - deck[i - 1][0]) * t, y = deck[i - 1][1] + (deck[i][1] - deck[i - 1][1]) * t; S.line(x, y - 2.4, x, y + 2, 'stone', 1, { over: true }); }
+        S.part('linen', (s) => s.chain(deck.map(([x, y]) => [x, y, 2.8]))); for (let i = 1; i < deck.length; i++) for (const t of [0.25, 0.75]) { const x = deck[i - 1][0] + (deck[i][0] - deck[i - 1][0]) * t, y = deck[i - 1][1] + (deck[i][1] - deck[i - 1][1]) * t; S.line(x, y - 2.4, x, y + 2, 'linen', 2, { over: true }); }
         S.part('mosstuft', (s) => { s.ball(-19, -9, 4, 1.8); s.limb(-20, -9, 1.6, -21, -2, 0.8); s.ball(12, -11, 3.4, 1.5); }, { shade: false });
         for (const [x, y] of deck.slice(0, 5)) S.part('wood', (s) => s.limb(x, y - 2, 0.8, x, y - 8, 0.8), { shade: false }); S.part('wood', (s) => s.chain(deck.slice(0, 3).map(([x, y]) => [x, y - 7, 0.8])), { shade: false });
-        S.at(6, -18, 0.08, (s) => { s.part('linen', (q) => q.poly([[-6, 0], [-6, -9], [6, -9], [6, 0]], { bevel: 1.4 })); s.line(-2, -9, -2, 0, 'wood', 2).line(-6, -5, 6, -5, 'wood', 2, { over: true }); s.part('fire', (q) => q.poly([[1, -7], [4, -7], [4, -3], [1, -3]], { bevel: 0.6 }), { flat: b.shut ? 1 : 4, shade: false }); s.part('russet', (q) => q.poly([[-9, -8], [-4, -16.6], [3.6, -17], [9, -8.6]], { bevel: 2 })); s.line(-6, -12, 6, -12.4, 'russet', 2, { over: true }); s.part('stone', (q) => q.limb(-3, -15, 1.4, -3, -20, 1.4), { shade: false }); if (!b.shut) for (const [x, y] of [[-3, -23], [-5, -25], [-4, -27]]) s.raw(...s.pt(x - w, y), s.id('shroud'), 4, 1); });
+        S.at(3, -18, 0.08, (s) => { s.part('linen', (q) => q.poly([[-6, 0], [-6, -9], [6, -9], [6, 0]], { bevel: 1.4 })); s.line(-2, -9, -2, 0, 'wood', 2).line(-6, -5, 6, -5, 'wood', 2, { over: true }); s.part('fire', (q) => q.poly([[1, -7], [4, -7], [4, -3], [1, -3]], { bevel: 0.6 }), { flat: b.shut ? 1 : 4, shade: false }); s.part('russet', (q) => q.poly([[-9, -8], [-4, -16.6], [3.6, -17], [9, -8.6]], { bevel: 2 })); s.line(-6, -12, 6, -12.4, 'russet', 2, { over: true }); s.part('stone', (q) => q.limb(-3, -15, 1.4, -3, -20, 1.4), { shade: false }); if (!b.shut) for (const [x, y] of [[-3, -23], [-5, -25], [-4, -27]]) s.raw(...s.pt(x - w, y), s.id('shroud'), 4, 1); }, 1.25);
         S.pop();
       };
       pillar(S, 16, -18, 3.6, skin, b, b.legs[0], { far: true, splay: sp }); pillar(S, -12, -18, 4, skin, b, b.legs[1], { far: true, splay: -sp });
