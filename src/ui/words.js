@@ -16,7 +16,7 @@ export const REASONS = {
   needs_leader: 'A squad needs a living leader.',
   cannot_lead: 'This unit cannot lead a squad.',
   leader_required: 'The company cannot march without you.',
-  unit_dead: 'This unit has fallen. Revive them at a temple.',
+  unit_dead: 'This unit has fallen, and can do nothing until somebody brings them back.',
   unit_alive: 'This unit is alive.',
   unreachable: 'This squad cannot find a way there.',
   not_at_site: 'You need a squad standing there.',

@@ -19,18 +19,35 @@ function bigTitle(ctx, text, y, color = C.gold) {
   ctx.restore();
 }
 
+/** Maps whose last scene should not be followed by a fanfare. */
+const QUIET = new Set(['map3', 'finale']);
+
 export function victoryScene(app) {
   const { session, content, flow, ask } = app;
+  const { id, unlocks } = ask.mapDef();
+  const quiet = QUIET.has(id);
+  const title = content.story.text[`victory_title_${id}`] ?? (unlocks.length ? 'The land is free' : 'The hall is yours');
+  let age = 0;
   return createScene(app, {
     name: 'victory',
-    music: 'victory',
+    // In the quiet form the music of the last scene plays on.
+    music: quiet ? undefined : 'victory',
     under: (ctx, ui) => {
-      dim(ctx, 0.75);
-      bigTitle(ctx, ask.mapDef()?.unlocks.length === 0 ? 'The hall is yours' : 'The land is free', 40);
+      dim(ctx, quiet ? 0.86 : 0.75);
+      if (quiet) {
+        // Said after a silence, and not loudly.
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, age - 2));
+        drawLine(ctx, title, 320, 84, { font: 'title', color: C.text, align: 'center' });
+        ctx.restore();
+        return;
+      }
+      bigTitle(ctx, title, 40);
       const best = Object.values(session.game.units).filter((unit) => unit.hp > 0).sort((a, b) => b.kills - a.kills).slice(0, 5);
       best.forEach((unit, i) => drawUnit(ctx, unit, 200 + i * 60, 152, { time: ui.time + i * 0.2 }));
     },
-    update() {
+    update(dt) {
+      age += dt;
       flow.pump();
       flow.sync();
     },
@@ -39,14 +56,14 @@ export function victoryScene(app) {
       if (!game.map) return;
       const map = ask.mapDef();
       const text = content.story.text[`victory_${map.id}`];
-      if (text) ui.block(text, 120, 160, 400, { align: 'center', color: C.info });
+      if (text) ui.block(text, 120, quiet ? 120 : 160, 400, { align: 'center', color: quiet ? C.text : C.info });
       const box = ui.window(190, 182, 260, 112, { title: map.name });
       const { stats } = game;
       const rows = [
         ['Days taken', String(ask.clock().day)],
         ['Battles won so far', `${stats.won} of ${stats.battles}`],
         ['Places freed so far', String(stats.liberated)],
-        ['Trolls lost so far', String(stats.losses)],
+        ['Times a troll fell', String(stats.losses)],
         ['Reputation', `${reputationWord(game.reputation)} ${Math.round(game.reputation)}`],
       ];
       rows.forEach(([name, value], i) => {
@@ -55,6 +72,7 @@ export function victoryScene(app) {
       });
       ui.button({ id: 'leaveMap', x: 230, y: 306, w: 180, h: 24, label: map.unlocks.length ? 'Make camp' : 'Go on', style: 'primary', key: 'Enter', onClick: () => { if (act(app, { type: 'leaveMap' })) flow.sync(); } });
     },
+    view: () => ({ quiet, title, said: !quiet || age > 2 }),
   });
 }
 
@@ -142,8 +160,8 @@ export function endingScene(app) {
       const rows = [
         `${plural(stats.battles, 'battle')}, ${stats.won} won`,
         `${plural(stats.liberated, 'place')} freed`,
-        `${plural(stats.losses, 'troll')} lost`,
-        `Remembered as: ${reputationWord(reputation).toLowerCase()}`,
+        stats.losses ? `A troll fell ${plural(stats.losses, 'time')}` : 'Nobody ever fell',
+        `Remembered as: ${text[`remembered_${ending}`] ?? reputationWord(reputation).toLowerCase()}`,
       ];
       rows.forEach((row, i) => ui.text(row, box.x + 4, box.y + 3 + i * (lineHeight() + 4), { w: box.w - 8 }));
       ui.button({ id: 'credits', x: 180, y: 268, w: 136, h: 24, label: 'Credits', style: 'primary', onClick: () => open(app, credits(app, () => app.flow.title())) });

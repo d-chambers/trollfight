@@ -60,20 +60,24 @@ test('leaving the field ends the fight as a loss, with everyone who still stood 
   await p.until(({ scene }) => scene !== 'battle', { what: 'the map' });
 });
 
-test('a squad that was pushed back stops the clock when it can march again', async () => {
-  for (let i = 0; i < 200; i++) {
+test('a squad that was pushed back says so quietly, and can be sent on again from its panel', async () => {
+  let news;
+  for (let i = 0; i < 300 && !news; i++) {
     const { scene, view, targets } = await p.look();
-    if (/pushed back/.test(view.notice ?? '')) break;
+    news = view.whispers?.find((text) => /pushed back/.test(text)) && targets.find((t) => t.id.startsWith('whisper:') && !t.id.includes(' '));
+    if (news) break;
     if (scene === 'dialogue') await p.story();
     else if (scene === 'battle') await p.fight({ skip: true });
     else if (targets.some((t) => t.id === 'continue')) await p.click('continue');
     else if (view.paused) await p.click('pause');
     await p.frames(10);
   }
+  assert.ok(news, 'there is a quiet line');
+  assert.ok(!(await p.look()).view.notice, 'and no window');
+  await p.click(news.id);
   const { view, targets } = await p.look();
-  assert.match(view.notice, /pushed back, and can take orders again/);
-  assert.ok(view.paused);
-  assert.ok(targets.some((t) => t.id === 'resume'), 'it offers to go on');
+  assert.equal(view.selected, news.id.split(':')[1], 'a click goes to the squad');
+  assert.ok(targets.some((t) => t.id === 'resume'), 'the panel offers to go on');
   await p.shot('resume');
   await p.click('resume');
   assert.ok((await p.state()).map.deployed[view.selected].path.length > 0);

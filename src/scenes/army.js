@@ -1,7 +1,7 @@
 // Squads and the reserve: formation, leader, tactic, and who stands where.
 import { playSfx } from '../audio/index.js';
 import { rect } from '../ui/paint.js';
-import { formation, purse, unitGhost, unitRow } from '../ui/parts.js';
+import { formation, purse, risingMark, unitGhost, unitRow } from '../ui/parts.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { drawLine, lineHeight } from '../ui/text.js';
@@ -48,7 +48,8 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
   let past = []; // formations to go back to
   let creating = null; // cell chosen for a new squad's leader
 
-  const squads = () => Object.values(session.game.squads);
+  // Squads with nobody standing come last.
+  const squads = () => Object.values(session.game.squads).sort((a, b) => ask.isWipedOut(a) - ask.isWipedOut(b));
   const squad = () => session.game.squads[current] ?? null;
   const memberOf = (id) => squad()?.members.find((m) => m.unitId === id);
   const deployed = (id) => Boolean(ask.deployed(id));
@@ -88,6 +89,15 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
     app.toasts.add(same ? 'Undone. Everyone is back where they stood.' : 'Only part of that could be undone.', same ? 'info' : 'bad');
     playSfx(SFX.back);
   }
+  /** The last one standing goes to the reserve, which leaves nobody to lead the others: they go there too. */
+  function release(entry) {
+    const { name } = session.game.units[entry.leaderId];
+    if (!act(app, { type: 'disbandSquad', squadId: entry.id })) return;
+    current = null;
+    selected = entry.leaderId;
+    playSfx(SFX.order);
+    app.toasts.add(`${name} is in reserve, free to join another squad. The fallen of ${entry.name} are there too.`, 'info');
+  }
   function makeSquad(id) {
     const unit = session.game.units[id];
     const before = new Set(Object.keys(session.game.squads));
@@ -115,6 +125,8 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
       past = past.filter((entry) => session.game.squads[entry.squadId] && !deployed(entry.squadId));
       header(ui, app, 'Army', () => app.scenes.pop(), (right) => {
         const inCamp = session.activity() === 'camp';
+        const ready = ask.rising();
+        if (ready.length) ui.button({ id: 'promoteNext', x: right - 224, y: 4, w: 128, h: 17, label: `Promote (${ready.length})`, key: 'KeyP', style: 'primary', tip: 'Go through everyone who can take up a better trade now. It is free.', onClick: () => open(app, unitScene(app, ready.includes(selected) ? selected : ready[0], { tab: 'promote' })) });
         ui.button({ id: 'shop', x: right - 92, y: 4, w: 90, h: 17, label: 'Trade', icon: 'shop', key: 'KeyT', disabled: inCamp ? false : 'You can trade in camp, or in a town where a squad of yours stands.', onClick: () => open(app, shopScene(app, null)) });
       });
       squadList(ui);
@@ -134,9 +146,10 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
         const info = ask.squad(entry.id);
         const leader = session.game.units[entry.leaderId];
         const out = deployed(entry.id);
+        const ready = entry.members.filter(({ unitId }) => ask.rising().includes(unitId)).length;
         ui.hot({
           id: `squad:${entry.id}`, x, y, w, h: 33, label: entry.name, onClick: () => { current = entry.id; selected = null; creating = null; moving = false; },
-          tip: { title: entry.name, lines: [{ text: `Led by ${leader?.name ?? 'nobody'}` }, { text: `${info.slots} of 5 slots, costs ${info.cost} to deploy` }, ...info.problems.map((code) => ({ text: reason(code), color: C.bad }))] },
+          tip: { title: entry.name, lines: [{ text: `Led by ${leader?.name ?? 'nobody'}` }, { text: `${info.slots} of 5 slots, costs ${info.cost} to deploy` }, ready && { text: `${ready} can be promoted`, color: C.gold }, ...info.problems.map((code) => ({ text: reason(code), color: C.bad }))] },
           drop: (payload) => (payload.unitId ? (ask.squadOfUnit(payload.unitId)?.id === entry.id ? null : 'Pick the squad first, then drag onto its grid.') : null),
           draw(ctx, look) {
             rect(ctx, x, y, w, 33, entry.id === current ? '#53331a' : look.hover ? C.panelLit : C.panel);
@@ -144,7 +157,11 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
             drawLine(ctx, entry.name, x + 7, y + 4, { color: entry.id === current ? C.gold : C.text, w: w - 12 });
             const down = entry.members.filter(({ unitId }) => ask.unit(unitId).hp <= 0).length;
             const state = out ? 'On the map' : info.valid ? `${info.slots}/5 slots${down ? `, ${down} fallen` : ', ready'}` : 'Not ready';
-            drawLine(ctx, state, x + 7, y + 6 + lineHeight(), { font: 'small', color: out ? C.info : info.valid ? C.dim : C.bad, w: w - 12 });
+            drawLine(ctx, state, x + 7, y + 6 + lineHeight(), { font: 'small', color: out ? C.info : info.valid ? C.dim : C.bad, w: w - (ready ? 36 : 12) });
+            if (ready) {
+              risingMark(ctx, x + w - 24, y + 5 + lineHeight());
+              drawLine(ctx, String(ready), x + w - 12, y + 6 + lineHeight(), { font: 'small', color: C.gold });
+            }
           },
         });
       },
@@ -165,7 +182,7 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
     }
     const info = ask.squad(entry.id);
     const out = deployed(entry.id) ? reason('squad_deployed') : false;
-    ui.button({ id: 'rename', x: 316, y: 33, w: 58, h: 14, font: 'small', label: 'Rename', style: 'plain', onClick: () => askName(app, { title: 'Name this squad', value: entry.name, max: 18, onDone: (name) => act(app, { type: 'renameSquad', squadId: entry.id, name }) }) });
+    ui.button({ id: 'rename', x: 340, y: 33, w: 34, h: 14, font: 'small', label: 'Name', style: 'plain', tip: 'Rename this squad', onClick: () => askName(app, { title: 'Name this squad', value: entry.name, max: 18, onDone: (name) => act(app, { type: 'renameSquad', squadId: entry.id, name }) }) });
     ui.text('Enemy this way', 162, 50, { font: 'small', color: C.faint, w: 218, align: 'center' });
     ui.paint((ctx) => { for (let i = 0; i < 4; i++) { rect(ctx, 214 - i, 52 + i, 1 + i * 2, 1, C.faint); rect(ctx, 327 - i, 52 + i, 1 + i * 2, 1, C.faint); } });
     ['Front', 'Middle', 'Back'].forEach((name, row) => ui.text(name.slice(0, 1), 167, 84 + row * 60, { color: C.dim, w: 10, tip: { title: `${name} row`, text: ['Hits hardest up close, and shelters whoever stands behind.', 'Sheltered by the front row. Fewer or weaker blows for fighters.', 'Safest. Best for archers, casters and healers.'][row] } }));
@@ -228,7 +245,12 @@ export function armyScene(app, { squadId = null, unitId = null } = {}) {
       id: 'leader', x: 172, y, w: 65, font: 'small', label: 'Make leader', disabled: !unit ? 'Pick a unit in this squad first.' : selected === entry.leaderId ? `${unit.name} already leads.` : why(session.check({ type: 'setLeader', squadId: entry.id, unitId: selected })),
       onClick: () => act(app, { type: 'setLeader', squadId: entry.id, unitId: selected }),
     });
-    ui.button({
+    const last = ask.lastOneStanding(entry);
+    if (last) ui.button({
+      id: 'release', x: 239, y, w: 65, font: 'small', label: 'Free leader', style: 'primary', disabled: why(session.check({ type: 'disbandSquad', squadId: entry.id })), sfx: null,
+      tip: `Only ${session.game.units[last].name} still stands. They go to the reserve, ready for another squad. The fallen go there too, and ${entry.name} is no more.`, onClick: () => release(entry),
+    });
+    else ui.button({
       id: 'remove', x: 239, y, w: 65, font: 'small', label: 'To reserve', disabled: !unit ? 'Pick a unit in this squad first.' : why(session.check({ type: 'removeUnit', unitId: selected })),
       onClick: () => change({ type: 'removeUnit', unitId: selected }),
     });

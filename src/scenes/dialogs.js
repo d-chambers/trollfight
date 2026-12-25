@@ -116,7 +116,7 @@ export function options(app) {
       y += 5;
       heading('Help');
       for (const [key, label, tip] of [
-        ['autoPause', 'Pause the map when something needs you', 'Stops the clock when a squad arrives, a town falls or a squad is lost.'],
+        ['autoPause', 'Pause the map when something needs you', 'Stops the clock for danger to a squad or a town, and for news that may change your plans.'],
         ['tips', 'Show hints', 'A line on the map that says what you could do next.'],
         ['screenShake', 'Shake the screen on heavy blows', 'Turn this off if movement bothers you.'],
       ]) y += ui.toggle({ id: key, x: left, y, w, value: s[key], onChange: change(key), label, tip }) + 1;

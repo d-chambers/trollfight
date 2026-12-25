@@ -7,6 +7,7 @@ import { help, menu } from './dialogs.js';
 import { giveUpScene } from './hand.js';
 import { createGround, darkness, drawGlow, drawSky, drawChase, drawPath, drawSite, drawSiteName, drawSquad, TILE, VIEW } from './mapview.js';
 import { deployScene, liberationScene, logScene, reviveScene, scoutScene } from './mapwindows.js';
+import { createWatch } from './watch.js';
 import { siegeBanner, siegeNotice } from './siege.js';
 import { shopScene } from './shop.js';
 import { frameIn, outline, rect, windowFrame } from '../ui/paint.js';
@@ -18,6 +19,10 @@ import { alignmentWord, FITS, hhmm, MOVES, plural, reason, reputationWord, SITES
 
 const SIDEBAR = { x: 508, w: 132 };
 const PANEL = { x: 4, y: 291, w: 398, h: 67 };
+/** Room for words beside a face in the squad list. */
+const ROSTER_TEXT = 94;
+/** Ticks between looks for danger. */
+const WATCH_EVERY = 10;
 const PAN = 260;
 const EDGE = 3;
 
@@ -29,6 +34,7 @@ export function mapScene(app) {
   const def = ask.mapDef();
   const ground = createGround(content, def);
   const clock = createClock();
+  const watch = createWatch(app);
   clock.speed = settings.mapSpeed;
   clock.paused = true;
 
@@ -133,6 +139,10 @@ export function mapScene(app) {
 
   // ---------------------------------------------------------------- notices
 
+  /** Just after a battle nobody attacks the squad that fought, so the clock runs at its slowest and there is time to give it orders. */
+  function catchingBreath() {
+    return state().deployed[flow.fought]?.readyTick > state().tick;
+  }
   function dismiss() {
     if (!notice) return;
     clock.paused = notice.wasPaused;
@@ -149,7 +159,7 @@ export function mapScene(app) {
       const [cue] = cues.splice(next, 1);
       if (cue.type === 'liberation') {
         // Arriving in the town it just freed needs no notice of its own.
-        for (let i = cues.length - 1; i >= 0; i--) if (cues[i].squadId === cue.squadId && cues[i].type === 'notice') cues.splice(i, 1);
+        for (let i = cues.length - 1; i >= 0; i--) if (cues[i].squadId === cue.squadId && cues[i].type === 'notice' && !cues[i].must) cues.splice(i, 1);
         if (cue.at) look(cue.at, true);
         known.add('liberate');
         open(app, liberationScene(app, cue));
@@ -167,7 +177,7 @@ export function mapScene(app) {
       }
       if (cue.squadId && (!mine(cue.squadId) || cues.some((other) => other.type === 'liberation' && other.squadId === cue.squadId))) continue;
       if (!settings.autoPause && !cue.must) {
-        app.toasts.add(cue.text, cue.kind);
+        flow.whispers.add(cue);
         continue;
       }
       notice = { ...cue, wasPaused: notice ? notice.wasPaused : clock.paused };
@@ -276,11 +286,13 @@ export function mapScene(app) {
         return;
       }
       if (!notice && ask.tooManyCards() && offered !== session.game.cards.length) return chooseCards();
+      flow.whispers.update(dt);
       if (flow.payday && (flow.payday.left -= dt) <= 0) flow.payday = null;
       if (clock.paused || !ask.clock().night) waiting = false;
-      for (let n = clock.advance(waiting ? (dt * WAIT_SPEED) / clock.speed : dt); n > 0 && session.activity() === 'march'; n--) {
+      for (let n = clock.advance(waiting ? (dt * WAIT_SPEED) / clock.speed : catchingBreath() ? dt / clock.speed : dt); n > 0 && session.activity() === 'march'; n--) {
         session.step();
         flow.pump();
+        if (state()?.tick % WATCH_EVERY === 0 && session.activity() === 'march') watch.look();
         if (flow.cues.length) break;
         if (waiting && !ask.clock().night) {
           clock.paused = true;
@@ -307,15 +319,20 @@ export function mapScene(app) {
       if (selected && state().deployed[selected]) squadPanel(ui);
       else if (site) sitePanel(ui);
       else logLines(ui);
+      if (!notice) flow.whispers.build(ui, ({ squadId, siteId, at }) => {
+        if (squadId && state().deployed[squadId]) select(squadId, true);
+        else if (at) look(at);
+        if (siteId) pickSite(siteId);
+      });
       if (!siegeBanner(ui, app, { show: (siteId) => look(centre(ask.siteDef(siteId))) })) hint(ui);
-      if (notice?.type === 'siege') siegeNotice(ui, app, { siteId: notice.siteId, squadId: notice.squadId, onShow: goToSiege, onDeploy: () => deploy(notice.siteId), onDone: dismiss, onStray: nudge, space: PANEL.y - noticeTop(), roomFor: spotFor });
+      if (notice?.type === 'siege') siegeNotice(ui, app, { siteId: notice.siteId, squadId: notice.squadId, losesMap: notice.losesMap, onShow: goToSiege, onDeploy: () => deploy(notice.siteId), onDone: dismiss, onStray: nudge, space: PANEL.y - noticeTop(), roomFor: spotFor });
       else if (notice) noticeBox(ui);
     },
     view: () => ({
       selected, site, paused: clock.paused, speed: clock.speed, notice: notice ? notice.text || notice.type : null, sieges: ask.sieges(), camera: { x: cam.x, y: cam.y },
       // Where things are on screen, for tests that click the ground.
       points: state() ? Object.fromEntries([...visibleSites().map((entry) => [entry.id, toScreen(centre(entry))]), ...Object.values(state().deployed).map((entry) => [entry.id, tokenAt(entry)])]) : {},
-      preview: route.found?.hours ?? null, payday: flow.payday?.text ?? null,
+      whispers: flow.whispers.texts, preview: route.found?.hours ?? null, payday: flow.payday?.text ?? null,
       tip: tip().text, log: flow.log.slice(-8).map((entry) => entry.text),
     }),
   });
@@ -382,8 +399,8 @@ export function mapScene(app) {
     const { x, y } = ui.mouse;
     const blocked = app.scenes.top?.name !== 'map' || !selected || !mine(selected) || !inView(x, y) || pan?.moved || notice || !ui.isFree({ x, y, w: 1, h: 1 });
     if (blocked) return null;
-    const over = siteUnder(x, y);
-    const foe = over ? undefined : foeUnder(x, y);
+    const foe = foeUnder(x, y);
+    const over = foe ? undefined : siteUnder(x, y);
     const point = over ? centre(over) : foe ? { x: foe.x, y: foe.y } : toMap(x, y);
     const from = state().deployed[selected];
     const { move, speed } = ask.squad(selected); // these change when somebody falls
@@ -485,7 +502,9 @@ export function mapScene(app) {
     lines.push([terrain, C.info]);
     const w = Math.max(...lines.map(([text]) => textWidth(text, 'small'))) + 10;
     const left = Math.min(x + 14, VIEW.w - w - 2);
-    const top = Math.min(y + 12, VIEW.y + VIEW.h - lines.length * 10 - 8);
+    let top = Math.min(y + 12, VIEW.y + VIEW.h - lines.length * 10 - 8);
+    // Never over the panel.
+    if (left < PANEL.x + PANEL.w && top + lines.length * 10 + 5 > PANEL.y) top = Math.min(y - 8, PANEL.y - 2) - lines.length * 10 - 5;
     rect(ctx, left, top, w, lines.length * 10 + 5, 'rgba(13,10,20,0.88)');
     lines.forEach(([text, color], i) => drawLine(ctx, text, left + 5, top + 4 + i * 10, { font: 'small', color }));
   }
@@ -510,14 +529,14 @@ export function mapScene(app) {
       for (const entry of Object.values(state().deployed).sort((a, b) => a.y - b.y)) {
         const at = tokenAt(entry);
         const squad = ask.squadData(entry.id);
-        // While a squad is waiting to hear where to go, a town counts for more than whoever stands in it.
+        // While a squad is waiting to hear where to go, a town counts for more than a friend who stands in it, but not than an enemy.
         const town = () => {
           const { x, y } = ui.mouse;
-          return choosing && selected !== entry.id ? siteUnder(x, y) : undefined;
+          return choosing && selected !== entry.id && entry.side === 'player' ? siteUnder(x, y) : undefined;
         };
         ui.hot({
           id: `token:${entry.id}`, ground: true, x: at.x - 11, y: at.y - 28, w: 22, h: 34, label: squad.name, sfx: null,
-          tip: () => !town() && { title: squad.name, lines: [{ text: `${SIDE[entry.side].name}, ${plural(squad.members.filter((m) => ask.unit(m.unitId).hp > 0).length, 'fighter')}` }, { text: status(entry), color: C.dim }, ask.beatenFor(entry) > 0 && { text: `Beaten: cannot take a town for ${plural(Math.ceil(ask.beatenFor(entry)), 'hour')}`, color: C.info }, entry.side === 'enemy' && entry.losses > 0 && { text: 'Shaken: one more defeat finishes them', color: C.good }] },
+          tip: () => !town() && { title: squad.name, lines: [{ text: `${SIDE[entry.side].name}, ${plural(squad.members.filter((m) => ask.unit(m.unitId).hp > 0).length, 'fighter')}` }, { text: entry.routed ? (entry.side === 'player' ? 'Nobody left in it can lead, so it walks home' : 'Their leader is down, so they walk home') : status(entry), color: C.dim }, ask.beatenFor(entry) > 0 && { text: `Beaten: cannot take a town for ${plural(Math.ceil(ask.beatenFor(entry)), 'hour')}`, color: C.info }, entry.side === 'enemy' && entry.losses > 0 && { text: 'Shaken: one more defeat finishes them', color: C.good }] },
           onClick() {
             const under = town();
             if (under && state().deployed[selected].siteId !== under.id) order(centre(under));
@@ -543,17 +562,23 @@ export function mapScene(app) {
 
   /** Short enough for the list of squads. */
   function status(entry, brief = false) {
-    const place = ({ name }) => name.replace(/^The /, '');
-    if (entry.routed) return 'Routed, walking home';
+    /** "To Mile Nine". A long name keeps only its last part in the squad list: "At the Good Spade". */
+    const place = (word, { name }) => {
+      const whole = `${word} ${name.replace(/^The /, '')}`;
+      if (!brief || textWidth(whole, 'small') <= ROSTER_TEXT) return whole;
+      const last = name.replace(/^.* of /, '');
+      return `${word} ${last}`;
+    };
+    if (entry.routed) return 'Nobody can lead';
     if (entry.state === 'pushed') return 'Falling back';
     if (entry.side !== 'player') return { hold: 'Holding its ground', guard: 'On guard', patrol: 'On patrol', capture: 'After a town', hunt: 'Hunting your squads' }[entry.order?.type] ?? 'Waiting';
     if (entry.pursuing) return brief ? 'Pursuing the enemy' : `Pursuing ${ask.squadData(entry.pursuing)?.name ?? 'them'}`;
     const goal = entry.path.at(-1);
     if (goal) {
       const target = visibleSites().find((s) => Math.hypot(s.x + 0.5 - goal.x, s.y + 0.5 - goal.y) < 0.6);
-      return target ? `To ${place(target)}` : 'Marching';
+      return target ? place('To', target) : 'Marching';
     }
-    return entry.siteId ? `At ${place(ask.siteDef(entry.siteId))}` : 'Waiting for orders';
+    return entry.siteId ? place('At', ask.siteDef(entry.siteId)) : 'Waiting for orders';
   }
 
   // ---------------------------------------------------------------- top bar
@@ -650,7 +675,7 @@ export function mapScene(app) {
     const todo = ask.suggestions();
     const free = Object.values(session.game.squads).filter((squad) => !state().deployed[squad.id]);
     ui.button({ id: 'deploy', x: x + 1, y: 318, w: w - 4, h: 19, label: 'Deploy', key: 'KeyB', style: list.length ? 'normal' : 'primary', disabled: !bases().length ? 'You hold no base to deploy from.' : !free.length ? 'Every squad is already on the map.' : false, tip: 'Send a squad out from your base.', onClick: () => deploy() });
-    ui.button({ id: 'army', x: x + 1, y: 339, w: 63, h: 18, label: todo.length ? 'Army!' : 'Army', key: 'KeyF', tip: { text: 'Change squads that are not on the map.', lines: todo.map((text) => ({ text: `${text}.`, color: C.gold })) }, onClick: () => open(app, armyScene(app)) });
+    ui.button({ id: 'army', x: x + 1, y: 339, w: 63, h: 18, label: ask.rising().length ? `Army +${ask.rising().length}` : todo.length ? 'Army!' : 'Army', key: 'KeyF', tip: { text: 'Change squads that are not on the map.', lines: todo.map((text) => ({ text: `${text}.`, color: C.gold })) }, onClick: () => open(app, armyScene(app)) });
     ui.button({ id: 'log', x: x + 65, y: 339, w: 63, h: 18, label: 'Log', key: 'KeyL', tip: 'Everything that has happened on this map.', onClick: () => open(app, logScene(app)) });
   }
 
@@ -750,7 +775,15 @@ export function mapScene(app) {
     }
         ui.choice({ id: 'tactic', x: right, y: y + 5, w: 182, h: 14, font: 'small', value: squad.tactic, onChange: (tactic) => act(app, { type: 'setTactic', squadId: selected, tactic }), options: TACTICS.map((t) => ({ value: t.id, label: t.short, tip: { title: t.name, text: t.text } })) });
     const cannotRecall = why(session.check({ type: 'recall', squadId: selected }));
-    ui.button({ id: 'stop', x: right, y: y + 22, w: 89, h: 17, label: 'Halt', key: 'KeyX', disabled: entry.path.length ? why(session.check({ type: 'stop', squadId: selected })) : 'This squad is not marching.', onClick: () => act(app, { type: 'stop', squadId: selected }) });
+    if (entry.path.length || entry.pursuing) flow.resumes.delete(selected);
+    const resume = flow.resumes.get(selected);
+    if (resume) {
+      ui.button({
+        id: 'resume', x: right, y: y + 22, w: 89, h: 17, font: 'small', label: 'March on', key: 'KeyG', style: 'primary', sfx: null, disabled: why(session.check(resume.command)),
+        tip: { title: resume.targetId ? `After ${ask.squadData(resume.targetId)?.name ?? 'them'}` : `To ${resume.name}`, text: 'They were on their way there before they were pushed back.' },
+        onClick: () => { if (act(app, resume.command)) playSfx(SFX.order); },
+      });
+    } else ui.button({ id: 'stop', x: right, y: y + 22, w: 89, h: 17, label: 'Halt', key: 'KeyX', disabled: entry.path.length ? why(session.check({ type: 'stop', squadId: selected })) : 'This squad is not marching.', onClick: () => act(app, { type: 'stop', squadId: selected }) });
     ui.button({ id: 'recall', x: right + 92, y: y + 22, w: 89, h: 17, label: 'Recall', key: 'KeyR', disabled: cannotRecall && 'Bring the squad to a base you hold first.', tip: 'Take this squad off the map. It stops costing money, and you can change it in Army.', onClick: () => act(app, { type: 'recall', squadId: selected }) });
     const here = entry.siteId && siteState(entry.siteId).owner === 'player' ? ask.siteDef(entry.siteId) : null;
     ui.button({ id: 'here', x: right, y: y + 42, w: 181, h: 17, label: here ? `See ${here.name}` : 'Not in a town', disabled: here ? false : 'March into a place you hold to trade or rest there.', onClick: () => pickSite(here.id) });
@@ -778,7 +811,7 @@ export function mapScene(app) {
     if (entry.type === 'base') buttons.push({ id: 'deployHere', label: 'Deploy a squad', style: 'primary', disabled: owner === 'player' ? false : 'You do not hold this base.', onClick: () => deploy(site) });
     const stock = ask.trade(site);
     if (stock.items.length || stock.hires.length) buttons.push({ id: 'trade', label: 'Trade', key: 'KeyT', disabled: owner !== 'player' ? free : present_ || entry.type === 'base' ? false : 'A squad of yours must stand here to trade.', onClick: () => open(app, shopScene(app, site)) });
-    if (entry.type === 'temple') buttons.push({ id: 'revive', label: 'Revive the fallen', key: 'KeyV', disabled: owner !== 'player' ? free : Object.values(session.game.units).some((unit) => unit.hp <= 0) ? false : 'Nobody in the company has fallen.', onClick: () => open(app, reviveScene(app, site)) });
+    if (ask.revives(entry)) buttons.push({ id: 'revive', label: 'Revive the fallen', key: 'KeyV', disabled: owner !== 'player' ? free : Object.values(session.game.units).some((unit) => unit.hp <= 0) ? false : 'Nobody in the company has fallen.', onClick: () => open(app, reviveScene(app, site)) });
     if (!present_ && playerSquads().length) {
       buttons.push({
         id: 'send', label: 'Send a squad here', onClick() {
@@ -796,7 +829,7 @@ export function mapScene(app) {
   function logLines(ui) {
     // The newest entries that fit in four rows, each in full.
     const lines = [];
-    for (const { text, ...entry } of flow.log.slice(-5).reverse()) {
+    for (const { text, ...entry } of flow.log.filter((entry) => !entry.whispered).slice(-5).reverse()) {
       const rows = wrap(text, 'small', 326).map((row, i) => ({ ...entry, when: i ? '' : entry.when, text: row }));
       if (lines.length && lines.length + rows.length > 4) break;
       lines.unshift(...rows);
@@ -826,7 +859,7 @@ export function mapScene(app) {
     if (!squads.length) return { text: text.tip_deploy, at: bases()[0]?.id };
     if (selected && mine(selected)) {
       const entry = state().deployed[selected];
-      if (entry.routed) return { text: 'Their leader is down, so this squad is walking home. It takes no orders until then.' };
+      if (entry.routed) return { text: 'Nobody left in it can lead, so it walks home. Bring back anyone who can lead, and it stops and takes orders.' };
       if (entry.state === 'pushed') return { text: reason('squad_busy') };
       if (!entry.path.length) return { text: `Click where ${ask.squadData(selected).name} should go. Hold Shift to add a stop. Right click lets go.` };
     }
@@ -840,7 +873,7 @@ export function mapScene(app) {
     const now = ask.clock();
     if (!bases().some((base) => squads.some((entry) => entry.siteId === base.id))) return { text: text.tip_guard };
     if (now.night) return { text: text.tip_night };
-    const others = ['tip_temple', 'tip_reputation', 'tip_alignment', 'tip_rows', 'tip_promote', 'tip_cards'];
+    const others = [...(ask.hasPlace('temple') ? ['tip_temple'] : []), 'tip_reputation', 'tip_alignment', 'tip_rows', 'tip_promote', 'tip_cards'];
     return { text: text[others[Math.floor((now.day * 24 + now.hour) / 4) % others.length]] };
   }
 
@@ -884,14 +917,7 @@ export function mapScene(app) {
       },
     });
     ui.block(notice.text, x + 14, y + 9, w - 24);
-    const { resume } = notice;
-    if (resume) {
-      ui.button({
-        id: 'resume', x: x + 12, y: y + h - 26, w: 184, h: 19, label: resume.targetId ? `Pursue ${ask.squadData(resume.targetId)?.name}` : `On to ${resume.name}`, key: 'KeyG', style: 'primary', sfx: null,
-        disabled: why(session.check(resume.command)), tip: 'They were on their way there before they were pushed back.',
-        onClick: () => { if (act(app, resume.command)) { playSfx(SFX.order); dismiss(); } },
-      });
-    } else ui.text(notice.squadId ? 'Click where they should go next, or:' : 'The clock is stopped.', x + 14, y + h - 21, { font: 'small', color: C.dim, w: 184 });
+    ui.text(notice.squadId ? 'Click where they should go next, or:' : 'The clock is stopped.', x + 14, y + h - 21, { font: 'small', color: C.dim, w: 184 });
     ui.button({ id: 'continue', x: x + w - 98, y: y + h - 26, w: 90, h: 19, label: 'Carry on', key: ['Enter', 'NumpadEnter'], showKey: false, style: 'primary', onClick: dismiss });
     nudged(ui, x + w - 98, y + h - 26, 90);
   }

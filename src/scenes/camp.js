@@ -62,7 +62,7 @@ export function campScene(app) {
         for (const text of todo) top += ui.block(`${text}.`, 16, top, 166, { font: 'small', color: C.gold }) + 2;
       }
       const entries = [
-        ['army', 'Army', 'KeyA', () => open(app, armyScene(app)), todo.length ? { text: 'Squads, formations, equipment and promotions.', lines: todo.map((text) => ({ text: `${text}.`, color: C.gold })) } : 'Squads, formations, equipment and promotions.'],
+        ['army', app.ask.rising().length ? `Army: ${app.ask.rising().length} to promote` : 'Army', 'KeyA', () => open(app, armyScene(app)), todo.length ? { text: 'Squads, formations, equipment and promotions.', lines: todo.map((text) => ({ text: `${text}.`, color: C.gold })) } : 'Squads, formations, equipment and promotions.'],
         ['trade', 'Trade and hire', 'KeyT', () => open(app, shopScene(app, null)), 'Buy supplies and equipment, sell spares, hire trolls.'],
         ['save', 'Save', 'KeyS', () => saves(app, 'save'), 'Keep this moment in a slot of your own.'],
         ['menu', 'Menu', 'Escape', () => menu(app), 'Options, loading and leaving.'],

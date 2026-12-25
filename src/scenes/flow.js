@@ -5,6 +5,7 @@ import { open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { plural, signed } from '../ui/words.js';
 import { createSaving } from './saving.js';
+import { createWhispers } from './whispers.js';
 
 const noBattle = () => ({ events: [], input: null, before: {}, ended: null, extras: [] });
 
@@ -22,6 +23,12 @@ export function createFlow(app, make) {
     log: [],
     /** Things the map must stop and show, oldest first. */
     cues: [],
+    /** News that does not stop the map. */
+    whispers: createWhispers(),
+    /** Whoever fought last. For a moment after the battle the map runs slowly for them. */
+    fought: null,
+    /** Interrupted marches that can be taken up again, by squad. */
+    resumes: new Map(),
     /** The last daily sum, shown beside the gold for a moment. */
     payday: null,
     /** Battle events not yet played, and the summary once it ends. */
@@ -33,7 +40,10 @@ export function createFlow(app, make) {
 
     ...createSaving(app, () => flow.begin()),
     begin() {
+      warned.clear();
       flow.log = [];
+      flow.whispers.clear();
+      flow.resumes.clear();
       flow.cues = [];
       flow.battle = noBattle();
       flow.nextBattle = null;
@@ -58,6 +68,18 @@ export function createFlow(app, make) {
       }
       flow.log.push({ when, text, kind, at });
       if (flow.log.length > 200) flow.log.shift();
+    },
+
+    /** News worth a line in the corner, while time runs on. */
+    whisper(text, kind, at, more = {}) {
+      flow.note(text, kind, at);
+      flow.log.at(-1).whispered = true; // already on the map in a line of its own
+      flow.whispers.add({ text, kind, at, ...more });
+    },
+    /** Danger: stop the map and point at it. */
+    alert(text, at, more = {}) {
+      notice(text, 'bad', at, SFX.alarm);
+      Object.assign(flow.cues.at(-1), more);
     },
 
     /** Handle everything the simulation has reported since last time. */
@@ -112,6 +134,7 @@ export function createFlow(app, make) {
     },
     /** The player has seen how the battle ended. The map shows what came of it, and then whatever is next. */
     leaveBattle() {
+      flow.fought = flow.battle.input?.left.squadId ?? null;
       flow.battle = flow.nextBattle ?? noBattle();
       flow.nextBattle = null;
       app.scenes.pop();
@@ -149,6 +172,8 @@ export function createFlow(app, make) {
   };
   /** Where squads were going when a battle stopped them, so a squad that is pushed back can take it up again. */
   const plans = new Map();
+  /** When each message was last told, in ticks. */
+  const warned = new Map();
   function rememberPlan(squadId) {
     const squad = app.ask.deployed(squadId);
     const to = squad?.path.at(-1);
@@ -180,6 +205,10 @@ export function createFlow(app, make) {
   const handlers = {
     mapStarted() {
       plans.clear();
+      warned.clear();
+      flow.resumes.clear();
+      flow.fought = null;
+      flow.whispers.clear();
       flow.log = [];
       flow.cues = [];
       return { save: true };
@@ -208,28 +237,58 @@ export function createFlow(app, make) {
     arrived({ squadId, siteId }) {
       const squad = app.ask.deployed(squadId);
       if (squad?.side !== 'player') return;
-      notice(`${squadName(squadId)} has arrived${siteId ? ` at ${siteName(siteId)}` : ''}.`, 'info', { x: squad.x, y: squad.y }, SFX.arrive);
-      flow.cues.at(-1).squadId = squadId;
+      flow.whisper(`${squadName(squadId)} has arrived${siteId ? ` at ${siteName(siteId)}` : ''}.`, 'info', { x: squad.x, y: squad.y }, { squadId });
+      playSfx(SFX.arrive);
     },
     ready({ squadId }) {
       const squad = app.ask.deployed(squadId);
       if (!squad) return;
       const resume = resumeOf(squadId);
-      notice(`${squadName(squadId)} was pushed back, and can take orders again.${squad.captureTick > session.game.map.tick ? ` It cannot take a town for ${plural(Math.ceil(app.ask.beatenFor(squad)), 'more hour')}.` : ''}`, 'info', { x: squad.x, y: squad.y }, SFX.arrive);
-      Object.assign(flow.cues.at(-1), { squadId, resume });
+      if (resume) flow.resumes.set(squadId, resume);
+      else flow.resumes.delete(squadId);
+      flow.whisper(`${squadName(squadId)} was pushed back, and can take orders again.${squad.captureTick > session.game.map.tick ? ` It cannot take a town for ${plural(Math.ceil(app.ask.beatenFor(squad)), 'more hour')}.` : ''}`, 'info', { x: squad.x, y: squad.y }, { squadId });
+      playSfx(SFX.arrive);
     },
-    recalled({ squadId }) {
+    recalled({ squadId, reason }) {
       plans.delete(squadId);
-      flow.note(`${squadName(squadId)} returns to base.`);
-    },
-    squadLost({ squadId, side }) {
+      flow.resumes.delete(squadId);
       const name = squadName(squadId);
-      if (side === 'player') notice(`Everyone in ${name} has fallen. They are carried home. A temple can bring them back.`, 'bad', squadAt(squadId), SFX.lost);
-      else flow.note(`${name} has been destroyed.`, 'good');
+      const why = {
+        no_leader: `${name} is home and off the map, because nobody left standing can lead it. Give it a leader in Army, then deploy it again.`,
+        no_base: `${name} is off the map: it had nobody to lead it, and no base to go to. Give it a leader in Army, then deploy it again.`,
+        story: `${name} has left the map. Deploy it again when you need it.`,
+      }[reason];
+      if (why) notice(why, 'bad', undefined, SFX.lost);
+      else flow.note(`${name} returns to base.`);
+    },
+    squadLost({ squadId, side, name = squadName(squadId), reason }) {
+      if (side === 'player') {
+        plans.delete(squadId);
+        flow.resumes.delete(squadId);
+        if (reason === 'story') notice(`${name} is off the map: nobody is left in it.`, 'bad', undefined, SFX.lost);
+        else notice(`Everyone in ${name} has fallen. They are carried home. ${app.ask.wayBack()}`.trim(), 'bad', squadAt(squadId), SFX.lost);
+      } else flow.note({
+        broke: `${name} has been beaten too often, and leaves the map for good.`,
+        no_base: `${name} has nowhere left to run to, and leaves the map for good.`,
+        commander_fell: `${name} breaks up: its commander is beaten.`,
+        story: `${name} has left the map.`,
+      }[reason] ?? `${name} has been destroyed.`, 'good');
+    },
+    leaderChanged({ squadId, side, unitId, formerId }) {
+      if (side !== 'player') return;
+      const fell = app.ask.unit(formerId)?.hp <= 0;
+      flow.note(`${unitName(unitId)} leads ${squadName(squadId)} ${fell ? `now that ${unitName(formerId)} has fallen` : 'again'}.`, 'info', squadAt(squadId));
+    },
+    rallied({ squadId }) {
+      flow.whisper(`${squadName(squadId)} has a leader again, and waits for orders.`, 'good', squadAt(squadId), { squadId });
     },
     siteTaken({ siteId, side, squadId, liberated }) {
       const at = siteAt(siteId);
-      if (side === 'enemy') return void notice(`The Parade has taken ${siteName(siteId)}.`, 'bad', at, SFX.siteLost);
+      if (side === 'enemy') {
+        flow.whisper(`The Parade has taken ${siteName(siteId)}.`, 'bad', at, { siteId });
+        playSfx(SFX.siteLost);
+        return;
+      }
       if (side !== 'player') return;
       if (!liberated) {
         flow.note(`${siteName(siteId)} is ours again.`, 'good', at);
@@ -238,22 +297,23 @@ export function createFlow(app, make) {
         return;
       }
       flow.note(`${siteName(siteId)} is free.`, 'good', at);
+      flow.whispers.drop(squadId); // it has arrived, as the window will say
       const cue = { type: 'liberation', siteId, squadId, at, events: [] };
       flow.cues.push(cue);
       return { liberation: cue };
     },
-    siege({ siteId, squadId }) {
+    siege({ siteId, squadId, losesMap = true }) {
       const at = siteAt(siteId);
-      flow.note(`${squadName(squadId)} is taking ${siteName(siteId)}. Drive them off, or the map is lost.`, 'bad', at);
-      flow.cues.push({ type: 'siege', siteId, squadId, at, kind: 'bad', must: true });
+      flow.note(`${squadName(squadId)} is taking ${siteName(siteId)}. Drive them off, or ${losesMap ? 'the map is lost' : 'it falls'}.`, 'bad', at);
+      flow.cues.push({ type: 'siege', siteId, squadId, losesMap, at, kind: 'bad', must: true });
     },
     stronghold({ siteId }) {
       flow.note(`${siteName(siteId)} was their headquarters. No more of them will come, and none can rest.`, 'good', siteAt(siteId));
     },
     pursuitEnded({ squadId, targetId, reason }) {
       const who = app.ask.squadData(targetId)?.name ?? 'the squad they were after';
-      notice(`${squadName(squadId)} ${reason === 'gone' ? `has nobody left to pursue: ${who === 'the squad they were after' ? 'the enemy is' : `${who} is`} gone` : `cannot get any closer to ${who}`}.`, 'info', squadAt(squadId), SFX.arrive);
-      flow.cues.at(-1).squadId = squadId;
+      flow.whisper(`${squadName(squadId)} ${reason === 'gone' ? `has nobody left to pursue: ${who === 'the squad they were after' ? 'the enemy is' : `${who} is`} gone` : `cannot get any closer to ${who}`}.`, 'info', squadAt(squadId), { squadId });
+      playSfx(SFX.arrive);
     },
     routeLost({ squadId }) {
       plans.delete(squadId);
@@ -261,7 +321,8 @@ export function createFlow(app, make) {
       flow.cues.at(-1).squadId = squadId;
     },
     siteFound({ siteId }) {
-      notice(`Your scouts found ${siteName(siteId)}.`, 'good', siteAt(siteId), SFX.found);
+      flow.whisper(`Your scouts found ${siteName(siteId)}.`, 'good', siteAt(siteId), { siteId });
+      playSfx(SFX.found);
     },
     cardDrawn({ cardId }) {
       flow.note(`Pell draws ${content.cards[cardId].name}.`, 'gold');
@@ -283,9 +344,13 @@ export function createFlow(app, make) {
     },
     battleEnded(event) {
       flow.battle.ended = event;
+      // A marshal beaten for good is a triumph, whatever the damage says.
+      const foe = flow.battle.input?.right;
+      const beaten = foe && event.gone.right && app.ask.mapDef().enemies.some((entry) => entry.id === foe.squadId && entry.boss);
+      if (beaten) flow.battle.triumph = { name: foe.units.find((unit) => unit.id === foe.leaderId)?.name ?? foe.name, won: session.game.map.status === 'won' };
       const { winner } = event.result;
-      const text = winner === 'draw' ? 'neither side gave way' : winner === 'left' ? 'we won' : 'we were driven back';
-      flow.note(`${flow.battle.name}: ${text}.`, winner === 'left' ? 'good' : winner === 'right' ? 'bad' : 'info', squadAt(flow.battle.input?.left.squadId));
+      const text = beaten ? `${flow.battle.triumph.name} is beaten` : winner === 'draw' ? 'neither side gave way' : winner === 'left' ? 'we won' : 'we were driven back';
+      flow.note(`${flow.battle.name}: ${text}.`, winner === 'left' || beaten ? 'good' : winner === 'right' ? 'bad' : 'info', squadAt(flow.battle.input?.left.squadId));
       return { save: true };
     },
     levelUp({ unitId, level }) {
@@ -306,10 +371,12 @@ export function createFlow(app, make) {
         flow.cues.at(-1).must = true;
         return;
       }
-      tell(content.story.text.unit_lost.replace('{unit}', unitName(unitId)), 'bad');
+      tell(`${unitName(unitId)} is laid out. ${app.ask.wayBack()}`.trim(), 'bad');
     },
     unitRevived({ unitId }) {
-      tell(`${unitName(unitId)} is back on their feet.`, 'good');
+      const { hp } = app.ask.unit(unitId);
+      const full = app.ask.stats(unitId).hp;
+      tell(`${unitName(unitId)} is back on their feet, with ${hp} of ${full} health.${hp < full * 0.75 ? ' Let them rest before a fight.' : ''}`, 'good');
       playSfx(SFX.revive);
     },
     recruited({ unitId }) {
@@ -320,8 +387,21 @@ export function createFlow(app, make) {
     left({ name }) {
       tell(`${name} has left the company.`, 'bad');
     },
-    reputation({ amount, value }) {
-      tell(`Reputation ${signed(Math.round(amount))}, now ${Math.round(value)}.`, amount > 0 ? 'good' : 'bad', 'reputation');
+    reputation({ amount, value, cause, siteId, cardId, itemId }) {
+      const why = {
+        site_lost: () => `the Parade holds ${siteName(siteId)}`,
+        site_retaken: () => `${siteName(siteId)} is ours again`,
+        site_freed: () => `how folk in ${siteName(siteId)} took to us`,
+        deadline: () => 'folk think this map is taking too long',
+        unpaid: () => 'we could not pay the squads',
+        leader_fell: () => `${session.game.leaderName} fell`,
+        card: () => `the card ${content.cards[cardId].name}`,
+        item: () => content.items[itemId].name,
+        talk: () => 'what was said',
+        map_won: () => 'we won here',
+        story: () => 'word of it has gone round',
+      }[cause]?.();
+      tell(`Reputation ${signed(Math.round(amount))}, now ${Math.round(value)}${why ? `: ${why}` : ''}.`, amount > 0 ? 'good' : 'bad', 'reputation');
     },
     gold({ amount }) {
       // Buying, hiring and wages already say what they cost.
@@ -331,7 +411,16 @@ export function createFlow(app, make) {
       if (count > 0 && session.activity() !== 'camp') tell(`Received ${count > 1 ? `${count} x ` : ''}${content.items[itemId].name}.`, 'gold', itemId);
     },
     message({ text }) {
-      notice(text.replaceAll('{leader}', session.game.leaderName), 'info');
+      const told = text.replaceAll('{leader}', session.game.leaderName);
+      // Somebody already stands where the danger is, so there is nothing to decide.
+      const watched = session.game.map && app.ask.mapDef().sites.find((site) => site.type === 'base' && text.includes(site.name) && sent().some((squad) => squad.siteId === site.id));
+      // The same warning again within half a day is no news.
+      const now = session.game.map?.tick ?? 0;
+      const again = now - (warned.get(told) ?? -Infinity) < 12 * content.rules.ticksPerHour;
+      warned.set(told, now);
+      if (watched) flow.whisper(told, 'info', siteAt(watched.id), { siteId: watched.id });
+      else if (again) flow.whisper(told, 'info');
+      else notice(told, 'info');
     },
   };
 

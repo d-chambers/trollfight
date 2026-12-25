@@ -28,7 +28,7 @@ export function createScene(app, spec) {
   let covered = false;
   let fade = 0;
   // Windows over another scene keep only complaints, so nothing covers what is being read.
-  const toastSpot = spec.toasts ?? (spec.opaque ? {} : { only: 'bad' });
+  const toastSpot = spec.toasts ?? (spec.opaque ? { overWindows: true } : { only: 'bad' }); // some pages are all windows
   const isTop = () => app.scenes.top === scene;
   const refresh = () => {
     if (isTop()) ui.rebuild(spec.build);
@@ -39,7 +39,10 @@ export function createScene(app, spec) {
     opaque: spec.opaque ?? false,
     ui,
     enter(params) {
-      if (spec.opaque) fade = FADE;
+      if (spec.opaque) {
+        fade = FADE;
+        app.toasts.settle(); // news of the last page has no place on this one
+      }
       if (spec.music) playMusic(spec.music);
       spec.enter?.(params, ui);
       refresh();
@@ -53,6 +56,8 @@ export function createScene(app, spec) {
     uncovered(result) {
       covered = false;
       hidden = false;
+      ui.forgetHover();
+      if (spec.opaque) app.toasts.settle();
       if (spec.music) playMusic(spec.music);
       spec.uncovered?.(result, ui);
       refresh();
@@ -74,7 +79,7 @@ export function createScene(app, spec) {
       ui.update(dt);
       spec.update?.(dt, ui);
       refresh();
-      if (toastSpot && isTop()) app.toasts.update(dt, toastSpot, ui.isFree);
+      if (toastSpot && isTop()) app.toasts.update(dt, toastSpot, (box) => ui.isFree(box, toastSpot));
     },
     draw(ctx) {
       if (hidden) return;
@@ -94,7 +99,7 @@ export function createScene(app, spec) {
       }
     },
     targets: () => ui.targets(),
-    view: () => ({ ...spec.view?.(), toasts: app.toasts.texts, toastBoxes: app.toasts.boxes, cut: [...cutText] }),
+    view: () => ({ ...spec.view?.(), toasts: app.toasts.texts, toastBoxes: app.toasts.boxes, cut: [...cutText], tooltip: ui.tooltip }),
     resync() {
       spec.resync?.();
       refresh();

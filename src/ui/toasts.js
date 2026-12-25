@@ -46,6 +46,10 @@ export function createToasts() {
       }
       list.push({ text, kind, icon: iconId, age: 0, left: 2.4 + text.length * 0.045 });
     },
+    /** Drop everything but complaints. */
+    settle() {
+      list = list.filter((toast) => toast.kind === 'bad');
+    },
     clear() {
       list = [];
     },

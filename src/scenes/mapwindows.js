@@ -25,7 +25,9 @@ export function deployScene(app, baseId) {
     back: () => app.scenes.pop(),
     build(ui) {
       ui.window(70, 34, 500, 292, { title: `Deploy from ${ask.siteDef(baseId).name}` });
-      const list = Object.values(session.game.squads).filter((squad) => !ask.deployed(squad.id));
+      // Those who cannot go come last, and those with nobody standing after them.
+      const rank = (squad) => (ask.isWipedOut(squad) ? 2 : ask.squad(squad.id).valid ? 0 : 1);
+      const list = Object.values(session.game.squads).filter((squad) => !ask.deployed(squad.id)).sort((a, b) => rank(a) - rank(b));
       if (!list.some((squad) => squad.id === chosen)) chosen = (list.find((squad) => ask.squad(squad.id).valid) ?? list[0])?.id ?? null;
       ui.list({
         id: 'waiting', x: 80, y: 60, w: 216, h: 228, rowH: 38, count: list.length, empty: 'Every squad is already out.',
@@ -213,15 +215,15 @@ export function logScene(app) {
 }
 
 export function reviveScene(app, siteId) {
-  const { session, ask } = app;
+  const { session, ask, content } = app;
   return createScene(app, {
     name: 'revive',
     under: (ctx) => dim(ctx, 0.5),
     back: () => app.scenes.pop(),
     build(ui) {
       const fallen = Object.values(session.game.units).filter((unit) => unit.hp <= 0);
-      ui.window(140, 50, 360, 260, { title: `The temple at ${ask.siteDef(siteId).name}` });
-      ui.block(`You have ${session.game.gold} gold. The temple brings back the fallen, for a price that grows with their level.`, 152, 74, 336, { font: 'small', color: C.info });
+      ui.window(140, 50, 360, 260, { title: `${ask.siteDef(siteId).type === 'temple' ? 'The temple at ' : ''}${ask.siteDef(siteId).name}` });
+      ui.block(`You have ${session.game.gold} gold. The price grows with their level. They come back ${content.rules.economy.reviveHealth ? `with ${content.rules.economy.reviveHealth}% of their health` : 'weak'}, so let them rest before a fight.`, 152, 74, 336, { font: 'small', color: C.info });
       ui.list({
         id: 'fallen', x: 150, y: 98, w: 340, h: 176, rowH: 28, count: fallen.length, empty: 'Nobody has fallen. Long may it last.',
         row(i, x, y, w) {

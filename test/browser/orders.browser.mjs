@@ -33,7 +33,6 @@ const calm = async (stop) => {
 test('squads on one spot are drawn apart, and each can be picked', async () => {
   await calm(({ scene, view }) => scene === 'map' && !view.notice);
   await p.frames(30);
-  await p.press('Escape');
   const { view, targets } = await p.look();
   const [a, b] = squads.map((id) => view.points[id]);
   assert.ok(Math.abs(a.x - b.x) >= 20, `${a.x} and ${b.x}`);

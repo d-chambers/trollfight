@@ -49,6 +49,16 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
       const cls = content.classes[u.class];
       const stats = ask.stats(id);
       header(ui, app, 'Unit sheet', () => app.scenes.pop(), (right) => {
+        const ready = ask.rising();
+        const others = ready.filter((other) => other !== id);
+        if (ready.length) ui.button({
+          id: 'nextReady', x: right - 274, y: 4, w: 128, h: 17, label: `Next to promote (${others.length})`, font: 'small', key: 'KeyP', style: 'primary', disabled: others.length ? false : 'Nobody else can be promoted.', tip: 'The next one who can take up a better trade now.',
+          onClick() {
+            id = ready[(ready.indexOf(id) + 1) % ready.length];
+            tab = 'promote';
+            slot = null;
+          },
+        });
         ui.button({ id: 'next', x: right - 60, y: 4, w: 58, h: 17, label: 'Next', key: 'Period', style: 'plain', onClick: () => turn(1) });
         ui.button({ id: 'previous', x: right - 142, y: 4, w: 80, h: 17, label: 'Previous', key: 'Comma', style: 'plain', onClick: () => turn(-1) });
       });
@@ -175,7 +185,7 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
             // Change against what is worn now.
             const keys = [...new Set([...Object.keys(item.stats ?? {}), ...Object.keys(current)])];
             const changes = keys.map((key) => [key, (item.stats?.[key] ?? 0) - (current[key] ?? 0)]).filter(([, n]) => n);
-            drawLine(ctx, refused ? 'Cannot use' : changes.map(([key, n]) => `${STATS[key]?.[1] ?? key} ${signed(n)}`).join('  ') || itemLines(app, item)[0] || 'No change', x + 26, top + 4 + lineHeight(), { font: 'small', color: refused ? C.bad : C.good, w: w - 30 });
+            drawLine(ctx, refused ? 'Cannot use' : changes.map(([key, n]) => `${STATS[key]?.[1] ?? key} ${signed(n)}`).join('  ') || itemLines(app, item)[0] || 'Changes nothing', x + 26, top + 4 + lineHeight(), { font: 'small', color: refused ? C.bad : C.good, w: w - 30 });
           },
         });
       },
@@ -231,15 +241,15 @@ export function unitScene(app, unitId, { tab = 'gear' } = {}) {
   function items(ui) {
     const list = Object.keys(session.game.items).map((key) => content.items[key]).filter((item) => item.type === 'consumable');
     ui.list({
-      id: 'supplies', x: 394, y: 58, w: 236, h: 292, rowH: 44, count: list.length, empty: 'No supplies. Buy some where you can trade, or look for buried things on the map.',
+      id: 'supplies', x: 394, y: 58, w: 236, h: 292, rowH: 54, count: list.length, empty: 'No supplies. Buy some where you can trade, or look for buried things on the map.',
       row(i, x, y, w) {
         const item = list[i];
-        ui.paint((ctx) => { rect(ctx, x, y, w, 43, C.panel); icon(ctx, item.id, x + 5, y + 5, 16); });
+        ui.paint((ctx) => { rect(ctx, x, y, w, 53, C.panel); icon(ctx, item.id, x + 5, y + 5, 16); });
         ui.text(`${item.name} x${session.game.items[item.id]}`, x + 26, y + 4, { w: w - 80 });
-        ui.block(item.description, x + 26, y + 6 + lineHeight(), w - 80, { font: 'small', color: C.dim, lines: 2 });
+        ui.block(item.description, x + 26, y + 6 + lineHeight(), w - 80, { font: 'small', color: C.dim, lines: 3 });
         const command = { type: 'useItem', itemId: item.id, unitId: id };
-        ui.button({ id: `use:${item.id}`, x: x + w - 48, y: y + 12, w: 44, h: 17, label: 'Use', disabled: why(session.check(command)), onClick: () => act(app, command) });
-        ui.tip(`supply:${item.id}`, x, y, w - 50, 42, itemTip(app, item));
+        ui.button({ id: `use:${item.id}`, x: x + w - 48, y: y + 18, w: 44, h: 17, label: 'Use', disabled: why(session.check(command)), onClick: () => act(app, command) });
+        ui.tip(`supply:${item.id}`, x, y, w - 50, 52, itemTip(app, item));
       },
     });
   }

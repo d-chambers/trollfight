@@ -49,6 +49,8 @@ export function createUi(app, { toast = () => {} } = {}) {
   let time = 0;
   let hoverId = null;
   let hoverFor = 0;
+  let hoverMeant = false; // the mouse has moved since this came under it, so somebody pointed at it
+  let moved = false;
   let focusId = null;
   let keyboard = false;
   let press = null;
@@ -131,6 +133,7 @@ export function createUi(app, { toast = () => {} } = {}) {
       layer++;
     },
     window(x, y, w, h, { title, fill, alpha } = {}) {
+      items.push({ x, y, w, h, solid: true });
       const bandHeight = title ? lineHeight('body') + 5 : 0;
       ui.paint((ctx) => {
         windowFrame(ctx, x, y, w, h, { fill, alpha, title: bandHeight });
@@ -328,6 +331,16 @@ export function createUi(app, { toast = () => {} } = {}) {
 
     // ---------------------------------------------------------------- frame
 
+    /** What the mouse is asking about, for tests. */
+    get tooltip() {
+      const item = pointedAt();
+      return item && (item.tip || item.disabled) ? item.id : null;
+    },
+    /** The scene has been hidden: what lies under the mouse now was not pointed at. */
+    forgetHover() {
+      hoverId = null;
+      moved = false;
+    },
     /** Rebuild from the scene's description. */
     rebuild(build) {
       items = [];
@@ -343,7 +356,9 @@ export function createUi(app, { toast = () => {} } = {}) {
       if (id !== hoverId) {
         hoverId = id;
         hoverFor = 0;
-      }
+        hoverMeant = moved;
+      } else if (moved) hoverMeant = true;
+      moved = false;
     },
     update(dt) {
       time += dt;
@@ -359,6 +374,7 @@ export function createUi(app, { toast = () => {} } = {}) {
           return true;
         case 'move':
           keyboard = false;
+          moved = true;
           if (drag) return true;
           if (press) {
             const item = byId(press.id);
@@ -476,15 +492,16 @@ export function createUi(app, { toast = () => {} } = {}) {
       }
       if (press) return;
       if (seen) drawItemTip(ctx, focused, seen.x + 4, seen.y + seen.h, seen);
-      else if (hoverFor >= TIP_DELAY || byId(hoverId)?.disabled) {
-        const item = byId(hoverId);
+      else {
+        const item = pointedAt();
         if (item) drawItemTip(ctx, item, app.input.x, app.input.y);
       }
     },
 
-    /** Whether a box leaves every control uncovered. Things standing on the map may be passed under. */
-    isFree(box) {
+    /** Whether a box leaves every control and window uncovered. Things standing on the map may be passed under. */
+    isFree(box, { overWindows = false } = {}) {
       return !items.some((item) => {
+        if (item.solid) return !overWindows && box.x < item.x + item.w && item.x < box.x + box.w && box.y < item.y + item.h && item.y < box.y + box.h;
         if (!item.hot || item.passive || item.ground || item.w * item.h > 100000) return false;
         const seen = visible(item);
         return seen && box.x < seen.x + seen.w && seen.x < box.x + box.w && box.y < seen.y + seen.h && seen.y < box.y + box.h;
@@ -601,6 +618,12 @@ export function createUi(app, { toast = () => {} } = {}) {
   }
 
   // ---------------------------------------------------------------- tooltips
+
+  /** The item whose tooltip the mouse calls up: one it was moved onto, and rested on or cannot use. */
+  function pointedAt() {
+    const item = hoverMeant ? byId(hoverId) : null;
+    return item && (hoverFor >= TIP_DELAY || item.disabled) ? item : null;
+  }
 
   function drawItemTip(ctx, item, x, y, avoid) {
     let tip = typeof item.tip === 'function' ? item.tip() : item.tip;

@@ -3,6 +3,8 @@ import * as sim from '../sim/index.js';
 
 /** @param {any} app needs `content` and `session` */
 export function createAsk(app) {
+  let risen = { at: -1, ids: [] };
+  let gains = { at: '', list: null };
   const bind = (name) => (...args) => sim[name](app.content, app.session.game, ...args);
   const game = () => app.session.game;
   const ask = {
@@ -27,28 +29,65 @@ export function createAsk(app) {
       const { economy, reputation } = app.content.rules;
       return { grade, income: Math.round((def.income * economy.fitIncome[grade]) / 100), cards: def.type === 'town' ? reputation.fitCards[grade] : null };
     },
+    /** Whether the map being played has a place of this type to be found on it. */
+    hasPlace: (type) => Boolean(game().map) && app.content.maps[game().map.id].sites.some((site) => site.type === type),
+    /** Whether the fallen can be brought back at a place, when it is ours. */
+    revives: (site) => site.type === 'temple' || site.revives === true,
+    /** What can be done for the fallen here and now, in a sentence, or nothing. */
+    wayBack() {
+      const held = Object.keys(game().items).map((id) => app.content.items[id]).find((item) => item.use?.some((effect) => effect.change?.revive));
+      if (held) return `${held.name}, in your supplies, can bring one troll back.`;
+      if (!game().map) return 'A temple can bring them back, on a map that has one.';
+      const place = app.content.maps[game().map.id].sites.find(ask.revives);
+      return !place ? '' : place.type === 'temple' ? 'A temple can bring them back.' : `They can be brought back at ${place.name}.`;
+    },
+    /** A squad with nobody standing. */
+    isWipedOut: (squad) => squad.members.every(({ unitId }) => ask.unit(unitId).hp <= 0),
+    /** The leader of a squad in which everyone else has fallen, or null. */
+    lastOneStanding(squad) {
+      const up = squad.members.filter(({ unitId }) => ask.unit(unitId).hp > 0);
+      return squad.members.length > 1 && up.length === 1 && up[0].unitId === squad.leaderId ? up[0].unitId : null;
+    },
     /** How many cards must be given up before any can be played. */
     tooManyCards: () => Math.max(0, game().cards.length - app.content.rules.handLimit),
     /** Hours until a beaten squad can take a town again; 0 when it can. */
     beatenFor: (squad) => Math.max(0, (squad.captureTick - game().map.tick) / app.content.rules.ticksPerHour),
-    /** The player's bases with enemies at the gate, and how long each has. */
+    /** Places the player holds with enemies at the gate, and how long each has; bases first. */
     sieges() {
       const { map } = game();
       if (!map) return [];
-      const { ticksPerHour, map: { siegeHours } } = app.content.rules;
+      const { ticksPerHour, map: { siegeHours, holdHours } } = app.content.rules;
       return Object.entries(map.sites).filter(([, site]) => typeof site.siegeTick === 'number')
-        .map(([siteId, site]) => ({ siteId, hours: Math.max(0, siegeHours - (map.tick - site.siegeTick) / ticksPerHour) }));
+        .map(([siteId, site]) => {
+          const isBase = ask.siteDef(siteId).type === 'base';
+          return { siteId, isBase, hours: Math.max(0, (isBase ? siegeHours : holdHours) - (map.tick - site.siegeTick) / ticksPerHour) };
+        })
+        .sort((a, b) => b.isBase - a.isBase || a.hours - b.hours);
     },
     /** Whether a unit has met everything a better trade asks for. */
     canRise(unitId) {
       const unit = game().units[unitId];
       return Boolean(unit) && ask.promotions(unitId).some(({ classId, ok }) => ok && app.content.classes[unit.class].promotions.some(({ to }) => to === classId));
     },
+    /** Everybody who can take up a better trade now. */
+    rising() {
+      if (risen.at !== app.session.changes) risen = { at: app.session.changes, ids: Object.keys(game().units).filter(ask.canRise) };
+      return risen.ids;
+    },
+    /** What an item would change for everybody who can wear it, most useful first. */
+    gains(itemId) {
+      const at = `${app.session.changes}:${itemId}`;
+      if (gains.at !== at) {
+        const list = Object.values(game().units).map((unit) => ({ unit, effect: sim.equipEffect(app.content, game(), unit.id, itemId) })).filter(({ effect }) => effect);
+        gains = { at, list: list.sort((a, b) => b.effect.useful - a.effect.useful) };
+      }
+      return gains.list;
+    },
     /** What the player might want to look at in Army, most useful first. */
     suggestions() {
       const { units, squads, map } = game();
       const out = [];
-      const rising = Object.keys(units).filter(ask.canRise);
+      const rising = ask.rising();
       if (rising.length) out.push(`${units[rising[0]].name}${rising.length > 1 ? ` and ${rising.length - 1} more` : ''} can be promoted`);
       const spare = ask.reserve().filter((unit) => unit.hp > 0 && app.content.classes[unit.class].size === 1);
       const roomy = Object.values(squads).find((squad) => !map?.deployed[squad.id] && ask.squad(squad.id).slots < 5);

@@ -45,7 +45,7 @@ export function siegeBanner(ui, app, { show }) {
     const lit = Math.floor(ui.time * 2) % 2 === 0;
     ui.hot({
       id: `siege:${siteId}`, x: 4, y, w: 300, h: 18, label: 'Base under attack', sfx: null, onClick: () => show(siteId),
-      tip: 'Beat the squad at the gate, or get one of yours inside. If the base falls, the map is lost. Click to go there.',
+      tip: 'Beat the squad at the gate, or get one of yours inside. Click to go there.',
       draw(ctx, { hover }) {
         rect(ctx, 4, y, 300, 18, lit || hover ? '#7c1f26' : '#4a151b');
         outline(ctx, 4, y, 300, 18, C.bad);
@@ -58,16 +58,17 @@ export function siegeBanner(ui, app, { show }) {
 }
 
 /** The warning itself. The clock is stopped while it shows. */
-export function siegeNotice(ui, app, { siteId, squadId, onShow, onDeploy, onDone, onStray, space, roomFor }) {
+export function siegeNotice(ui, app, { siteId, squadId, losesMap = true, onShow, onDeploy, onDone, onStray, space, roomFor }) {
   const { ask, session } = app;
   const site = ask.siteDef(siteId);
   const hours = ask.sieges().find((entry) => entry.siteId === siteId)?.hours ?? 0;
   const { left, at } = countdown(app, hours);
   const all = helpers(app, site, hours);
-  const news = `${ask.squadData(squadId)?.name ?? 'The Parade'} is at the gate of ${site.name}. It falls in ${left}, at ${at}, and the map is lost with it. Beat them, or get a squad there first.`;
+  const news = `${ask.squadData(squadId)?.name ?? 'The Parade'} is at the gate of ${site.name}. It falls in ${left}, at ${at}${losesMap ? ', and the map is lost with it' : ''}. Beat them, or get a squad there first.`;
   const { text } = app.content.story;
   const mapId = session.game.map.id;
-  const plea = text[`siege_${mapId}`];
+  const isBase = site.type === 'base';
+  const plea = isBase && losesMap && text[`siege_${mapId}`];
   const speaker = text[`siege_${mapId}_speaker`];
   const w = 340;
   const said = plea ? Math.max(38, blockHeight(plea, 'body', w - 72)) + 8 : 0;
@@ -87,7 +88,7 @@ export function siegeNotice(ui, app, { siteId, squadId, onShow, onDeploy, onDone
     },
   });
   ui.icon('warning', x + 8, y + 5, { size: 16 });
-  ui.text('Your base is under attack', x + 30, y + 7, { w: w - 40 });
+  ui.text(isBase ? 'Your base is under attack' : `${site.name} is under attack`, x + 30, y + 7, { w: w - 40 });
   if (plea) {
     ui.paint((ctx) => drawPortrait(ctx, speaker, x + 12, y + 28, 38));
     ui.block(plea, x + 58, y + 30, w - 72, { color: C.gold });

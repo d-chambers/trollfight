@@ -7,7 +7,7 @@ import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { drawLine, lineHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
-import { MOVES, plural, SLOTS, STATS, why } from '../ui/words.js';
+import { ELEMENTS, MOVES, plural, signed, SLOTS, STATS, why } from '../ui/words.js';
 
 export function shopScene(app, siteId, { tab = 'buy' } = {}) {
   const { session, ask, content } = app;
@@ -42,7 +42,10 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
       if (tab === 'hire') hire(ui, stock.hires);
       else trade(ui, tab === 'buy' ? stock.items.map(({ itemId, buy }) => ({ id: itemId, price: buy })) : ownedItems());
     },
-    view: () => ({ tab, chosen, count }),
+    view() {
+      const list = tab !== 'hire' && content.items[chosen]?.type === 'equipment' && ask.gains(chosen);
+      return { tab, chosen, count, gains: list ? { of: list.length, helped: list.filter(({ effect }) => effect.useful).length } : null };
+    },
   });
 
   function ownedItems() {
@@ -83,16 +86,7 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
     for (const text of itemLines(app, item)) y += ui.block(text, 386, y, 238, { color: C.good }) + 2;
     if (item.type === 'equipment') {
       y += 4;
-      const users = Object.values(session.game.units).filter((unit) => content.classes[unit.class].equipKinds[item.slot]?.includes(item.kind));
-      y += ui.text(users.length ? `Fits ${plural(users.length, 'of your trolls', 'of your trolls')}` : 'Nobody in the company can use this.', 386, y, { color: users.length ? C.info : C.bad, w: 238 }) + 3;
-      const now = (unit) => content.items[unit.equip[item.slot]];
-      users.slice(0, Math.max(0, Math.floor((284 - y) / 13))).forEach((unit) => {
-        const worn = now(unit);
-        ui.text(unit.name, 390, y, { font: 'small', w: 96 });
-        const gain = Object.keys(STATS).map((key) => [key, (item.stats?.[key] ?? 0) - (worn?.stats?.[key] ?? 0)]).filter(([, n]) => n);
-        ui.text(worn?.id === item.id ? 'wears it' : gain.map(([key, n]) => `${STATS[key][1]} ${n > 0 ? '+' : ''}${n}`).join(' ') || 'no change', 488, y, { font: 'small', color: C.dim, w: 138 });
-        y += 13;
-      });
+      whoGains(ui, item, ask.gains(chosen), y);
     }
     const command = { type: tab, itemId: chosen, count, ...at };
     const refused = why(session.check(command));
@@ -109,6 +103,30 @@ export function shopScene(app, siteId, { tab = 'buy' } = {}) {
         count = 1;
       },
     });
+  }
+
+  /** Everybody who can wear it, those it helps first, with what it would change. */
+  function whoGains(ui, item, list, y) {
+    const helped = list.filter(({ effect }) => effect.useful).length;
+    if (!list.length) return y + ui.text('Nobody in the company can use this.', 386, y, { color: C.bad, w: 238 });
+    if (!helped) y += ui.block(list.every(({ unit }) => Object.values(unit.equip).includes(item.id)) ? 'Everyone who can use this wears it already.' : `${plural(list.length, 'troll')} could wear this, but it would change nothing for any of them.`, 386, y, 238, { color: C.bad }) + 3;
+    else y += ui.text(helped === list.length ? `Changes something for ${plural(helped, 'troll')}` : `Changes something for ${helped} of ${list.length} who can wear it`, 386, y, { font: 'small', color: C.info, w: 238 }) + 3;
+    const room = Math.max(0, Math.floor((288 - y) / 13));
+    const shown = list.length > room ? list.slice(0, room - 1) : list;
+    for (const { unit, effect } of shown) {
+      const element = effect.elements[0];
+      const says = [
+        ...Object.entries(effect.stats).map(([key, n]) => `${STATS[key][1]} ${signed(n)}`),
+        ...(element ? [`${ELEMENTS[element.to]} attacks`] : []),
+        ...Object.entries(effect.resist).map(([key, n]) => `${ELEMENTS[key]} ${signed(n)}%`),
+      ].join(' ');
+      ui.text(unit.name, 390, y, { font: 'small', w: 90, color: effect.useful ? C.text : C.faint });
+      const worn = Object.values(unit.equip).includes(item.id);
+      ui.text(worn ? 'wears it' : says || 'does nothing', 484, y, { font: 'small', color: effect.useful ? C.good : C.faint, w: 142, tip: says || undefined });
+      y += 13;
+    }
+    if (shown.length < list.length) ui.text(`and ${list.length - shown.length} more`, 390, y, { font: 'small', color: C.faint, w: 236 });
+    return y;
   }
 
   function hire(ui, list) {

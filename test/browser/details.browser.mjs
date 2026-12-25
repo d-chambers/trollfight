@@ -379,14 +379,15 @@ test('a pursuit ends with news when somebody else gets there first', async () =>
     assert.equal((await p.state()).map.deployed[chaser].pursuing, 'soakham_watch');
     await reach(p, 'battle');
     await p.fight({ skip: true });
-    for (let i = 0; i < 60 && !/nobody left to pursue/.test((await p.look()).view.notice ?? ''); i++) {
+    const told = async () => (await p.look()).view.whispers?.some((text) => /nobody left to pursue/.test(text));
+    for (let i = 0; i < 60 && !(await told()); i++) {
       const { scene, view, targets } = await p.look();
       if (scene === 'dialogue') await p.story();
       else if (targets.some((t) => t.id === 'continue')) await p.click('continue');
       else if (view.paused) await p.click('pause');
       await p.frames(3);
     }
-    assert.match((await p.look()).view.notice, /nobody left to pursue/);
+    assert.ok(await told());
     await p.shot('pursuit-ended');
   });
 });

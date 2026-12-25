@@ -8,15 +8,21 @@ export function dialogueScene(app) {
   const speech = createSpeech(app);
   const { session, ask, flow } = app;
   let view = null;
+  let key = '';
   let playing;
+  let scenery = null;
 
   function read() {
+    const last = view;
     view = ask.dialogue();
     if (!view) return;
     const { sceneId, nodeId, line } = session.game.dialogue;
-    // While choosing, the last line stays up.
-    const shownLine = view.choices.length ? line - 1 : line;
-    speech.say({ ...view.line, key: `${sceneId}:${nodeId}:${shownLine}` }, view.background ?? null);
+    // While choosing, the last line that was said stays up, wherever it came from. Said twice on purpose, it is typed twice.
+    const stays = view.choices.length > 0 && last?.line.text === view.line.text && last.line.speaker === view.line.speaker;
+    if (!stays) key = `${sceneId}:${nodeId}:${line}`;
+    // A lesson has no scenery of its own. After a scene that had some, that stays up; otherwise the map shows through.
+    scenery = view.background ?? scenery;
+    speech.say({ ...view.line, key }, scenery);
     if (view.music !== playing) {
       playing = view.music;
       if (playing) playMusic(playing);
@@ -72,6 +78,6 @@ export function dialogueScene(app) {
         });
       }
     },
-    view: () => ({ line: view?.line.text, speaker: view?.line.speaker, choices: view?.choices ?? [], typed: speech.done && speech.lastPage }),
+    view: () => ({ line: view?.line.text, speaker: view?.line.speaker, scenery, choices: view?.choices ?? [], typed: speech.done && speech.lastPage }),
   });
 }

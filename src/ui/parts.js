@@ -132,7 +132,7 @@ export function unitTip(app, unit) {
     title: unit.name,
     lines: [
       { text: `${cls.name}, level ${unit.level}` },
-      { text: unit.hp > 0 ? `HP ${unit.hp} of ${stats.hp}` : 'Fallen. A temple can revive them.', color: unit.hp > 0 ? undefined : C.bad },
+      { text: unit.hp > 0 ? `HP ${unit.hp} of ${stats.hp}` : `Fallen. ${ask.wayBack()}`.trim(), color: unit.hp > 0 ? undefined : C.bad },
       { text: `STR ${stats.str}  VIT ${stats.vit}  INT ${stats.int}` },
       { text: `MEN ${stats.men}  AGI ${stats.agi}  DEX ${stats.dex}` },
       { text: `${alignmentWord(unit.alignment)} ${Math.round(unit.alignment)}, charisma ${Math.round(unit.charisma)}` },
@@ -153,13 +153,21 @@ export function leaderMark(ctx, x, y) {
   ['#..#..#', '##.#.##', '#######', '.#####.'].forEach((line, j) => [...line].forEach((c, i) => c === '#' && rect(ctx, x + i, y + j, 1, 1, C.gold)));
 }
 
+/** An arrow up on a plate: this troll can take up a better trade. */
+export function risingMark(ctx, x, y) {
+  rect(ctx, x, y, 9, 9, C.ink);
+  ['...#...', '..###..', '.#####.', '..###..', '..###..'].forEach((line, j) => [...line].forEach((c, i) => c === '#' && rect(ctx, x + 1 + i, y + 2 + j, 1, 1, C.gold)));
+}
+
 /** Who stands in a formation cell: name on top, gold and crowned for the leader; level and health below. */
 function nameplate(ctx, unit, left, top, w, ch, max, leads) {
-  const room = w - (leads ? 14 : 6);
-  const name = textWidth(unit.name, 'small') <= room ? unit.name : unit.name.split(' ')[0];
+  const name = textWidth(unit.name, 'small') <= w - (leads ? 14 : 6) ? unit.name : unit.name.split(' ')[0];
+  // The crown gives way to a long name, and hangs below it.
+  const below = leads && textWidth(name, 'small') > w - 14;
+  const room = w - (leads && !below ? 14 : 6);
   rect(ctx, left + 1, top + 1, w - 2, 10, leads ? '#7a4f14' : 'rgba(13,10,20,0.78)');
-  if (leads) leaderMark(ctx, left + 3, top + 4);
-  drawLine(ctx, name, left + (leads ? 11 : 3), top + 2, { font: 'small', color: leads ? '#ffe9a8' : C.text, align: 'center', w: room });
+  if (leads) leaderMark(ctx, left + 3, top + (below ? 13 : 4));
+  drawLine(ctx, name, left + (leads && !below ? 11 : 3), top + 2, { font: 'small', color: leads ? '#ffe9a8' : C.text, align: 'center', w: room });
   rect(ctx, left + 1, top + ch - 17, w - 2, 10, 'rgba(13,10,20,0.78)');
   drawLine(ctx, `Lv${unit.level}`, left + 3, top + ch - 16, { font: 'small', color: C.dim });
   drawLine(ctx, unit.hp > 0 ? `${unit.hp}/${max}` : 'Fallen', left + w - 3, top + ch - 16, { font: 'small', color: unit.hp > 0 ? C.text : C.bad, align: 'right' });
@@ -216,6 +224,7 @@ export function formation(ui, app, x, y, { members, unitOf, leaderId, selected, 
       if (on) outline(ctx, left, top, w, ch - 2, C.edgeLit);
       bar(ctx, left + 2, top + ch - 7, w - 4, 4, unit.hp, max, hpColor(unit.hp, max));
       if (unit.hp <= 0) fallenMark(ctx, left + w / 2 - 6, top + 18, 11);
+      else if (edit && app.ask.rising().includes(unit.id)) risingMark(ctx, left + w - 11, top + 13);
     };
     const common = { id: `unit:${unit.id}`, x: left, y: top, w, h: ch - 2, label: unit.name, tip: () => unitTip(app, unit), draw };
     if (edit) {
@@ -245,6 +254,7 @@ export function unitRow(ui, app, unit, x, y, w, h, { selected, right, ...spec } 
       drawUnit(ctx, unit, x + 14, y + h - 4, { size: 'map', time: look.hover ? ui.time : 0, alpha: unit.hp > 0 ? 1 : 0.5 });
       ctx.restore();
       if (unit.hp <= 0) fallenMark(ctx, x + 9, y + 6, 10);
+      else if (app.ask.rising().includes(unit.id)) risingMark(ctx, x + w - 56, y + 1 + lineHeight('body'));
       const color = look.disabled ? C.faint : C.text;
       const tail = right ? textWidth(right, 'small') + 6 : 0;
       drawLine(ctx, unit.name, x + 30, y + 2, { color, w: w - 34 - tail });
