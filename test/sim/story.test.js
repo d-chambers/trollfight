@@ -53,10 +53,9 @@ test('events fire when their condition becomes true: once, or each time', () => 
   play.do({ type: 'deploy', squadId: play.own, siteId: 'home' });
   for (let i = 0; i < 2; i++) {
     play.drop(play.own, 4.5, 6.5);
-    play.step();
-    play.step();
+    play.hours(0.1);
     play.drop(play.own, 1.5, 6.5);
-    play.step();
+    play.hours(0.1);
   }
   assert.deepEqual(play.game.flags, { single: 1, each: 2 });
 });
@@ -68,7 +67,7 @@ test('reinforcements come when called, never twice, and wait for the player to s
   play.hours(1.5);
   assert.equal(play.squad('late'), undefined);
   play.drop(play.own, 1.5, 3.5);
-  play.step();
+  play.hours(0.1);
   assert.ok(play.squad('late'));
   effects(play, [{ type: 'removeSquad', squadId: 'late' }]);
   play.hours(0.1);

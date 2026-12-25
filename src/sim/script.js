@@ -1,5 +1,6 @@
 // The one implementation of conditions and effects (docs/ARCHITECTURE.md section 4).
 
+import { decide } from './ai.js';
 import { drawCard } from './cards.js';
 import { distance } from './path.js';
 import { changeGold, changeItem, changeReputation, characterUnit, clockOf, emit, squadHolding } from './state.js';
@@ -51,8 +52,10 @@ export function test(content, game, condition) {
     }
     case 'playerDeployed':
       return Boolean(map) && Object.values(map.deployed).filter((squad) => squad.side === 'player').length >= condition.min;
+    case 'armyLiving': return Object.values(game.units).filter((unit) => unit.hp > 0).length <= condition.max;
     case 'battlesFought': return game.stats.battles >= condition.min;
-    case 'inBattle': return Boolean(map?.battle);
+    // Tested as a battle is joined, before the first blow, so a scene can play before the fight.
+    case 'inBattle': return Boolean(map?.battle) && (condition.squadId === undefined || map.contact.right === condition.squadId);
     case 'enemyNear': {
       if (!map) return false;
       const centre = siteCentre(content, map.id, condition.siteId);
@@ -90,7 +93,7 @@ function applyEffect(content, game, effect, cause) {
   switch (effect.type) {
     case 'flag': game.flags[effect.flag] = effect.value; break;
     case 'addFlag': game.flags[effect.flag] = Number(game.flags[effect.flag] ?? 0) + effect.amount; break;
-    case 'reputation': changeReputation(game, effect.amount); break;
+    case 'reputation': changeReputation(content, game, effect.amount); break;
     case 'gold': changeGold(game, effect.amount); break;
     case 'item': changeItem(game, effect.itemId, effect.count); break;
     case 'card': if (!game.cards.includes(effect.cardId)) {
@@ -118,7 +121,9 @@ function applyEffect(content, game, effect, cause) {
     case 'removeSquad': if (map) removeSquad(content, game, effect.squadId); break;
     case 'order': {
       const squad = map?.deployed[effect.squadId];
-      if (squad && squad.side !== 'player') Object.assign(squad, { order: { ...effect.order }, orderStep: 0, path: [] });
+      if (!squad || squad.side === 'player') break;
+      Object.assign(squad, { order: { ...effect.order }, orderStep: 0 });
+      decide(content, game, squad);
       break;
     }
     case 'win': if (map) finishMap(content, game, 'won'); break;

@@ -6,6 +6,8 @@
 //   --styles naive             any of cautious, aggressive, naive, separated by commas
 //   --tries 3                  attempts at a map before a campaign is given up
 //   --jobs 6                   processes to share the work
+//   --set map.breakAfter=3,exp.bench=0   try other values of src/data/rules.js, without touching the file
+//   --enemies 2                add this many levels to every enemy (or take them off)
 //   --use                      also report how often each class, tactic, card and squad shape is used, and how it does
 //   --json                     print the raw records
 //
@@ -13,12 +15,9 @@
 
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
-import { isMainThread, parentPort, Worker } from 'node:worker_threads';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { content } from '../src/data/index.js';
 import { playCampaign, STYLES, VERSION } from './players.mjs';
-
-if (isMainThread) await main();
-else parentPort.on('message', (task) => parentPort.postMessage(playCampaign(content, task).records));
 
 async function main() {
   const { values } = parseArgs({ options: {
@@ -28,23 +27,26 @@ async function main() {
     styles: { type: 'string', default: Object.keys(STYLES).join(',') },
     tries: { type: 'string', default: '3' },
     jobs: { type: 'string', default: String(Math.min(6, availableParallelism())) },
+    set: { type: 'string', default: '' },
+    enemies: { type: 'string', default: '0' },
     use: { type: 'boolean', default: false },
     json: { type: 'boolean', default: false },
   } });
   const tasks = values.styles.split(',').flatMap((styleName) => Array.from({ length: Number(values.seeds) }, (_, index) =>
     ({ seed: Number(values.from) + index, styleName, lastMap: values.maps.split(',').at(-1), tries: Number(values.tries) })));
-  const records = await share(tasks, Number(values.jobs));
+  const records = await share(tasks, Number(values.jobs), values);
   if (values.json) return console.log(JSON.stringify(records));
+  if (values.set || values.enemies !== '0') console.log(`On trial: ${values.set || 'the rules as they are'}, enemy levels ${values.enemies}.`);
   report(records);
   if (values.use) reportUse(records);
 }
 
 /** Hands each free worker the next task. Records come back in the order of the tasks, whoever finishes first. */
-async function share(tasks, jobs) {
+async function share(tasks, jobs, changes) {
   const results = [];
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(jobs, tasks.length) }, () => new Promise((resolve, reject) => {
-    const worker = new Worker(new URL(import.meta.url));
+    const worker = new Worker(new URL(import.meta.url), { workerData: { set: changes.set, enemies: Number(changes.enemies) } });
     let current;
     const give = () => {
       if (next >= tasks.length) return void worker.terminate().then(resolve);
@@ -59,6 +61,22 @@ async function share(tasks, jobs) {
     give();
   })));
   return results.flat();
+}
+
+/** Puts the values on trial into this worker's own copy of the content. */
+function change({ set, enemies }) {
+  for (const entry of set.split(',').filter(Boolean)) {
+    const [path, value] = entry.split('=');
+    const keys = path.split('.');
+    const last = keys.pop();
+    const table = keys.reduce((inner, key) => inner?.[key], content.rules);
+    if (typeof table?.[last] !== 'number' || !Number.isFinite(Number(value))) throw new Error(`--set ${entry}: no such number in the rules`);
+    table[last] = Number(value);
+  }
+  const bands = Object.values(content.maps).flatMap((map) => map.enemies).filter((band) => band.members && band.side !== 'neutral');
+  for (const { members } of [...Object.values(content.squads), ...bands]) {
+    for (const member of members) member.level = Math.max(1, member.level + enemies);
+  }
 }
 
 // ---------------------------------------------------------------- the reports
@@ -129,4 +147,10 @@ function reportUse(records) {
     const unused = known[group]?.filter((id) => !entries[id]) ?? [];
     if (unused.length > 0) console.log(`never used: ${unused.join(', ')}`);
   }
+}
+
+if (isMainThread) await main();
+else {
+  change(workerData);
+  parentPort.on('message', (task) => parentPort.postMessage(playCampaign(content, task).records));
 }

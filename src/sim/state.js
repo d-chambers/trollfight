@@ -31,7 +31,22 @@ export function changeGold(game, amount) {
   if (changed !== 0) emit(game, { type: 'gold', amount: changed, value });
 }
 
-export function changeReputation(game, amount) {
+/** Reputation lost to misfortune rather than choice. One map can cost only setbackLimit of it. */
+export function setback(content, game, amount) {
+  const change = Math.max(amount, game.map.setbacks - content.rules.reputation.setbackLimit);
+  if (change >= 0) return;
+  game.map.setbacks -= change;
+  shiftReputation(game, change);
+}
+
+/** Reputation earned or spent by what the player does. The top is hard to climb: from softCap on, gains are halved. */
+export function changeReputation(content, game, amount) {
+  const isHalved = amount > 0 && game.reputation >= content.rules.reputation.softCap;
+  shiftReputation(game, isHalved ? Math.floor(amount / 2) : amount);
+}
+
+/** Moves reputation by exactly this much, within its bounds. */
+export function shiftReputation(game, amount) {
   const value = clamp(game.reputation + amount, 0, 100);
   const changed = value - game.reputation;
   game.reputation = value;

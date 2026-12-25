@@ -26,7 +26,7 @@ function gridOf(content, mapId) {
       travel.push(over === '=' ? content.terrain.bridge : over === '#' ? content.terrain.road : terrain);
     }
   }
-  grid = { source: content.terrain, width: def.width, height: def.height, ground, travel, speeds: {} };
+  grid = { source: content.terrain, width: def.width, height: def.height, ground, travel, speeds: {}, fields: {} };
   cache.set(def, grid);
   return grid;
 }
@@ -78,7 +78,7 @@ function cutsCorner(speeds, width, x, y, dx, dy) {
   return dx !== 0 && dy !== 0 && (speeds[y * width + x + dx] === 0 || speeds[(y + dy) * width + x] === 0);
 }
 
-/** A* from a tile to a goal tile. Costs are time in units of one tile at 100 percent speed. */
+/** A* from a tile to a goal tile, or to every tile when `goal` is null. Costs are time in units of one tile at 100 percent speed. */
 function search(grid, speeds, startX, startY, goal) {
   const { width, height } = grid;
   const best = new Float64Array(width * height).fill(Infinity);
@@ -87,6 +87,7 @@ function search(grid, speeds, startX, startY, goal) {
   let fastest = 1;
   for (const speed of speeds) if (speed > fastest) fastest = speed;
   const guess = (x, y) => {
+    if (!goal) return 0;
     const dx = Math.abs(goal.x - x);
     const dy = Math.abs(goal.y - y);
     return ((Math.max(dx, dy) + (SQRT2 - 1) * Math.min(dx, dy)) * 100) / fastest;
@@ -130,7 +131,7 @@ function search(grid, speeds, startX, startY, goal) {
     done[index] = 1;
     const x = index % width;
     const y = (index - x) / width;
-    if (x === goal.x && y === goal.y) break;
+    if (goal && x === goal.x && y === goal.y) break;
     for (const [dx, dy, length] of NEIGHBOURS) {
       const nx = x + dx;
       const ny = y + dy;
@@ -191,6 +192,15 @@ export function findPath(content, mapId, move, from, to, anywhere = false) {
   if (path.length > 0) path[path.length - 1] = { x: to.x, y: to.y };
   else path.push({ x: to.x, y: to.y });
   return { path, cost: pathCost(content, mapId, move, from, path) };
+}
+
+/** Time between the tiles of two points, crossing forbidden ground slowly. Cheap: each `to` is searched from once. */
+export function travelTime(content, mapId, move, from, to) {
+  const grid = gridOf(content, mapId);
+  const tileOf = ({ x, y }) => Math.floor(y) * grid.width + Math.floor(x);
+  const key = `${move} ${tileOf(to)}`;
+  grid.fields[key] ??= search(grid, speedsOf(grid, move, content.rules.map.stuckSpeed), Math.floor(to.x), Math.floor(to.y), null).best;
+  return grid.fields[key][tileOf(from)];
 }
 
 /** Time to walk a path, in units of one tile at 100 percent speed, sampled the way squads move. */

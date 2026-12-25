@@ -109,7 +109,7 @@ Speech habits are load-bearing: a line should be attributable with the name cove
 
 | Id | Name | Class | Where and condition | Personality and speech | Visual |
 | --- | --- | --- | --- | --- | --- |
-| `tansy` | Tansy Mire, she/her | `beastkeeper` | `map1`, liberate Eelmarket. Always willing. | Talks to people the way she talks to cattle, calmly and with one hand on them. Trusts a troll by how they stand near an animal. | Big shoulders, reed hat, a mossback calf asleep on her boots. |
+| `tansy` | Tansy Mire, she/her | `beastkeeper` | `map1`, liberate Eelmarket. Always willing, and the mossback (a level 3 `mossback`) comes too. | Talks to people the way she talks to cattle, calmly and with one hand on them. Trusts a troll by how they stand near an animal. | Big shoulders, reed hat, a mossback calf asleep on her boots. |
 | `isk` | Isk Sexton, they/them | `gravedancer` | `map2`, find Sexton's Rest. **Refuses below reputation 40.** If refused, comes to camp 2 on their own if Dob is paid up and reputation has reached 40. Leaves at camp 2 if Dob was called, and returns at camp 3 if he is then let go. | Out of work, professionally offended by the Parade. Precise and courteous. Measures people by eye. | Long, charcoal skin, a black coat brushed clean; spade ground to a sword edge. |
 | `mump` | Mump Tarrow, he/him | `dollwright` | `map2`, liberate Rootmarket and pay his bill (300), or half at reputation 60. Any reputation. Asks again at camp 2. | Sells to both sides and says so. Finds conviction embarrassing. Is kind only when he thinks it looks like business. | Round, ochre, waxed moustache, clay to the elbows, a doll the size of a hand on his shoulder. |
 | `rush` | Rush Crake, he/him | `stonefist` | `map2`, meet him at Hollowell. Defects at reputation 45 or more, **or** if Marrable was spared. Parader drummer. | Nettle's older brother. Careful sentences, as if carrying something full. Joined because their father was dying. | Nettle's face, better fed; white wrist strip, drumsticks in belt, knuckles bandaged. |
@@ -177,7 +177,7 @@ Scenes hold their own recruits, reputation, alignment and gold effects. Maps onl
 | `opening`, `departure` | `rules.openingScene`, `rules.departureScene`. `departure` queues `departure_bridge` and `departure_dawn` itself. |
 | `<map>_intro`, `<map>_outro` | The map's `intro` and `outro`, for all four maps. |
 | `camp1`, `camp2`, `camp3` | `camp` of `map1`, `map2`, `map3` |
-| `<map>_boss`, `finale_king` | Once, player squad near the commander's site (radius about 3), before contact |
+| `<map>_boss`, `finale_king` | Once, as a battle against the commander's squad begins (`inBattle` with that squad's id) |
 | `lib_<site id>` | `onLiberate` of each town and temple that has one (every one except the four recruit towns) |
 | `map1_tansy`, `map2_rush`, `map2_mump`, `map3_ottoline` | `onLiberate` of `eelmarket`, `hollowell`, `rootmarket`, `coldkettle` |
 | `map1_toll_house`, `map1_grudge_island`, `map2_isk`, `map2_dry_cellar`, `map3_olm`, `map3_first_camp` | `onReveal` of `toll_house_under` (add 300 gold), `grudge_island` (add a card), `sextons_rest`, `dry_cellar` (add gold and an item), `olms_barrow`, `first_camp` |
@@ -185,7 +185,7 @@ Scenes hold their own recruits, reputation, alignment and gold effects. Maps onl
 | `map2_dob` | `map2`, day 2, at dusk. If the map is won first, `camp2` covers it. |
 | `finale_prim` | Prim's squad is defeated |
 | `ending_hearth`, `ending_crown`, `ending_ashes` | `rules.endings`, on `story_end`, with `ashes` as the last always-matching entry. Each queues its own last scene. |
-| `tut_deploy`, `tut_move`, `tut_liberate`, `tut_card`, `tut_battle`, `tut_result`, `tut_formation`, `tut_night`, `tut_income`, `tut_temple`, `tut_shop`, `tut_enemy_near` | `map1` only, one at a time. See `src/data/story/map1.js`. |
+| `tut_deploy`, `tut_move`, `tut_liberate`, `tut_card`, `tut_battle`, `tut_result`, `tut_formation`, `tut_night`, `tut_income`, `tut_temple`, `tut_shop`, `tut_enemy_near`, `tut_base_empty` | `map1` only, one at a time. See `src/data/story/map1.js`. |
 
 Site names and flavour are `places[<site id>]`, and names, titles and pronouns are `people[<character id>]`, both exported from `src/data/story/index.js`. `parader`, `townsfolk`, `dob` and `dunnock` are dialogue-only.
 

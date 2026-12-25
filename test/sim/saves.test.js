@@ -1,0 +1,79 @@
+// Saves of every build players have had still load and play. saves/make.mjs adds the saves of a new build.
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { content } from '../../src/data/index.js';
+import * as sim from '../../src/sim/index.js';
+import { place } from '../../src/sim/mapstate.js';
+import { checkState } from './random.js';
+
+const folder = new URL('./saves/', import.meta.url);
+const load = ({ version, data }) => {
+  for (let v = version; v < sim.SAVE_VERSION; v++) data = sim.migrations[v](data);
+  return data;
+};
+
+/** Sends everybody at the enemy and lets time pass. */
+function playOn(game, steps) {
+  for (let i = 0; i < steps; i++) {
+    const now = sim.activity(game);
+    if (now === 'dialogue') {
+      const { choices } = sim.dialogueView(content, game);
+      sim.issue(content, game, choices.length ? { type: 'dialogueChoose', choiceId: choices[0].id } : { type: 'dialogueNext' });
+    } else if (now === 'camp') {
+      sim.issue(content, game, { type: 'startMap', mapId: game.mapsOpen[0] });
+    } else if (now === 'march' && game.map.tick % 200 === 0) {
+      const base = content.maps[game.map.id].sites.find((site) => site.type === 'base');
+      const foes = Object.values(game.map.deployed).filter((squad) => squad.side === 'enemy');
+      for (const squadId of Object.keys(game.squads)) {
+        sim.issue(content, game, { type: 'deploy', squadId, siteId: base.id });
+        if (foes.length > 0) sim.issue(content, game, { type: 'pursue', squadId, targetId: foes[0].id });
+      }
+    }
+    sim.step(content, game);
+    sim.drainEvents(game);
+  }
+}
+
+for (const file of readdirSync(folder).filter((name) => name.endsWith('.json'))) {
+  const { version, saves } = JSON.parse(readFileSync(new URL(file, folder), 'utf8'));
+  for (const { when, data } of saves) {
+    test(`a save of ${file.replace('.json', '')}, made at ${when}, loads and plays on`, () => {
+      const game = load({ version, data });
+      assert.deepEqual(sim.validateGame(content, game), []);
+      const { battles } = game.stats;
+      playOn(game, 6000);
+      checkState(content, game);
+      assert.ok(game.stats.battles > battles, 'nothing happened');
+    });
+  }
+}
+
+test('a migrated save has every field a new game has', () => {
+  const { version, saves } = JSON.parse(readFileSync(new URL('daa708c.json', folder), 'utf8'));
+  const old = load({ version, data: saves.find((save) => save.when === 'march').data });
+  const fresh = sim.createGame(content, { seed: 1, leaderName: 'Bo', answers: content.story.questionnaire.map((question) => question.answers[0].id) });
+  while (sim.activity(fresh) === 'dialogue') {
+    const { choices } = sim.dialogueView(content, fresh);
+    sim.issue(content, fresh, choices.length ? { type: 'dialogueChoose', choiceId: choices[0].id } : { type: 'dialogueNext' });
+  }
+  sim.issue(content, fresh, { type: 'startMap', mapId: fresh.mapsOpen[0] });
+  place(content, fresh, Object.keys(fresh.squads)[0], 'player', { x: 1.5, y: 1.5 }, null);
+  const shape = (value) => Object.keys(value).sort();
+  assert.deepEqual(shape(old), shape(fresh));
+  assert.deepEqual(shape(old.map), shape(fresh.map));
+  for (const table of ['sites', 'deployed', 'squads', 'units']) {
+    assert.deepEqual(shape(Object.values(old.map[table])[0]), shape(Object.values(fresh.map[table])[0]), table);
+  }
+  assert.deepEqual(shape(Object.values(old.units)[0]), shape(Object.values(fresh.units)[0]));
+});
+
+test('a squad that had reformed under the old rules counts as beaten once', () => {
+  const { version, saves } = JSON.parse(readFileSync(new URL('daa708c.json', folder), 'utf8'));
+  const { data } = saves.find((save) => save.when === 'march');
+  const foe = Object.values(data.map.deployed).find((squad) => squad.side === 'enemy');
+  foe.reformed = true;
+  const squad = load({ version, data }).map.deployed[foe.id];
+  assert.equal(squad.losses, 1);
+  assert.ok(!('reformed' in squad));
+});

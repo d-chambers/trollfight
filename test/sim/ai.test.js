@@ -92,7 +92,7 @@ test('an enemy squad without its leader runs to its base, reforms once, and stan
   assert.ok(play.until(() => !play.squad('band').routed, 8000));
   assert.equal(play.squad('band').siteId, 'keep');
   assert.notEqual(play.game.map.squads.band.leaderId, first.unitId);
-  assert.deepEqual([play.squad('band').reformed, play.squad('band').order.type], [true, 'guard']);
+  assert.equal(play.squad('band').order.type, 'guard');
 });
 
 test('wherever a squad stands, even in the lake, it gets out and nothing stalls', () => {

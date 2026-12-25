@@ -71,7 +71,7 @@ export const map3 = {
   map3_ottoline: {
     id: 'map3_ottoline',
     start: 'open',
-    background: 'white_road',
+    background: 'coldkettle',
     music: 'dialogue',
     nodes: {
       open: {
@@ -353,6 +353,12 @@ export const map3 = {
       pay: {
         lines: [
           { speaker: 'linnet', text: "That's it. That was the word." },
+        ],
+        next: 'coat',
+      },
+      coat: {
+        background: 'halt_gate_open',
+        lines: [
           { speaker: null, text: 'The snow settles on her coat, and for the first time in a long while it stays.' },
           { speaker: 'grumma', text: "First one to answer. It's right she's the first to go." },
         ],
@@ -408,6 +414,7 @@ export const map3 = {
         next: 'plans',
       },
       dob: {
+        background: 'camp_snow_dob',
         lines: [
           {
             speaker: null,
@@ -446,8 +453,15 @@ export const map3 = {
         lines: [
           {
             speaker: null,
-            text: "He looks round at that, straight at you, as though you had called him in to supper. Then there's only the pot, and you catch it.",
+            text: 'He looks round at that, straight at you, as though you had called him in to supper.',
           },
+        ],
+        next: 'dob_gone',
+      },
+      dob_gone: {
+        background: 'camp_snow',
+        lines: [
+          { speaker: null, text: "Then there's only the pot, and you catch it." },
           { speaker: 'nettle', text: "Good. No, I'm not all right. But good." },
         ],
         branches: [{ when: { type: 'flag', flag: 'story_isk_left' }, next: 'isk_back' }],

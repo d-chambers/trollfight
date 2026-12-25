@@ -73,7 +73,7 @@ export const rules = {
 
   unit: { rollSpread: 1, traitSpread: 6, charismaEveryLevels: 3 },
 
-  exp: { won: 30, lost: 18, killer: 60, felled: 30, perLevel: 0.2, minScale: 0.2, maxScale: 2, maxPerBattle: 200, catchUpGap: 3, catchUp: 100 },
+  exp: { won: 40, lost: 25, killer: 70, felled: 40, perLevel: 0.2, minScale: 0.1, maxScale: 2, maxPerBattle: 200, catchUpGap: 3, catchUp: 200, bench: 0.25 },
 
   // Changes to a unit after a battle.
   conduct: {
@@ -103,6 +103,9 @@ export const rules = {
     lostSite: -2,
     leaderFell: -2,
     unpaid: -1,
+    setbackLimit: 6,
+    softCap: 70, // from here on gains are halved
+    fitCards: { great: 2, good: 1, poor: 0 },
     lowPrice: { below: 30, percent: 20 },
     highPrice: { from: 70, percent: -10 },
   },
@@ -112,14 +115,21 @@ export const rules = {
     stuckSpeed: 20, // percent, for a squad standing where it could not go
     contactRadius: 0.75,
     captureRadius: 0.4,
+    recoverHours: 0.25,
+    captureRest: 3,
+    blockRadius: 0.6,
+    crowdPenalty: 10,
+    siegeHours: 6,
+    siegeHealth: 40, // percent of its hp a squad needs to besiege a base
     pushDistance: 3,
     drawPushDistance: 1.5,
     pushSpeed: 8,
-    winnerRest: 1, // hours before it can fight again
-    loserRest: 2,
     siteDefence: { base: 20, town: 10, temple: 10, hidden: 0 },
-    healPerHour: { base: 8, town: 5, temple: 10, hidden: 0 }, // percent of maximum hp, standing still on an owned site
-    enemyHealPerHour: 3,
+    healPerHour: { base: 12, town: 8, temple: 15, hidden: 0 }, // percent of maximum hp, the player's squads standing still on an owned site
+    enemyHealPerHour: 5, // anywhere; commanders never heal
+    breakAfter: 2, // lost battles after which an enemy squad is finished
+    settleHours: 2, // before a site can change hands again
+    briefHours: 6, // a site held for less costs no reputation to lose
     reformPercent: 60,
     leaderReturnHour: 6,
     leaderReturnPercent: 50,
@@ -140,7 +150,9 @@ export const rules = {
     unpaidDamage: 10,
     reviveCostPerLevel: 25,
     sellPercent: 50,
-    hireLevelBelow: 1,
+    hireLevelBelow: 1, // under the average level of the living army
+    fitIncome: { great: 150, good: 100, poor: 50 }, // percent, by how well the liberator suited the town
+    fitHire: { great: 50, good: 100, poor: 150 },
     hirePerLevel: 20,
   },
 

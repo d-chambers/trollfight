@@ -91,7 +91,7 @@ export const map1 = {
             speaker: 'hodd',
             text: 'Marching out costs coin, and so does staying out. A large squad is not a cheap squad.',
           },
-          { speaker: 'nettle', text: 'Send two. One to take towns, one to stand here and look unfriendly.' },
+          { speaker: 'hodd', text: 'If they take this base, we lose. Always leave a squad standing on it.' },
         ],
       },
     },
@@ -284,6 +284,21 @@ export const map1 = {
       },
     },
   },
+  tut_base_empty: {
+    id: 'tut_base_empty',
+    start: 'open',
+    nodes: {
+      open: {
+        lines: [
+          { speaker: 'hodd', text: 'I must object. There is nobody on our bridge. If they take it, we have lost, and I will have to write that down.' },
+          {
+            speaker: 'nettle',
+            text: "A squad sat inside having its tea doesn't count. Send one out to stand on the bridge, or call somebody back.",
+          },
+        ],
+      },
+    },
+  },
   tut_enemy_near: {
     id: 'tut_enemy_near',
     start: 'open',
@@ -301,14 +316,14 @@ export const map1 = {
   map1_tansy: {
     id: 'map1_tansy',
     start: 'open',
-    background: 'marsh_road',
+    background: 'eelmarket',
     music: 'dialogue',
     nodes: {
       open: {
         lines: [
           {
             speaker: null,
-            text: 'Eelmarket. The stalls are up and nobody is behind them. In the square a mossback the size of a hay barn is eating one.',
+            text: 'Eelmarket. The stalls are open, and people are keeping well back from one of them. A mossback the size of a hay barn is eating it.',
           },
           {
             speaker: 'tansy',
@@ -316,9 +331,9 @@ export const map1 = {
           },
           {
             speaker: 'tansy',
-            text: "The pale ones walked straight past her for a week. Didn't look once. She took it hard. She's used to being looked at.",
+            text: "The rest hid in the eel sheds all week. The pale ones walked straight past her. Didn't look once. She took it hard.",
           },
-          { speaker: 'nettle', text: 'And you stayed? By yourself?' },
+          { speaker: 'nettle', text: 'And you stayed out here? By yourself?' },
           { speaker: 'tansy', text: "I wasn't by myself." },
         ],
         choices: [
@@ -357,7 +372,7 @@ export const map1 = {
         lines: [
           {
             speaker: 'tansy',
-            text: "Does it? I sell reeds. No. If you get that school back there'll be a town here to need me. I'm coming.",
+            text: "Does it? I sell reeds. They've got through a hundred years on eels, they'll manage. I'm coming.",
           },
         ],
         next: 'joined',
@@ -433,7 +448,7 @@ export const map1 = {
   map1_grudge_island: {
     id: 'map1_grudge_island',
     start: 'open',
-    background: 'marsh_road',
+    background: 'grudge_island',
     music: 'dialogue',
     nodes: {
       open: {
@@ -458,7 +473,7 @@ export const map1 = {
   map1_rout: {
     id: 'map1_rout',
     start: 'open',
-    background: 'marsh_road',
+    background: 'roadside_fallen',
     music: 'dialogue',
     nodes: {
       open: {
@@ -492,6 +507,7 @@ export const map1 = {
         ],
       },
       grumma: {
+        background: 'roadside_grumma',
         lines: [
           { speaker: 'grumma', text: "Hold still. It's a small hole. I've seen worse on a sieve." },
           {
@@ -657,7 +673,7 @@ export const map1 = {
           },
           { speaker: null, text: 'The smallest is called Bo. Bo is holding a pencil. It takes you two goes.' },
         ],
-        next: 'after',
+        next: 'released',
       },
       together: {
         lines: [
@@ -671,17 +687,27 @@ export const map1 = {
             text: 'At the last one she stops and says that Bo was doing very well with his letters. You say you can see that. She says the words.',
           },
         ],
-        next: 'after',
+        next: 'released',
       },
       leave: {
+        background: 'schoolhouse_back_room',
         lines: [
-          { speaker: 'marrable', text: "Thank you. Oh, thank you. We'll keep to the back room. You won't hear us." },
+          {
+            speaker: 'marrable',
+            text: "Thank you. Oh, thank you. We'll keep to the back room. You won't hear us.",
+            side: 'left', // the portrait would cover the children in the doorway
+          },
           { speaker: null, text: 'That is true. You stand in the yard for a time and do not hear them.' },
           {
             speaker: 'nettle',
             text: "Bo was my cousin's. I'm not going to say anything. I'm just telling you whose he was.",
           },
         ],
+        next: 'after',
+      },
+      released: {
+        background: 'schoolhouse_empty',
+        lines: [{ speaker: null, text: 'The pencil is on the desk.' }],
         next: 'after',
       },
       after: {
@@ -757,6 +783,7 @@ export const map1 = {
         next: 'walks',
       },
       walks: {
+        background: 'camp_marsh_school',
         lines: [
           {
             speaker: null,

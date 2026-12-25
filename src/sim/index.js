@@ -5,12 +5,14 @@ import { COMMANDS } from './commands.js';
 import { reportBattle } from './contact.js';
 import { pumpDialogue } from './dialogue.js';
 import { finishBattle, tickMap } from './march.js';
+import { addMapRules } from './migrate.js';
 import { newGame } from './newgame.js';
 import { test } from './script.js';
 
 export { createBattle, resolveBattle, stepBattle } from './battle.js';
 export { previewPath } from './commands.js';
 export { dialogueView } from './dialogue.js';
+export { fitFor, siteIncome } from './mapstate.js';
 export { upkeep } from './march.js';
 export { startingLeader } from './newgame.js';
 export { reviveCost, sellPrice, trade } from './shop.js';
@@ -20,10 +22,10 @@ export { promotions, unitActions, unitStats } from './units.js';
 export { validateContent } from './validate.js';
 export { validateGame } from './savecheck.js';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** From each older version to the next. */
-export const migrations = {};
+export const migrations = { 1: addMapRules };
 
 /** @param {import('../core/types.js').NewGameOptions} options @returns {import('../core/types.js').GameState} */
 export function createGame(content, options) {

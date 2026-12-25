@@ -22,6 +22,7 @@ export const COMMANDS = {
   leaveMap: { where: ['victory'], plan: (content, game) => () => leaveMap(content, game) },
   deploy: { where: ['march'], plan: planDeploy },
   move: { where: ['march'], plan: planMove },
+  pursue: { where: ['march'], plan: planPursue },
   stop: { where: ['march'], plan: planStop },
   recall: { where: ['march'], plan: planRecall },
   useItem: { where: ARMY, plan: planUseItem },
@@ -91,25 +92,51 @@ function planMove(content, game, { squadId, to, append = false }) {
   if (append && squad.path.length > 0) {
     const { move } = paceOf(content, game, game.squads[squadId]);
     const found = findPath(content, game.map.id, move, squad.path.at(-1), target);
-    return found ? () => void squad.path.push(...found.path) : 'unreachable';
+    if (!found) return 'unreachable';
+    return () => {
+      squad.pursuing = null;
+      squad.path.push(...found.path);
+    };
   }
   if (!previewPath(content, game, squadId, target)) return 'unreachable';
-  return () => void walkTo(content, game, squad, target);
+  return () => {
+    squad.pursuing = null;
+    walkTo(content, game, squad, target);
+  };
 }
 
-/** The route a squad would take and the game hours it needs, or null. */
+/** Follows an enemy squad until they touch. */
+function planPursue(content, game, { squadId, targetId }) {
+  const squad = commandable(game, squadId);
+  if (typeof squad === 'string') return squad;
+  const target = game.map.deployed[targetId];
+  if (!target) return 'not_found';
+  if (target.side === 'player') return 'bad_value';
+  if (!previewPath(content, game, squadId, targetId)) return 'unreachable';
+  return () => {
+    squad.pursuing = targetId;
+    walkTo(content, game, squad, target);
+  };
+}
+
+/** The route a squad would take to a point, or to where the squad with that id is now, and the hours it needs; or null. */
 export function previewPath(content, game, squadId, to) {
   const squad = game.map?.deployed[squadId];
-  if (!squad || !game.squads[squadId] || !isPoint(to)) return null;
+  const target = typeof to === 'string' ? game.map?.deployed[to] : to;
+  if (!squad || !game.squads[squadId] || !isPoint(target)) return null;
   const { move, speed } = paceOf(content, game, game.squads[squadId]);
-  const found = findPath(content, game.map.id, move, squad, to);
+  const found = findPath(content, game.map.id, move, squad, target);
   return found && { path: found.path, hours: found.cost / speed };
 }
 
 function planStop(content, game, { squadId }) {
   const squad = commandable(game, squadId);
   if (typeof squad === 'string') return squad;
-  return squad.path.length === 0 ? 'no_effect' : () => halt(squad);
+  if (squad.path.length === 0 && !squad.pursuing) return 'no_effect';
+  return () => {
+    squad.pursuing = null;
+    halt(squad);
+  };
 }
 
 function planRecall(content, game, { squadId }) {

@@ -29,6 +29,15 @@ export const text = {
   defeat_base: 'The bridge is taken. There is a light step on it, and then a great many.',
   unit_lost: '{unit} is laid out. A temple can still bring them back.',
   unit_paid: '{unit} is paid up.',
+  // For the siege notice: an enemy squad is on the base and has six hours to hold it. One per map.
+  siege_map1: 'They are on our bridge. They have not paid. Somebody go home, please, at once.',
+  siege_map1_speaker: 'hodd',
+  siege_map2: "They're in at Stygate! That's our way home. Whoever's nearest, turn round. Run!",
+  siege_map2_speaker: 'nettle',
+  siege_map3: "They're at Last Chimney. There isn't another one after it. Get somebody back there.",
+  siege_map3_speaker: 'grumma',
+  siege_finale: "There's someone at the door. Our side of it. I would really like us to go back and see to that.",
+  siege_finale_speaker: 'pell',
   retreat: 'Your squad left. Nobody made a speech about it.',
 
   ending_hearth_title: 'Paid Up',

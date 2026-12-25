@@ -1,0 +1,106 @@
+// What winning and freeing bring: docs/GDD.md sections 5 to 7.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as sim from '../../src/sim/index.js';
+import { camp, foe, march } from './fixture.js';
+
+/** The first squad on its way to free the town, its leader suiting the townsfolk by `alignment` alone. */
+function freeing(alignment, change = () => {}) {
+  const play = march((content) => {
+    content.maps.field.sites.find((site) => site.id === 'town').alignment = 50;
+    change(content);
+  });
+  Object.assign(play.game.units[play.game.squads[play.own].leaderId], { alignment, charisma: 50 });
+  play.do({ type: 'deploy', squadId: play.own, siteId: 'home' });
+  return play;
+}
+
+test('who frees a town decides its income, the cards drawn and what hiring there costs', () => {
+  const seen = [[50, 'great'], [25, 'good'], [5, 'poor']].map(([alignment, fit]) => {
+    const play = freeing(alignment, (content) => {
+      const town = content.maps.field.sites.find((site) => site.id === 'town');
+      Object.assign(town, { income: 101, hire: ['thug'], onLiberate: [] });
+    });
+    assert.equal(sim.fitFor(play.content, play.game, play.own, 'town'), fit);
+    play.drop(play.own, 4.5, 6.5);
+    play.hours(0.1);
+    assert.deepEqual(play.seen('freed'), [{ type: 'freed', siteId: 'town', squadId: play.own, fit }]);
+    assert.equal(play.game.map.sites.town.fit, fit);
+    const [hire] = sim.trade(play.content, play.game, 'town').hires;
+    const base = play.content.classes.thug.hireCost + 20 * (hire.level - 1);
+    return [sim.siteIncome(play.content, play.game, 'town'), play.seen('cardDrawn').length, hire.cost / base];
+  });
+  assert.deepEqual(seen, [[152, 2, 0.5], [101, 1, 1], [51, 0, 1.5]]);
+});
+
+test('from the soft cap on, reputation is gained at half speed; what a lost town cost comes back in full', () => {
+  const freed = (reputation) => {
+    const play = freeing(50);
+    play.game.reputation = reputation;
+    play.drop(play.own, 4.5, 6.5);
+    play.hours(0.1);
+    return play;
+  };
+  assert.equal(freed(69).game.reputation, 71);
+  const play = freed(70);
+  assert.equal(play.game.reputation, 71);
+  const town = play.game.map.sites.town;
+  Object.assign(town, { owner: 'enemy', lost: 2, changedTick: null });
+  play.hours(0.1);
+  assert.equal(play.game.reputation, 73);
+});
+
+test('those left on the bench learn a little from each battle, the green ones most', () => {
+  const play = march((content) => {
+    content.rules.exp.bench = 0.25;
+    content.maps.field.enemies.push(foe('band', 7, 1));
+  });
+  const fought = play.game.squads[play.own].members.map((member) => member.unitId);
+  const [green, old, dead] = Object.values(play.game.units).filter((unit) => !fought.includes(unit.id));
+  Object.assign(green, { level: 1, exp: 0 });
+  Object.assign(old, { level: 20, exp: 0 });
+  Object.assign(dead, { hp: 0, exp: 0 });
+  play.do({ type: 'deploy', squadId: play.own, siteId: 'home' });
+  play.drop(play.own, 7, 1.5);
+  assert.ok(play.until(() => play.seen('battleEnded').length > 0));
+  assert.ok(green.exp > old.exp, `${green.exp} and ${old.exp}`);
+  assert.ok(old.exp < 10);
+  assert.equal(dead.exp, 0);
+});
+
+test('recruits come a level below the living army, and the dead leave room for them', () => {
+  const play = camp();
+  const units = Object.values(play.game.units);
+  for (const unit of units) unit.level = 6;
+  play.game.units[play.game.leaderId].level = 1;
+  play.game.gold = 1e5;
+  const average = Math.round(units.reduce((sum, unit) => sum + unit.level, 0) / units.length);
+  assert.equal(sim.trade(play.content, play.game).hires[0].level, average - 1);
+  play.content.rules.maxUnits = units.length;
+  const hire = { type: 'hire', classId: sim.trade(play.content, play.game).hires[0].classId };
+  assert.equal(play.why(hire), 'army_full');
+  units.find((unit) => unit.id !== play.game.leaderId).hp = 0;
+  assert.equal(play.why(hire), null);
+});
+
+test('a squad on its last legs cannot besiege a base', () => {
+  const play = march((content) => void content.maps.field.enemies.push(foe('band', 7, 1, { order: { type: 'hold' } })));
+  const unit = play.game.map.units[play.game.map.squads.band.members[0].unitId];
+  unit.hp = 1;
+  play.squad('band').home = { x: 1.5, y: 3.5 };
+  play.content.rules.map.fleeBelow = 0;
+  play.content.rules.map.enemyHealPerHour = 0;
+  play.drop('band', 1.5, 3.5);
+  play.hours(3);
+  assert.equal(play.seen('siege').length, 0);
+  assert.equal(play.game.map.status, 'running');
+  unit.hp = 1e4;
+  play.hours(0.1);
+  assert.equal(play.seen('siege').length, 1);
+  const last = march();
+  last.game.map.units[last.game.map.squads.boss.members[0].unitId].hp = 1;
+  last.squad('boss').home = { x: 1.5, y: 3.5 };
+  last.drop('boss', 1.5, 3.5);
+  last.hours(0.1);
+  assert.equal(last.seen('siege').length, 1, 'but a commander can, however hurt');
+});

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { chance, createRng, pick, randomInt } from '../../src/core/rng.js';
 import * as sim from '../../src/sim/index.js';
 
-const TYPES = ['startMap', 'leaveMap', 'deploy', 'move', 'stop', 'recall', 'useItem', 'revive', 'buy', 'sell', 'hire', 'setTactic', 'playCard', 'retreat',
+const TYPES = ['startMap', 'leaveMap', 'deploy', 'move', 'pursue', 'stop', 'recall', 'useItem', 'revive', 'buy', 'sell', 'hire', 'setTactic', 'playCard', 'retreat',
   'dialogueNext', 'dialogueChoose', 'answer', 'createSquad', 'disbandSquad', 'placeUnit', 'removeUnit', 'setLeader', 'renameSquad', 'renameUnit',
   'equip', 'promote', 'dismiss'];
 const JUNK = [undefined, null, '', 'nobody', -1, 1.5, NaN, {}, []];
@@ -20,6 +20,7 @@ function randomCommand(content, game, rng) {
     type: sim.activity(game) === 'battle' && chance(rng, 40) ? pick(rng, ['playCard', 'setTactic', 'retreat']) : pick(rng, TYPES),
     mapId: some(keys(content.maps)),
     squadId: some(squad),
+    targetId: some(squad),
     unitId: some(keys(game.units)),
     siteId: some(keys(game.map?.sites)),
     itemId: chance(rng, 10) ? null : some(keys(content.items)),
@@ -42,7 +43,7 @@ const random2 = (rng) => randomInt(rng, 0, 9) / 10;
 /** What must hold in every state. */
 export function checkState(content, game) {
   assert.deepEqual(sim.validateGame(content, game), []);
-  assert.ok(Object.keys(game.units).length <= content.rules.maxUnits + 10);
+  assert.ok(Object.values(game.units).filter((unit) => unit.hp > 0).length <= content.rules.maxUnits + 10);
   const { map } = game;
   if (!map) return;
   const terrain = Object.values(content.terrain);
@@ -84,6 +85,7 @@ export function playRandomly(content, seed, rounds) {
     for (let i = randomInt(rng, 0, 120); i > 0 && sim.step(content, game); i--) {
       battleSteps = sim.activity(game) === 'battle' ? battleSteps + 1 : 0;
       assert.ok(battleSteps <= content.rules.maxTurns, 'a battle goes on for ever');
+      if (battleSteps > 0 && chance(rng, 30)) break; // Give some orders during the fight.
     }
     sim.drainEvents(game);
     if (round % 5 === 0) checkState(content, game);

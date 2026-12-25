@@ -4,7 +4,7 @@ Boards for the scenes in `src/data/story/`. Each shot fits the renderer: one pix
 
 **Moods** used in the music column: `hearth` (warm, slow), `dread` (low, sparse), `march` (Parade drums), `resolve` (forward, plain), `grief` (one voice), `silence` (nothing but ambience).
 
-**Backgrounds needed** (ids as used in the data): `kitchen_night`, `bridge_night`, `bridge_dawn`, `camp_marsh`, `marsh_road`, `toll_house_under`, `schoolhouse`, `hill_farm`, `sexton_rest`, `grange_yard`, `camp_hills`, `white_road`, `snow_line`, `barrow`, `halt_gate`, `camp_snow`, `standing_court`, `bridge_spring`, `empty_bridges`. Nineteen in all. The four bridge scenes can be palettes of one picture, and should share its framing, because the endings return to the opening shot. Each script scene has one background, so a change of background is a new scene (`departure`, `departure_bridge`, `departure_dawn`), and shots that name another background inside a scene are optional extras.
+**Backgrounds needed** (ids as used in the data): `kitchen_night`, `bridge_night`, `bridge_dawn`, `camp_marsh`, `marsh_road`, `toll_house_under`, `schoolhouse`, `hill_farm`, `sexton_rest`, `grange_yard`, `camp_hills`, `white_road`, `snow_line`, `barrow`, `halt_gate`, `camp_snow`, `standing_court`, `bridge_spring`, `empty_bridges`. The four bridge scenes can be palettes of one picture, and should share its framing, because the endings return to the opening shot. Also `bridge_parade` (the arrival, and the last shot of `crown`), `schoolhouse_empty` (once the children have gone), `eelmarket` (meeting Tansy) and `court_empty_dawn` (the hall after everyone is read out, or falls). A node may change the background partway through a scene.
 
 **Visual motif:** two pennies. They appear on Dunnock's table (shot O2), on the leader's cord, in Hodd's receipts, and on the arm of the King's empty place at the end.
 
@@ -28,7 +28,7 @@ One fixed shot: `kitchen_night` cropped to the tabletop, Pell's portrait at left
 | O4 | Same, closer crop on the pennies | Grumma | She pushes the pennies across. | `silence` | Grumma: "And it has to be before those drums get here." |
 | O5 | Same | None | **Choice:** say it, or wait. | `silence` | "You're paid up. Cross over." |
 | O5b | `kitchen_night`; if waited, Dunnock's hand sprite moves one pixel, twice | Grumma | Grumma talks you through it. | `dread`, one note | Pell: "Her hand moved. I'd like it noted that her hand moved." |
-| O7 | `bridge_night`, white shapes crossing at the far end | Hodd | Hodd takes his post and prepares a receipt. | `march` | Hodd: "Halt. The toll is two pennies each. There appear to be four hundred of you." |
+| O7 | `bridge_parade`, white shapes crossing at the far end | Hodd | Hodd takes his post and prepares a receipt. | `march` | Hodd: "Halt. The toll is two pennies each. There appear to be four hundred of you." |
 | O8 | `bridge_dawn`, pan upward | The four, small sprites on the bridge | They leave with the pot. Dob comes last and is the biggest shape on screen. | `resolve` | Dob: "I've got the pot! I went back for the pot." |
 
 ## Map 1: the Low Bridges
@@ -58,7 +58,7 @@ One fixed shot: `kitchen_night` cropped to the tabletop, Pell's portrait at left
 | M1.2 | Same | Marrable | The offer. The seven do not move. | `silence` | Marrable: "I can't lose one of them again. Could you?" |
 | M1.3 | Same, after battle; slate broken | Marrable | She counts heads, still. | `grief` | Marrable: "If you mean to do it, please don't make me choose the order." |
 | M1.4 | Same | None | **Choice:** the class. If paid, the seven fade one at a time, tallest first, with a gap before the last. | `grief` | "The smallest is called Bo. Bo is holding a pencil. It takes you two goes." |
-| M1.5 | Same, emptier | Marrable | **Choice:** Marrable. | `silence` | Marrable: "What does a teacher do on a Tuesday, then?" |
+| M1.5 | `schoolhouse_empty` | Marrable | **Choice:** Marrable. | `silence` | Marrable: "What does a teacher do on a Tuesday, then?" |
 
 **Camp 1** (`camp_marsh`, night): fire flicker only. Grumma peels onions through the whole scene and asks nothing. Mood `hearth`. Closing line, Grumma: "It's a tally. He used to count us." She has said "us", and nobody picks it up except Nettle, whose portrait stays one beat too long.
 
@@ -121,7 +121,7 @@ One fixed shot: `kitchen_night` cropped to the tabletop, Pell's portrait at left
 | H1 | `standing_court`, doors open, warm light from the left | People from every map as small sprites | They queue, and complain about the queue. | `hearth` | Hodd: "One line, please. Have your names ready. There is no charge." |
 | H2 | Same | Grumma | One small figure fades. | `grief` | Grumma: "Wick Sedge. It's your mum. You're paid up, love. Cross over. Mind the step." |
 | H3 | Same, rows now mostly empty | King | He has sat on the floor. The last name is on the paper. | `silence` | King: "I never put myself down. It seemed like cheating." |
-| H4 | `standing_court`, still, warmer light | None | Two pennies on the step. No music for four seconds. | `silence` | "Osk Underspan. You're paid up. Cross over." |
+| H4 | `court_empty_dawn`, still | None | Two pennies on the step. No music for four seconds. | `silence` | "Osk Underspan. You're paid up. Cross over." |
 | H5 | `bridge_spring`, pan from water up to the window of O1 | Companions as sprites | Smoke from the chimney. An argument is under way. | `hearth`, full | Grumma: "Sit. Eat." |
 
 ### Ending: crown
@@ -131,7 +131,7 @@ One fixed shot: `kitchen_night` cropped to the tabletop, Pell's portrait at left
 | C1 | `standing_court`, still | King | The player reads. The King sleeps before the end of the line. | `silence` | King: "Just this hour, then. Thank you." |
 | C2 | Same, light changes four times | Grumma | Four hours in four fades. She waits at the door with her coat on. | `grief` | Grumma: "There's soup. It's on the table. I'm not going to say anything else." |
 | C3 | Same, blue-white palette | Prim | Prim touches the player's sleeve. | `march`, soft and warm | Prim: "It's time, your majesty." |
-| C4 | `bridge_night`, the exact framing of O1, seen from the far end | Unnamed scout | Years later. One lit window. The pan now runs right to left. | `dread` | "You tell them, quite kindly, that there's room." |
+| C4 | `bridge_parade`, the exact framing of O1, seen from the far end | Unnamed scout | Years later. One lit window. The pan now runs right to left. | `dread` | "You tell them, quite kindly, that there's room." |
 
 ### Ending: ashes
 

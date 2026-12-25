@@ -176,8 +176,9 @@ test('shops refuse bad counts, unsold goods and empty purses', () => {
   assert.equal(play.why({ type: 'sell', itemId: 'letter', count: 1 }), 'not_sold_here');
 });
 
-test('hiring charges by level, one below the leader, and stops at a full army', () => {
+test('hiring charges by level, one below the army, and stops at a full army', () => {
   const play = camp();
+  for (const unit of Object.values(play.game.units)) unit.level = 3;
   assert.deepEqual(sim.trade(play.content, play.game).hires, [{ classId: 'thug', level: 2, cost: 120 }]);
   play.do({ type: 'hire', classId: 'thug' });
   assert.equal(play.game.gold, 880);

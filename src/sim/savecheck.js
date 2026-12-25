@@ -115,6 +115,8 @@ function checkMap(content, game, say, number) {
     number(`${id}.x`, squad.x, 0, def.width);
     number(`${id}.y`, squad.y, 0, def.height);
     number(`${id}.readyTick`, squad.readyTick, 0);
+    number(`${id}.captureTick`, squad.captureTick, 0);
+    number(`${id}.losses`, squad.losses, 0);
     if (!Array.isArray(squad.path)) say(`${id} has no path`);
     if (squad.siteId !== null && !map.sites[squad.siteId]) say(`${id} stands on unknown site '${squad.siteId}'`);
   }

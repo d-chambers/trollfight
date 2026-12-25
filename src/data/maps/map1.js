@@ -1,6 +1,6 @@
 // The Low Bridges: the tutorial map. Design notes in docs/GDD.md section 10.
 import { terrain, overlay } from './map1_terrain.js';
-import { line, site, buried, scene, gold, item, freed, deadlines } from './helpers.js';
+import { line, site, buried, scene, gold, item, freed, deadlines, watch, sortie, relief, lastMarch } from './helpers.js';
 
 const frost = { accessory: 'rime_bead' };
 const once = (id, when, ...effects) => ({ id, when, effects, once: true });
@@ -10,14 +10,14 @@ const lesson = (id, when) => once(`lesson_${id}`, id === 'tut_battle' ? when : a
 
 export const map1 = {
   id: 'map1', name: 'The Low Bridges',
-  briefing: 'Free the towns along the two rivers, then drive Marshal Marrable out of the Widewater School. Keep somebody at Mudwick Span.',
+  briefing: 'Free the towns along the two rivers, then drive Marshal Marrable out of the Widewater School. Always leave a squad at Mudwick Span: if the Parade holds it for six hours, we have lost.',
   width: 48, height: 32, terrain, overlay, theme: 'marsh', music: 'map1', startHour: 8,
   sites: [
     site('mudwick_span', 4, 16, 'player', { income: 100 }),
     site('widewater_school', 43, 15, 'enemy', { income: 0 }),
     site('soakham', 9, 10, 'enemy', { income: 70, alignment: 60, shop: ['old_cleaver', 'yew_sling', 'oilskin', 'pot_lid', 'soup_flask'], hire: ['bridgehand', 'slinger'], onLiberate: freed('lib_soakham') }),
     site('pennywade', 11, 22, 'enemy', { income: 70, alignment: 50, onLiberate: freed('lib_pennywade') }),
-    site('eelmarket', 20, 8, 'enemy', { income: 100, alignment: 55, shop: ['bridge_iron', 'knuckle_rags', 'thick_shawl', 'saddle_bells', 'soup_flask', 'honest_bread'], hire: ['mossback', 'mudcaller'], onLiberate: freed('map1_tansy') }),
+    site('eelmarket', 20, 8, 'enemy', { income: 100, alignment: 55, shop: ['bridge_iron', 'knuckle_rags', 'thick_shawl', 'saddle_bells', 'soup_flask', 'honest_bread'], hire: ['mudcaller'], onLiberate: freed('map1_tansy') }),
     site('crook_ferry', 22, 19, 'enemy', { income: 80, alignment: 45, shop: ['ash_staff', 'good_ladle', 'ember_bead', 'sky_bead', 'clay_bead', 'soup_flask'], hire: ['souptender'], onLiberate: freed('lib_crook_ferry') }),
     site('nether_tilt', 32, 25, 'enemy', { income: 90, alignment: 60, onLiberate: freed('lib_nether_tilt') }),
     site('upper_ditch', 33, 9, 'enemy', { income: 90, alignment: 65, shop: ['lucky_penny', 'ember_bead', 'soup_flask', 'second_helping', 'songbook'], onLiberate: freed('lib_upper_ditch') }),
@@ -51,16 +51,22 @@ export const map1 = {
     lesson('tut_night', { type: 'time', day: 1, hour: 18 }),
     lesson('tut_temple', { type: 'any', of: [{ type: 'siteOwner', siteId: 'drowned_bell', side: 'player' }, { type: 'siteOwner', siteId: 'second_helping', side: 'player' }] }),
     lesson('tut_shop', { type: 'any', of: [{ type: 'siteOwner', siteId: 'eelmarket', side: 'player' }, { type: 'siteOwner', siteId: 'crook_ferry', side: 'player' }] }),
+    lesson('tut_base_empty', all({ type: 'playerDeployed', min: 1 }, { type: 'time', day: 1, hour: 11 }, { type: 'not', of: { type: 'squadNear', siteId: 'mudwick_span', radius: 1.5 } })),
     lesson('tut_enemy_near', { type: 'enemyNear', siteId: 'mudwick_span', radius: 7 }),
     once('collectors_seen', { type: 'time', day: 1, hour: 14 }, { type: 'message', text: 'Paraders have set out from Eelmarket. They are taking towns back.' }),
     once('second_bell_seen', { type: 'time', day: 2, hour: 10 }, { type: 'message', text: 'The school bell rings. A second squad is coming west.' }),
     once('rout', { type: 'squadDefeated', squadId: 'collectors' }, scene('map1_rout')),
     once('mossback_tamed', all({ type: 'squadDefeated', squadId: 'wild_mossback' }, { type: 'reputation', min: 40 }), { type: 'recruitClass', class: 'mossback', level: 3 }, { type: 'message', text: 'The mossback gets up, thinks it over, and follows you.' }),
-    once('boss', { type: 'squadNear', siteId: 'widewater_school', radius: 3 }, scene('map1_boss')),
+    once('boss', { type: 'inBattle', squadId: 'marrable_guard' }, scene('map1_boss')),
+    sortie('candle_walk', 'crook_ferry', 2, 'The candles have left Nether Tilt. They are walking to Crook Ferry.'),
+    watch('mudwick_span', 'Mudwick Span'),
+    relief('map1_early', { left: 10, level: 3, classes: ['bridgehand', 'bridgehand', 'slinger', 'souptender'], money: 300 }),
+    relief('map1_late', { day: 7, level: 5, classes: ['tollwarden', 'bridgehand', 'slinger', 'souptender'], money: 400 }),
+    ...lastMarch('marrable_guard', 'mudwick_span', 'Marshal Marrable', 12),
   ],
   goals: [
     { text: 'Defeat Marshal Marrable', when: { type: 'squadDefeated', squadId: 'marrable_guard' } },
-    { text: 'Hold four towns', when: { type: 'sitesOwned', side: 'player', min: 5 } },
+    { text: 'Optional: hold four towns or temples', when: { type: 'sitesOwned', side: 'player', min: 5 } },
   ],
   win: { type: 'squadDefeated', squadId: 'marrable_guard' },
   lose: { type: 'siteOwner', siteId: 'mudwick_span', side: 'enemy' },

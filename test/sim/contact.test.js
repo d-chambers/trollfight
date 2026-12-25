@@ -1,0 +1,231 @@
+// What happens when squads meet, and after: docs/GDD.md section 6.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as sim from '../../src/sim/index.js';
+import { foe, march } from './fixture.js';
+
+const at = (x, y) => ({ x: x + 0.5, y: y + 0.5 });
+const gap = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
+/** Slow walkers, so that a chase can catch them. */
+const mud = (content) => void (content.terrain.plain.speed.heavy = 40);
+const giants = { members: [{ class: 'giant', level: 1, row: 0, col: 1, leader: true }] };
+const ogres = { members: [0, 1, 2].map((col) => ({ class: 'thug', level: 9, row: 0, col, leader: col === 1 })) };
+/** The player's own squad facing one more enemy squad, `band`, on the map. */
+function facing(extra, own, change = () => {}) {
+  const play = march((content) => {
+    content.maps.field.enemies.push(foe('band', 7, 1, extra));
+    change(content);
+  });
+  play.do({ type: 'deploy', squadId: play.own, siteId: 'home' });
+  play.drop(play.own, own.x, own.y);
+  return play;
+}
+const fights = (play) => play.seen('battleStarted').length;
+/** Plays on until the battle now due, or running, is over. */
+function finish(play) {
+  const before = play.seen('battleEnded').length;
+  assert.ok(play.until(() => play.seen('battleEnded').length > before));
+  return play.seen('battleEnded').at(-1).result.winner;
+}
+
+test('squads never pass through each other, whatever they are doing', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const play = facing({ order: { type: 'hunt', target: 'nearest' } }, at(2, 1));
+    play.game.rng.s = seed;
+    play.do({ type: 'move', squadId: play.own, to: at(14, 1) });
+    let ahead = play.squad(play.own).x < play.squad('band').x;
+    play.until(() => {
+      const [own, band] = [play.squad(play.own), play.squad('band')];
+      if (!own || !band || own.routed || own.state === 'pushed') return true;
+      assert.ok(gap(own, band) > 0.5, 'on top of each other');
+      if (Math.abs(own.y - band.y) < 0.5) assert.equal(own.x < band.x, ahead, 'they changed places');
+      else ahead = own.x < band.x;
+      return false;
+    }, 6000);
+    assert.ok(fights(play) > 0);
+  }
+});
+
+test('chasing a squad just beaten brings on another fight as soon as it stops sliding', () => {
+  const play = facing(giants, at(5, 1), mud);
+  play.do({ type: 'pursue', squadId: play.own, targetId: 'band' });
+  assert.equal(finish(play), 'left');
+  assert.equal(play.squad(play.own).pursuing, 'band');
+  assert.ok(play.until(() => fights(play) === 2, 600), 'the pursuit goes on');
+  assert.notEqual(play.squad('band').state, 'pushed');
+});
+
+test('two squads that stand still in reach wait a moment, then fight', () => {
+  const play = facing({ order: { type: 'hold' } }, at(5, 5));
+  play.squad('band').readyTick = 100;
+  play.drop(play.own, 7.5, 2.2);
+  play.hours(0.45);
+  assert.equal(fights(play), 0);
+  play.until(() => fights(play) > 0, 50);
+  assert.equal(fights(play), 1);
+});
+
+test('a stranger must wait for a squad to recover, and stands in front of it meanwhile', () => {
+  const play = facing({ order: { type: 'hold' } }, at(5, 1));
+  Object.assign(play.squad('band'), { readyTick: 1e6, lastFoe: 'somebody' });
+  play.do({ type: 'move', squadId: play.own, to: at(9, 1) });
+  play.hours(3);
+  assert.equal(fights(play), 0);
+  assert.ok(play.squad(play.own).x < 7, 'not through it');
+  assert.equal(play.squad(play.own).state, 'moving');
+  play.squad('band').readyTick = 0;
+  assert.ok(play.until(() => fights(play) > 0, 10));
+});
+
+test('a slide stops short of another opponent', () => {
+  const play = facing(ogres, at(5, 5), (content) => void content.maps.field.enemies.push(foe('wall', 5, 1)));
+  play.drop(play.own, 7, 1.5);
+  assert.equal(finish(play), 'right');
+  play.until(() => play.squad(play.own)?.state !== 'pushed');
+  if (play.squad(play.own)) assert.ok(gap(play.squad(play.own), play.squad('wall')) >= 0.6);
+});
+
+test('the player hears when a squad pushed back takes orders again', () => {
+  const play = facing(ogres, { x: 7, y: 1.5 });
+  play.game.units[play.game.leaderId].stats.hp = play.game.units[play.game.leaderId].hp = 5000;
+  assert.equal(finish(play), 'right');
+  assert.equal(play.why({ type: 'move', squadId: play.own, to: at(1, 1) }), 'squad_busy');
+  assert.ok(play.until(() => play.seen('ready').length > 0));
+  assert.deepEqual(play.seen('ready'), [{ type: 'ready', squadId: play.own }]);
+  assert.equal(play.why({ type: 'move', squadId: play.own, to: at(1, 1) }), null);
+});
+
+test('a beaten squad cannot take a town for three hours', () => {
+  const play = facing({ order: { type: 'capture', sites: ['shrine'] } }, at(8, 6));
+  play.squad('band').captureTick = play.game.map.tick + 600;
+  play.drop('band', 4.5, 0.5);
+  play.squad('band').order = { type: 'hold' };
+  play.squad('band').home = at(4, 0);
+  play.hours(1);
+  assert.equal(play.game.map.sites.shrine.owner, 'player');
+  play.drop('band', 4.5, 0.5);
+  play.squad('band').captureTick = 0;
+  play.step();
+  play.hours(0.1);
+  assert.equal(play.game.map.sites.shrine.owner, 'enemy');
+});
+
+test('a beaten squad goes to a site of its own to rest, an empty one if it can', () => {
+  const play = facing({ ...giants, order: { type: 'hold' } }, { x: 7, y: 1.5 }, (content) => {
+    content.maps.field.sites.push({ id: 'fort', name: 'Fort', type: 'town', x: 12, y: 0, owner: 'enemy', alignment: 50 });
+  });
+  assert.equal(finish(play), 'left');
+  play.drop(play.own, 1.5, 3.5);
+  play.hours(2.8);
+  assert.equal(play.squad('band').siteId, 'fort');
+  play.hours(16);
+  assert.ok(gap(play.squad('band'), at(7, 1)) < 3, 'rested, it goes back to its post');
+});
+
+test('the second lost battle breaks a squad for good, and pays its spoils', () => {
+  const play = facing({ ...giants, gold: 33 }, at(5, 1), mud);
+  play.do({ type: 'pursue', squadId: play.own, targetId: 'band' });
+  assert.equal(finish(play), 'left');
+  assert.equal(play.squad('band').losses, 1);
+  const { gold } = play.game;
+  play.game.units[play.game.leaderId].stats.str = 60;
+  assert.equal(finish(play), 'left');
+  assert.equal(play.squad('band'), undefined);
+  assert.ok(play.game.map.defeated.includes('band'));
+  assert.equal(play.game.gold, gold + 33);
+  play.step();
+  assert.deepEqual(play.seen('pursuitEnded'), [{ type: 'pursuitEnded', squadId: play.own, targetId: 'band', reason: 'gone' }]);
+});
+
+test('pursuit follows a moving squad, and is refused or ended when it makes no sense', () => {
+  const play = facing({ order: { type: 'patrol', points: [{ x: 7, y: 7 }, { x: 14, y: 7 }] } }, at(5, 1));
+  const chase = (targetId) => play.why({ type: 'pursue', squadId: play.own, targetId });
+  assert.deepEqual([chase('nobody'), chase(play.own), chase('band')], ['not_found', 'bad_value', null]);
+  assert.ok(sim.previewPath(play.content, play.game, play.own, 'band').hours > 0);
+  play.do({ type: 'pursue', squadId: play.own, targetId: 'band' });
+  assert.ok(play.until(() => fights(play) === 1, 6000));
+  assert.equal(play.seen('arrived').filter((event) => event.squadId === play.own).length, 0);
+  const lake = facing({ order: { type: 'hold' } }, at(5, 1));
+  lake.do({ type: 'pursue', squadId: lake.own, targetId: 'band' });
+  lake.drop('band', 11.5, 3.5);
+  lake.squad('band').home = at(11, 3);
+  lake.hours(0.2);
+  assert.equal(lake.seen('pursuitEnded')[0].reason, 'unreachable');
+  assert.deepEqual([lake.squad(lake.own).pursuing, lake.squad(lake.own).state], [null, 'idle']);
+});
+
+test('a new order ends a pursuit', () => {
+  for (const command of [{ type: 'stop' }, { type: 'move', to: at(2, 2) }]) {
+    const play = facing({}, at(4, 1));
+    play.do({ type: 'pursue', squadId: play.own, targetId: 'band' });
+    play.do({ ...command, squadId: play.own });
+    assert.equal(play.squad(play.own).pursuing, null);
+  }
+});
+
+test('a site does not change hands twice within two hours, and a brief loss costs no reputation', () => {
+  const play = facing({ order: { type: 'hold' } }, at(4, 6));
+  play.hours(0.1);
+  assert.equal(play.game.map.sites.town.owner, 'player');
+  const { reputation } = play.game;
+  play.drop(play.own, 1.5, 3.5);
+  play.squad('band').home = at(4, 6);
+  play.drop('band', 4.5, 6.5);
+  play.hours(1.5);
+  assert.equal(play.game.map.sites.town.owner, 'player');
+  play.hours(0.6);
+  assert.equal(play.game.map.sites.town.owner, 'enemy');
+  assert.equal(play.game.reputation, reputation);
+});
+
+test('with its base taken, the enemy gets no reinforcements and does not heal; a commander never does', () => {
+  const play = facing({ order: { type: 'hold' } }, at(5, 5), (content) => void content.maps.field.enemies.push(
+    foe('late', 7, 6, { when: { type: 'time', hour: 9 } }),
+  ));
+  const hurt = (squadId) => {
+    const unit = play.game.map.units[play.game.map.squads[squadId].members[0].unitId];
+    unit.hp = 50;
+    return unit;
+  };
+  const [band, boss] = [hurt('band'), hurt('boss')];
+  play.hours(0.5);
+  assert.ok(band.hp > 50);
+  assert.equal(boss.hp, 50);
+  play.drop('boss', 14.5, 6.5);
+  play.squad('boss').home = at(14, 6);
+  play.drop(play.own, 14.5, 3.5);
+  play.hours(0.1);
+  assert.deepEqual(play.seen('stronghold'), [{ type: 'stronghold', siteId: 'keep' }]);
+  const { hp } = band;
+  play.hours(2);
+  assert.equal(band.hp, hp);
+  assert.equal(play.squad('late'), undefined);
+  play.game.map.sites.keep.owner = 'enemy';
+  play.drop(play.own, 1.5, 3.5);
+  play.hours(0.1);
+  assert.ok(play.squad('late'), 'those held up come when the enemy has it back');
+});
+
+test('a commander speaks before the first blow, and the fight follows, also after a save and load', () => {
+  const talking = () => {
+    const play = facing({ order: { type: 'hold' } }, { x: 14, y: 3.5 }, (content) => {
+      content.story.scenes.speech = { id: 'speech', start: 'a', nodes: { a: { lines: [{ speaker: null, text: 'So.' }, { speaker: null, text: 'You came.' }] } } };
+      content.maps.field.events = [
+        { id: 'speech', once: true, when: { type: 'inBattle', squadId: 'boss' }, effects: [{ type: 'dialogue', sceneId: 'speech' }] },
+        { id: 'other', once: true, when: { type: 'inBattle', squadId: 'band' }, effects: [{ type: 'flag', flag: 'wrong', value: true }] },
+      ];
+    });
+    assert.ok(play.until(() => sim.activity(play.game) === 'dialogue'));
+    return play;
+  };
+  const play = talking();
+  assert.deepEqual([play.game.map.battle.turns, play.game.map.contact.right, play.game.flags], [0, 'boss', {}]);
+  assert.equal(play.step(), false, 'nobody strikes while he speaks');
+  play.do({ type: 'dialogueNext' });
+  const loaded = JSON.parse(JSON.stringify(play.game));
+  assert.deepEqual(sim.validateGame(play.content, loaded), []);
+  sim.issue(play.content, loaded, { type: 'dialogueNext' });
+  assert.equal(sim.activity(loaded), 'battle');
+  sim.step(play.content, loaded);
+  assert.equal(loaded.map.battle.turns, 1);
+});

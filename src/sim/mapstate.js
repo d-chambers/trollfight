@@ -1,9 +1,9 @@
 // The state of the running map: sites, enemy squads, routes, and how it starts and ends.
 
-import { distance, findPath } from './path.js';
+import { distance, findPath, travelTime } from './path.js';
 import { applyEffects, test } from './script.js';
 import { heirOf, paceOf } from './squads.js';
-import { changeGold, changeItem, changeReputation, clamp, emit, nextUnitId, squadOf, unitOf } from './state.js';
+import { changeGold, changeItem, changeReputation, clamp, emit, nextUnitId, shiftReputation, squadOf, unitOf } from './state.js';
 import { gainExp, makeUnit, maxHp, revive } from './units.js';
 
 export const siteDef = (content, mapId, siteId) => content.maps[mapId].sites.find((site) => site.id === siteId);
@@ -32,6 +32,10 @@ export function startMap(content, game, mapId) {
       owner: site.owner,
       found: site.type !== 'hidden' && !site.hiddenUntilFound,
       liberated: site.owner === 'player',
+      siegeTick: null,
+      changedTick: null,
+      lost: 0,
+      fit: null,
     }])),
     units: {},
     squads: {},
@@ -41,6 +45,7 @@ export function startMap(content, game, mapId) {
     spawned: [],
     battle: null,
     contact: null,
+    setbacks: 0,
   };
   emit(game, { type: 'mapStarted', mapId });
   if (def.intro) game.dialogueQueue.push({ sceneId: def.intro, squadId: null });
@@ -105,13 +110,16 @@ export function place(content, game, squadId, side, point, order) {
     state: 'idle',
     facing: side === 'player' ? 'right' : 'left',
     readyTick: 0,
+    captureTick: 0,
+    lastFoe: null,
     siteId: null,
     order,
     home: { ...point },
     orderStep: 0,
     routed: false,
-    reformed: false,
+    losses: 0,
     restingSince: null,
+    pursuing: null,
   };
   emit(game, { type: 'deployed', squadId, side, x: point.x, y: point.y });
   noteSite(content, game, game.map.deployed[squadId]);
@@ -130,6 +138,9 @@ export function noteSite(content, game, squad) {
     if (state.found && gap <= content.rules.map.captureRadius) squad.siteId = site.id;
   }
 }
+
+export const isBoss = (content, game, squadId) =>
+  Boolean(content.maps[game.map.id].enemies.find((entry) => entry.id === squadId)?.boss);
 
 /** @param {import('../core/types.js').EnemySquadDef} def */
 export function spawnSquad(content, game, def) {
@@ -151,11 +162,16 @@ export function spawnSquad(content, game, def) {
   place(content, game, def.id, side, tileCentre(def), { ...def.order });
 }
 
+/** True while the player holds a base that was the enemy's: nobody comes from it, and the enemy cannot heal. */
+export const hasStronghold = (content, game) => content.maps[game.map.id].sites
+  .some((site) => site.type === 'base' && site.owner === 'enemy' && game.map.sites[site.id].owner === 'player');
+
 /** Brings on enemy squads whose moment has come, but not on top of the player. A boss rises where he fell. */
 export function spawnReady(content, game) {
   const { map } = game;
   for (const def of content.maps[map.id].enemies) {
     if (map.spawned.includes(def.id) || (def.when && !test(content, game, def.when))) continue;
+    if (def.when && !def.boss && hasStronghold(content, game)) continue;
     const point = tileCentre(def);
     const crowded = def.when && !def.boss && Object.values(map.deployed).some((squad) =>
       squad.side === 'player' && distance(squad, point) < content.rules.map.spawnClear);
@@ -211,26 +227,55 @@ export function setOwner(content, game, siteId, side, squadId) {
   if (!site || site.owner === side) return;
   const lost = site.owner === 'player' && side === 'enemy';
   const first = side === 'player' && !site.liberated;
+  const def = siteDef(content, map.id, siteId);
+  // A town held for a few hours only is no scandal to lose.
+  const brief = site.changedTick !== null && map.tick - site.changedTick < content.rules.map.briefHours * content.rules.ticksPerHour;
   site.owner = side;
+  site.changedTick = map.tick;
   if (side === 'player') site.liberated = true;
   emit(game, { type: 'siteTaken', siteId, side, squadId, liberated: first });
-  if (lost) changeReputation(game, content.rules.reputation.lostSite);
-  if (first) liberate(content, game, siteDef(content, map.id, siteId), squadId);
+  if (side === 'player' && def.type === 'base' && def.owner === 'enemy') emit(game, { type: 'stronghold', siteId });
+  if (lost && !brief) {
+    const before = game.reputation;
+    shiftReputation(game, content.rules.reputation.lostSite);
+    site.lost = before - game.reputation;
+  } else if (side === 'player' && site.lost > 0) {
+    shiftReputation(game, site.lost); // Taking it back undoes the harm, once per loss.
+    site.lost = 0;
+  }
+  if (first) liberate(content, game, def, squadId);
   for (const squad of Object.values(map.deployed)) if (squad.routed) sendHome(content, game, squad);
+}
+
+/** How well a squad's leader suits a town or temple, and so what freeing it will bring: 'great', 'good' or 'poor'. */
+export function fitFor(content, game, squadId, siteId) {
+  const { fitGreat, fitGood } = content.rules.reputation;
+  const leader = game.units[game.squads[squadId].leaderId];
+  const fit = 100 - Math.abs(leader.alignment - siteDef(content, game.map.id, siteId).alignment) + (leader.charisma - 50) / 2;
+  return fit >= fitGreat ? 'great' : fit >= fitGood ? 'good' : 'poor';
+}
+
+/** Gold a site pays each day in the player's hands. */
+export function siteIncome(content, game, siteId) {
+  const { fit } = game.map.sites[siteId];
+  return Math.round(((siteDef(content, game.map.id, siteId).income ?? 0) * content.rules.economy.fitIncome[fit ?? 'good']) / 100);
 }
 
 function liberate(content, game, def, squadId) {
   const { reputation: rules, conduct } = content.rules;
   game.stats.liberated++;
   if (squadId && def.type !== 'base') {
-    const leader = game.units[game.squads[squadId].leaderId];
-    const fit = 100 - Math.abs(leader.alignment - def.alignment) + (leader.charisma - 50) / 2;
-    const change = fit >= rules.fitGreat ? rules.freedGreat : fit >= rules.fitGood ? rules.freedGood : rules.freedPoor;
-    changeReputation(game, change);
-    if (change > 0) {
+    const fit = fitFor(content, game, squadId, def.id);
+    game.map.sites[def.id].fit = fit;
+    changeReputation(content, game, { great: rules.freedGreat, good: rules.freedGood, poor: rules.freedPoor }[fit]);
+    if (fit !== 'poor') {
+      const leader = game.units[game.squads[squadId].leaderId];
       leader.charisma = clamp(leader.charisma + conduct.freedCharisma, 0, 100);
       leader.alignment = clamp(leader.alignment + conduct.freedAlignment, 0, 100);
     }
+    emit(game, { type: 'freed', siteId: def.id, squadId, fit });
+    const cards = def.type === 'town' ? rules.fitCards[fit] : 0;
+    applyEffects(content, game, Array(cards).fill({ type: 'drawCard' }));
   }
   applyEffects(content, game, def.onLiberate, squadId ? { squadId } : {});
 }
@@ -252,15 +297,15 @@ export function halt(squad) {
   squad.state = 'idle';
 }
 
-/** The site of its side that a squad can reach soonest, or undefined. */
-export function nearestSite(content, game, squad, types) {
+/** The site of its side that a squad can reach soonest, or undefined. `penalty` adds to the time to reach a point. */
+export function nearestSite(content, game, squad, types, penalty = () => 0) {
   const { map } = game;
   const { move } = paceOf(content, game, squadOf(game, squad.id));
   let best;
   for (const def of content.maps[map.id].sites) {
     if (map.sites[def.id].owner !== squad.side || !types.includes(def.type)) continue;
     const point = siteCentre(content, map.id, def.id);
-    const { cost } = findPath(content, map.id, move, squad, point, true);
+    const cost = travelTime(content, map.id, move, squad, point) + penalty(point);
     if (!best || cost < best.cost) best = { id: def.id, point, cost };
   }
   return best;
@@ -290,7 +335,6 @@ export function arriveHome(content, game, squad) {
   }
   Object.assign(squad, {
     routed: false,
-    reformed: true,
     order: { type: 'guard', radius: content.rules.map.reformRadius },
     orderStep: 0,
     home: { x: squad.x, y: squad.y },

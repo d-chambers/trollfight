@@ -106,7 +106,9 @@ function createChecks(content, say) {
   function condition(where, test, map) {
     switch (test?.type) {
       case 'always': case 'reputation': case 'leaderAlignment': case 'gold': case 'time':
-      case 'playerDeployed': case 'leaderDead': case 'battlesFought': case 'inBattle': return;
+      case 'playerDeployed': case 'leaderDead': case 'battlesFought': return;
+      case 'inBattle': return test.squadId === undefined ? undefined : needsSquad(where, test.squadId);
+      case 'armyLiving': return number(where, test.max);
       case 'all': case 'any': return test.of.forEach((part, index) => condition(`${where}.${test.type}[${index}]`, part, map));
       case 'not': return condition(`${where}.not`, test.of, map);
       case 'flag': return typeof test.flag === 'string' ? undefined : say(where, 'flag has no name');
@@ -163,7 +165,10 @@ function createChecks(content, say) {
   function oneEffect(where, effect, map) {
     switch (effect.type) {
       case 'drawCard': case 'win': case 'lose': return;
-      case 'flag': case 'addFlag': return typeof effect.flag === 'string' ? undefined : say(where, 'flag has no name');
+      case 'flag': case 'addFlag':
+        if (typeof effect.flag !== 'string') say(where, 'flag has no name');
+        if (effect.type === 'addFlag') return number(where, effect.amount);
+        return effect.value === undefined ? say(where, 'flag has no value') : undefined;
       case 'reputation': case 'gold': return number(where, effect.amount);
       case 'item': needs('items', where, effect.itemId); return number(where, effect.count);
       case 'card': return needs('cards', where, effect.cardId);
@@ -237,6 +242,7 @@ function checkTables(content, { say, needs, oneOf, number, numbers, effects }) {
     if (battle.type === 'stats') numbers(STATS, `${where}.battle.stats`, battle.stats);
   }
   for (const id of ['road', 'bridge', 'plain']) needs('terrain', 'terrain', id);
+  needs('actions', 'actions', 'cudgel'); // A charmed unit's blow.
   const letters = {};
   for (const [id, terrain] of Object.entries(content.terrain)) {
     const where = `terrain.${id}`;

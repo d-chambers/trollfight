@@ -3,12 +3,18 @@ export const opening = {
   opening: {
     id: 'opening',
     start: 'open',
-    background: 'kitchen_night',
+    background: 'bridge_night',
     music: 'dialogue',
     nodes: {
       open: {
         lines: [
           { speaker: null, text: 'Mudwick Span. Rain, and one lamp lit.' },
+        ],
+        next: 'table',
+      },
+      table: {
+        background: 'kitchen_night',
+        lines: [
           {
             speaker: null,
             text: 'Reeve Dunnock died on Tuesday. She had run the bridge for forty years, and been meaning to fix the step for thirty.',
@@ -121,7 +127,7 @@ export const opening = {
   departure_bridge: {
     id: 'departure_bridge',
     start: 'open',
-    background: 'bridge_night',
+    background: 'bridge_parade',
     music: 'dialogue',
     nodes: {
       open: {

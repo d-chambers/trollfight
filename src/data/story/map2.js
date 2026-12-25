@@ -71,7 +71,7 @@ export const map2 = {
   map2_rush: {
     id: 'map2_rush',
     start: 'open',
-    background: 'hill_farm',
+    background: 'hollowell',
     music: 'dialogue',
     nodes: {
       open: {
@@ -207,7 +207,7 @@ export const map2 = {
   map2_mump: {
     id: 'map2_mump',
     start: 'open',
-    background: 'hill_farm',
+    background: 'rootmarket',
     music: 'dialogue',
     nodes: {
       open: {
@@ -412,7 +412,7 @@ export const map2 = {
   map2_dry_cellar: {
     id: 'map2_dry_cellar',
     start: 'open',
-    background: 'grange_yard',
+    background: 'dry_cellar',
     music: 'dialogue',
     nodes: {
       open: {
@@ -443,7 +443,7 @@ export const map2 = {
   map2_dob: {
     id: 'map2_dob',
     start: 'open',
-    background: 'hill_farm',
+    background: 'hill_lane_dusk',
     music: 'dialogue',
     nodes: {
       open: {
@@ -606,11 +606,18 @@ export const map2 = {
         ],
       },
       release: {
+        background: 'hill_farm',
         lines: [
           {
             speaker: null,
             text: "It takes until dark. People come up from the valleys to give the names, and some of them have to be fetched, and some won't come.",
           },
+        ],
+        next: 'rows',
+      },
+      rows: {
+        background: 'hill_farm_rest',
+        lines: [
           {
             speaker: null,
             text: "Row by row, they lie down in the furrows. Harrow says his brother's himself. Then he asks if somebody would take the hat.",
@@ -620,6 +627,7 @@ export const map2 = {
         next: 'close',
       },
       keep: {
+        background: 'hill_farm',
         lines: [
           { speaker: 'harrow', text: "That's sense. That's all I ever said. You'll be good at this." },
           {
@@ -674,6 +682,7 @@ export const map2 = {
         next: 'laid',
       },
       laid: {
+        background: 'camp_dob',
         lines: [
           {
             speaker: null,
@@ -773,9 +782,15 @@ export const map2 = {
         lines: [
           { speaker: null, text: 'Nothing. The fire shifts. You are about to be ashamed of yourself.' },
           { speaker: 'dob', text: 'Here.', mood: 'pale' },
+        ],
+        next: 'answered',
+      },
+      answered: {
+        background: 'camp_dob_called',
+        lines: [
           {
             speaker: null,
-            text: 'He sits up. He looks at you, politely, like someone waiting to be told which way the kitchen is.',
+            text: 'He gets up. He looks at you, politely, like someone waiting to be told which way the kitchen is.',
           },
           { speaker: 'nettle', text: 'No. No, no. What did you do?', mood: 'alarmed' },
           { speaker: 'pell', text: 'Put it back. Can you put it back?' },
@@ -786,7 +801,7 @@ export const map2 = {
           },
           {
             speaker: null,
-            text: 'Grumma takes the pot off his shoulders. He lets her. He does not ask what was in it.',
+            text: 'He reaches for the pot. Grumma gets to it first. He lets her have it. He does not ask what was in it.',
           },
         ],
         branches: [{ when: { type: 'flag', flag: 'story_isk_joined' }, next: 'isk_go' }],
@@ -999,10 +1014,23 @@ export const map2 = {
       },
       sleep: {
         lines: [{ speaker: null, text: "It gets light in the end. It isn't in any hurry." }],
-        branches: [{ when: { type: 'flag', flag: 'story_dob_called' }, next: 'sleep_called' }],
+        branches: [
+          { when: { type: 'flag', flag: 'story_dob_called' }, next: 'sleep_called' },
+          { when: { type: 'flag', flag: 'story_isk_joined' }, next: 'sleep_grave' },
+        ],
         next: 'sleep_paid',
       },
+      sleep_grave: {
+        background: 'hill_grave',
+        lines: [
+          {
+            speaker: null,
+            text: 'In the morning there is a square hole on the hill, with a view. Isk has been up since three, getting the corners right.',
+          },
+        ],
+      },
       sleep_paid: {
+        background: 'camp_hills',
         lines: [
           {
             speaker: null,

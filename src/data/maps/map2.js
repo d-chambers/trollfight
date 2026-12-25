@@ -1,6 +1,6 @@
 // The Turnip Hills. Design notes in docs/GDD.md section 10.
 import { terrain, overlay } from './map2_terrain.js';
-import { line, site, buried, scene, gold, item, freed, deadlines } from './helpers.js';
+import { line, site, buried, scene, gold, item, freed, deadlines, watch, sortie, relief, lastMarch } from './helpers.js';
 
 const bead = (id) => ({ accessory: id });
 const once = (id, when, ...effects) => ({ id, when, effects, once: true });
@@ -8,7 +8,7 @@ const all = (...of) => ({ type: 'all', of });
 
 export const map2 = {
   id: 'map2', name: 'The Turnip Hills',
-  briefing: 'Cross the hills to Harrow Grange and relieve Marshal Harrow of it. Not every town here will be pleased to see you.',
+  briefing: 'Cross the hills to Harrow Grange and relieve Marshal Harrow of it. Raiders are already on the road to Stygate, so leave a strong squad there before you send the rest.',
   width: 56, height: 36, terrain, overlay, theme: 'hills', music: 'map2', startHour: 8,
   sites: [
     site('sty_gate', 4, 18, 'player', { income: 150 }),
@@ -36,7 +36,7 @@ export const map2 = {
     { id: 'turnip_toll', name: 'Borrowed Bridge Guard', x: 28.5, y: 8.5, order: { type: 'guard', radius: 4 }, gold: 170, members: line(8, ['tollwarden', 0, 1], ['tollwarden', 0, 0], ['mudcaller', 2, 0, bead('sky_bead')], ['mudcaller', 2, 1, bead('rime_bead')], ['souptender', 2, 2]) },
     { id: 'first_wagon', name: 'First Wagon', x: 51.5, y: 17.5, order: { type: 'capture', sites: ['fallow_cross', 'cider_end', 'good_spade', 'rootmarket', 'sty_gate'] }, when: { type: 'time', day: 2, hour: 8 }, gold: 180, members: line(8, ['pale_guard', 0, 2], ['bonewagon', 0, 0], ['candlebearer', 2, 1], ['mourner', 2, 0]) },
     { id: 'cider_giant', name: 'Cider End Giant', x: 30.5, y: 30.5, order: { type: 'guard', radius: 3 }, gold: 190, drops: ['sharp_onion'], members: line(9, ['paradesman', 0, 2], ['barrow_giant', 0, 0], ['drummer', 2, 1], ['slinger', 2, 0]) },
-    { id: 'fist_club', name: 'The Wrestling Club', x: 51.5, y: 17.5, order: { type: 'capture', sites: ['stooped_oak', 'lesser_turnip', 'hollowell', 'sty_gate'] }, when: { type: 'time', day: 2, hour: 16 }, tactic: 'strong', gold: 190, members: line(9, ['stonefist', 0, 1], ['stonefist', 0, 0], ['paradesman', 0, 2], ['souptender', 2, 1], ['drummer', 2, 2]) },
+    { id: 'fist_club', name: 'The Wrestling Club', x: 51.5, y: 17.5, order: { type: 'capture', sites: ['stooped_oak', 'lesser_turnip', 'hollowell', 'sty_gate'] }, when: { type: 'time', day: 3, hour: 8 }, tactic: 'strong', gold: 190, members: line(9, ['stonefist', 0, 1], ['stonefist', 0, 0], ['paradesman', 0, 2], ['souptender', 2, 1], ['drummer', 2, 2]) },
     { id: 'high_watch', name: 'High Watch', x: 39.5, y: 10.5, order: { type: 'hunt', target: 'leader' }, when: { type: 'any', of: [{ type: 'siteOwner', siteId: 'fallow_cross', side: 'player' }, { type: 'siteOwner', siteId: 'stooped_oak', side: 'player' }, { type: 'time', day: 3, hour: 8 }] }, tactic: 'leader', gold: 200, members: line(9, ['duskblade', 0, 2], ['gloomgriff', 0, 0], ['slinger', 2, 1], ['souptender', 2, 2]) },
     { id: 'fallow_steady', name: 'Fallow Cross Steady', x: 41.5, y: 21.5, order: { type: 'guard', radius: 3 }, gold: 200, members: line(9, ['pale_guard', 0, 1], ['pale_guard', 0, 0], ['pale_guard', 0, 2], ['candlebearer', 2, 1], ['mourner', 2, 0]) },
     { id: 'harrow_guard', name: 'The Grange', x: 51.5, y: 17.5, order: { type: 'hold' }, boss: true, gold: 500, drops: ['pier_maul'], members: line(10, ['harrow', 0, 1], ['tollwarden', 0, 0], ['tollwarden', 0, 2], ['candlebearer', 2, 1], ['drummer', 2, 0]) },
@@ -47,14 +47,20 @@ export const map2 = {
     once('dob', { type: 'time', day: 2, hour: 18 }, scene('map2_dob')),
     once('choir_seen', { type: 'time', day: 1, hour: 20 }, { type: 'message', text: 'Something is singing at Fallow Cross. It is coming to find you.' }),
     once('wagon_seen', { type: 'time', day: 2, hour: 8 }, { type: 'message', text: 'A bonewagon has left Harrow Grange by the south road.' }),
-    once('club_seen', { type: 'time', day: 2, hour: 16 }, { type: 'message', text: 'The Wrestling Club has left Harrow Grange by the north road.' }),
+    once('club_seen', { type: 'time', day: 3, hour: 8 }, { type: 'message', text: 'The Wrestling Club has left Harrow Grange by the north road.' }),
     once('griff_tamed', all({ type: 'squadDefeated', squadId: 'wild_griff' }, { type: 'reputation', min: 50 }), { type: 'recruitClass', class: 'gloomgriff', level: 8 }, { type: 'message', text: 'The gloomgriff has decided you are hers.' }),
     once('strays_join', all({ type: 'squadDefeated', squadId: 'strays' }, { type: 'reputation', min: 45 }), { type: 'recruitClass', class: 'ragemaw', level: 6 }, { type: 'message', text: 'One of the strays asks what is in the pot, and stays.' }),
-    once('boss', { type: 'squadNear', siteId: 'harrow_grange', radius: 3 }, scene('map2_boss')),
+    once('boss', { type: 'inBattle', squadId: 'harrow_guard' }, scene('map2_boss')),
+    sortie('turnip_toll', 'hollowell', 2, 'The toll at Lesser Turnip has packed up its table and is walking to Hollowell.'),
+    sortie('cider_giant', 'rootmarket', 3, 'Something large has left Cider End. It is going to Rootmarket.'),
+    watch('sty_gate', 'Stygate'),
+    relief('map2_early', { left: 12, level: 7, classes: ['tollwarden', 'tollwarden', 'slinger', 'souptender'], money: 500 }),
+    relief('map2_late', { day: 7, level: 9, classes: ['tollwarden', 'stonefist', 'thornbow', 'souptender'], money: 700 }),
+    ...lastMarch('harrow_guard', 'sty_gate', 'Marshal Harrow', 12),
   ],
   goals: [
     { text: 'Defeat Marshal Harrow', when: { type: 'squadDefeated', squadId: 'harrow_guard' } },
-    { text: 'Hold four towns', when: { type: 'sitesOwned', side: 'player', min: 5 } },
+    { text: 'Optional: hold four towns or temples', when: { type: 'sitesOwned', side: 'player', min: 5 } },
   ],
   win: { type: 'squadDefeated', squadId: 'harrow_guard' },
   lose: { type: 'siteOwner', siteId: 'sty_gate', side: 'enemy' },

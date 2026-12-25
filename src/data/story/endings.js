@@ -3,7 +3,7 @@ export const endings = {
   ending_hearth: {
     id: 'ending_hearth',
     start: 'open',
-    background: 'standing_court',
+    background: 'court_roll',
     music: 'ending_hearth',
     nodes: {
       open: {
@@ -13,6 +13,12 @@ export const endings = {
             speaker: null,
             text: "There's a gap on the end of the fourth row. She looks at it. Then she holds the paper out at arm's length, and reads you the next.",
           },
+        ],
+        next: 'queue',
+      },
+      queue: {
+        background: 'court_queue',
+        lines: [
           {
             speaker: null,
             text: 'They come up the white road all that day and the next, from Soakham and Hollowell and Coldkettle. They have brought names, and sandwiches.',
@@ -122,6 +128,7 @@ export const endings = {
         next: 'last',
       },
       last: {
+        background: 'court_empty',
         lines: [
           {
             speaker: null,
@@ -140,6 +147,7 @@ export const endings = {
         choices: [{ id: 'say', text: '"Osk Underspan. You\'re paid up. Cross over."', next: 'say' }],
       },
       say: {
+        background: 'court_empty_dawn',
         effects: [{ type: 'dialogue', sceneId: 'ending_hearth_home' }],
         lines: [
           {
@@ -269,7 +277,7 @@ export const endings = {
   ending_crown_bridge: {
     id: 'ending_crown_bridge',
     start: 'open',
-    background: 'bridge_night',
+    background: 'bridge_crown',
     music: 'ending_crown',
     nodes: {
       open: {
@@ -290,19 +298,30 @@ export const endings = {
   ending_ashes: {
     id: 'ending_ashes',
     start: 'open',
-    background: 'standing_court',
+    background: 'court_roll',
     music: 'ending_ashes',
     nodes: {
       open: {
         lines: [
           { speaker: 'white_king', text: "Oh. You didn't let me finish." },
+        ],
+        next: 'fallen',
+      },
+      fallen: {
+        background: 'court_fallen',
+        lines: [
           {
             speaker: null,
             text: 'Eleven hundred trolls lie down at once. It makes a sound like snow coming off a roof.',
           },
+        ],
+        next: 'hall',
+      },
+      hall: {
+        lines: [
           {
             speaker: null,
-            text: 'He looks along the empty hall, and moves his lips, and gets as far as the third name. Then he lies down too, on the end of the row.',
+            text: 'He looks along the rows, and moves his lips, and gets as far as the third name. Then he lies down too, on the end of the row.',
           },
           { speaker: 'grumma', text: "Which one was he? They've all... I can't see which one's mine.", mood: 'grim' },
           {
@@ -318,6 +337,7 @@ export const endings = {
         next: 'after',
       },
       harvest: {
+        background: 'hill_farm_rest',
         lines: [
           {
             speaker: null,
@@ -327,6 +347,7 @@ export const endings = {
         next: 'after',
       },
       after: {
+        background: 'white_road',
         lines: [
           {
             speaker: 'hodd',
@@ -388,6 +409,12 @@ export const endings = {
             speaker: null,
             text: 'People move off the roads. One family takes a hill, another an island. A bridge needs someone on both sides of it.',
           },
+        ],
+        next: 'lamp',
+      },
+      lamp: {
+        background: 'bridge_lamp',
+        lines: [
           {
             speaker: null,
             text: 'Mudwick Span. Rain. The step is loose. You light the lamp, because somebody might want to cross.',

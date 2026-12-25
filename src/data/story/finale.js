@@ -266,7 +266,7 @@ export const finale = {
   finale_outro: {
     id: 'finale_outro',
     start: 'open',
-    background: 'standing_court',
+    background: 'court_roll',
     music: 'dialogue',
     nodes: {
       open: {

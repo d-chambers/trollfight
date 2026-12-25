@@ -1,6 +1,6 @@
 // What enemy and neutral squads decide to do. Rules: docs/GDD.md section 6.
 
-import { halt, nearestSite, siteCentre, tileCentre, walkTo } from './mapstate.js';
+import { halt, isBoss, nearestSite, siteCentre, tileCentre, walkTo } from './mapstate.js';
 import { distance } from './path.js';
 import { membersOf, squadOf } from './state.js';
 import { maxHp } from './units.js';
@@ -28,32 +28,47 @@ function closest(squads, measure, limit) {
 /** Chooses what a squad does next. Called once an hour, on arrival, after a battle and when sites change hands. */
 export function decide(content, game, squad) {
   if (squad.side === 'player' || squad.routed || squad.state === 'pushed') return;
-  // Holding means coming straight back after being driven off.
+  if (!isBoss(content, game, squad.id) && fallBack(content, game, squad)) return;
+  // Holding means going back to the post after being driven off.
   if (squad.order.type === 'hold') return go(content, game, squad, squad.home);
-  if (fallBack(content, game, squad)) return;
   ({ guard, patrol, capture, hunt })[squad.order.type](content, game, squad);
 }
 
-/** A battered squad rests at the nearest site its side owns, or where it stands. True while it does. */
+/**
+ * A battered squad rests at a site its side owns, or where it stands. One that was just beaten always does,
+ * at least until it may capture again. True while it rests.
+ */
 function fallBack(content, game, squad) {
   const { fleeBelow, fleeUntil, restHours } = content.rules.map;
-  if (content.maps[game.map.id].enemies.find((entry) => entry.id === squad.id)?.boss) return false;
+  const { tick } = game.map;
+  const beaten = squad.captureTick > tick;
   const health = healthOf(content, game, squad.id);
   if (squad.restingSince === null) {
-    if (health >= fleeBelow) return false;
-    squad.restingSince = game.map.tick;
+    if (!beaten && health >= fleeBelow) return false;
+    squad.restingSince = tick;
   }
-  const refuge = nearestSite(content, game, squad, ['base', 'town', 'temple']);
-  const arrived = !refuge || distance(squad, refuge.point) <= CLOSE;
+  const refuge = refugeOf(content, game, squad);
+  const arrived = !refuge || distance(squad, refuge) <= CLOSE;
   // The clock for the longest rest starts on arrival.
-  if (!arrived) squad.restingSince = game.map.tick;
-  if (health >= fleeUntil || game.map.tick - squad.restingSince >= restHours * content.rules.ticksPerHour) {
+  if (!arrived) squad.restingSince = tick;
+  if (!beaten && (health >= fleeUntil || tick - squad.restingSince >= restHours * content.rules.ticksPerHour)) {
     squad.restingSince = null;
     return false;
   }
   if (arrived) halt(squad);
-  else go(content, game, squad, refuge.point);
+  else go(content, game, squad, refuge);
   return true;
+}
+
+/** Where to rest: the owned site soonest reached, but rather not a crowded one or one behind whoever beat it. */
+function refugeOf(content, game, squad) {
+  const { crowdPenalty, captureRadius } = content.rules.map;
+  const others = Object.values(game.map.deployed).filter((other) => other.side === squad.side && other !== squad);
+  const foe = game.map.deployed[squad.lastFoe];
+  return nearestSite(content, game, squad, ['base', 'town', 'temple'], (point) => {
+    const crowd = others.filter((other) => distance(other.path.at(-1) ?? other, point) <= captureRadius).length;
+    return crowdPenalty * (crowd + (foe && distance(foe, point) < distance(squad, point) ? 1 : 0));
+  })?.point;
 }
 
 /** Walks to a point, or stands still when it is there already or there is no way. */

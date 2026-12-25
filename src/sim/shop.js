@@ -21,6 +21,8 @@ export const sellPrice = (content, game, itemId) =>
 
 export const reviveCost = (content, game, unitId) => game.units[unitId].level * content.rules.economy.reviveCostPerLevel;
 
+const livingIn = (game) => Object.values(game.units).filter((unit) => unit.hp > 0);
+
 /** What can be bought and hired in camp, or at a site. Prices are final. */
 export function trade(content, game, siteId) {
   const { rules } = content;
@@ -28,11 +30,15 @@ export function trade(content, game, siteId) {
   const isCamp = !site || site.type === 'base';
   const items = isCamp ? forCamp(rules.campShop, game) : site.shop ?? [];
   const hires = isCamp ? forCamp(rules.campHire, game) : site.hire ?? [];
-  const level = Math.max(1, game.units[game.leaderId].level - rules.economy.hireLevelBelow);
+  // Recruits come a little below the army they join.
+  const living = livingIn(game);
+  const average = living.reduce((sum, unit) => sum + unit.level, 0) / Math.max(1, living.length);
+  const level = Math.max(1, Math.round(average) - rules.economy.hireLevelBelow);
+  const percent = rules.economy.fitHire[(site && game.map.sites[siteId].fit) ?? 'good'];
   return {
     items: items.map((itemId) => ({ itemId, buy: buyPrice(content, game, itemId) })),
     hires: hires.map((classId) => ({
-      classId, level, cost: content.classes[classId].hireCost + rules.economy.hirePerLevel * (level - 1),
+      classId, level, cost: Math.round(((content.classes[classId].hireCost + rules.economy.hirePerLevel * (level - 1)) * percent) / 100),
     })),
   };
 }
@@ -80,7 +86,7 @@ export function planHire(content, game, { classId, siteId }) {
   if (problem) return problem;
   const offer = trade(content, game, siteId).hires.find((entry) => entry.classId === classId);
   if (!offer) return 'not_sold_here';
-  if (Object.keys(game.units).length >= content.rules.maxUnits) return 'army_full';
+  if (livingIn(game).length >= content.rules.maxUnits) return 'army_full';
   if (game.gold < offer.cost) return 'not_enough_gold';
   return () => {
     changeGold(game, -offer.cost);

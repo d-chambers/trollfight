@@ -1,15 +1,18 @@
 // One tick of the running map: clock, wages, healing, movement, sites, events, contact. Rules: docs/GDD.md section 5.
 
-import { decide } from './ai.js';
-import { concludeBattle, meet } from './contact.js';
-import { arriveHome, finishMap, halt, noteSite, sendHome, setOwner, siteDef, spawnReady } from './mapstate.js';
+import { decide, healthOf } from './ai.js';
+import { areOpposed, concludeBattle, meet } from './contact.js';
+import { arriveHome, finishMap, halt, hasStronghold, isBoss, noteSite, sendHome, setOwner, siteDef, spawnReady, siteIncome, walkTo } from './mapstate.js';
 import { distance, speedAt } from './path.js';
 import { applyEffects, test } from './script.js';
 import { costOf, paceOf } from './squads.js';
-import { changeGold, changeReputation, clockOf, emit, membersOf, squadHolding, squadOf } from './state.js';
+import { changeGold, clockOf, emit, membersOf, setback, squadHolding, squadOf } from './state.js';
 import { maxHp, revive } from './units.js';
 
+// Ticks between looks at what moves too slowly to need one every tick. A squad covers at most 0.2 tiles in CHECK_EVERY.
 const HEAL_EVERY = 10;
+const CHECK_EVERY = 5;
+const FOLLOW_EVERY = 20;
 
 export function tickMap(content, game) {
   const { map } = game;
@@ -17,7 +20,10 @@ export function tickMap(content, game) {
   if (map.tick % content.rules.ticksPerHour === 0) strikeHour(content, game);
   if (map.tick % HEAL_EVERY === 0) heal(content, game);
   // A squad may leave the map while another one moves.
-  for (const squad of Object.values(map.deployed)) if (map.deployed[squad.id]) advance(content, game, squad);
+  for (const squad of Object.values(map.deployed)) {
+    if ((squad.path.length > 0 || squad.routed || squad.pursuing) && map.deployed[squad.id]) advance(content, game, squad);
+  }
+  if (map.tick % CHECK_EVERY !== 0) return;
   takeSites(content, game);
   think(content, game);
   checkEvents(content, game);
@@ -46,7 +52,7 @@ function strikeHour(content, game) {
   if (hour === 0) {
     game.stats.days++;
     for (const deadline of content.maps[game.map.id].deadlines ?? []) {
-      if (deadline.day === day) changeReputation(game, deadline.reputation);
+      if (deadline.day === day) setback(content, game, deadline.reputation);
     }
   }
   if (hour === rules.dawnHour) emit(game, { type: 'dawn', day });
@@ -61,7 +67,7 @@ export function upkeep(content, game) {
   const { map } = game;
   if (!map) return { income: 0, upkeep: 0 };
   const income = content.maps[map.id].sites
-    .reduce((sum, site) => sum + (map.sites[site.id].owner === 'player' ? site.income ?? 0 : 0), 0);
+    .reduce((sum, site) => sum + (map.sites[site.id].owner === 'player' ? siteIncome(content, game, site.id) : 0), 0);
   const cost = Object.values(map.deployed)
     .filter((squad) => squad.side === 'player')
     .reduce((sum, { id }) => sum + Math.ceil((costOf(content, game, game.squads[id]) * content.rules.economy.upkeepPercent) / 100), 0);
@@ -75,7 +81,7 @@ function payDay(content, game) {
   emit(game, { type: 'income', amount: income, upkeep: wages });
   changeGold(game, income - wages);
   if (!short) return;
-  changeReputation(game, content.rules.reputation.unpaid);
+  setback(content, game, content.rules.reputation.unpaid);
   const spared = squadHolding(game, game.leaderId)?.id;
   for (const squad of Object.values(game.map.deployed)) {
     if (squad.side !== 'player' || squad.id === spared) continue;
@@ -99,14 +105,15 @@ function heal(content, game) {
     unit.hp = Math.min(full, unit.hp + Math.floor(perTick * map.tick) - Math.floor(perTick * (map.tick - HEAL_EVERY)));
   };
   const away = new Set();
+  const enemyPercent = hasStronghold(content, game) ? 0 : enemyHealPerHour;
   for (const squad of Object.values(map.deployed)) {
     const units = membersOf(game, squadOf(game, squad.id));
     if (squad.side === 'player') for (const { id } of units) away.add(id);
     if (squad.state !== 'idle' || squad.routed) continue;
-    let percent = squad.side === 'player' ? 0 : enemyHealPerHour;
-    if (squad.siteId && map.sites[squad.siteId].owner === squad.side) {
-      percent = Math.max(percent, healPerHour[siteDef(content, map.id, squad.siteId).type]);
-    }
+    let percent = 0;
+    // What is done to a commander stays done.
+    if (squad.side !== 'player') percent = isBoss(content, game, squad.id) ? 0 : enemyPercent;
+    else if (squad.siteId && map.sites[squad.siteId].owner === 'player') percent = healPerHour[siteDef(content, map.id, squad.siteId).type];
     if (percent > 0) for (const unit of units) mend(unit, percent);
   }
   for (const unit of Object.values(game.units)) if (!away.has(unit.id)) mend(unit, healPerHour.base);
@@ -116,18 +123,51 @@ function heal(content, game) {
 
 function advance(content, game, squad) {
   const pushed = squad.state === 'pushed';
+  if (squad.pursuing && !follow(content, game, squad)) return;
   if (squad.path.length > 0) {
     move(content, game, squad);
     noteSite(content, game, squad);
     if (squad.path.length > 0) return;
     halt(squad);
-  } else if (!squad.routed) return;
+    if (squad.pursuing) return; // It looks again for its quarry on the next tick.
+    if (pushed) stopSliding(content, game, squad);
+  }
   if (squad.routed) return pushed ? sendHome(content, game, squad) : arriveOrLeave(content, game, squad);
   if (!pushed) emit(game, { type: 'arrived', squadId: squad.id, siteId: squad.siteId });
   decide(content, game, squad);
 }
 
-/** Walks along the path for one tick. The ground under the squad sets the pace. */
+/** Keeps a squad on the heels of the one it pursues. False when that has come to an end. */
+function follow(content, game, squad) {
+  const target = game.map.deployed[squad.pursuing];
+  if (target && squad.path.length > 0 && game.map.tick % FOLLOW_EVERY !== 0) return true;
+  if (target && walkTo(content, game, squad, target)) return true;
+  emit(game, { type: 'pursuitEnded', squadId: squad.id, targetId: squad.pursuing, reason: target ? 'unreachable' : 'gone' });
+  squad.pursuing = null;
+  halt(squad);
+  return false;
+}
+
+/** A squad that has been pushed back gets a moment to find its feet, and then takes orders again. */
+function stopSliding(content, game, squad) {
+  squad.readyTick = game.map.tick + content.rules.map.recoverHours * content.rules.ticksPerHour;
+  if (squad.side === 'player' && !squad.routed) emit(game, { type: 'ready', squadId: squad.id });
+}
+
+/** True when a step would take a squad into, or past, an opponent. Stepping away is always possible. */
+function isBlocked(content, game, squad, to) {
+  const { blockRadius } = content.rules.map;
+  const { deployed } = game.map;
+  for (const id in deployed) {
+    const other = deployed[id];
+    if (!areOpposed(squad, other)) continue;
+    const gap = distance(to, other);
+    if (gap < blockRadius && gap < distance(squad, other)) return true;
+  }
+  return false;
+}
+
+/** Walks along the path for one tick, or waits while an opponent bars the way. A slide ends there. The ground under the squad sets the pace. */
 function move(content, game, squad) {
   const { pushSpeed, stuckSpeed } = content.rules.map;
   const { move: type, speed } = paceOf(content, game, squadOf(game, squad.id));
@@ -137,15 +177,16 @@ function move(content, game, squad) {
   while (left > 0 && squad.path.length > 0) {
     const [next] = squad.path;
     const gap = distance(squad, next);
-    if (!pushed && Math.abs(next.x - squad.x) > 1e-3) squad.facing = next.x > squad.x ? 'right' : 'left';
-    if (gap <= left) {
-      squad.x = next.x;
-      squad.y = next.y;
-      squad.path.shift();
-    } else {
-      squad.x += ((next.x - squad.x) * left) / gap;
-      squad.y += ((next.y - squad.y) * left) / gap;
+    const share = gap <= left ? 1 : left / gap;
+    const to = share === 1 ? next : { x: squad.x + (next.x - squad.x) * share, y: squad.y + (next.y - squad.y) * share };
+    if (isBlocked(content, game, squad, to)) {
+      if (pushed) squad.path = [];
+      return;
     }
+    if (!pushed && Math.abs(next.x - squad.x) > 1e-3) squad.facing = next.x > squad.x ? 'right' : 'left';
+    squad.x = to.x;
+    squad.y = to.y;
+    if (share === 1) squad.path.shift();
     left -= gap;
   }
 }
@@ -162,19 +203,36 @@ function arriveOrLeave(content, game, squad) {
 
 function takeSites(content, game) {
   const { map } = game;
-  const present = Object.values(map.deployed).filter((squad) => squad.state !== 'pushed' && !squad.routed);
+  const squads = Object.values(map.deployed);
+  const isPresent = (squad) => squad.state !== 'pushed' && !squad.routed;
+  const besieged = new Set();
   let changed = false;
-  for (const squad of present) {
-    if (!squad.siteId || squad.side === 'neutral') continue;
-    const { owner } = map.sites[squad.siteId];
-    if (owner === squad.side) continue;
+  for (const squad of squads) {
+    if (!squad.siteId) continue;
+    const { owner, changedTick } = map.sites[squad.siteId];
+    if (owner === squad.side || squad.side === 'neutral' || !isPresent(squad) || squad.captureTick > map.tick) continue;
     const site = siteDef(content, map.id, squad.siteId);
     if (site.type === 'hidden') continue;
     const centre = { x: site.x + 0.5, y: site.y + 0.5 };
-    if (present.some((other) => other.side === owner && distance(other, centre) <= content.rules.map.contactRadius)) continue;
+    if (squads.some((other) => other.side === owner && isPresent(other) && distance(other, centre) <= content.rules.map.contactRadius)) continue;
+    // The player's base does not fall at once: there are siegeHours to get somebody there.
+    if (site.type === 'base' && owner === 'player') {
+      // A siege takes fit troops, unless the commander leads it himself.
+      if (!isBoss(content, game, squad.id) && healthOf(content, game, squad.id) < content.rules.map.siegeHealth) continue;
+      const state = map.sites[squad.siteId];
+      besieged.add(squad.siteId);
+      if (state.siegeTick === null) {
+        state.siegeTick = map.tick;
+        emit(game, { type: 'siege', siteId: squad.siteId, squadId: squad.id });
+      }
+      if (map.tick - state.siegeTick < content.rules.map.siegeHours * content.rules.ticksPerHour) continue;
+    } else if (changedTick !== null && map.tick - changedTick < content.rules.map.settleHours * content.rules.ticksPerHour) {
+      continue; // It has only just changed hands.
+    }
     setOwner(content, game, squad.siteId, squad.side, squad.id);
     changed = true;
   }
+  for (const [id, state] of Object.entries(map.sites)) if (!besieged.has(id)) state.siegeTick = null;
   if (changed) for (const squad of Object.values(map.deployed)) decide(content, game, squad);
 }
 
@@ -183,7 +241,7 @@ function think(content, game) {
   const { map } = game;
   map.spawned.forEach((id, index) => {
     const squad = map.deployed[id];
-    if (squad && (map.tick + index * 7) % content.rules.ticksPerHour === 0) decide(content, game, squad);
+    if (squad && (map.tick + index * CHECK_EVERY) % content.rules.ticksPerHour === 0) decide(content, game, squad);
   });
 }
 

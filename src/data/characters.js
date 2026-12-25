@@ -15,7 +15,7 @@ const numbers = {
   olm: { level: 13, alignment: 55, charisma: 30, luck: 50, stats: { hp: 40, agi: -3 }, canLead: false },
   marrable: { level: 5, alignment: 45, charisma: 70, luck: 50, stats: {} },
   harrow: { level: 11, alignment: 42, charisma: 72, luck: 50, stats: { hp: 30, str: 2, agi: -3 } },
-  linnet: { level: 17, alignment: 38, charisma: 74, luck: 50, stats: { agi: 4, dex: 4, hp: -10 } },
+  linnet: { level: 15, alignment: 38, charisma: 74, luck: 50, stats: { agi: 4, dex: 4, hp: -10 } },
   prim: { level: 17, alignment: 45, charisma: 66, luck: 50, stats: { int: 6, str: -4 } },
   white_king: { level: 18, alignment: 50, charisma: 90, luck: 50, stats: {} },
 };

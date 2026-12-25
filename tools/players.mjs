@@ -12,17 +12,17 @@ const TACTICS = ['best', 'strong', 'weak', 'leader'];
 
 /**
  * hours: between decisions. rest, resume: health percent at which a squad goes to heal, and sets out again.
- * guard: squads always at the base. watch: distance at which an approaching enemy counts as a threat to it.
+ * guard: squads always at the base; rotate: they take turns, day by day, or the same one stays all map. watch: distance at which an approaching enemy counts as a threat to it.
  * group: squads sent at one target. nerve: strength of defenders accepted, as a share of ours. towns: share wanted before
  * the commander. spend: share of gold spent in camp. purse: gold kept back on the map. whim: percent chance of an odd choice.
  */
 export const STYLES = {
   // Knows the game: scouts strength, guards the base, rotates, promotes, revives.
-  cautious: { hours: 1, rest: 60, resume: 90, guard: 1, watch: 14, group: 2, nerve: 1.1, towns: 0.8, spend: 0.8, purse: 300, whim: 5, cards: 'losing', retreat: true, revive: true, tactic: 'best' },
+  cautious: { hours: 1, rest: 60, resume: 90, guard: 1, rotate: true, watch: 14, group: 2, nerve: 1.1, towns: 0.8, spend: 0.8, purse: 300, whim: 5, cards: 'losing', retreat: true, revive: true, tactic: 'best' },
   // Knows the game and is in a hurry.
-  aggressive: { hours: 1, rest: 40, resume: 75, guard: 0, watch: 10, group: 2, nerve: 1.8, towns: 0.35, spend: 0.8, purse: 100, whim: 10, cards: 'always', retreat: false, revive: false, tactic: 'strong' },
+  aggressive: { hours: 1, rest: 40, resume: 75, guard: 0, rotate: true, watch: 10, group: 2, nerve: 1.8, towns: 0.35, spend: 0.8, purse: 100, whim: 10, cards: 'always', retreat: false, revive: false, tactic: 'strong' },
   // First time: does what the tutorial says, looks up now and then, and never compares strength.
-  naive: { hours: 3, rest: 40, resume: 70, guard: 1, watch: 7, group: 1, nerve: 99, towns: 0.6, spend: 0.5, purse: 200, whim: 25, cards: 'sometimes', retreat: false, revive: true, tactic: 'best' },
+  naive: { hours: 3, rest: 40, resume: 70, guard: 1, rotate: false, watch: 7, group: 1, nerve: 99, towns: 0.6, spend: 0.5, purse: 200, whim: 25, cards: 'sometimes', retreat: false, revive: true, tactic: 'best' },
 };
 
 const centre = ({ x, y }) => ({ x: x + 0.5, y: y + 0.5 });
@@ -35,6 +35,8 @@ function createPlayer(content, game, style, rng) {
   const asked = new Set();
   const tally = { actions: 0, refused: 0, use: {} };
   let lastMorning = 1;
+  // Whose turn it is to stand at the base.
+  let duty = pick(rng, [0, 1, 2, 3]);
 
   const attempt = (command) => sim.issue(content, game, command).ok;
   const must = (command) => {
@@ -47,10 +49,10 @@ function createPlayer(content, game, style, rng) {
   const share = (unit) => Math.min(1, unit.hp / unit.stats.hp);
   const average = (units) => (units.length === 0 ? 0 : (100 * units.reduce((sum, unit) => sum + share(unit), 0)) / units.length);
   const healthOf = (squadId) => average(unitsOf(squadId));
-  /** Health of the living alone: the dead do not improve with waiting. A lone survivor is not ready. */
+  /** Health of the living alone: the dead do not improve with waiting. Fewer than three slots are not a squad. */
   const fitness = (squadId) => {
     const living = unitsOf(squadId).filter((unit) => unit.hp > 0);
-    return living.length < Math.min(2, unitsOf(squadId).length) ? 0 : average(living);
+    return living.reduce((sum, unit) => sum + content.classes[unit.class].size, 0) < 3 ? 0 : average(living);
   };
   const strengthOf = (squadId) => unitsOf(squadId)
     .reduce((sum, unit) => sum + (unit.level + 6) * content.classes[unit.class].size * share(unit), 0);
@@ -126,7 +128,7 @@ function createPlayer(content, game, style, rng) {
     return worth(rows[2]) >= worth(rows[0]) ? 2 : 0;
   }
 
-  /** Clears the fallen out of a squad, and lets go of the ordinary ones when the army is nearly full. */
+  /** Clears the fallen out of a squad, and finds it a new leader if it needs one. */
   function buryDead(squad) {
     const isDead = ({ unitId }) => game.units[unitId].hp <= 0;
     if (isDead({ unitId: squad.leaderId })) {
@@ -135,8 +137,15 @@ function createPlayer(content, game, style, rng) {
     const dead = squad.members.filter(isDead).map(({ unitId }) => unitId);
     // The leader goes last: a squad cannot lose one while it has others.
     for (const unitId of [...dead.filter((id) => id !== squad.leaderId), ...dead]) attempt({ type: 'removeUnit', unitId });
-    if (Object.keys(game.units).length < content.rules.maxUnits - 5) return;
-    for (const unitId of dead) if (!game.units[unitId].character) attempt({ type: 'dismiss', unitId });
+  }
+
+  /** The dead fill places in the army, so ordinary ones are let go when it is nearly full. */
+  function dismissDead() {
+    const placed = new Set(Object.values(game.squads).flatMap((squad) => squad.members.map(({ unitId }) => unitId)));
+    for (const unit of Object.values(game.units)) {
+      if (Object.keys(game.units).length < content.rules.maxUnits - 8) return;
+      if (unit.hp <= 0 && !unit.character && !placed.has(unit.id)) attempt({ type: 'dismiss', unitId: unit.id });
+    }
   }
 
   /** Fills gaps in squads from the reserve, hiring when it is empty, then makes new squads of what is left. */
@@ -166,9 +175,14 @@ function createPlayer(content, game, style, rng) {
         if (!reserve().some((unit) => seat(squadId, unit))) return;
       }
     };
-    for (const squad of Object.values(game.squads).filter(({ id }) => !isOut(id))) {
-      buryDead(squad);
-      if (game.squads[squad.id]) fill(squad.id);
+    const atHome = Object.values(game.squads).filter(({ id }) => !isOut(id));
+    atHome.forEach(buryDead);
+    dismissDead();
+    for (const squad of atHome) {
+      if (!game.squads[squad.id]) continue;
+      fill(squad.id);
+      // Too few to go out: they are more use filling gaps elsewhere.
+      if (slots(squad.id) < 3 && !squad.members.some(({ unitId }) => unitId === game.leaderId)) attempt({ type: 'disbandSquad', squadId: squad.id });
     }
     while (Object.keys(game.squads).length < content.rules.maxDeployed) {
       while (reserve().length < 4 && hire());
@@ -191,6 +205,7 @@ function createPlayer(content, game, style, rng) {
     const { day, hour } = sim.clockOf(content, game);
     if (day > lastMorning && hour >= 6) {
       lastMorning = day;
+      if (style.rotate) duty++;
       prepare(base.id);
     }
     callOut(base.id);
@@ -210,7 +225,12 @@ function createPlayer(content, game, style, rng) {
     // The base comes first: somebody stands there, and more come while the enemy is on its way.
     const threat = foes.filter((foe) => foe.side === 'enemy' && foe.state === 'moving' && gapBetween(foe, door) < style.watch)
       .reduce((sum, foe) => sum + strengthOf(foe.id), 0);
-    const guards = take(door, style.guard);
+    const roster = Object.keys(game.squads);
+    const guards = [];
+    for (let i = 0; i < style.guard && idle.length > 0; i++) {
+      const wanted = idle.findIndex(({ id }) => id === roster[(duty + i) % roster.length]);
+      guards.push(...(wanted === -1 ? take(door, 1) : idle.splice(wanted, 1)));
+    }
     while (idle.length > 0 && guards.reduce((sum, { id }) => sum + strengthOf(id), 0) < threat) guards.push(...take(door, 1));
     for (const squad of guards) go(squad, door);
 
@@ -242,7 +262,8 @@ function createPlayer(content, game, style, rng) {
 
   /** To the nearest site of ours; a squad with many dead goes all the way home to be made up again. */
   function rest(squad, def, base) {
-    if (healthOf(squad.id) < 50 && fitness(squad.id) >= healthOf(squad.id) + 15) {
+    const ready = fitness(squad.id);
+    if (ready === 0 || (healthOf(squad.id) < 50 && ready >= healthOf(squad.id) + 15)) {
       if (squad.siteId === base.id) attempt({ type: 'recall', squadId: squad.id });
       else go(squad, centre(base));
       return;

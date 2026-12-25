@@ -38,15 +38,19 @@ A generic unit of class C at level L has `stat = round(base + growth * (L - 1))`
 
 - 100 experience is one level. Experience above 100 carries over; several levels can come at once. Maximum level 30, where experience stays at 0.
 - On level-up each stat grows by the class growth. The whole part is certain; the fraction is the chance of one more (2.4 is +2, and +3 on 40%). Current `hp` rises by the same amount as maximum `hp`. Charisma rises by 1 on every third level (levels 3, 6, 9 and so on).
-- Leaving a map with victory: every living unit more than 3 levels below the Hearthlord gains 100 experience once. This keeps reserves usable.
+- Leaving a map with victory: every living unit more than 3 levels below the Hearthlord gains 200 experience once. This keeps reserves usable.
 
 ### Experience from a battle
 
 Each unit alive at the end gets, rounded to an integer and capped at 200:
 
-`(won ? 30 : 18) + sum over each enemy felled (killer ? 60 : 30) * m`, with `m = clamp(1 + 0.2 * (enemyLevel - unitLevel), 0.2, 2)`
+`(won ? 40 : 25) * m(averageEnemyLevel) + sum over each enemy felled (killer ? 70 : 40) * m(enemyLevel)`, with `m(level) = clamp(1 + 0.2 * (level - unitLevel), 0.1, 2)`
 
-A draw counts as lost. An enemy raised and felled again counts once. Fallen units get nothing. Damage by cards has no killer, so everyone gets the 30 share. Reserves and enemies get nothing.
+Both parts shrink as a unit outgrows its enemies: at 5 levels above them a win is worth a tenth, and 5 levels below, double. One squad that fights everything soon stops gaining, while late arrivals catch up quickly.
+
+A draw counts as lost. An enemy raised and felled again counts once. Fallen units get nothing. Damage by cards has no killer, so everyone gets the 40 share. Enemies get nothing.
+
+**The bench learns too.** Every living player unit that was not in the battle gets `exp.bench` 0.25 of the rounded average gained by those who were, times `m(averageEnemyLevel)` for its own level. Reserves and second squads stay within reach of the first; a unit far above the enemy gains almost nothing.
 
 ### Alignment and charisma
 
@@ -91,15 +95,30 @@ One number, 0 to 100, starting at 50.
 | Cause | Change |
 | --- | --- |
 | Town or temple freed for the first time | +2, +1 or -1 by `fit`, below |
-| A site freed before is retaken by the enemy | -2 |
+| A site freed before is retaken by the enemy (`lostSite`) | -2 |
+| The player takes that site back | what losing it cost, returned |
 | Main map won (in the map's `onWin`) | +3 |
-| Hearthlord falls in battle | -2 |
-| Upkeep cannot be paid at noon | -1 |
-| Each day past the sixth on a main map (`deadlines`) | -2 |
+| Hearthlord falls in battle | -2, setback |
+| Upkeep cannot be paid at noon | -1, setback |
+| Mornings of days 7, 8 and 9 on a main map (`deadlines`) | -2 each, setback |
 | Story choices | as written in the scenes, -8 to +7 |
 | Cards `devil`, `world` | -3, +3 |
 
+**Setbacks** are misfortune, not choice. All of them together cost at most `reputation.setbackLimit` 6 on one map, counted in `MapState.setbacks`. An ordinary player who is as slow as possible on all three maps still ends at about 50 - 18 + 9 + 18 (towns) + 4 (story) = 63, above the `hearth` line. Choices, badly matched liberators and towns left in enemy hands are not capped.
+
+**Near the top it gets harder.** From `reputation.softCap` 70 on, every gain is halved, rounding down. Giving back what a lost site cost is exempt.
+
 `fit = 100 - abs(leader.alignment - site.alignment) + (leader.charisma - 50) / 2`. At 85 or more +2, from 65 to below 85 +1, below 65 it costs 1 and the scene shown is the cold one if reputation is under 40. Base sites have no fit and give nothing.
+
+**Who frees a town matters.** The grade is kept for the map (`SiteState.fit`) and can be seen before a squad is sent:
+
+| Grade | Fit | Reputation | Income there | Cards from a town | Hiring there |
+| --- | --- | --- | --- | --- | --- |
+| great | 85 or more | +2 | 150% | 2 | half price |
+| good | 65 to below 85 | +1 | 100% | 1 | normal |
+| poor | below 65 | -1 | 50% | none | 150% |
+
+The numbers are `economy.fitIncome`, `reputation.fitCards` and `economy.fitHire`.
 
 What it unlocks: recruits (section 9), shop price (below 30: +20%; 70 or more: -10%, both for buying only), and endings (section 11). The HUD always shows a word with the number on hover: 0-29 "feared", 30-44 "doubted", 45-59 "tolerated", 60-79 "welcomed", 80-100 "sung about, badly". The word turns gold at 60, the `hearth` line, and red below 30, the `crown` line.
 
@@ -458,18 +477,26 @@ Paths take the quickest route for the squad's type. If a squad's type changes wh
 
 ### Sites
 
-- A squad that is not pushed or routed takes a site by coming within `map.captureRadius` 0.4 of its centre, when no squad of the owner's side that can still fight is within `map.contactRadius`. It is instant. Neutral squads take nothing.
-- On the first liberation: reputation by fit (section 2), `onLiberate` effects, and for towns a card. Later recaptures give the income back but no reputation, card or scene. Losing it again costs reputation 2 each time.
+- A squad that is not pushed or routed takes a site by coming within `map.captureRadius` 0.4 of its centre, when no squad of the owner's side that can still fight is within `map.contactRadius`. It is instant, except at the player's base (below). Neutral squads take nothing.
+- **Siege.** An enemy standing unopposed on a player's base starts a siege: event `siege`, and `SiteState.siegeTick` records when. After `map.siegeHours` 6 the base falls. A squad below `map.siegeHealth` 40% of its hp (fallen members as 0) cannot besiege, commanders excepted, and a squad just beaten must rest first. The count goes back to nothing as soon as no enemy stands there unopposed: a squad deployed there, one walking home, or the besieger being lured or beaten away all break it.
+- **No flip-flop.** A site that has changed hands cannot be captured again for `map.settleHours` 2, and losing one held for less than `map.briefHours` 6 costs no reputation.
+- **Taking the enemy base** while the commander lives does not win the map, but while the player holds it no reinforcements appear (commanders' second forms excepted), no enemy heals, and routed enemies have nowhere to go and are finished. If the enemy retakes it, waiting reinforcements may come.
+- On the first liberation: reputation by fit (section 2), `onLiberate` effects, and for towns a card. Later recaptures give the income back but no reputation, card or scene. Losing it again costs reputation 2 each time, and taking it back returns that.
 - A temple works like a town: small income, faster healing, revival.
-- **Healing.** A squad standing still on an owned site heals `map.healPerHour` percent of maximum hp each hour, spread per tick: base 8, town 5, temple 10. Moving or standing elsewhere heals nothing. Undeployed units heal at the base rate. Everyone is at full hp in camp.
+- **Healing.** A squad standing still on an owned site heals `map.healPerHour` percent of maximum hp each hour, spread per tick: base 12, town 8, temple 15. Moving or standing elsewhere heals nothing. Undeployed units heal at the base rate. Everyone is at full hp in camp.
 - **Revival.** At an owned temple that a player squad stands on: `economy.reviveCostPerLevel` 25 x level gold, back at 50% hp, into the unit's old cell or the reserve. A Second Helping does the same anywhere. The dead stay on the army list until dismissed and use no slots in cost or movement. On victory the four essential companions are revived free.
 - **Shops** sell what `shop` lists, whenever a player squad stands on the owned site; the base and camp sell `campShop[mapsWon]`. Buying in camp and at base is always possible. Selling returns `economy.sellPercent` 50%.
-- **Hiring** costs `hireCost + economy.hirePerLevel (20) * (level - 1)`; the level is the Hearthlord's minus `economy.hireLevelBelow` 1, at least 1.
+- **Hiring** costs `hireCost + economy.hirePerLevel (20) * (level - 1)`; the level is `economy.hireLevelBelow` 1 under the rounded average level of the living army, at least 1. Only the living count towards the army limit of `maxUnits` 40.
 - Defence: a defending squad on a site takes `map.siteDefence` percent less damage (base 20, town and temple 10) in place of the terrain's, if higher.
 
 ### Contact
 
-Two hostile squads fight when their centres are within `map.contactRadius` 0.75, neither is pushed, and both are past `readyTick`. The attacker is the one that is moving; if both or neither are, the player's. The defender's tile gives the terrain. Squads of one side may overlap. A squad that leaves contact by being pushed cannot be chained: the winner rests `map.winnerRest` 1 hour, the loser `map.loserRest` 2 hours. Resting squads may move and hold sites, but do not fight.
+Two hostile squads fight when their centres are within `map.contactRadius` 0.75, neither is pushed, and both are past `readyTick`. The attacker is the one that is moving; if both or neither are, the player's. The defender's tile gives the terrain. Squads of one side may overlap.
+
+- **No walking through.** A squad that would come within `map.blockRadius` 0.6 of an opponent stops there. Touching means a fight, except under protection.
+- **Protection.** A squad cannot be fought while it slides, nor for `map.recoverHours` 0.25 after. This ends early if it walks into an opponent itself, or if the opponent it just fought walks into it. Others are blocked until it is over. A slide stops short of any other opponent. When a player squad takes orders again, the event `ready` says so.
+- **Beaten squads** cannot capture or besiege for `map.captureRest` 3 hours. They still defend a site they stand on. A draw does not count as beaten.
+- **Victories last.** Every enemy and neutral squad except commanders breaks up at its lost battle number `map.breakAfter` 2, however many are left standing: it counts as defeated and pays its gold and drops. No patrol needs a third fight.
 
 ### When a leader falls: routed squads
 
@@ -481,11 +508,18 @@ After a battle in which a squad's leader fell and someone survived, it is `route
 - If the base falls while it is walking, the map is lost at that same moment (below), so no routed squad is ever left with nowhere to go. On a map with several player bases, it turns to the nearest remaining one.
 - If the Hearthlord was the one who fell: he is not dead. He is carried home with the squad, or appears at the base at once if nobody survived, and stands up at `map.leaderReturnHour` 6 the next morning with 50% hp, free. Until then he can neither lead nor be deployed. A temple or Second Helping can raise him sooner. Reputation -2.
 
-**Enemy squads.** A routed enemy that reaches its base reforms once: highest level living member leads, everyone living goes to at least `map.reformPercent` 60% hp, and it then guards the base (`guard`, radius 4). A second rout, or a rout with no base left, removes it. A rout of a `boss` squad counts as its defeat, and removes it.
+**Enemy squads.** A routed enemy that reaches its base reforms once: highest level living member leads, everyone living goes to at least `map.reformPercent` 60% hp, and it then guards the base (`guard`, radius 4). Its next lost battle, or a rout with no base left, removes it. A rout of a `boss` squad counts as its defeat, and removes it.
 
 ### Winning and losing
 
-A map is won when its commander's squad is defeated. It is lost when the player's base is taken by the enemy. There is no other way to lose: no time limit, and no loss for the Hearthlord falling. Why the player always has a move: the Hearthlord's squad deploys free, he always comes back in the morning, the army heals at base for nothing, enemy squads are finite and never respawn. Waiting has a price instead: `deadlines` take 2 reputation for every day after the sixth.
+A map is won when its commander's squad is defeated. It is lost when the player's base is taken by the enemy. There is no other way to lose: no time limit, and no loss for the Hearthlord falling. Why the player always has a move: the Hearthlord's squad deploys free, he always comes back in the morning, the army heals at base for nothing, enemy squads are finite and never respawn.
+
+**A map that goes badly resolves itself**, with every step announced (`src/data/maps/helpers.js`):
+
+- **Warning.** `watch` shows a message each time an enemy squad comes within 8 tiles of the player's base. Then there are 6 hours of siege. Every main map's briefing says to leave a squad at home, and why.
+- **Help.** `relief` puts four volunteers in the reserve with some gold: once when few of the army are left alive (`armyLiving`: 10, 12, 14 and 14 on the four maps), and once on the morning of day 7 (day 5 in the finale).
+- **Sorties.** Some garrisons do not sit for ever: from a set day, one marches to retake a named town the player has freed (`sortie`), with a message. They never go for the base, and leave their own town open.
+- **Pressure.** On day 11 at 08:00 the commander announces that he is done waiting (`lastMarch`). On day 12 at 08:00 he leaves his base and marches on the player's. In the finale the hall empties on day 7, and the King follows on day 10 after a warning on day 9; his second form always makes for the door. One side then loses. This is the last resort for a stalemate. It must stay late, because beating the commander at one's own gate is easier than storming his.
 
 Losing returns the player to the autosave taken at `startMap`, or any manual save. Nothing carries over from a lost map. Autosaves are also made on every dawn, so a bad day can be replayed.
 
@@ -507,11 +541,13 @@ Decisions are made once per game hour per squad, staggered by squad index, and o
 | `capture` | Walks to the first listed site not owned by its side. Diverts only for a player squad within 3 tiles. When all are owned, holds the last. Putting the player's base last makes an attack on it. |
 | `hunt` | `nearest`: goes for the player squad with the shortest straight distance within `map.huntRange` 14, preferring one below half hp by treating its distance as halved; with none in range, returns home. `leader`: always goes for the Hearthlord's squad, and behaves as `nearest` when it is not deployed. |
 
-**Falling back.** A `patrol`, `capture`, `guard` or `hunt` squad whose average hp share (fallen members as 0) is below `map.fleeBelow` 35% goes to the nearest site its side owns and stays until 80% (`map.fleeUntil`) or until it has rested 12 hours, then resumes. `hold` and boss squads never fall back. Enemies heal like the player on sites they own, and `map.enemyHealPerHour` 3% standing still elsewhere.
+**Falling back.** A `patrol`, `capture`, `guard` or `hunt` squad whose average hp share (fallen members as 0) is below `map.fleeBelow` 35% falls back until 80% (`map.fleeUntil`) or until it has rested 12 hours, then resumes. A squad beaten in battle always falls back, `hold` included, and rests at least `map.captureRest` hours. It chooses the owned site that is quickest to reach, with `map.crowdPenalty` 10 tiles of travel added for each squad of its side already there, and once if the squad that beat it is nearer to that site. Commanders never fall back.
+
+Enemies heal `map.enemyHealPerHour` 5% an hour standing still, on a site or off it. **Commanders never heal on the map:** what the player takes off them stays off.
 
 **Reading the player.** Enemies see every player squad. They choose no tactics other than the one in their data, play no cards and never retreat from battle. Enemy squads do not coordinate; map data creates combined attacks by giving two squads the same target and time.
 
-**Reinforcements** are `EnemySquadDef.when` conditions: a day and hour, a town lost, or a squad defeated. They appear at the enemy base with the message shown to the player, never on top of the player.
+**Reinforcements** are `EnemySquadDef.when` conditions: a day and hour, a town lost, or a squad defeated. They appear at the enemy base with the message shown to the player, never on top of the player. Boss squads ignore that wait (`map.spawnClear`): `king_last` appears even while the player stands on the throne.
 
 ## 7. Cards
 
@@ -664,7 +700,7 @@ Generic hires come at the Hearthlord's level minus 1 from camp and from towns wi
 
 | Recruit | Class, level | Map and condition |
 | --- | --- | --- |
-| `tansy` | beastkeeper 4 | `map1`, free Eelmarket |
+| `tansy` | beastkeeper 4, with a mossback 3 | `map1`, free Eelmarket |
 | wild mossback | mossback 3 | `map1`, defeat it at (9, 27), reputation 40+ |
 | `rush` | stonefist 8 | `map2`, free Hollowell, per scene: reputation 45+ or Marrable spared |
 | `mump` | dollwright 8 | `map2`, free Rootmarket, 300 gold (half at reputation 60) |
@@ -693,13 +729,13 @@ Coordinates are tiles from the top left. All sites are joined by road, so every 
 | Intended time at mixed speed | 15-20 min | 20-25 min | 20-25 min | 10 min |
 | Player's squads | 4 | 5-6 | 6-8 | 6-8 |
 
-**`map1`, the Low Bridges.** Two rivers cut the map in three; bridges at rows 9-10 (north), 17 (middle, first river) and 21-26 (south). Mudwick Span is far west, the school far east. Teaches, in order: deploying and paying, moving, a first fight that cannot be lost by a sensible squad (three level 1 palelings by daylight at Soakham), liberation and cards, formation, noon wages, night, temples, elements (the beads at Crook Ferry before the pale guard at Nether Tilt). At 14:00 on day 1 the Collectors come west to retake towns: the reason for keeping someone home. At 10:00 on day 2 a second squad follows. Living Paraders and risen come in separate squads here so each can be read. The commander's squad holds the school and does nothing else, so the player attacks when ready. Difficulty target: a first-time player who does the lessons wins 85% of first attempts.
+**`map1`, the Low Bridges.** Two rivers cut the map in three; bridges at rows 9-10 (north), 17 (middle, first river) and 21-26 (south). Mudwick Span is far west, the school far east. Teaches, in order: deploying and paying, moving, a first fight that cannot be lost by a sensible squad (three level 1 palelings by daylight at Soakham), liberation and cards, formation, noon wages, night, temples, elements (the beads at Crook Ferry before the pale guard at Nether Tilt). At 14:00 on day 1 the Collectors come west to retake towns: the reason for keeping someone home. At 10:00 on day 2 a second squad follows. Living Paraders and risen come in separate squads here so each can be read. The commander's squad holds the school and does nothing else, so the player attacks when ready. Difficulty target: a first-time player wins about 75% of first attempts.
 
-**`map2`, the Turnip Hills.** Three roads: north by Hollowell and Lesser Turnip (forest), centre over the hills by Great Turnip, south by Rootmarket and Cider End. Towns lean differently: Fallow Cross (35) and Great Turnip (40) half like the Parade and are best freed by a grey leader; Lesser Turnip (70) wants a kind one. Living enemies use player classes and mirror the player's own tricks. Teaches: choosing who frees what, counters to large units, defending against hunters who go for leaders (keep a shield beside the leader), and fighting on two fronts, since First Wagon goes south at 08:00 on day 2 and the Wrestling Club north at 16:00. The Night Choir hunts from 20:00 on day 1 and is much weaker if held off until morning. Target: 70% of first attempts won.
+**`map2`, the Turnip Hills.** Three roads: north by Hollowell and Lesser Turnip (forest), centre over the hills by Great Turnip, south by Rootmarket and Cider End. Towns lean differently: Fallow Cross (35) and Great Turnip (40) half like the Parade and are best freed by a grey leader; Lesser Turnip (70) wants a kind one. Living enemies use player classes and mirror the player's own tricks. Teaches: choosing who frees what, counters to large units, defending against hunters who go for leaders (keep a shield beside the leader), and fighting on two fronts, since First Wagon goes south at 08:00 on day 2 and the Wrestling Club north at 08:00 on day 3. The Night Choir hunts from 20:00 on day 1 and is much weaker if held off until morning. Target: 55% of first attempts won by a first-time player.
 
-**`map3`, the Long White Road.** One fast causeway from end to end, held at Mile Nine, the Warm Stone and the second river by the strongest defensive squads, with slower town roads north and south that go round them. Snow halves the pace of everyone but the Parade. Teaches nothing new; tests all of it with advanced classes, storm and frost strikes on all targets, and enemies that hunt the reeve. Frost resistance is on sale before and during it. Target: 60% of first attempts.
+**`map3`, the Long White Road.** One fast causeway from end to end, held at Mile Nine, the Warm Stone and the second river by the strongest defensive squads, with slower town roads north and south that go round them. Snow halves the pace of everyone but the Parade. Teaches nothing new; tests all of it with advanced classes, storm and frost strikes on all targets, and enemies that hunt the reeve. Frost resistance is on sale before and during it. Target: 45% of first attempts by a first-time player.
 
-**`finale`, the Standing Court.** One door, one hall, no towns, 400 gold a day. Two guarding squads at the door, Prim in the middle, the King at the end. After 18:00 those who stayed begin to hunt, so an early push is rewarded. Earlier choices add squads: the pupils if they were left walking, the drums if Rush was refused. The King fights twice, each time with about 640 hp that he keeps between battles. First he stands in front: `pale_sceptre` hits a row three times. Beaten, he gets up behind three pale guards and casts `long_winter`, frost on everyone, three times. His squad holds, healing 8% an hour on its base, so pressure must be kept up: the prototype needed about seven battles for both forms, taking turns between squads. He is never affected by status or rows being turned. Light and fire help, frost does almost nothing. Target: 65% of first attempts with a normal army.
+**`finale`, the Standing Court.** One door, one hall, no towns, 400 gold a day. Two guarding squads at the door, Prim in the middle, the King at the end. After 18:00 those who stayed begin to hunt, so an early push is rewarded. Earlier choices add squads: the pupils if they were left walking, the drums if Rush was refused. The King fights twice, each time with about 640 hp that he keeps between battles. First he stands in front: `pale_sceptre` hits a row three times. Beaten, he gets up behind three pale guards and casts `long_winter`, frost on everyone, three times. His squad does not heal, so squads can take turns: the prototype needed about seven battles for both forms, taking turns between squads. He is never affected by status or rows being turned. Light and fire help, frost does almost nothing. Target: 45% of first attempts by a first-time player.
 
 Enemy line-ups, orders and times are in `src/data/maps/`. A reinforcement appears at its listed point, a base or a site of its own; if a player squad is within 2 tiles, it waits until none is.
 
@@ -719,8 +755,8 @@ Enemy line-ups, orders and times are in `src/data/maps/`. A reinforcement appear
 | --- | --- | --- | --- | --- | --- | --- |
 | Careful and kind | 24 freed at +2 or +1: +34 | +9 | 0 | 0 | about +15 | 100 (capped) |
 | Ordinary | 16 freed, mostly +1: +18 | +9 | 3: -6 | 2: -4 | about +4 | 71 |
-| Hasty, grey leaders | 14 freed, half of them badly: +2 | +9 | 5: -10 | 4: -8 | about 0 | 43 |
-| Brutal | 14 freed badly: -14 | +9 | 5: -10 | 4: -8 | about -14 | 13 |
+| Hasty, grey leaders | 14 freed, half of them badly: +2 | +9 | 5: -10 | 4: -6 | about 0 | 45 |
+| Brutal | 14 freed badly: -14 | +9 | 5: -10 | 4: -6 | about -14 | 15 |
 
 Alignment 35 is a low bar for the Hearthlord, who starts at 46 to 60: it takes a dozen or more living trolls felled personally, and few undead, to go under it. Each freed town adds 1. A player who sees it coming can buy Honest Bread (+6).
 
@@ -757,7 +793,7 @@ A seeded prototype of section 3 with the class and action tables of section 4 (`
 - **Elements and time.** Against pale guards with a candlebearer, a tollwarden's squad with two slingers won 72%, two fire mudcallers 94%, two frost mudcallers 68%, two souptenders 78%. The same risen squad beat a shield squad 33% of the time at night and 2% by day.
 - **Leaders.** In a mirror match, alignment 80 by day wins 62% and alignment 20, 33%; charisma 80 wins 63%, 20 wins 38%; luck 70 wins 59%, 30 wins 41%.
 - **Hearthlord types** in a common squad: 47% to 53%.
-- **Cards**, played before the first action of an average 50% battle, on the game's own `battle.js` with the rules of section 7 (row swap, status `power` and poison scoring patched in a scratch copy): damage cards 64-81%, status and stat cards 61-83%, the row swap 74% / 70%, `tower` 50%. `empress` and `temperance` do nothing at that moment and are for later in the fight.
+- **Cards**, played before the first action of an average 50% battle, on the game's own `battle.js` with the rules of section 7: damage cards 64-81%, status and stat cards 61-83%, the row swap 74% / 70%, `tower` 50%. `empress` and `temperance` do nothing at that moment and are for later in the fight.
 - **Cross-check.** `src/sim/battle.js`, written separately from the GDD, was run on the same 28 squads: win rates agree with the prototype within 8 points, most within 3. Battles average 18 actions at level 5 and 20 at level 12.
 - **Campaign.** 100 runs per case of the enemy lists in order, four squads growing to seven, each fight taken by the healthiest squad, some rest between, no cards, no map tactics:
 
@@ -780,6 +816,6 @@ Use `resolveBattle`, at least 300 seeded battles a pairing, half by day.
 3. One level is worth 55-65%, three levels no more than 82%.
 4. Rows exchanged: under 15%.
 5. Average battle 14 to 24 actions. Fewer than 10% end with a side wiped out at level 5.
-6. In bot campaigns with a sensible policy: battle win rate 75-90% on every map, map win rate at least 95% on `map1`, 85% on `map2`, 75% on `map3`, 75% on the finale; leader types within 5 points; median days 3 to 6 on main maps.
+6. In bot campaigns (`tools/bot.mjs`, 40 or more seeds a style), maps won at the first attempt: `naive`, standing for a first-time player, about 75 / 55 / 45 / 45% on `map1` / `map2` / `map3` / finale, and at least 90% within three attempts; `cautious` and `aggressive`, standing for a competent player, about 90 / 80 / 70 / 65%. Main maps take 15 to 25 real minutes. No attempt may stall. Leader types within 5 points.
 7. Of 10,000 random answer sheets, each leader type between 20% and 30%.
 8. No bot policy that uses a single squad for everything wins `map3` more often than a policy that spreads battles. If it does, lower `exp.maxScale` or raise the cost of resting before touching class numbers.
