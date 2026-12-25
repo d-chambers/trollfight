@@ -60,7 +60,7 @@ export function createToasts() {
     get boxes() {
       return list.flatMap(({ text, at }) => (at ? [{ text, x: at.x, y: at.y, w: at.w, h: at.h }] : []));
     },
-    /** `free(box)` says whether a box covers nothing that can be clicked. */
+    /** `free(box)` says whether a box covers nothing that can be clicked. `spot.hides(box)` names what is better left uncovered, if there is room. */
     update(dt, spot = {}, free = () => true) {
       const shown = visible(spot);
       const taken = [];
@@ -68,7 +68,7 @@ export function createToasts() {
       for (const toast of shown) {
         const clear = (box) => free(box) && !taken.some((other) => overlaps(box, other));
         // One brought along from the last screen may sit where this one wants none.
-        if (!toast.at || !clear(toast.at) || toast.at.y < (spot.highest ?? 0)) toast.at = place(toast, spot, clear);
+        if (!toast.at || !clear(toast.at) || toast.at.y < (spot.highest ?? 0)) toast.at = (spot.hides && place(toast, spot, (box) => clear(box) && !spot.hides(box))) || place(toast, spot, clear);
         if (!toast.at) continue; // No room: it waits for some.
         taken.push(toast.at);
         toast.age += dt;

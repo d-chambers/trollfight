@@ -3,6 +3,7 @@ import { getPortrait } from '../art/index.js';
 import { playMusic, playSfx, setNight } from '../audio/index.js';
 import { createClock } from '../core/clock.js';
 import { act, armyScene } from './army.js';
+import { createCrowd, CROWD } from './crowd.js';
 import { help, menu } from './dialogs.js';
 import { giveUpScene } from './hand.js';
 import { createGround, darkness, drawGlow, drawSky, drawChase, drawPath, drawSite, drawSiteName, siteNameSpot, drawSquad, TILE, VIEW } from './mapview.js';
@@ -45,6 +46,7 @@ export function mapScene(app) {
   let offered = 0; // how many cards there were when the player was last asked to give some up
   const edge = { seen: false, since: 0 };
   let route = { key: '', found: null };
+  let leaving = false; // this press closed the crowd's list, so on bare ground it sends nobody
   /** What the plan under the mouse says, for tests. */
   let planned = [];
   const fan = new Map(); // how far each token is drawn from its place, and who shares it
@@ -67,6 +69,16 @@ export function mapScene(app) {
     return leader?.hp > 0 ? leader : squad.members.map((m) => ask.unit(m.unitId)).find((unit) => unit.hp > 0) ?? leader;
   };
   const isBoss = (id) => def.enemies.some((entry) => entry.id === id && entry.boss);
+  const crowd = createCrowd(app, {
+    status, face,
+    // The same as a click on the figure, and the same words for it.
+    pick: (entry) => (entry.side !== 'player' && selected && mine(selected) ? pursue(entry.id) : (select(entry.id), true)),
+    tip(entry) {
+      if (entry.side === 'player' || !selected || !mine(selected)) return { title: ask.squadData(entry.id).name, lines: about(entry) };
+      const [title, ...lines] = planLines({ point: entry, foe: entry, found: wayTo(entry) }, tokenAt(entry)).map(([text, color]) => ({ text, color }));
+      return { title: title.text, lines };
+    },
+  });
 
   /** The nearest camera position that shows no more than the map. */
   function within(x, y) {
@@ -112,15 +124,17 @@ export function mapScene(app) {
     dismiss();
   }
   function pursue(targetId) {
-    if (adding()) return void deny(NO_CHASE);
-    if (!act(app, { type: 'pursue', squadId: selected, targetId })) return;
+    if (adding()) return deny(NO_CHASE);
+    if (!act(app, { type: 'pursue', squadId: selected, targetId })) return false;
     playSfx(SFX.order);
     known.add('move');
     dismiss();
+    return true;
   }
   function deny(text) {
     playSfx(SFX.deny);
     app.toasts.add(text, 'bad');
+    return false;
   }
   function togglePause() {
     if (waiting) {
@@ -235,7 +249,7 @@ export function mapScene(app) {
   return createScene(app, {
     name: 'map',
     fades: true,
-    toasts: { x: VIEW.x + VIEW.w / 2, top: 30, highest: 26, shown: 3 },
+    toasts: { x: VIEW.x + VIEW.w / 2, top: 30, highest: 26, shown: 3, hides: hidesName },
     enter() {
       playMusic(def.music);
       const focus = playerSquads()[0] ?? (bases()[0] && centre(bases()[0]));
@@ -245,6 +259,7 @@ export function mapScene(app) {
       // Whatever has come up may change what the player wants, and the button may be let go up there.
       waiting = false;
       pan = null;
+      crowd.close();
     },
     uncovered(result) {
       if (!result?.quiet) playMusic(def.music);
@@ -259,15 +274,16 @@ export function mapScene(app) {
     },
     early(event) {
       if ('shift' in event) shift = event.shift;
+      if (event.type === 'down') leaving = false;
       if (event.type === 'move') edge.seen = true;
       if (event.type === 'cancel') {
         edge.seen = false;
         pan = null;
       }
-      return false;
+      return crowd.open && leaveCrowd(event);
     },
     late(event) {
-      if (event.type === 'down' && event.button < 2 && inView(event.x, event.y)) pan = { x: event.x, y: event.y, cx: cam.x, cy: cam.y, moved: false, button: event.button };
+      if (event.type === 'down' && event.button < 2 && inView(event.x, event.y)) pan = { x: event.x, y: event.y, cx: cam.x, cy: cam.y, moved: false, button: event.button, closes: leaving };
       if (event.type === 'move' && pan) {
         if (Math.hypot(event.x - pan.x, event.y - pan.y) > 4) pan.moved = true;
         if (pan.moved) {
@@ -276,7 +292,7 @@ export function mapScene(app) {
         }
       }
       if (event.type === 'up' && pan) {
-        const click = !pan.moved && pan.button === 0;
+        const click = !pan.moved && pan.button === 0 && (!pan.closes || siteUnder(event.x, event.y));
         pan = null;
         if (click) clickGround(event);
       }
@@ -321,6 +337,7 @@ export function mapScene(app) {
       flow.pump();
       flow.cues.length = 0;
       notice = null;
+      crowd.close();
       if (selected && !state()?.deployed[selected]) selected = null;
       flow.sync();
     },
@@ -341,6 +358,7 @@ export function mapScene(app) {
       if (!siegeBanner(ui, app, { show: (siteId) => look(centre(ask.siteDef(siteId))) })) hint(ui);
       if (notice?.type === 'siege') siegeNotice(ui, app, { siteId: notice.siteId, squadId: notice.squadId, losesMap: notice.losesMap, onShow: goToSiege, onDeploy: () => deploy(notice.siteId), onDone: dismiss, onStray: nudge, space: PANEL.y - noticeTop(), roomFor: spotFor });
       else if (notice) noticeBox(ui);
+      crowds(ui);
     },
     view: () => ({
       selected, site, paused: clock.paused, speed: clock.speed, notice: notice ? notice.text || notice.type : null, sieges: ask.sieges(), camera: { x: cam.x, y: cam.y },
@@ -423,13 +441,17 @@ export function mapScene(app) {
     if (friend) return null;
     const point = over ? centre(over) : foe ? { x: foe.x, y: foe.y } : toMap(x, y);
     if (foe && adding()) return { point, foe, found: null };
+    return { point, over, foe, found: wayTo(point) };
+  }
+  /** The chosen squad's way to a point, found once for as long as it stays the same. */
+  function wayTo(point) {
     const from = state().deployed[selected];
     const { move, speed } = ask.squad(selected); // these change when somebody falls
     const more = adding();
     const end = more && from.path.at(-1);
     const key = `${more ? `${end.x}:${end.y}:` : ''}${selected}:${Math.floor(point.x)}:${Math.floor(point.y)}:${Math.floor(from.x)}:${Math.floor(from.y)}:${move}:${speed}`;
     if (route.key !== key) route = { key, found: more ? further(point) : ask.path(selected, point) };
-    return { point, over, foe, found: route.found };
+    return route.found;
   }
 
   /** The way on from where the chosen squad is going already. */
@@ -476,7 +498,7 @@ export function mapScene(app) {
       }, at.x, at.y, { time, moving: !clock.paused && squad.path.length > 0, selected: selected === squad.id, hunted: hunted === squad.id });
     }
     for (const [id, { group }] of fan) {
-      if (group.length < 2 || group[0] !== id) continue;
+      if (group.length < 2 || group.length >= CROWD || group[0] !== id) continue; // a bigger crowd has a button
       const spots = group.map((one) => map.deployed[one]).filter(Boolean).map(tokenAt);
       const right = Math.max(...spots.map((at) => at.x)) + 13;
       const top = Math.min(...spots.map((at) => at.y)) - 36;
@@ -512,8 +534,8 @@ export function mapScene(app) {
     drawLine(ctx, text, left + 5, top + 2, { font: 'small', color: C.text });
   }
 
-  function drawPlan(ctx, ui, { point, over, foe, found }) {
-    const { x, y } = ui.mouse;
+  /** What would come of sending the chosen squad there, and what is known about whoever it is sent after. */
+  function planLines({ point, over, foe, found }, { x, y }) {
     const lines = [];
     const terrain = groundLine(point, ask.squad(selected).move);
     const takes = foe && session.check({ type: 'pursue', squadId: selected, targetId: foe.id }).takes;
@@ -534,6 +556,12 @@ export function mapScene(app) {
     } else lines.push([reason('unreachable'), C.bad]);
     if (foe) lines.push(...about(foe).map(({ text, color = C.text }) => [text, color]));
     lines.push([terrain, C.info]);
+    return lines;
+  }
+
+  function drawPlan(ctx, ui, plan) {
+    const { x, y } = ui.mouse;
+    const lines = planLines(plan, ui.mouse);
     planned = lines.map(([text]) => text);
     const w = Math.max(...lines.map(([text]) => textWidth(text, 'small'))) + 10;
     const left = Math.min(x + 14, VIEW.w - w - 2);
@@ -594,6 +622,42 @@ export function mapScene(app) {
         });
       }
     });
+  }
+  /** Escape, a right click, or a click on anything else closes the list. True when that is all it does. */
+  function leaveCrowd(event) {
+    const right = event.type === 'down' && event.button === 2;
+    if (right || (event.type === 'keydown' && event.code === 'Escape' && !event.repeat)) {
+      playSfx(SFX.back);
+      crowd.close();
+      return true;
+    }
+    if (event.type === 'down' && event.button === 0 && !crowd.covers(event)) {
+      crowd.close();
+      leaving = true;
+    }
+    return false;
+  }
+  function crowds(ui) {
+    const { deployed } = state();
+    const groups = [...fan].filter(([id, { group }]) => group[0] === id).map(([, { group }]) => group.filter((id) => deployed[id])).filter((group) => group.length);
+    const things = [
+      ...Object.values(deployed).map(tokenAt).map(({ x, y }) => ({ x: x - 11, y: y - 28, w: 22, h: 34 })),
+      ...visibleSites().flatMap((entry) => {
+        const at = toScreen(centre(entry));
+        return [{ x: at.x - 17, y: at.y - 20, w: 34, h: 30 }, nameBox(entry)];
+      }),
+    ];
+    const above = noticeTop() + (ask.clock().night ? 18 : 0) + (ask.tooManyCards() ? 18 : 0);
+    crowd.build(ui, { groups, tokenAt, things, cam, top: above, selected, blocked: Boolean(notice) });
+  }
+  function nameBox(entry) {
+    const at = toScreen(centre(entry));
+    const { x, w } = siteNameSpot(entry, at.x);
+    return { x: x - w / 2, y: at.y + 10, w, h: 11 };
+  }
+  /** Whether a message there would cover the name of a place. */
+  function hidesName(box) {
+    return Boolean(state()) && visibleSites().map(nameBox).some((name) => box.x < name.x + name.w && name.x < box.x + box.w && box.y < name.y + name.h && name.y < box.y + box.h);
   }
   /** What there is to know about a squad at a glance. */
   function about(entry) {
@@ -933,7 +997,7 @@ export function mapScene(app) {
   }
 
   function hint(ui) {
-    if (!settings.tips || notice) return;
+    if (!settings.tips || notice || crowd.open) return;
     const { text, at } = tip();
     if (!text) return;
     const w = 280;

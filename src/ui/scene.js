@@ -16,7 +16,7 @@ const FADE = 0.25;
  * @param {boolean} [spec.opaque]       hides the scenes below
  * @param {boolean} [spec.fades]        comes in with a short fade, as opaque scenes always do
  * @param {string} [spec.music]
- * @param {{top?: number, x?: number, shown?: number}|false} [spec.toasts]  where messages appear; false keeps them for the next scene
+ * @param {{top?: number, x?: number, shown?: number, hides?: (box: any) => boolean}|false} [spec.toasts]  where messages appear; false keeps them for the next scene
  * @param {(params: any) => void} [spec.enter]
  * @param {(dt: number, ui: any) => void} [spec.update]
  * @param {() => void} [spec.back]      right click or Escape
