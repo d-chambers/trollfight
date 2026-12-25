@@ -547,7 +547,7 @@
  * @property {AiOrder|null} order       null for the player's
  * @property {Point} home               where it started
  * @property {number} orderStep         index into patrol points or capture sites
- * @property {boolean} routed           nobody left in it can lead: walks home by itself, cannot be ordered or capture
+ * @property {boolean} routed           the player's: nobody left in it can lead; the enemy's: its leader fell. Walks home by itself, cannot be ordered or capture
  * @property {number|null} restingSince tick at which it began resting, or null
  * @property {Id|null} pursuing         enemy squad it was ordered to follow, or null
  */
