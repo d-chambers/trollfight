@@ -1600,7 +1600,7 @@ export const finale = {
   finale_warning: {
     id: 'finale_warning',
     start: 'open',
-    background: 'standing_court',
+    background: 'court_prim_hall',
     music: 'dialogue',
     nodes: {
       open: {

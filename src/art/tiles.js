@@ -213,7 +213,7 @@ const swap = (from, to) => from.map((c, i) => [c >>> 0, to[i]]);
 const LOOKS = {
   drowned: ['marsh', [...swap(GROUND.marsh, cols('34403c 42504a 54645a 64756a 7f8f80')), ...swap(WATER.marsh, cols('16293a 1d3b4a 2a5560 47787c 8ab0a6')), ...swap(ROAD.marsh, cols('3a3940 55545c 73727a 8f8d90 aeaaa6'))]],
   fair: ['hills', [...swap(GROUND.hills, cols('4a4a34 5c5a3a 716c44 847c50 9c9262')), ...swap(ROAD.hills, cols('5a3a2c 7e5434 a5743f c49350 dcb26c'))]],
-  quarry: ['snow', []],
+  quarry: ['snow', swap(ROAD.snow, cols('4e5262 666a7a 7f8392 93969f a8aab0'))], // a cart road, dark enough to follow at night
 };
 /** Rock that has been sawn: tall faces with their joints and saw lines, snow on the ledges, and here and there a name. */
 function sawn(b, { mask, v }) {
