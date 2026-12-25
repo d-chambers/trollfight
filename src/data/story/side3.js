@@ -342,9 +342,9 @@ export const liberations = {
     wary: "There's two stones she hid. Do right by both, and she'll let you by. Or just hit her. She's only eighty-one.",
   }),
   lib_dust_loft: freed('dust_loft', 'Everyone in Dust Loft is white from head to foot. You have your hands on your weapons before one of them sneezes.', {
-    welcome: "Bless you for not hitting me. She sweeps a stone past here, on the ledge in the south-east corner. It's worth your climb.",
-    plain: "It's only dust. There's a stone past here, at the end of the terrace, south-east corner. She sweeps it every day.",
-    wary: "It's dust! It's dust. There's a stone on the ledge, south-east corner. Go and look at that. Please. Take everyone.",
+    welcome: "Bless you for not hitting me. She sweeps a stone on the ledge, south-east corner. The steps go down from the south rim.",
+    plain: "It's only dust. There's a stone on the south-east ledge, down the steps from the south rim. She sweeps it every day.",
+    wary: "It's dust! It's dust. There's a stone on the south-east ledge, down the steps from the south rim. Go and look at that. Please. Take everyone.",
   }, {
     flag: 'side3_ledge',
     text: "It's only dust. That's stone dust on you, too, from the ledge. She'll have to sweep it again. She'll be glad to.",
