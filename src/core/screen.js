@@ -1,0 +1,58 @@
+// The 640x360 canvas and its whole-number scaling.
+
+export const WIDTH = 640;
+export const HEIGHT = 360;
+
+/**
+ * Where the canvas goes, in CSS pixels. Works in device pixels so that each logical pixel
+ * covers a whole number of real ones even when the browser is zoomed.
+ */
+export function computeLayout(windowWidth, windowHeight, ratio) {
+  const deviceWidth = windowWidth * ratio;
+  const deviceHeight = windowHeight * ratio;
+  const fit = Math.min(deviceWidth / WIDTH, deviceHeight / HEIGHT);
+  const scale = fit >= 1 ? Math.floor(fit) : fit;
+  return {
+    scale: scale / ratio,
+    left: Math.floor((deviceWidth - WIDTH * scale) / 2) / ratio,
+    top: Math.floor((deviceHeight - HEIGHT * scale) / 2) / ratio,
+  };
+}
+
+/** @param {HTMLCanvasElement} canvas */
+export function createScreen(canvas) {
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  ctx.imageSmoothingEnabled = false;
+  let layout;
+
+  function resize() {
+    layout = computeLayout(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+    canvas.style.width = `${WIDTH * layout.scale}px`;
+    canvas.style.height = `${HEIGHT * layout.scale}px`;
+    canvas.style.left = `${layout.left}px`;
+    canvas.style.top = `${layout.top}px`;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const clamp = (value, max) => Math.max(0, Math.min(max - 1, Math.floor(value)));
+  return {
+    canvas,
+    ctx,
+    width: WIDTH,
+    height: HEIGHT,
+    /** Page pixels to logical pixels, kept inside the screen. */
+    toLogical(pageX, pageY) {
+      return {
+        x: clamp((pageX - layout.left) / layout.scale, WIDTH),
+        y: clamp((pageY - layout.top) / layout.scale, HEIGHT),
+      };
+    },
+    /** Centre of a logical pixel, in page pixels. */
+    toPage(x, y) {
+      return { x: layout.left + (x + 0.5) * layout.scale, y: layout.top + (y + 0.5) * layout.scale };
+    },
+  };
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trollfight: Parade of the White King</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+      #screen { position: absolute; image-rendering: pixelated; touch-action: none; user-select: none; }
+      #failure { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; background: #000c; color: #e8e0d0; font: 18px/1.5 monospace; text-align: center; }
+      #failure[hidden] { display: none; }
+      button { font: inherit; padding: 0.4em 1.2em; }
+    </style>
+  </head>
+  <body>
+    <canvas id="screen"></canvas>
+    <div id="failure" role="alert" hidden>
+      <p>The bridge gave way. Something broke in the game.<br />Reload, then continue from your last save.</p>
+      <button id="reload">Reload</button>
+    </div>
+    <noscript>Trollfight needs JavaScript.</noscript>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
