@@ -73,6 +73,7 @@ export function shroom(s, x, y, r, ramp = 'mushroom') {
 }
 /** A lit candle: every Parade figure carries at least one. */
 export function candle(s, x, y, h = 4, r = 1, flame = true) {
+  if (s.nowick) return; // somebody whose candle has been set down, or is out
   s.part('wax', (q) => q.limb(x, y, r, x, y - h, r), { shade: false });
   if (s.scale <= 1.2) s.dot(x, y - h, 'wax', 5).dot(x + r * 0.6, y - h + 2, 'wax', 2);
   if (flame && s.scale > 1.2) { // big enough to have a shape

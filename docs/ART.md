@@ -34,7 +34,7 @@ The first four rows hold in greyscale. Never tell the sides apart by colour alon
 | `getPortrait` | characters and classes; moods `neutral`, `alarmed`, `grim`, `pale` | 64x64 |
 | `getBackground` | storyboard ids, `title`, `battle_*` | 640x360 |
 
-**Story pictures.** `backgrounds.js` holds the places; `places.js` holds the same places after something has happened, and the towns by name, so a picture never contradicts its text. Keep what matters above y 200: the text box covers the bottom and choices cover the middle down to there. Anyone the text says has gone, lain down or arrived must have done so in the picture. `storyshot.mjs` shows a scene behind the real text box.
+**Story pictures.** `backgrounds.js` holds the places; `places.js` holds the same places after something has happened, and the towns by name; `moments.js` holds single moments, with the named cast from `cast.js`. A picture never contradicts its text: check who is there, the hour, the weather and the place. Keep what matters above y 200: the text box covers the bottom and choices cover the middle down to there. Anyone the text says has gone, lain down or arrived must have done so in the picture. `storyshot.mjs` shows a scene behind the real text box.
 
 | Id | Moment |
 | --- | --- |
@@ -43,7 +43,20 @@ The first four rows hold in greyscale. Never tell the sides apart by colour alon
 | `schoolhouse_empty`, `schoolhouse_back_room` | the class laid to rest; the class hidden |
 | `camp_marsh_school` | seven small shapes in the lit window |
 | `eelmarket`, `grudge_island`, `roadside_fallen`, `roadside_grumma` | Tansy; the hermit; the wounded boy, alone and then with Grumma |
-| `court_empty`, `court_empty_dawn` | the hall after the last name, before and after the two pennies are on the step |
+| `rook_kneeling`, `rook_snow`, `rook_coat`, `rook_up` | Rook beaten: on her knees, on her back, only the coat, on her feet. Open snowfield, because she may fall anywhere on the causeway |
+| `causeway_row`, `causeway_called` | the laid-out under blankets; the same row answering. A blizzard, so it fits any hour |
+| `standing_court`, `standing_court_class`, `court_prim`, `court_king` | Osk reading; the seven by the door; the glass broken and nobody reading; Osk close, leaning on the wall |
+| `court_crown`, `court_crown_winter` | you have the paper and he is asleep; he answers with the rest |
+| `court_fallen_last` | he lies down on the end of the row |
+| `court_last_night`, `court_empty_dawn`, `court_empty` | the third night; first light, with his pennies on the step; the bare hall |
+| `bridge_reeds`, `bridge_watch`, `bridge_eleven` | the eleven in the reeds, on the bridge, and lying on it |
+| `camp_marsh_day`, `camp_road` | the first morning, with the school in sight; a camp in the snow away from Halt |
+| `schoolhouse_after`, `hollowell_lane`, `grange_fallen` | Marrable beaten; Aldous Crake behind the mill; Harrow down among the loaves |
+| `hill_grave_plain`, `camp_dob_flasks` | the burial without Isk; the six flasks |
+| `halt_town`, `white_road_fallen`, `white_road_fallen_alone` | the town with no smoke; the road after the paper is torn, with Hodd or without |
+| `marsh_road_class`, `hill_road_carts`, `rook_road` | a marshal met on the road and not at the base: Marrable, Harrow, Rook |
+| `schoolhouse_left`, `grange_empty` | a base taken with nobody in it |
+| `milestone_drummer`, `mittens_post` | the drummer without a drum; Wick's mittens |
 | `hollowell`, `rootmarket`, `dry_cellar`, `hill_lane_dusk` | Rush; Mump; the seed corn; Dob on his way down |
 | `hill_farm_rest` | the four hundred lying in the furrows |
 | `camp_dob`, `camp_dob_called`, `hill_grave` | Dob dead; Dob answering; his burial |

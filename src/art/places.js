@@ -4,6 +4,7 @@ import { W, H } from './paint.js';
 import { hash2 } from './raster.js';
 import { lying, person, row } from './crowd.js';
 import { drawUnitInto } from './units.js';
+import { osk, paper, rook, stand } from './cast.js';
 import { drawLandmark } from './scenery.js';
 
 export function places({ PIC, no, flat, sky, arches, hut, fire, pot, flags, lantern, furrows, drifts, camp, court, bridgeScene, fence }) {
@@ -15,13 +16,13 @@ export function places({ PIC, no, flat, sky, arches, hut, fire, pot, flags, lant
   const table = (p, x, y, w, k = 1) => { p.part('wood', (s) => { for (const d of [-1, 1]) s.limb(x + d * w * 0.8, y, 2 * k, x + d * w * 0.84, y + 22 * k, 2 * k); }, { bias: -0.15 }); p.part('wood', (s) => s.poly([[x - w * 0.9, y - 8 * k], [x + w * 0.9, y - 8 * k], [x + w, y], [x - w, y]], { bevel: 2 })); };
   const doorway = (p, x, y, k, lit) => { p.part('wood', (s) => s.poly([[x - 17 * k, y], [x - 17 * k, y - 56 * k], [x + 17 * k, y - 56 * k], [x + 17 * k, y]], { bevel: 2 })); p.part(lit ? 'fire' : 'dark', (s) => s.poly([[x - 12 * k, y], [x - 12 * k, y - 51 * k], [x + 12 * k, y - 51 * k], [x + 12 * k, y]], { bevel: 1 }), { flat: lit ? 4 : 1 }); };
   /** The schoolroom once the class has gone from it. */
-  const classroom = (p, { gone }) => {
+  const classroom = (p, { gone, left = false }) => {
     p.empty = true; PIC.schoolhouse(p); p.empty = false;
     for (const [x, y, k] of [[150, 200, 0.7], [250, 200, 0.7], [390, 200, 0.7], [490, 200, 0.7], [320, 186, 1.25]]) table(p, x, y, 34 * k, k);
     if (gone) { // paid up: seven candles blown out on the sill of the board, and Bo's pencil
       [9, 8, 8, 7, 7, 6, 5].forEach((h, i) => { const x = 236 + i * 28; p.part('wax', (s) => s.limb(x, 141, 2, x, 141 - h, 2), no); p.line(x, 138 - h, x, 136 - h, 'dark', 0); for (let q = 0; q < 9; q++) p.put(x + Math.sin(q * 0.8 + i) * 1.6, 133 - h - q * 2, 'shroud', 3); });
       p.part('mustard', (s) => s.limb(306, 180, 2.2, 334, 177, 2.2), no); p.part('linen', (s) => s.limb(335, 177, 2, 338, 176.6, 1.2), no); p.put(340, 176, 'dark', 0); p.put(341, 176, 'dark', 0); p.part('mushroom', (s) => s.ball(304, 180.2, 2.2, 2.2), no); p.glow(322, 178, 60, 34, { lift: 1.3 });
-    } else { doorway(p, 596, 212, 1.7, true); p.glow(596, 170, 90, 70, { lift: 1.2 }); [13, 14, 15, 16].forEach((h, i) => person(p, 592 - i * 27, 212, h / 11, 90 + i, { child: true, tool: 'folded', pose: 'march', hat: ['tufts', 'bun', 'kerchief', 'cap'][i] })); }
+    } else if (!left) { doorway(p, 596, 212, 1.7, true); p.glow(596, 170, 90, 70, { lift: 1.2 }); [13, 14, 15, 16].forEach((h, i) => person(p, 592 - i * 27, 212, h / 11, 90 + i, { child: true, tool: 'folded', pose: 'march', hat: ['tufts', 'bun', 'kerchief', 'cap'][i] })); }
   };
   const wetNight = (p, o) => bridgeScene(p, { sky: 'night', night: true, ...o });
   /** Four hundred, crossing. They come down the hill road in five bends, and the first of them are already on the deck. */
@@ -56,9 +57,11 @@ export function places({ PIC, no, flat, sky, arches, hut, fire, pot, flags, lant
   /** The camp with Dob in it, one way or the other. */
   const dob = (p, x, y, o = {}, steam = true) => { drawUnitInto(p, 'bridgehand', x, y, 1.2, o); pot(p, x - (o.face || 1) * 15, y - 12, 0.62, 'iron', steam); };
 
+  const flasks = (p, x, y, n) => { for (let i = 0; i < n; i++) { p.part('teal', (s) => { s.ball(x + i * 11, y - 4, 4, 4.6); s.limb(x + i * 11, y - 8, 1.6, x + i * 11, y - 12, 1.4); }, no); p.part('leather', (s) => s.ball(x + i * 11, y - 13, 1.8, 1.4), no); } };
+
   return {
     schoolhouse_empty(p) { classroom(p, { gone: true }); },
-    schoolhouse_back_room(p) { classroom(p, { gone: false }); },
+    schoolhouse_back_room(p, left = false) { classroom(p, { gone: false, left }); },
     bridge_parade(p) { parade(p, 'tollwarden'); },
     bridge_crown(p) { parade(p, 'souptender'); },
     bridge_dawn(p) { bridgeScene(p, { sky: 'dawn', lit: false, smoke: false }); COMPANY.forEach((id, i) => drawUnitInto(p, id, 330 - i * 44, 171, 1.02)); dob(p, 404, 171, { face: -1, anim: 'walk' }); },
@@ -115,38 +118,39 @@ export function places({ PIC, no, flat, sky, arches, hut, fire, pot, flags, lant
     hill_lane_dusk(p) {
       sky(p, 'dusk', 150, { seed: 23 }); p.ridge(122, 34, 0.006, 5, 'forest', [3, 2, 1], { to: 180 }); hut(p, 120, 118, 0.42, { lit: true }); hut(p, 168, 112, 0.36, { lit: true }); p.gradient(150, H, [['mosstuft', 2], ['mosstuft', 2], ['forest', 2], ['forest', 1]], { tex: 1.6, persp: true });
       p.part('leather', (s) => s.poly([[300, 148], [318, 148], [420, 362], [170, 362]], { bevel: 1 }), { flat: 2, line: false }); for (const [a, b] of [[292, 120], [326, 470]]) for (let i = 0; i < 15; i++) { const t = (i / 14) ** 1.7, x = a + (b - a) * t, y = 154 + t * 150; const R = 6 + t * 20; for (let q = 0; q < 9; q++) p.part('forest', (s) => s.ball(x + (hash2(i, q, 3) - 0.5) * R * 2.2, y - R * 0.5 - hash2(i, q, 4) * R * 1.3, R * 0.55, R * 0.42), { bias: -0.12 - hash2(i, q, 6) * 0.14, dither: 0.3 }); }
-      dob(p, 312, 198, { face: -1, anim: 'walk', frame: 1 }, false); drawUnitInto(p, 'souptender', 252, 214, 1.25); p.shade((x, y) => 0.15);
+      dob(p, 312, 198, { face: -1, anim: 'walk', frame: 1 }, false); drawUnitInto(p, 'hearthlord', 252, 214, 1.25); p.shade((x, y) => 0.15);
     },
     hill_farm_rest(p) {
       sky(p, 'dusk', 136, { seed: 21 }); p.ridge(112, 22, 0.007, 2, 'forest', [3, 2, 1], { to: 140 }); p.ridge(134, 20, 0.006, 8, 'mosstuft', [3, 2, 1], { to: 170 }); hut(p, 500, 144, 0.8, { lit: true, roof: 'russet' }); p.gradient(146, H, [['leather', 2], ['leather', 2], ['leather', 2], ['leather', 1]], { tex: 1, persp: true }); furrows(p, 148, 'leather');
-      for (const [y, n, k] of [[160, 11, 0.42], [174, 9, 0.56], [192, 7, 0.76], [216, 6, 1]]) for (let i = 0; i < n; i++) lying(p, 320 + (i - (n - 1) / 2) * 98 * k ** 0.8, y, k, n * 37 + i); p.part('mustard', (s) => { s.ball(322, 200, 9, 2.6); s.ball(322, 197, 5, 4); }); // somebody's hat, left on the row
+      for (const [y, n, k] of [[160, 11, 0.42], [174, 9, 0.56], [192, 7, 0.76], [216, 6, 1]]) for (let i = 0; i < n; i++) lying(p, 320 + (i - (n - 1) / 2) * 98 * k ** 0.8, y, k, n * 37 + i); p.part('mustard', (s) => { s.ball(322, 200, 9, 2.6); s.ball(322, 197, 5, 4); }); stand(p, 'harrow', 78, 214, 1.7); // somebody's hat, left on the row
     },
     camp_dob(p) {
       PIC.camp_hills(p); p.part('russet', (s) => s.poly([[210, 196], [290, 192], [304, 214], [196, 218]], { bevel: 2 })); p.push(232, 196, -1.5); drawUnitInto(p, 'bridgehand', 0, 0, 1.25, { anim: 'hurt', frame: 2 }); p.pop();
       p.part('russet', (s) => s.poly([[222, 196], [284, 190], [298, 210], [214, 214]], { bevel: 5 })); p.line(230, 204, 290, 199, 'mustard', 3); pot(p, 178, 222, 0.9, 'iron', false); for (const x of [172, 183]) { p.part('mushroom', (s) => s.ball(x, 197, 4.4, 2.2), no); p.put(x - 1, 196, 'mushroom', 5); }
     },
     camp_dob_called(p) { PIC.camp_hills(p); p.part('russet', (s) => s.poly([[196, 206], [270, 202], [284, 220], [184, 224]], { bevel: 2 })); drawUnitInto(p, 'bridgehand', 236, 212, 1.35, { palette: 'parade' }); pot(p, 178, 222, 0.8, 'iron', false); },
+    camp_dob_flasks(p) { this.camp_dob_called(p); flasks(p, 206, 242, 6); },
     hill_grave(p) {
       sky(p, 'dawn', 170, { seed: 6 }); p.ridge(146, 20, 0.006, 4, 'indigo', [4, 3, 3], { to: 190 }); p.ridge(166, 14, 0.009, 9, 'forest', [4, 3, 2], { to: 200 }); p.gradient(180, H, [['mosstuft', 3], ['mosstuft', 2], ['forest', 2]], { tex: 1.8, persp: true }); p.part('mosstuft', (s) => s.ball(320, 226, 250, 58), { bias: -0.1, dither: 0.25, line: false });
-      mound(p, 320, 190); p.part('wood', (s) => { s.limb(388, 192, 1.8, 396, 152, 1.8); s.limb(391, 152, 1.8, 401, 153, 1.8); }); queue(p, 90, 250, 200, 5, 1.08, 8); drawUnitInto(p, 'gravedancer', 426, 196, 1.15, { face: -1 }); drawUnitInto(p, 'souptender', 278, 188, 1.1); p.tufts(60, 214, 350, 'mosstuft');
+      mound(p, 320, 190); p.part('wood', (s) => { s.limb(388, 192, 1.8, 396, 152, 1.8); s.limb(391, 152, 1.8, 401, 153, 1.8); }); queue(p, 90, 250, 200, 5, 1.08, 8); if (!p.plain) drawUnitInto(p, 'gravedancer', 426, 196, 1.15, { face: -1 }); drawUnitInto(p, 'souptender', 278, 188, 1.1); p.tufts(60, 214, 350, 'mosstuft');
     },
     coldkettle(p) {
       sky(p, 'snow', 156, { seed: 7 }); p.peaks(150, [[110, 130, 60, 3], [520, 160, 74, 5]], 'pale'); p.gradient(146, H, [['shroud', 4], ['shroud', 5], ['shroud', 4], ['pale', 4]], { tex: 2, persp: true, sx: 0.012 }); street(p, [[250, 160, 0.72, 'slate'], [396, 160, 0.72, 'slate'], [320, 154, 0.5, 'ash']]);
       p.masonry([[0, 200], [0, 104], [212, 104], [212, 200]], { bw: 34, bh: 16 }); p.masonry([[428, 200], [428, 104], [W, 104], [W, 200]], { bw: 34, bh: 16 }); for (const x of [212, 428]) { p.masonry([[x - 20, 206], [x - 20, 66], [x + 20, 66], [x + 20, 206]], { bw: 22, bh: 14 }); p.part('shroud', (s) => s.ball(x, 64, 24, 6), { min: 4 }); } for (const [a, b] of [[0, 190], [450, 646]]) p.part('shroud', (s) => s.limb(a, 103, 4, b, 103, 4), { min: 4 });
       p.part('wood', (s) => s.limb(204, 78, 5, 436, 78, 5)); for (const x of [308, 332]) p.line(x, 80, x, 94, 'iron', 3); p.part('iron', (s) => { s.ball(320, 108, 19, 15); s.limb(336, 104, 3, 350, 96, 2); s.limb(306, 94, 2, 334, 94, 2); }); p.part('shroud', (s) => s.ball(320, 93, 13, 3), { min: 4 }); // the town's sign, and no steam
-      for (const [x, y] of [[92, 210], [122, 212], [106, 192]]) sack(p, x, y, 1.1); barrel(p, 520, 212, 1.1); barrel(p, 548, 214, 1.2); drifts(p, 206, 350); p.snowfall(170);
+      for (const [x, y] of [[92, 210], [122, 212], [106, 192]]) sack(p, x, y, 1.1); stand(p, 'ottoline', 300, 210, 1.75, { face: -1, skin: 'plum' }); barrel(p, 520, 212, 1.1); barrel(p, 548, 214, 1.2); drifts(p, 206, 350); p.snowfall(170);
     },
-    halt_gate(p) { halt(p); drawUnitInto(p, 'parade_marshal', 320, 208, 1.5, { face: -1 }); p.snowfall(90); },
+    halt_gate(p) { halt(p); rook(p, 318, 210, 1.9, { pose: 'salute', face: -1 }); p.snowfall(90); },
     halt_gate_open(p) { halt(p); p.part('mushroom', (s) => s.poly([[298, 208], [334, 203], [346, 210], [306, 215]], { bevel: 2 }), { bias: -0.1 }); p.part('shroud', (s) => s.ball(322, 206, 15, 2.6), { min: 4, line: false }); p.snowfall(120); }, // only the red coat, with the snow settling
-    camp_snow_dob(p) { PIC.camp_snow(p); drawUnitInto(p, 'bridgehand', 436, 200, 1.3, { palette: 'parade', face: -1 }); pot(p, 420, 196, 0.6, 'iron', false); },
-    court_roll(p) { // the paper has gone right across the floor
-      court(p, 'roll'); const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push([330 + Math.sin(t * 7.5) * (18 + t * 62), 192 + t * 66, 3 + t * 5]); }
-      p.part('linen', (s) => s.chain(pts), { min: 4 }); for (let i = 1; i < 40; i++) { const [x, y, r] = pts[i]; p.line(x - r * 0.6, y - 1, x + r * 0.6, y - 1, 'ash', 2, { over: true }); } p.part('linen', (s) => { s.ball(330, 190, 9, 7); }); p.line(326, 189, 334, 189, 'ash', 2);
+    camp_snow_dob(p) {  PIC.camp_snow(p); drawUnitInto(p, 'bridgehand', 436, 200, 1.3, { palette: 'parade', face: -1 }); pot(p, 420, 196, 0.6, 'iron', false); flasks(p, 356, 204, 4); },
+    court_roll(p) { // the paper has gone right across the floor, and he has gone after it
+      court(p, 'roll'); paper(p, Array.from({ length: 30 }, (_, i) => { const t = i / 29; return [338 + Math.sin(t * 7.5) * (16 + t * 76), 176 + t * 176, 3 + t * 11]; })); osk(p, 286, 226, 1.9, { pose: 'knee' });
     },
-    court_fallen(p) { court(p, 'fallen'); for (let i = 0; i < 26; i++) p.part('linen', (s) => { const x = 250 + hash2(i, 1, 5) * 150, y = 196 + hash2(i, 2, 5) * 60; s.poly([[x, y], [x + 7, y - 2], [x + 9, y + 2], [x + 2, y + 4]], { bevel: 1 }); }, { flat: 5 }); },
+    court_fallen(p, last = false) { court(p, 'fallen'); for (let i = 0; i < 30; i++) p.part('linen', (s) => { const x = 236 + hash2(i, 1, 5) * 168, y = 196 + hash2(i, 2, 5) * 60; s.poly([[x, y], [x + 7, y - 2], [x + 9, y + 2], [x + 2, y + 4]], { bevel: 1 }); }, { flat: 5 }); if (!last) osk(p, 300, 222, 1.7, { pose: 'sit', face: -1 }); },
+    court_fallen_last(p) { this.court_fallen(p, true); osk(p, 252, 248, 1.32, { pose: 'rest' }); }, // on the end of the row, like anybody
     court_queue(p) { // the doors are open; the living come in on the left, and the rows have thinned
       court(p, 'queue'); for (const [y, k, n] of [[200, 0.44, 9], [214, 0.56, 7], [234, 0.72, 5]]) for (let i = 0; i < n; i++) if (hash2(i, n, 13) > 0.3) person(p, 640 - i * 58 * k ** 0.6, y, k, n * 60 + i, { face: -1 });
-      queue(p, -4, 268, 206, 12, 1, 21); drawUnitInto(p, 'tollwarden', 306, 206, 1.1, { face: -1 }); table(p, 344, 200, 24, 0.8); p.part('linen', (s) => { for (let i = 0; i < 4; i++) s.poly([[330, 193 - i * 2], [352, 191 - i * 2], [354, 194 - i * 2], [332, 196 - i * 2]], { bevel: 1 }); }); drawUnitInto(p, 'souptender', 396, 206, 1.1); p.glow(20, 130, 190, 170, { lift: 1 });
+      queue(p, -4, 268, 206, 12, 1, 21); drawUnitInto(p, 'tollwarden', 306, 206, 1.1, { face: -1 }); table(p, 344, 200, 24, 0.8); p.part('linen', (s) => { for (let i = 0; i < 4; i++) s.poly([[330, 193 - i * 2], [352, 191 - i * 2], [354, 194 - i * 2], [332, 196 - i * 2]], { bevel: 1 }); }); drawUnitInto(p, 'souptender', 380, 208, 1.1, { face: -1 }); osk(p, 446, 208, 1.5, { pose: 'sit', face: -1 }); p.glow(20, 130, 190, 170, { lift: 1 });
     },
   };
 }

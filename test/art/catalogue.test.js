@@ -89,7 +89,7 @@ test('the Standing Court is built from its terrain, and its crowd keeps off the 
 });
 
 test('story pictures of what has changed differ from the place before it changed', () => {
-  const pairs = [['schoolhouse', 'schoolhouse_empty'], ['schoolhouse', 'schoolhouse_back_room'], ['bridge_night', 'bridge_parade'], ['bridge_parade', 'bridge_crown'], ['roadside_fallen', 'roadside_grumma'], ['camp_hills', 'camp_dob'], ['camp_dob', 'camp_dob_called'], ['halt_gate', 'halt_gate_open'], ['standing_court', 'court_roll'], ['standing_court', 'court_fallen']];
+  const pairs = [['schoolhouse', 'schoolhouse_empty'], ['schoolhouse', 'schoolhouse_back_room'], ['bridge_night', 'bridge_parade'], ['bridge_parade', 'bridge_crown'], ['roadside_fallen', 'roadside_grumma'], ['camp_hills', 'camp_dob'], ['camp_dob', 'camp_dob_called'], ['halt_gate', 'halt_gate_open'], ['standing_court', 'court_roll'], ['standing_court', 'court_fallen'], ['standing_court', 'court_prim'], ['standing_court', 'standing_court_class'], ['court_fallen', 'court_fallen_last'], ['court_crown', 'court_crown_winter'], ['court_last_night', 'court_empty_dawn'], ['rook_snow', 'rook_coat'], ['causeway_row', 'causeway_called'], ['bridge_reeds', 'bridge_watch'], ['empty_bridges', 'bridge_eleven'], ['hill_grave', 'hill_grave_plain'], ['schoolhouse', 'schoolhouse_after']];
   for (const [before, after] of pairs) {
     const [a, b] = [before, after].map((id) => lib.renderBackground(id)?.bmp.px);
     assert.ok(a && b, `${before} and ${after} are drawn`);
