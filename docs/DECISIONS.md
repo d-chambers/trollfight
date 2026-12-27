@@ -19,3 +19,11 @@ Owner's answers, 2026-12-27. These win over every older document in this folder.
 ## What must be our own
 
 Rules, structure and common fantasy classes may follow the original closely. The title, names of people and places, story text, sprites, portraits and music must be new. Stage maps are drawn fresh to play the same way, not traced.
+
+## Second round, 2026-12-27, after playing part 1
+
+- Finish the whole campaign in one go, with many play-tests, and stay even closer to the original than part 1 did.
+- Art: faces and the map and landscape are the weak spots ("a bit meh"). Aim for the look of the 1993 original: darker, muted, gritty medieval colours and hand-drawn-looking pixel shading, only sharper. Every picture still newly drawn.
+- Story: the same story as the original under new names and in new words. Every stage, boss, recruit, choice and ending has a direct counterpart with the same role and events. This replaces "our own plot".
+- Music: closer to the original's mood, grand, military and orchestral, with a different piece for each kind of stage. All melodies new.
+- When the full game is finished and tested it may be pushed to `main` and replace the live troll game. The troll version stays under its tag `troll-version`, which must be on GitHub before that.
