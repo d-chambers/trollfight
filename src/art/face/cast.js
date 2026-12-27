@@ -214,19 +214,6 @@ export const STORY = {
     hair: ['auburn', { line: 0.35, back: 1.2, out: 0.3, down: 0.1, long: 0.9, r: 0.1, lift: 0.08, part: 0, streak: 'silver', where: [-1.9, -0.75] }], beard: ['auburn', { full: 0.95, long: 0.2, r: 0.065, n: 160, streak: 'silver', wave: 0.05 }],
     body: [W.neck('fair', 1.05), W.plate('steel', { trim: 'gold' }), W.cloak('crimson', { from: 0.95, clasp: 'gold', edge: 'gold' })],
   },
-  baalgrim: {
-    room: 'blood', skin: 'demon', shade: () => -0.12, brows: null, glow: 'fire', turn: 0.2, nod: 0.1, size: 1.0, drop: 0.16, face: { wide: 1.12, jaw: 1.25, chin: 1.2, brow: 2.4, nose: 0.55, noseW: 1.5, stern: 1.6, hollow: 1.9, cheek: 1.8, eye: 1.1, lips: 0.4, age: 1, long: 1.08, ears: 0, slant: 1 },
-    paint: (x, y, l) => { const e = Math.abs(x) / 0.13 + Math.abs(y - 0.48) / 0.3; if (e < 0.32) return { ramp: 'night', set: 0.03 }; if (e < 0.8) return { ramp: 'fire', set: 0.95 - e * 0.4 }; if (e < 1.12) return { ramp: 'night', set: 0.1 }; if (y < -0.59 && y > -0.69 && Math.abs(x) < 0.27) return { ramp: 'bone', set: Math.abs((((x + 9) * 13) % 1) - 0.5) > 0.3 ? 0.1 : 0.62 }; if (Math.abs(noise(x * 5 + y * 2, y * 9, 4) - 0.5) < 0.05) return { ramp: 'blood', set: 0.5 }; return noise(x * 4, y * 5, 2) > 0.76 ? { ramp: 'bone', add: -0.08 } : null; },
-    body: [W.neck('demon', 1.5), W.beads('bone', { k: 0.13, n: 11, kind: 'cloth' })], top: [W.horns('horn', { long: 1.25, curl: 0.1, y: 0.66, thick: 0.24 }), sweep(0.8, 0.3), W.crown('gold', { n: 7, high: 0.42, gem: 'scarlet', hi: 0.98, lo: 0.8 })],
-  },
-  baalgrim_right: {
-    room: 'hearth', skin: 'stone', brows: 'stone', glow: 'fire', turn: -0.44, nod: 0.12, size: 0.94, drop: 0.08, face: { wide: 1.08, jaw: 1.2, brow: 2, nose: 1.1, noseW: 1.5, stern: 1.3, age: 0.9, hollow: 0.9, thick: 1.8, ears: 0 }, paint: (x, y) => (Math.abs(noise(x * 3, y * 3, 6) - 0.5) < 0.018 ? { add: -0.28 } : null),
-    hair: ['stone', { back: 1, long: 0.7, curl: 1, r: 0.12, n: 120 }], beard: ['stone', { full: 1, long: 1.1, curl: 1, r: 0.11, n: 130 }], body: [W.neck('stone', 1.3)], top: [ram('horn')],
-  },
-  baalgrim_left: {
-    room: 'cellar', skin: 'marble', brows: null, iris: 'frost', lip: 'marble', turn: 0.4, nod: 0.18, face: { ...lady, stern: -0.9, open: 0.45, smile: -0.9, long: 1.02, nose: 0.9, ears: 0, slant: -1 }, paint: (x, y) => { const a = Math.abs(x); if (y < -0.08 && y > -0.95 && Math.abs(a - 0.3 + y * 0.03) < 0.022) return { ramp: 'frost', set: 0.72 }; return Math.abs(noise(x * 2.6 + 4, y * 2.6, 6) - 0.5) < 0.012 ? { add: -0.26 } : null; },
-    body: [W.neck('scale', 1.2)], top: [W.hood('night', { face: 0.86, off: 0.1, bias: 0.05, long: -1.4 }), W.band('steel', { hi: 0.74, lo: 0.66, off: 0.16 })],
-  },
   wrenna: {
     room: 'sky', skin: 'tan', iris: 'ochre', turn: -0.4, nod: 0.02, face: { ...lady, nose: 0.84, noseLong: 1, hook: 0.35, cheek: 1.15, wide: 0.97, fat: 0.05, eye: 1.5, thick: 1.1, arch: 0.5, stern: -0.2, smile: 0.35 },
     hair: ['raven', { long: 0.72, out: 0.5, down: 0.4, back: 0.2, lift: 0.14, r: 0.1, rough: 0.5, wave: 0.2, part: 0.4, streak: 'white', where: [0.35, 0.8], n: 130 }], body: [W.neck('tan', 0.84), W.coat('umber', { neckline: [0.5, 0.4], under: 'linen' }), W.scarf('ochre', { y: -1.2, thick: 0.25 }), W.wingsBack('night', { high: 0.5, y: -1.3, long: 1.1, far: 1.7 })],

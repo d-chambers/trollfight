@@ -12,6 +12,8 @@ export const SIZE = 64;
 const WHO = { ...RANKS, ...STORY };
 /** Ids that have a portrait of their own. */
 export const OWN_PORTRAITS = new Set(Object.keys(WHO));
+/** The god of the last battle is no person: the figure itself, close to, is its face. */
+export const CLOSE_UPS = new Set(['baalgrim', 'baalgrim_right', 'baalgrim_left', 'dark_god', 'dark_god_right', 'dark_god_left']);
 export const PORTRAIT_IDS = [...new Set([...OWN_PORTRAITS, ...Object.keys(LOOKS)])];
 
 export function renderPortrait(id, { side = 'player', mood = 'neutral' } = {}) {

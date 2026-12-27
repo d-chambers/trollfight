@@ -1,7 +1,7 @@
 // Portraits: finished pictures with few colours, one of its own for everybody, that show moods and sides.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MOODS, OWN_PORTRAITS, renderPortrait } from '../../src/art/portraits.js';
+import { MOODS, OWN_PORTRAITS, CLOSE_UPS, renderPortrait } from '../../src/art/portraits.js';
 import { STORY } from '../../src/art/face/cast.js';
 import { RANKS } from '../../src/art/face/ranks.js';
 import { PAINTS, TEAMS } from '../../src/art/face/colours.js';
@@ -11,7 +11,7 @@ const own = Object.entries({ ...RANKS, ...STORY }).filter(([, who]) => !who.like
 const differs = (a, b, step = 1) => { let n = 0; for (let i = 0; i < a.px.length; i += step) n += a.px[i] !== b.px[i]; return (n * step) / a.px.length; };
 
 test('everybody in the rules has a portrait made for them', () => {
-  assert.deepEqual([...Object.keys(content.classes), ...Object.keys(content.characters)].filter((id) => !OWN_PORTRAITS.has(id)), []);
+  assert.deepEqual([...Object.keys(content.classes), ...Object.keys(content.characters)].filter((id) => !OWN_PORTRAITS.has(id) && !CLOSE_UPS.has(id)), []);
   for (const [id, { like }] of Object.entries(RANKS)) if (like) assert.ok(STORY[like] || (RANKS[like] && !RANKS[like].like), `${id} is like ${like}`);
 });
 test('a portrait is filled, 128 pixels square and of at most 32 colours', () => {

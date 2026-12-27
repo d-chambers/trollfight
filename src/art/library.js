@@ -8,7 +8,7 @@ import { ANIMS, keyOf, MAN, WOMAN } from './rig.js';
 import { renderLand } from './land.js';
 import { renderStanding, shadow, STANDING_IDS } from './standing.js';
 import { renderField, FIELD_IDS, TIMES } from './fields.js';
-import { MOODS, OWN_PORTRAITS } from './portraits.js';
+import { MOODS, CLOSE_UPS, OWN_PORTRAITS } from './portraits.js';
 import { ICON_IDS } from './icons.js';
 import { CARD_IDS } from './cards.js';
 import { EFFECT_IDS, FX } from './effects.js';
@@ -30,7 +30,7 @@ export { renderTitle, renderLogo } from './title.js';
 
 /** A stage sent as plain data, back to the form `renderLand` takes. The rows reach two tiles past each edge. */
 export const landOf = ({ width, height, seed, ids, roads, busy = roads }) => { const at = (list) => (x, y) => (x < -2 || y < -2 || x >= width + 2 || y >= height + 2 ? undefined : list[(y + 2) * (width + 4) + x + 2] ?? undefined); return { width, height, seed, idAt: at(ids), road: at(roads), busy: at(busy) }; };
-const SKY = [[0, '5a64a8'], [4.6, '5e66a8'], [6, 'b98a86'], [7.5, 'efd9bc'], [9, 'ffffff'], [15.5, 'ffffff'], [17, 'ffe2b0'], [18.4, 'eeae7e'], [19.4, 'a8809c'], [21, '5f66aa'], [24, '5a64a8']];
+const SKY = [[0, '5a64a8'], [4.6, '6468a8'], [6, 'dcb8a8'], [7.5, 'f6e2c6'], [9, 'ffffff'], [15.5, 'ffffff'], [17, 'ffe2b0'], [18.4, 'eeae7e'], [19.4, 'a8809c'], [21, '5f66aa'], [24, '5a64a8']];
 /** The light of an hour, to lay over the finished map with globalCompositeOperation 'multiply'. */
 export function lightAt(hour) {
   const h = ((hour % 24) + 24) % 24; let i = 1; while (SKY[i][0] < h) i++;
@@ -63,7 +63,7 @@ export function lookFor(unit) {
 }
 
 /** Whether a face was made for `id`. Without one, `renderPortrait` shows the figure close to. */
-export const hasPortrait = (id) => OWN_PORTRAITS.has(id);
+export const hasPortrait = (id) => OWN_PORTRAITS.has(id) || CLOSE_UPS.has(id);
 
 /** Where the head is in a standing figure seen from the front, in logical pixels from the feet: for a beast by its id, or its `kin`. */
 const HEADS = { dragon: [21, -56], beast: [18, -30], water: [1, -25], griffin: [12, -56], cockatrice: [8, -52], wyrm: [9, -59], wyvern: [9, -59], dark_god: [8, -92], dark_god_right: [-10, -56], dark_god_left: [6, -56], baalgrim: [8, -92], baalgrim_right: [-10, -56], baalgrim_left: [6, -56] };
@@ -93,4 +93,4 @@ export function renderBackground(id) {
   const field = fieldName(id); return field ? renderField(...field) : quiet(renderTitle({ company: false }));
 }
 const quiet = (made) => { settle(made.bmp); return made; };
-export const catalogue = () => ({ units: UNIT_IDS, portraits: [...OWN_PORTRAITS], moods: Object.keys(MOODS), backgrounds: BACKGROUNDS, standing: STANDING_IDS, fields: FIELD_IDS, times: TIMES, icons: ICON_IDS, cards: CARD_IDS, effects: EFFECT_IDS, ramps: Object.keys(RAMPS) });
+export const catalogue = () => ({ units: UNIT_IDS, portraits: [...OWN_PORTRAITS, ...CLOSE_UPS], moods: Object.keys(MOODS), backgrounds: BACKGROUNDS, standing: STANDING_IDS, fields: FIELD_IDS, times: TIMES, icons: ICON_IDS, cards: CARD_IDS, effects: EFFECT_IDS, ramps: Object.keys(RAMPS) });

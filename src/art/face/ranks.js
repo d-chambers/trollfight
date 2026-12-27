@@ -140,5 +140,5 @@ export const RANKS = {
   zombie_dragon: wyrmling({ ramp: 'rot', belly: 'bone', horns: ['back'], bones: true, iris: 'venom', open: 0.8 }, 'cellar', 0.85),
 
   // Classes of a single person
-  dark_prince: { like: 'corvane' }, black_queen: { like: 'ysolde' }, wise_man: { like: 'malvern' }, gemini: { like: 'bram' }, dark_god: { like: 'baalgrim' }, dark_god_right: { like: 'baalgrim_right' }, dark_god_left: { like: 'baalgrim_left' },
+  dark_prince: { like: 'corvane' }, black_queen: { like: 'ysolde' }, wise_man: { like: 'malvern' }, gemini: { like: 'bram' },
 };
