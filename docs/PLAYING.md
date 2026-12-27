@@ -24,16 +24,16 @@ P new --seed 11 --answers bbcacb   # the questions answered at once; you are in 
 P do start stage01                 # a letter is nailed to the jetty
 P do next                          # reads the scene to its end; Osmer waits at Greywatch
 P map                              # two places are known, and there is a walled ring in the wood at 6-10,6-10
-P do move s6 8,11                  # 2.5 h away
+P do move s6 8,11                  # 33 min away
 P wait event                       # >> There is smoke over the wood, and no village on the map.
 P do move s6 8,8                   # so look inside the ring
 P wait event                       # a hidden place is found: Nethercote
 P wait event                       # it is ours; a card, and Fenn's Company (s13) joins at the base
 P do next                          # Fenn talks
-P wait event                       # noon: towns pay 5615, squads cost 760
+P wait event                       # noon: towns pay 5588, squads cost 760
+P look s13                         # five strong fighters, 2410 a noon
 P do deploy s13                    # after noon, so it is paid once today
 P do move s13 greywatch            # the strongest squad goes for the boss
-P wait event                       # dusk
 P wait event                       # enemy in sight: Osmer, a wizard of level 4
 P wait event                       # BATTLE, and Osmer has something to say
 P do next                          # he waits for an answer

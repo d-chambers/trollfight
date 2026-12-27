@@ -43,7 +43,7 @@ The sim never imports data. Every sim function takes `content` as its first argu
 
 ## 3. Conventions
 
-- Ids are lowercase snake_case and come from `docs/CANON.md`. Generated ids: units `u<n>`, squads `s<n>`, numbered by `game.nextId`. Authored enemy squads use their map-file id. Unit ids are unique across both sides.
+- Ids are lowercase snake_case and come from `docs/PART1.md` and `src/data`. Generated ids: units `u<n>`, squads `s<n>`, numbered by `game.nextId`. Authored enemy squads use their map-file id. Unit ids are unique across both sides.
 - Card ids are the traditional names: `fool magician priestess empress emperor hierophant lovers chariot strength hermit fortune justice hanged_man death temperance devil tower star moon sun judgement world`.
 - Sides: `player`, `enemy`, `neutral`.
 - Map positions are in **tile units** as floats; tile (3, 5) has its centre at `{x: 3.5, y: 5.5}`. `x` goes right, `y` goes down. A tile is 16x16 logical pixels.
@@ -258,7 +258,7 @@ The game is laid out in 640x360 logical pixels. The canvas and every picture hav
 - Every function is synchronous after `initArt`, cheap enough to call each frame, and safe to call with an unknown id: it returns a visible placeholder and warns once with `console.warn`.
 - Sprite ids are class ids. Default palettes: `hearth` (player), `parade` (enemy), `neutral`. Animations every unit has: `idle`, `walk`, `attack`, `cast`, `hurt`, `dead`. `facing` is `left` or `right`; default `right`. `size` is `battle` (default) or `map`, a token about 24 pixels tall for the 16-pixel tile map, which needs only `idle` and `walk`.
 - Portrait ids are class ids and character ids. Icon ids are item ids, card ids, element ids, site types and UI names listed in `docs/ART.md`. Battle effect sprites are `fx_<element>`, `fx_heal`, `fx_buff`, `fx_status`, `fx_raise`.
-- Backgrounds are the ids in `docs/STORYBOARD.md` plus each terrain's `backdrop`.
+- Backgrounds are the ids used in `src/data/story` plus each terrain's `backdrop`.
 - Fonts are `small`, `body` and `title`. Do not use `ctx.fillText`: browser text is anti-aliased and looks wrong when scaled. In `drawText`, `y` is the top of the first line, `\n` breaks lines, and `maxWidth` wraps.
 
 ## 8. Audio interface (`src/audio/index.js`)

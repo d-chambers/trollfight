@@ -1,6 +1,6 @@
-# Trollfight: Parade of the White King
+# The Raven Empress
 
-An original real-time strategy RPG using the mechanics of the Ogre Battle family. Plain JavaScript ES modules and Canvas, no runtime dependencies, desktop with a mouse.
+A real-time strategy RPG with the rules of *Ogre Battle: The March of the Black Queen* and its own names, story, art and music. Plain JavaScript ES modules and Canvas, no runtime dependencies, desktop with a mouse.
 
 Read `docs/DECISIONS.md` and `docs/PART1.md` first. They win over other docs. `docs/ARCHITECTURE.md` owns module boundaries and data shapes.
 

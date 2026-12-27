@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { offers, ROOT, table } from './helpers.js';
+import { rules } from '../../src/data/rules.js';
 
 /** Does what the answers suggest: reads on, sends idle squads where it is told, fights on. Returns every text it saw. */
 function followAdvice(game, text, { calls = 150, isOver }) {
@@ -258,7 +259,7 @@ test('calls at the same time wait for each other and leave nothing behind', asyn
   writeFileSync(`${game.file}.lock`, String(spawnSync('true').pid));
   const results = await Promise.all([...Array(6)].flatMap(() => [game.start('wait 0.1'), game.start('look')]));
   for (const { ok, text, stderr } of results) assert.ok(ok, text + stderr);
-  assert.equal(game.book().state.steps, steps + 6 * 12);
+  assert.equal(game.book().state.steps, steps + 6 * Math.round(rules.ticksPerHour / 10));
   assert.deepEqual(readdirSync(game.folder), ['game.json']);
   const saves = await Promise.all([1, 2, 3].map(() => game.start('save same')));
   assert.equal(saves.filter(({ ok }) => ok).length, 1, 'only one copy gets the name');
