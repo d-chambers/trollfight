@@ -5,8 +5,8 @@ const garrickSquad = { id: 'old_guard', name: 'The Old Guard', tactic: 'best', m
   { class: 'rock_golem', level: 8, row: 0, col: 0 }, { class: 'knight', level: 7, row: 1, col: 0 }, { character: 'garrick_stroud', level: 9, row: 1, col: 1, leader: true }, { class: 'knight', level: 7, row: 1, col: 2 }] };
 const barukSquad = { id: 'baruk_team', name: 'Baruk\'s Team', tactic: 'weak', members: [
   { class: 'dragon', level: 7, row: 0, col: 0 }, { class: 'dragon', level: 7, row: 0, col: 1 }, { character: 'baruk', level: 9, row: 1, col: 1, leader: true }] };
-/** Baruk for a price: only offered to somebody who can pay and has room for him. */
-const hire = (price, text, lines) => ({ id: 'yes', text, lines, when: { type: 'all', of: [{ type: 'gold', min: price }, { type: 'not', of: { type: 'armyFull' } }] },
+/** Baruk for a price: only offered to somebody who can pay. */
+const hire = (price, text, lines) => ({ id: 'yes', text, lines, when: { type: 'gold', min: price },
   effects: [{ type: 'flag', flag: 'stage07_baruk_hired', value: true }, { type: 'gold', amount: -price }, { type: 'squadJoins', squad: barukSquad }] });
 
 export const scenes = [

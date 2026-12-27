@@ -109,12 +109,12 @@ function becomeLeader(content, game, order, scores, own = content.squads[content
 
 /**
  * Makes a squad and its units. The class `leader` is the player's own character. Nobody joins twice: if the one who leads it is in the
- * army already, or there is no room, the squad stays away. With as many squads as there can be, its members go to the reserve.
+ * army already, the squad stays away. False when there is no room for all of it. With as many squads as there can be, its members go to the reserve.
  */
 export function joinSquad(content, game, template) {
   const { character: head } = template.members.find(({ leader }) => leader);
-  if (head && characterUnit(game, head)) return;
-  if (isArmyFull(content, game, template.members.length)) return emit(game, { type: 'armyFull', name: template.name });
+  if (head && characterUnit(game, head)) return true;
+  if (isArmyFull(content, game, template.members.length)) return false;
   const members = template.members.map(({ class: classId, character, level, row, col }) => {
     const isMain = character === 'leader';
     const unit = enlist(content, game, { class: isMain ? content.leaders[game.leaderType].class : classId, character, level });
@@ -124,10 +124,11 @@ export function joinSquad(content, game, template) {
     }
     return { unitId: unit.id, row, col };
   });
-  if (Object.keys(game.squads).length >= content.rules.maxSquads) return;
+  if (Object.keys(game.squads).length >= content.rules.maxSquads) return true;
   const leaderId = members[template.members.findIndex(({ leader }) => leader)].unitId;
   const squadId = formSquad(game, template.name, template.tactic, members, leaderId);
   emit(game, { type: 'squadJoined', squadId });
+  return true;
 }
 
 /** All three squads of the highest type, two of the second and one of the third, and the reserve. */

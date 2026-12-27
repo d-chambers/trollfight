@@ -9,16 +9,27 @@ import { isArmyFull, recruitCharacter } from './units.js';
 
 const within = (value, { min = -Infinity, max = Infinity }) => value >= min && value <= max;
 
-/** A gift comes only once, so one for which the bag has no room waits until there is some. */
-function giveItem(content, game, { itemId, count }) {
-  if (changeItem(content, game, itemId, count)) return;
-  game.owed.push({ itemId, count });
-  emit(game, { type: 'message', text: `There is no room in the bag for this: ${content.items[itemId].name}. It is kept for you until there is.` });
+/** Things and people come only once. Whatever there is no room for waits until there is some. */
+function receive(content, game, gift) {
+  if (take(content, game, gift)) return;
+  const who = personOf(gift);
+  if (who && game.owed.some((other) => personOf(other) === who)) return;
+  game.owed.push(gift);
+  if (gift.itemId) emit(game, { type: 'message', text: `There is no room in the bag for this: ${content.items[gift.itemId].name}. It is kept for you until there is.` });
+  else emit(game, { type: 'armyFull', name: gift.squad?.name ?? content.characters[gift.characterId].name });
 }
 
-/** Hands over what waits, as far as there is room now. */
+const personOf = ({ characterId, squad }) => characterId ?? squad?.members.find(({ leader }) => leader).character;
+
+/** Whether there was room. */
+function take(content, game, { itemId, count, characterId, squad }) {
+  if (itemId) return changeItem(content, game, itemId, count);
+  return squad ? joinSquad(content, game, squad) : recruitCharacter(content, game, characterId);
+}
+
+/** Hands over what waits, and lets in who waits, as far as there is room now. */
 export function handOver(content, game) {
-  if (game.owed.length > 0) game.owed = game.owed.filter(({ itemId, count }) => !changeItem(content, game, itemId, count));
+  if (game.owed.length > 0) game.owed = game.owed.filter((gift) => !take(content, game, gift));
 }
 
 /** Reputation, the leader's alignment, and a point for each treasure and seal in the army. */
@@ -84,10 +95,10 @@ export function applyEffects(content, game, effects = [], { squadId = null } = {
         break;
       case 'reputation': changeReputation(content, game, effect.amount, { cause: 'story' }); break;
       case 'gold': changeGold(content, game, effect.amount, { cause: 'story' }); break;
-      case 'item': giveItem(content, game, effect); break;
+      case 'item': receive(content, game, { itemId: effect.itemId, count: effect.count }); break;
       case 'card': gainCard(content, game, effect.cardId ?? randomCard(content, game), squadId); break;
-      case 'recruit': recruitCharacter(content, game, effect.characterId); break;
-      case 'squadJoins': joinSquad(content, game, effect.squad); break;
+      case 'recruit': receive(content, game, { characterId: effect.characterId }); break;
+      case 'squadJoins': receive(content, game, { squad: effect.squad }); break;
       case 'startingSquads': joinStartingSquads(content, game); break;
       case 'dialogue': game.dialogueQueue.push({ sceneId: effect.sceneId, squadId }); break;
       case 'message': emit(game, { type: 'message', text: effect.text }); break;

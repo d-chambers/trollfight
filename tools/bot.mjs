@@ -30,7 +30,7 @@ function playOne(mapId, games = '20', difficulty = 'normal', first = '1') {
   const results = [];
   for (let seed = Number(first); seed < Number(first) + Number(games); seed++) {
     const session = start(mapId, seed, difficulty);
-    const { result, days, noons } = playMap(session, mapId, { rng: createRng(seed) });
+    const { result, days, noons } = playMap(session, mapId, { rng: createRng(seed), informed: true, hold: 6 });
     const { game } = session;
     results.push({ seed, type: game.leaderType, result, reason: game.map?.reason, days, noons, minutes: Math.round(game.steps / 120) / 10, battles: game.stats.battles, won: game.stats.won, losses: game.stats.losses, freed: game.stats.freed, gold: game.gold, reputation: game.reputation, level: Math.max(...Object.values(game.units).map(({ level }) => level)) });
   }

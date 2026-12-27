@@ -389,6 +389,37 @@ test('nobody joins an army that is full, and a second squad under the same chara
   for (let i = Object.keys(game.units).length; i < real.rules.maxUnits; i++) game.units[`u9${i}`] = { ...structuredClone(model), id: `u9${i}`, character: null };
   table.visit(8, 5);
   assert.equal(table.events('armyFull')[0].name, 'Osmer');
+  table.visit(5, 5);
+  table.visit(8, 5);
+  assert.deepEqual(game.owed, [{ characterId: 'osmer' }], 'he waits once, however often he is asked');
+
+  // Saved and loaded, he still waits, and he comes when somebody goes.
+  const loaded = JSON.parse(JSON.stringify(game));
+  assert.deepEqual(sim.validateGame(table.content, loaded), []);
+  const osmers = () => Object.values(loaded.units).filter(({ character }) => character === 'osmer').length;
+  const reserve = Object.keys(loaded.units).find((id) => id.startsWith('u9'));
+  assert.equal(osmers(), 0);
+  assert.ok(sim.issue(table.content, loaded, { type: 'dismiss', unitId: reserve }).ok);
+  assert.equal(osmers(), 1);
+  assert.deepEqual(loaded.owed, []);
+});
+
+test('whoever is paid at an army of 98 comes with his squad when there is room for all three', () => {
+  const yes = real.story.scenes.stage07_baruk.nodes;
+  const id = Object.keys(yes).find((key) => yes[key].choices?.some((choice) => choice.id === 'yes'));
+  const { effects, when } = yes[id].choices.find((choice) => choice.id === 'yes');
+  const table = new Table(world({ field: { sites: [town('stable', 8, 5, { onFree: [{ type: 'when', if: when, then: effects }] })] } }));
+  const { game } = table;
+  const [model] = Object.values(game.units);
+  while (Object.keys(game.units).length < real.rules.maxUnits - 2) { const spare = `u9${Object.keys(game.units).length}`; game.units[spare] = { ...structuredClone(model), id: spare, character: null }; }
+  game.gold = 90000;
+  table.visit(8, 5);
+  assert.equal(game.owed.length, 1);
+  assert.equal(game.gold, 70000, 'he has his money');
+  assert.ok(table.do('dismiss', { unitId: Object.keys(game.units).at(-1) }).ok);
+  assert.equal(Object.keys(game.units).length, real.rules.maxUnits);
+  assert.equal(Object.values(game.squads).filter(({ name }) => name === 'Baruk\'s Team').length, 1);
+  assert.deepEqual(game.owed, []);
 });
 
 test('a named person leads in the class they are known in, and nobody else does', () => {

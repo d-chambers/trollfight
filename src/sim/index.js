@@ -38,9 +38,10 @@ export const migrations = {
   },
 };
 
-/** Lets scenes begin, and what waited for them to end. */
+/** Lets scenes begin, and what waited for them to end. Then whoever and whatever waited for room comes in. */
 function settle(content, game) {
   do pumpDialogue(content, game); while (resume(content, game));
+  handOver(content, game);
 }
 
 /** @param {import('../core/types.js').NewGameOptions} options @returns {import('../core/types.js').GameState} */
@@ -55,7 +56,6 @@ export function issue(content, game, command) {
   const planned = plan(content, game, command);
   if (typeof planned === 'string') return { ok: false, reason: planned };
   planned();
-  handOver(content, game);
   settle(content, game);
   return { ok: true };
 }

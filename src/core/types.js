@@ -360,7 +360,7 @@
  * @property {Id[]} mapsOpen            can be started from camp; won ones can be visited again
  * @property {Object<Id, {gave: Id[], sites: Object<Id, {owner: Side, found: boolean, freed: boolean}>|null}>} places
  *   what maps remember between visits: which places have given what `onFree` holds, and since the victory whose each is
- * @property {{itemId: Id, count: number}[]} owed  gifts for which the bag had no room, handed over when it has
+ * @property {({itemId: Id, count: number} | {characterId: Id} | {squad: SquadTemplate})[]} owed  things and people for whom there was no room: they come as soon as there is
  * @property {string[]} passing         flags to be forgotten when the next new stage is won
  * @property {Ended|null} ended         set when the last battle of the game is won
  * @property {MapState|null} map

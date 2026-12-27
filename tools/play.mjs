@@ -113,7 +113,7 @@ function tell(game, events, names) {
       }
       case 'gateOpened': say(`*** The Raven Gate opens. The way to ${content.maps[event.mapId].name} is free.`); break;
       case 'mapOpened': say(`A new stage is open: ${content.maps[event.mapId].name} (${event.mapId}).`); break;
-      case 'armyFull': say(`!! ${event.name} would join, but the army is full. Dismiss somebody, and come back.`); break;
+      case 'armyFull': say(`!! ${event.name} would join, but the army is full. They wait, and come as soon as there is room.`); break;
       case 'taken': say(`Given away: ${itemOf(event.itemId)}${event.count > 1 ? ` x${event.count}` : ''}.`); break;
       case 'ended': say('*** THE GAME IS OVER. This is how it ends.'); break;
       case 'arrived': say(`${game.map?.deployed[event.squadId]?.side === 'enemy' ? 'Enemy ' : ''}${names.squad(event.squadId)} arrives${event.siteId ? ` at ${siteName(game, event.siteId)}` : ''}.`); break;

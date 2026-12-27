@@ -205,11 +205,12 @@ export function enlist(content, game, who) {
 
 export const isArmyFull = (content, game, more = 1) => Object.keys(game.units).length + more > content.rules.maxUnits;
 
-/** A named person joins the reserve, once, and only if there is room for one more. */
+/** A named person joins the reserve, once. False when there is no room. */
 export function recruitCharacter(content, game, characterId) {
-  if (characterUnit(game, characterId)) return;
-  if (isArmyFull(content, game)) emit(game, { type: 'armyFull', name: content.characters[characterId].name });
-  else enlist(content, game, { character: characterId });
+  if (characterUnit(game, characterId)) return true;
+  if (isArmyFull(content, game)) return false;
+  enlist(content, game, { character: characterId });
+  return true;
 }
 
 export function revive(game, unit) {

@@ -31,6 +31,9 @@ function problemsIn(content, game) {
   number('reputation', game.reputation, 0, 100);
   if (typeof game.leaderName !== 'string') say('leaderName is missing');
   for (const key of ['events', 'dialogueQueue', 'answers', 'cards', 'questions', 'changes', 'typeOrder', 'passing', 'owed']) if (!Array.isArray(game[key])) say(`${key} is not a list`);
+  for (const { itemId, count, characterId, squad } of Array.isArray(game.owed) ? game.owed : []) {
+    if (itemId ? !content.items[itemId] || !(count > 0) : squad ? !Array.isArray(squad.members) : !content.characters[characterId]) say('something unknown is waiting to be handed over');
+  }
   if (game.leaderType !== null) {
     if (!content.leaders[game.leaderType]) say(`unknown leader type '${game.leaderType}'`);
     if (!game.units[game.leaderId]) say('the leader is missing');

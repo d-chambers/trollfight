@@ -206,7 +206,7 @@ function command(session, informed, rush, isHolding) {
   for (const { id, goods } of map.sites) if (goods?.includes('phoenix_ash') && !view.items.phoenix_ash && view.gold > 4000) session.issue({ type: 'buy', itemId: 'phoenix_ash', count: 2, siteId: id });
   // Money comes from towns at noon: with an empty purse the end waits, as long as it costs nothing.
   const purse = view.squads.reduce((sum, { info }) => sum + info.cost, 0);
-  const isSaving = informed && !rush && view.gold < purse && map.noons < map.deadline && map.nextNoon.income > map.nextNoon.upkeep;
+  const isSaving = informed && !rush && view.gold < 2 * purse && map.noons < map.deadline && map.nextNoon.income > map.nextNoon.upkeep;
   // Walls that keep everybody from the boss are blown up, if there is something to do it with.
   if (view.items.miners_powder && boss && !out.some(({ id }) => sim.check(content, session.game, { type: 'move', squadId: id, to: { x: boss.x, y: boss.y } }).ok)) session.issue({ type: 'useItem', itemId: 'miners_powder' });
   const taken = new Set();
@@ -447,6 +447,8 @@ export function campaign({ seed, difficulty = 'normal', leaderType, tries = 8, u
   while (clickThrough(session, rng));
   let { game } = session;
   const called = new Set();
+  // Stages lost too often wait until the army has grown somewhere else.
+  const stuck = new Set();
   const order = Object.keys(content.maps);
   for (;;) {
     for (const caller of [...callers(game)]) {
@@ -458,21 +460,24 @@ export function campaign({ seed, difficulty = 'normal', leaderType, tries = 8, u
       tell({ visit: key, joined: armyOf(game).filter((id) => !before.includes(id)), reputation: game.reputation });
       if (sim.activity(game) !== 'camp') return session;
     }
-    const mapId = order.find((id) => game.mapsOpen.includes(id) && !game.mapsWon.includes(id));
+    const mapId = order.find((id) => game.mapsOpen.includes(id) && !game.mapsWon.includes(id) && !stuck.has(id));
     if (!mapId || mapId === until) return session;
     const camp = JSON.stringify(game);
     let went;
     for (let attempt = 1; ; attempt++) {
       const before = armyOf(game);
+      const liked = game.reputation;
       went = playMap(session, mapId, { rng, maxDays: 25, informed: true, ...WAYS[(attempt - 1) % WAYS.length] });
       const { stats, gold, reputation } = game;
       tell({ mapId, attempt, ...went, reason: game.map.reason, battles: stats.battles, losses: stats.losses, gold, reputation, squads: Object.keys(game.squads).length,
         level: game.units[game.leaderId].level, middle: Object.values(game.units).map(({ level }) => level).sort((a, b) => b - a)[Math.floor(Object.keys(game.units).length / 2)], top: Math.max(...Object.values(game.units).map(({ level }) => level)), joined: armyOf(game).filter((id) => !before.includes(id)) });
-      if (went.result === 'victory') break;
-      if (attempt === tries) return session;
+      // A victory that leaves the land in ruins is worth another try, too.
+      if (went.result === 'victory' && (attempt > 3 || game.reputation > liked - 20)) { stuck.clear(); break; }
       session.start({ ...JSON.parse(camp), rng: createRng(seed * 100 + attempt) });
       ({ game } = session);
+      if (attempt === tries) { stuck.add(mapId); break; }
     }
+    if (stuck.has(mapId)) continue;
     if (game.ended) return session;
     session.issue({ type: 'leaveMap' });
     while (clickThrough(session, rng));
@@ -480,7 +485,7 @@ export function campaign({ seed, difficulty = 'normal', leaderType, tries = 8, u
 }
 
 /** Another way at each attempt, as people do. */
-const WAYS = [{ hold: 6 }, { hold: 1 }, { rush: true }, { hold: 3 }];
+const WAYS = [{ hold: 6 }, { hold: 4 }, { hold: 8 }, { rush: true }, { hold: 3 }, { hold: 6 }, { rush: true }, { hold: 1 }];
 
 const armyOf = (game) => Object.values(game.units).flatMap(({ character }) => (character && character !== 'leader' ? [character] : []));
 
