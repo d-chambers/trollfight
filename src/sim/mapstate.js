@@ -362,7 +362,7 @@ export function freeSite(content, game, siteId, squadId) {
   if (first) {
     game.stats.freed++;
     drawCard(content, game, squadId);
-    if (def.type === 'temple') templeFind(content, game, siteId, squadId);
+    if (def.type === 'temple' && !givesItem(def.onFree)) templeFind(content, game, siteId, squadId);
   }
   // What a place has to give it gives once, even if the stage is lost and begun again.
   const { gave } = placesOf(game, map.id);
@@ -372,6 +372,9 @@ export function freeSite(content, game, siteId, squadId) {
   }
   sitesChanged(content, game);
 }
+
+/** Where something of its own waits, nothing else is found. */
+const givesItem = (effects = []) => effects.some((effect) => effect.type === 'item' || givesItem(effect.then) || givesItem(effect.else));
 
 function templeFind(content, game, siteId, squadId) {
   const { luk } = unitOf(game, game.squads[squadId].leaderId).stats;

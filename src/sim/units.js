@@ -118,7 +118,7 @@ export function statsAt(content, unit, night) {
     move: unit.dead ? 'slow' : form.move,
     carry: form.carry,
     cost: costOfUnit(content, unit),
-    canLead: form.canLead,
+    canLead: canLead(content, unit),
     arms: ['sword', 'spear', 'axe', 'staff', 'bow', 'necklace', 'ring', 'bag'].includes(item?.kind) ? item.element : null,
   };
 }
@@ -135,7 +135,8 @@ export const unitActions = (content, game, unitId) => {
 /** Picture id: the class, with `_f` for a woman who leads the army. */
 export const spriteOf = (unit) => (unit.sex === 'f' ? `${unit.class}_f` : unit.class);
 
-export const canLead = (content, unit) => content.classes[unit.class].canLead;
+/** Named people lead in the class they are known in, even one that cannot otherwise. */
+export const canLead = (content, { character, class: classId }) => content.classes[classId].canLead || content.characters[character]?.class === classId;
 
 // ---------------------------------------------------------------- classes
 

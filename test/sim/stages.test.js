@@ -390,3 +390,12 @@ test('nobody joins an army that is full, and a second squad under the same chara
   table.visit(8, 5);
   assert.equal(table.events('armyFull')[0].name, 'Osmer');
 });
+
+test('a named person leads in the class they are known in, and nobody else does', () => {
+  const content = world({ field: { enemies: [boss({ members: [{ character: 'lorcan_vale', row: 0, col: 1, leader: true }] })] } });
+  assert.deepEqual(sim.validateContent(content).filter((problem) => /field/.test(problem)), []);
+  const table = new Table(content);
+  assert.equal(Object.values(table.game.map.deployed).filter(({ side, leaderless }) => side === 'enemy' && !leaderless).length, 1);
+  const plain = world({ field: { enemies: [boss({ members: [{ class: 'werewolf', level: 3, row: 0, col: 1, leader: true }] })] } });
+  assert.ok(sim.validateContent(plain).some((problem) => /field.*'werewolf' cannot lead/.test(problem)));
+});

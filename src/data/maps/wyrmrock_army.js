@@ -127,7 +127,7 @@ export const wyrmrockArmy = {
       ],
     }, {
       id: 'ready_beast_3', name: 'Stone and Flame', tactic: 'strong', members: [
-        { class: 'rock_golem', level: 15, row: 0, col: 0 },
+        { class: 'iron_golem', level: 15, row: 0, col: 0 },
         { class: 'great_red', level: 15, row: 0, col: 1 },
         { class: 'puppeteer', level: 15, row: 1, col: 1, leader: true },
       ],

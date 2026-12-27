@@ -86,7 +86,7 @@ export function validateContent(content) {
       const isMain = member.class === 'leader';
       const def = isMain ? { size: 'S', canLead: true } : content.classes[member.class ?? content.characters[member.character]?.class];
       if (!def) { say(where, `unknown member '${member.class ?? member.character}'`); continue; }
-      if (member.leader && !def.canLead) say(where, `'${member.class ?? member.character}' cannot lead`);
+      if (member.leader && !member.character && !def.canLead) say(where, `'${member.class ?? member.character}' cannot lead`);
       if (!isMain && !member.character) number(`${where} level`, member.level, 1, content.rules.maxLevel);
       const size = SIZE[def.size];
       if (!isCell(size, member.row, member.col)) say(where, `'${member.class ?? member.character}' stands outside the grid, in row ${member.row}, col ${member.col}`);

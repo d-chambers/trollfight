@@ -1,8 +1,12 @@
-// Players without a screen. They see only `playerView`, and every order goes through the session like a click would.
+// Players without a screen. In a stage they see only `playerView`, and every order goes through the session like a click would.
+// Between stages of a campaign they also know where people wait, as if they had asked in every town.
 import { createRng, pick, randomInt } from '../src/core/rng.js';
 import { createSession, playReplay } from '../src/core/session.js';
 import { content } from '../src/data/index.js';
 import * as sim from '../src/sim/index.js';
+import { joinSquad } from '../src/sim/newgame.js';
+import { test } from '../src/sim/script.js';
+import { enlist, levelUp } from '../src/sim/units.js';
 
 export { content, playReplay, sim };
 
@@ -21,7 +25,7 @@ export function clickThrough(session, rng) {
   switch (sim.activity(game)) {
     case 'dialogue': {
       const { choices } = sim.dialogueView(content, game);
-      session.issue(choices.length > 0 ? { type: 'dialogueChoose', choiceId: pick(rng, choices).id } : { type: 'dialogueNext' });
+      session.issue(choices.length > 0 ? { type: 'dialogueChoose', choiceId: kindest(game, choices, rng).id } : { type: 'dialogueNext' });
       return true;
     }
     case 'questionnaire':
@@ -29,6 +33,42 @@ export function clickThrough(session, rng) {
       return true;
     default: return false;
   }
+}
+
+const WORTH = { recruit: 20, squadJoins: 20, openMap: 10, item: 4, takeItem: -3, squadDies: -60, squadSurrenders: -60 };
+
+/** How good it is for us that something happens, by what comes of it. */
+function worthOf(game, effects = []) {
+  return effects.reduce((sum, effect) => {
+    if (effect.type === 'reputation') return sum + effect.amount;
+    if (effect.type === 'gold') return sum + effect.amount / 10000;
+    if (effect.type === 'when') return sum + worthOf(game, test(content, game, effect.if, { squadId: game.dialogue?.squadId }) ? effect.then : effect.else);
+    if (effect.type === 'dialogue') return sum + sceneWorth(game, effect.sceneId, content.story.scenes[effect.sceneId].start);
+    return sum + (WORTH[effect.type] ?? 0);
+  }, 0);
+}
+
+/** The best that can come of a scene from one of its nodes on. */
+function sceneWorth(game, sceneId, nodeId, seen = []) {
+  const node = content.story.scenes[sceneId].nodes[nodeId];
+  if (!node || seen.includes(nodeId)) return 0;
+  const on = (id) => (id ? sceneWorth(game, sceneId, id, [...seen, nodeId]) : 0);
+  const cause = { squadId: game.dialogue?.squadId };
+  const after = node.choices ? Math.max(...node.choices.filter(({ when }) => !when || test(content, game, when, cause)).map(({ effects, next }) => worthOf(game, effects) + on(next)))
+    : on((node.branches ?? []).find(({ when }) => test(content, game, when, cause))?.next ?? node.next);
+  return worthOf(game, node.effects) + after;
+}
+
+/** Spares, recruits and helps where it can, and keeps its people. */
+function kindest(game, choices, rng) {
+  const { sceneId, nodeId } = game.dialogue;
+  const all = content.story.scenes[sceneId].nodes[nodeId].choices;
+  const worth = choices.map(({ id }) => {
+    const { effects, next } = all.find((choice) => choice.id === id);
+    return worthOf(game, effects) + (next ? sceneWorth(game, sceneId, next) : 0);
+  });
+  const best = Math.max(...worth);
+  return pick(rng, choices.filter((_, index) => worth[index] === best));
 }
 
 /** A sensible beginner: a few squads go for the nearest places and enemies, one guards the base, the strongest go for the boss last. */
@@ -42,7 +82,7 @@ export function playMap(session, mapId, { rng, maxDays = 20 }) {
   for (;;) {
     if (clickThrough(session, rng)) continue;
     const now = sim.activity(game);
-    if (now === 'victory' || now === 'defeat') return { result: now, days: sim.clockOf(content, game).day, noons: game.map.noons };
+    if (['victory', 'defeat', 'ended'].includes(now)) return { result: now === 'ended' ? 'victory' : now, days: sim.clockOf(content, game).day, noons: game.map.noons };
     if (now === 'camp') throw new Error('the map ended without a result');
     if (sim.clockOf(content, game).day > maxDays) return { result: 'too long', days: maxDays, noons: game.map.noons };
     if (now === 'battle') fight(session);
@@ -85,7 +125,7 @@ function command(session) {
   const base = own.find(({ type }) => type === 'base');
   const foes = map.others.filter(({ side }) => side === 'enemy');
   const boss = foes.find((foe) => foe.boss) ?? map.sites.find(({ type, owner }) => type === 'base' && owner === 'enemy');
-  const wanted = map.sites.filter(({ owner, type }) => owner === 'enemy' && type !== 'base');
+  const wanted = map.sites.filter(({ owner, type }) => owner !== 'player' && !['base', 'gate'].includes(type));
   const out = view.squads.filter(({ on }) => on);
   for (const squad of view.squads) {
     if (squad.on || squad.info.valid) continue;
@@ -126,7 +166,8 @@ function command(session) {
     if (isGuard) { if (on.siteId !== base.id) go(base); continue; }
     if (on.state === 'moving' && !on.pursuing) { taken.add(`${on.path.at(-1).x} ${on.path.at(-1).y}`); continue; }
     if (isMain && !isNeeded) { if (base && on.siteId !== base.id) go(base); continue; }
-    const place = wanted.filter(({ x, y }) => !taken.has(`${x} ${y}`)).sort((a, b) => near(a, on) - near(b, on))[0];
+    const canGo = ({ x, y }) => sim.check(content, session.game, { type: 'move', squadId: squad.id, to: { x, y } }).ok;
+    const place = wanted.filter(({ x, y }) => !taken.has(`${x} ${y}`)).sort((a, b) => near(a, on) - near(b, on)).find(canGo);
     // Nobody goes for the boss with wounds.
     const target = place ?? (health >= 0.8 ? boss : own.find(({ type }) => type !== 'base') ?? base);
     if (target) { taken.add(`${target.x} ${target.y}`); go(target); }
@@ -173,6 +214,129 @@ function fight(session) {
     if (['attack', 'defence', 'action'].includes(content.cards[cardId].battle.type)) session.issue({ type: 'playCard', cardId });
   }
 }
+
+// ---------------------------------------------------------------- a whole campaign
+
+const S = (classId, row, col, leader) => ({ class: classId, row, col, ...(leader && { leader }) });
+/** Squads a player of the original would have by then, from the level given. */
+const USUAL = [
+  { from: 1, squads: [
+    [S('knight', 0, 1, true), S('fighter', 0, 0), S('fighter', 0, 2), S('wizard', 1, 0), S('cleric', 1, 2)],
+    [S('eagleman', 0, 0, true), S('griffin', 0, 1), S('amazon', 1, 0), S('cleric', 1, 2)],
+    [S('valkyrie', 1, 1, true), S('griffin', 0, 0), S('fighter', 0, 2), S('cleric', 1, 0)],
+  ] },
+  { from: 9, squads: [
+    [S('paladin', 0, 1, true), S('swordsman', 0, 0), S('swordsman', 0, 2), S('mage', 1, 0), S('priestess', 1, 2)],
+    [S('eagleman', 0, 0, true), S('wyrm', 0, 1), S('valkyrie', 1, 0), S('priestess', 1, 2)],
+    [S('priestess', 1, 1, true), S('griffin', 0, 0), S('ninja', 0, 2), S('valkyrie', 1, 0)],
+    [S('eagleman', 0, 1, true), S('eagleman', 0, 0), S('mage', 1, 0), S('priestess', 1, 2), S('ninja', 1, 1)],
+  ] },
+  { from: 16, squads: [
+    [S('paladin', 0, 1, true), S('swordmaster', 0, 0), S('swordmaster', 0, 2), S('mage', 1, 0), S('high_priestess', 1, 2)],
+    [S('eagleman', 0, 0, true), S('wyvern', 0, 1), S('high_priestess', 1, 0), S('cherub', 1, 2)],
+    [S('princess', 1, 1, true), S('wyvern', 0, 0), S('ninja_master', 0, 2), S('high_priestess', 1, 0)],
+    [S('eagleman', 0, 1, true), S('eagleman', 0, 0), S('sorcerer', 1, 0), S('high_priestess', 1, 2), S('ninja_master', 1, 1)],
+  ] },
+];
+const SUPPLIES = { herb_poultice: 6, strong_poultice: 6, field_kit: 4, phoenix_ash: 3 };
+
+/** A game that stands before a map with the army that is usual at that point: a level less than the boss, more squads later on. */
+export function suited(mapId, options) {
+  const { game } = begin({ answers: ['a', 'b', 'c', 'a', 'c', 'b'], ...options });
+  const boss = content.maps[mapId].enemies.find((enemy) => enemy.boss);
+  const { character, level: given } = boss.members.find(({ leader }) => leader);
+  const level = Math.max(1, (given ?? content.characters[character].level) - 1);
+  for (const unit of Object.values(game.units)) while (unit.level < level) levelUp(content, game, unit);
+  const order = Object.keys(content.maps);
+  game.mapsWon = order.slice(0, order.indexOf(mapId)).filter((id) => id.startsWith('stage'));
+  game.mapsOpen = [...game.mapsWon, mapId];
+  const { squads } = USUAL.findLast(({ from }) => level >= from);
+  // Out on the isles nobody walks.
+  const fitting = content.maps[mapId].terrain.some((row) => row.includes('o')) ? squads.slice(1) : squads;
+  const count = level < 6 ? 5 : level < 12 ? 7 : 9;
+  for (let i = 0; Object.keys(game.squads).length < count; i++) {
+    const members = fitting[i % fitting.length].map((member) => ({ ...member, level }));
+    joinSquad(content, game, { id: `usual_${i}`, name: `Squad ${i + 1}`, tactic: 'best', members });
+  }
+  for (let i = 0; i < 3; i++) enlist(content, game, { class: 'cleric', level });
+  Object.assign(game, { gold: 20000 + 5000 * level, reputation: 65, items: { ...SUPPLIES }, cards: ['sun', 'empress', 'emperor'], events: [], dialogueQueue: [], dialogue: null });
+  const session = createSession(sim, content);
+  session.start(JSON.parse(JSON.stringify(game)));
+  return session;
+}
+
+/** Places on won maps where somebody would join, or something is given, if we came by now. */
+function* callers(game) {
+  for (const mapId of game.mapsWon) {
+    const there = { ...game, map: { id: mapId, deployed: {} } };
+    for (const site of content.maps[mapId].sites) {
+      if (site.needsFlight || (site.hidden && !game.places[mapId]?.sites?.[site.id].found)) continue;
+      const worth = site.type === 'gate' ? (game.items.dawnbringer && !game.mapsOpen.includes(site.opens) ? 10 : 0) : worthOf(there, site.onVisit);
+      if (worth >= 4) yield { mapId, site };
+    }
+  }
+}
+
+function pay(session, { mapId, site }, rng) {
+  const { game } = session;
+  if (!session.issue({ type: 'startMap', mapId }).ok) return;
+  while (clickThrough(session, rng));
+  const { id: squadId } = Object.values(game.squads).find(({ leaderId }) => leaderId === game.leaderId);
+  session.issue({ type: 'move', squadId, to: { x: site.x + 0.5, y: site.y + 0.5 } });
+  const { ticksPerHour } = content.rules;
+  while (sim.activity(game) !== 'defeat' && game.map.tick < 40 * ticksPerHour && (!game.map.deployed[squadId] || game.map.deployed[squadId].state !== 'idle' || game.map.battle || game.dialogue)) {
+    if (sim.activity(game) === 'battle') fight(session);
+    if (!clickThrough(session, rng)) session.step();
+    if (!game.map.deployed[squadId]) break;
+    if (game.map.deployed[squadId].state === 'idle' && !game.map.battle && !game.dialogue && game.map.deployed[squadId].siteId !== site.id) session.issue({ type: 'move', squadId, to: { x: site.x + 0.5, y: site.y + 0.5 } });
+  }
+  while (clickThrough(session, rng));
+  session.issue({ type: 'leaveMap' });
+}
+
+/**
+ * Plays stage after stage with one army, sparing and recruiting where it can. After a stage lost with the leader it goes back to
+ * the camp before it, as a player with a save would. `tell` gets a line for each stage.
+ */
+export function campaign({ seed, difficulty = 'normal', leaderType, tries = 4, until, tell = () => {} }) {
+  const rng = createRng(seed);
+  const session = begin({ seed, difficulty, leaderType });
+  while (clickThrough(session, rng));
+  let { game } = session;
+  const called = new Set();
+  const order = Object.keys(content.maps);
+  for (;;) {
+    for (const caller of [...callers(game)]) {
+      const key = `${caller.mapId}.${caller.site.id}`;
+      if (called.has(key)) continue;
+      called.add(key);
+      const before = armyOf(game);
+      pay(session, caller, rng);
+      tell({ visit: key, joined: armyOf(game).filter((id) => !before.includes(id)), reputation: game.reputation });
+      if (sim.activity(game) !== 'camp') return session;
+    }
+    const mapId = order.find((id) => game.mapsOpen.includes(id) && !game.mapsWon.includes(id));
+    if (!mapId || mapId === until) return session;
+    const camp = JSON.stringify(game);
+    let went;
+    for (let attempt = 1; ; attempt++) {
+      const before = armyOf(game);
+      went = playMap(session, mapId, { rng, maxDays: 25 });
+      const { stats, gold, reputation } = game;
+      tell({ mapId, attempt, ...went, reason: game.map.reason, battles: stats.battles, losses: stats.losses, gold, reputation, squads: Object.keys(game.squads).length,
+        level: game.units[game.leaderId].level, top: Math.max(...Object.values(game.units).map(({ level }) => level)), joined: armyOf(game).filter((id) => !before.includes(id)) });
+      if (went.result === 'victory') break;
+      if (attempt === tries) return session;
+      session.start({ ...JSON.parse(camp), rng: createRng(seed * 100 + attempt) });
+      ({ game } = session);
+    }
+    if (game.ended) return session;
+    session.issue({ type: 'leaveMap' });
+    while (clickThrough(session, rng));
+  }
+}
+
+const armyOf = (game) => Object.values(game.units).flatMap(({ character }) => (character && character !== 'leader' ? [character] : []));
 
 /** Gives any legal order now and then, and sometimes a senseless one. Returns problems found. */
 export function fuzz(seed, steps = 2500) {

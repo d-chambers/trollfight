@@ -7,7 +7,7 @@ import { breakWalls, dig, enemyDef, halt, homeBase, isVisible, noteSite, recall,
 import { speedAt } from './path.js';
 import { formSquad, freeCell, moveOf } from './squads.js';
 import { changeCharacter, changeGold, changeItem, hasRoomFor, livingOf, playerSquads, sellPrice, squadHolding } from './state.js';
-import { addStat, changeBy, changeClass, costOfUnit, enlist, healUnit, isArmyFull, levelUp, revive } from './units.js';
+import { addStat, canLead, changeBy, changeClass, costOfUnit, enlist, healUnit, isArmyFull, levelUp, revive } from './units.js';
 
 const isTraderHere = (game) => Boolean(game.map) && game.map.traderUntil > game.map.tick;
 
@@ -140,7 +140,7 @@ const USES = {
     const def = changeBy(content, unit, itemId);
     if (!def) return 'wrong_target';
     // Whoever leads must still be able to afterwards, by day as by night.
-    if (squadHolding(game, unit.id)?.leaderId === unit.id && !def.canLead) return 'cannot_lead';
+    if (squadHolding(game, unit.id)?.leaderId === unit.id && !canLead(content, { ...unit, class: def.id })) return 'cannot_lead';
     return () => changeClass(content, game, unit, def.id);
   },
   squash: (content, game, use, { unit }) => {

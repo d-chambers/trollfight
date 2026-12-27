@@ -11,7 +11,7 @@ import { findPath } from './path.js';
 import { costOf, moveOf, planCreateSquad, planDisband, planDismiss, planPlace, planRemove, planSetLeader, squadInfo } from './squads.js';
 import { changeGold, changeItem, hasRoomFor, playerSquads } from './state.js';
 import { planBuy, planHire, planRevive, planSell, planUseItem } from './trade.js';
-import { changeClass, isArmyFull, promotions, TACTICS } from './units.js';
+import { canLead, changeClass, isArmyFull, promotions, TACTICS } from './units.js';
 
 const MAX_NAME = 20;
 const ARMY = ['march', 'camp'];
@@ -242,7 +242,7 @@ function planPromote(content, game, { unitId, classId }) {
   if (!option) return 'not_found';
   if (!option.ok) return 'requirements_not_met';
   const leads = Object.values(game.squads).some(({ leaderId }) => leaderId === unitId);
-  if (leads && !content.classes[classId].canLead) return 'cannot_lead';
+  if (leads && !canLead(content, { ...unit, class: classId })) return 'cannot_lead';
   return () => changeClass(content, game, unit, classId);
 }
 
