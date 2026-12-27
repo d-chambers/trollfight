@@ -1,20 +1,53 @@
 // Poses a figure, dresses it and turns it into a picture: people on the human skeleton, beasts on their own.
 import { Solid, FRONT, BACK, V } from './solid.js';
-import { SIDES, sideOf } from './palette.js';
+import { SIDES, sideOf, RAMPS, RAMP_NAMES, pack } from './palette.js';
 import { MAN, WOMAN, poseFor, solve } from './rig.js';
 import { PEOPLE, CHARACTER } from './people.js';
 import { FOLK, BEASTS, beastPose } from './beasts.js';
 
+/**
+ * Fighters are painted in worn, earthen versions of the master ramps: greyer, darker, with brown in the lights and a cold deep
+ * shade. Light and magic keep their fire; the colours of the two sides stay the strongest cloth on the field.
+ */
+const VIVID = new Set(['fire', 'light', 'storm', 'spirit', 'venom', 'ink']),
+  TEAMS = new Set(['azure', 'crimson', 'gold']),
+  SKIN = new Set(['fair', 'tan', 'brown']),
+  // How bright each step stays: deep shade, shade, base, light, highlight.
+  FADE = [0.9, 0.82, 0.8, 0.8, 0.83, 0.88];
+const worn = (name) =>
+  RAMPS[name].map((h, i) => {
+    const n = parseInt(h, 16),
+      c = [n >> 16, (n >> 8) & 255, n & 255],
+      grey = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15,
+      earth = [grey * 1.07, grey * 0.99, grey * 0.86],
+      cold = [grey * 0.95, grey * 0.94, grey * 1.16],
+      to = i < 2 ? cold : earth,
+      k = VIVID.has(name) ? 0.06 : TEAMS.has(name) ? 0.2 : SKIN.has(name) ? 0.24 : 0.4,
+      f = VIVID.has(name) ? 0.97 : SKIN.has(name) ? FADE[i] + 0.06 : FADE[i];
+    return pack(
+      c
+        .map((v, q) =>
+          Math.round(Math.min(255, (v + (to[q] - v) * k) * f))
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join(''),
+    );
+  });
+export const FINISH = { colors: [null, ...RAMP_NAMES.map(worn)], wear: 0.2, low: 0.1, steps: [0.32, 0.5, 0.7, 0.93] };
+
 /** Figures in battle are drawn at this scale; joints are in the units of rig.js. */
 export const BATTLE = 1.45;
 export const SMALL = { w: 128, h: 122, ax: 64, ay: 88 },
-  LARGE = { w: 292, h: 226, ax: 146, ay: 156 };
+  LARGE = { w: 292, h: 226, ax: 146, ay: 156 },
+  /** For the parts of a monster that is larger than any fighter. */
+  HUGE = { w: 400, h: 330, ax: 200, ay: 230 };
 export const LOOKS = { ...PEOPLE, ...FOLK, ...BEASTS };
 export const UNIT_IDS = Object.keys(LOOKS);
 /** A class or character id, `leader` included, to the figure that shows it; null when nobody knows it. */
 export const lookId = (id) => (LOOKS[id] ? id : CHARACTER[id] || null);
 export const isLarge = (id) => !!LOOKS[lookId(id)]?.large;
-export const boxOf = (id) => (isLarge(id) ? LARGE : SMALL);
+export const boxOf = (id) => (LOOKS[lookId(id)]?.huge ? HUGE : isLarge(id) ? LARGE : SMALL);
 
 /** Lays the whole figure down for the last drawings of a fall. */
 function tip(s, p) {
@@ -60,6 +93,7 @@ export function drawFigure(
     swap: swap || SIDES[sideOf(side)],
     light,
     ambient,
+    finish: FINISH,
   });
   s.push();
   pose(s, look, { anim, key, pose: own });

@@ -3,7 +3,7 @@
 //
 // Model space: x to the figure's left, y up, z the way it faces. Units are logical pixels.
 import { DETAIL as D } from '../core/draw.js';
-import { Bitmap } from './raster.js';
+import { Bitmap, hash2 } from './raster.js';
 import { MAT, PACKED, INK } from './palette.js';
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -22,6 +22,30 @@ export const V = {
   dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   lerp: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t],
 };
+/**
+ * Wear: soft blotches a few pixels wide, tiled. Looked up by the place on the surface, not on the screen, so that a stain stays
+ * where it is when the figure moves.
+ */
+const WEAR = 128,
+  PER_UNIT = 3;
+const wear = (() => {
+  const t = new Float32Array(WEAR * WEAR),
+    at = (x, y, cell, k) => {
+      const n = WEAR / cell,
+        X = x / cell,
+        Y = y / cell,
+        i = Math.floor(X),
+        j = Math.floor(Y),
+        u = X - i,
+        v = Y - j,
+        h = (a, b) => hash2(a % n, b % n, k),
+        a = h(i, j) + (h(i + 1, j) - h(i, j)) * u,
+        b = h(i, j + 1) + (h(i + 1, j + 1) - h(i, j + 1)) * u;
+      return a + (b - a) * v - 0.5;
+    };
+  for (let y = 0; y < WEAR; y++) for (let x = 0; x < WEAR; x++) t[y * WEAR + x] = at(x, y, 8, 5) * 0.8 + at(x, y, 4, 9) * 1.1;
+  return t;
+})();
 const MODEL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
 const times = (m, n) => {
   const o = new Array(12);
@@ -52,8 +76,12 @@ export const FRONT = 0.66,
 export const under = (ramp, seg, wide, from = 0) => (i, j) => (i >= from && Math.abs(j + 0.5 - seg / 2) < wide ? ramp : null);
 
 export class Solid {
-  /** `ox`, `oy` is where the ground point under the figure falls, in logical pixels. */
-  constructor(w, h, { ox = w / 2, oy = h - 4, yaw = FRONT, pitch = PITCH, scale = 1, swap = null, light = LIGHT, ambient = 0.2 } = {}) {
+  /**
+   * `ox`, `oy` is where the ground point under the figure falls, in logical pixels. `finish` gives the picture a manner of its
+   * own: { colors: packed ramps, wear: how strongly surfaces are blotched, low: how much darker the feet are than the head, steps }.
+   */
+  constructor(w, h, { ox = w / 2, oy = h - 4, yaw = FRONT, pitch = PITCH, scale = 1, swap = null, light = LIGHT, ambient = 0.2, finish = null } = {}) {
+    this.finish = finish;
     this.lw = w;
     this.lh = h;
     this.W = Math.round(w * D) * SS;
@@ -154,7 +182,7 @@ export class Solid {
   }
 
   // Shapes
-  tri(a, b, c, na, nb, nc, mat = this.mat) {
+  tri(a, b, c, na, nb, nc, mat = this.mat, ua = null, ub = null, uc = null) {
     const { W, H, z: Z } = this,
       area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
     if (Math.abs(area) < 1e-4) return;
@@ -170,7 +198,12 @@ export class Solid {
     if (y1 > bb[3]) bb[3] = y1;
     const inv = 1 / area,
       g = this.groups[this.cur],
-      L = this.light;
+      L = this.light,
+      rub = ua && this.finish && !g.glow && !g.soft ? this.finish.wear * (g.wear ?? 1) : 0,
+      turnU = this.cur * 37,
+      turnV = this.cur * 53,
+      // Cloth is stained in long streaks, metal in short ones.
+      kv = g.metal ? PER_UNIT : PER_UNIT * 0.26;
     const ax = (b[1] - c[1]) * inv,
       ay = (c[0] - b[0]) * inv,
       bx = (c[1] - a[1]) * inv,
@@ -209,6 +242,11 @@ export class Solid {
         Z[i] = d;
         this.g[i] = this.cur;
         this.m[i] = mat;
+        if (rub) {
+          const U = Math.floor((u * ua[0] + v * ub[0] + w * uc[0]) * PER_UNIT + turnU) & (WEAR - 1),
+            Q = Math.floor((u * ua[1] + v * ub[1] + w * uc[1]) * kv + turnV) & (WEAR - 1);
+          l += wear[Q * WEAR + U] * rub;
+        }
         this.l[i] = l + g.bias;
       }
   }
@@ -240,6 +278,7 @@ export class Solid {
             q[2] += n[2];
           }
       }
+    const at = this.finish && this.surface(rows);
     let f = 0;
     for (let i = 0; i < R - 1; i++)
       for (let j = 0; j < wrap; j++, f++) {
@@ -248,10 +287,22 @@ export class Solid {
           mat = m ? this.id(m) : this.mat,
           n = face[f],
           q = flat ? [n, n, n, n] : [N[i][j], N[i][j2], N[i + 1][j2], N[i + 1][j]];
-        this.tri(P[i][j], P[i][j2], P[i + 1][j2], q[0], q[1], q[2], mat);
-        this.tri(P[i][j], P[i + 1][j2], P[i + 1][j], q[0], q[2], q[3], mat);
+        const u = at ? [at[i][j], at[i][j + 1], at[i + 1][j + 1], at[i + 1][j]] : [];
+        this.tri(P[i][j], P[i][j2], P[i + 1][j2], q[0], q[1], q[2], mat, u[0], u[1], u[2]);
+        this.tri(P[i][j], P[i + 1][j2], P[i + 1][j], q[0], q[2], q[3], mat, u[0], u[2], u[3]);
       }
     return this;
+  }
+  /** Where each point of a grid lies on its surface, in units along the row and down the column; one more column closes the ring. */
+  surface(rows) {
+    const C = rows[0].length,
+      wide = rows.map((r) => r.reduce((s, p, j) => s + (j ? V.len(V.sub(p, r[j - 1])) : 0), 0) / Math.max(1, C - 1)),
+      step = Math.max(...wide);
+    let down = 0;
+    return rows.map((r, i) => {
+      if (i) down += V.len(V.sub(r[0], rows[i - 1][0]));
+      return Array.from({ length: C + 1 }, (_, j) => [j * step, down]);
+    });
   }
   ball(x, y, z, rx, ry = rx, rz = rx, seg = 12) {
     const rows = [];
@@ -350,7 +401,7 @@ export class Solid {
         mat = m ? this.id(m) : this.mat;
       for (const s of [0, 1]) {
         const q = nrm(mid[s], P[s][i], P[s][j]);
-        this.tri(mid[s], P[s][i], P[s][j], q, q, q, mat);
+        this.tri(mid[s], P[s][i], P[s][j], q, q, q, mat, [cx, cy], pts[i], pts[j]);
       }
       const q = nrm(P[0][i], P[0][j], P[1][j]);
       this.tri(P[0][i], P[0][j], P[1][j], q, q, q);
@@ -361,12 +412,13 @@ export class Solid {
   /** A quad or fan of model points, flat. */
   fan(pts, mat) {
     const P = pts.map((p) => this.pt(p)),
+      flat = pts.map((p) => [p[0] + p[2] * 0.7, p[1]]),
       k = this.k;
     if (mat) mat = this.id(mat);
     for (let i = 1; i + 1 < P.length; i++) {
       const [a, b, c] = [P[0], P[i], P[i + 1]],
         n = V.cross([(b[0] - a[0]) / k, -(b[1] - a[1]) / k, b[2] - a[2]], [(c[0] - a[0]) / k, -(c[1] - a[1]) / k, c[2] - a[2]]);
-      this.tri(a, b, c, n, n, n, mat || this.mat);
+      this.tri(a, b, c, n, n, n, mat || this.mat, flat[0], flat[i], flat[i + 1]);
     }
     return this;
   }
@@ -395,7 +447,7 @@ export class Solid {
   }
 
   /** Turns samples into pixels: colour steps, clean clusters, contact shadows, lines and outline. */
-  resolve({ outline = true, steps = [0.3, 0.47, 0.67, 0.88], dither = 0 } = {}) {
+  resolve({ outline = true, steps = this.finish?.steps ?? [0.3, 0.47, 0.67, 0.88], dither = 0 } = {}) {
     const w = this.W / SS,
       h = this.H / SS,
       { W, g, z, l, m } = this,
@@ -403,7 +455,9 @@ export class Solid {
       A = new Uint8Array(w * h),
       B = new Float32Array(w * h),
       T = new Float32Array(w * h),
-      S = new Uint8Array(w * h);
+      S = new Uint8Array(w * h),
+      low = this.finish?.low ?? 0,
+      colors = this.finish?.colors ?? PACKED;
     const x0 = Math.max(0, (this.bb[0] >> 1) - 2),
       y0 = Math.max(0, (this.bb[1] >> 1) - 2),
       x1 = Math.min(w, (this.bb[2] >> 1) + 3),
@@ -461,6 +515,7 @@ export class Solid {
           }
         }
       }
+      if (low && !o.glow) v -= low * clamp((y - this.oy / SS) / (34 * D) + 1, 0, 1.1);
       if (dither && !o.glow) v += (BAYER[(y & 3) * 4 + (x & 3)] / 15 - 0.5) * dither;
       const at = steps;
       S[i] = v < at[0] ? 1 : v < at[1] ? 2 : v < at[2] ? 3 : v < at[3] ? 4 : 5;
@@ -548,7 +603,7 @@ export class Solid {
     }
     const bmp = new Bitmap(w, h, D),
       loose = (i) => G[i] === 65535 || (G[i] < 65000 && (this.groups[G[i]].soft || this.groups[G[i]].glow));
-    for (let i = 0; i < w * h; i++) if (G[i]) bmp.px[i] = PACKED[A[i]][S[i]];
+    for (let i = 0; i < w * h; i++) if (G[i]) bmp.px[i] = colors[A[i]][S[i]];
     if (this.groups.some((o) => o.fade))
       each((i, x, y) => {
         const o = G[i] && this.groups[G[i]]?.fade;

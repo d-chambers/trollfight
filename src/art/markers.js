@@ -3,12 +3,12 @@
 import { SIDES, sideOf } from './palette.js';
 import { Solid, FRONT, BACK } from './solid.js';
 import { shadow } from './standing.js';
-import { LOOKS, lookId, pose } from './figures.js';
+import { LOOKS, lookId, pose, FINISH } from './figures.js';
 
 const BOX = { w: 60, h: 62, ax: 28, ay: 50 }, TAU = Math.PI * 2;
 export function renderMarker(id, { side = 'player', role = null, facing = 'front', frame = 0 } = {}) {
   const look = LOOKS[lookId(id)] || LOOKS.fighter, k = role ? 0.82 : 0.68, sd = sideOf(side), enemy = sd === 'enemy', bob = [0, 0.6, 1, 0.6][frame & 3];
-  const s = new Solid(BOX.w, BOX.h, { ox: BOX.ax, oy: BOX.ay, yaw: facing === 'back' ? BACK : FRONT, pitch: 0.52, scale: k, swap: SIDES[sd], ambient: 0.28 });
+  const s = new Solid(BOX.w, BOX.h, { ox: BOX.ax, oy: BOX.ay, yaw: facing === 'back' ? BACK : FRONT, pitch: 0.52, scale: k, swap: SIDES[sd], ambient: 0.3, finish: FINISH });
   // The base and banner keep their place on the screen whichever way the figure faces.
   s.push().rot('y', -s.yaw);
   const seg = enemy ? 4 : 18, ring = (y, R) => ({ y, rx: R, rz: R });

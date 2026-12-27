@@ -291,7 +291,7 @@ export function arms(
   }
 }
 /** A cloak from the shoulders. `len` to the floor is 26. */
-export function cape(f, ramp = 'team', { len = 24, wide = 1, lining = null, collar = null, clasp = 'trim', hem = null, arc = 1.9, rag = 0 } = {}) {
+export function cape(f, ramp = 'team', { len = 24, wide = 1, lining = null, collar = null, clasp = 'trim', hem = null, arc = 1.9, rag = 0, bias = 0 } = {}) {
   const { s, j, b, p } = f,
     y0 = j.neck[1] - 0.2,
     sway = p.sway,
@@ -311,12 +311,12 @@ export function cape(f, ramp = 'team', { len = 24, wide = 1, lining = null, coll
     for (let q = 0; q <= seg; q++) {
       const u = q / seg,
         a = Math.PI + (u - 0.5) * 2 * (arc - t * 0.45) + tx,
-        w = 1 + 0.07 * t * Math.cos(u * 22 + sway);
+        w = 1 + 0.1 * t * Math.cos(u * 25 + sway);
       r.push([cx + Math.sin(a) * R * w, y - (rag && i === n ? Math.abs(Math.sin(u * 17)) * rag - rag : 0), cz + Math.cos(a) * R * 0.72 * w]);
     }
     rows.push(r);
   }
-  s.part(ramp).mesh(rows, { open: true, paint: (i) => (hem && i === n - 1 ? hem : null) });
+  s.part(ramp, { bias }).mesh(rows, { open: true, paint: (i) => (hem && i === n - 1 ? hem : null) });
   if (lining)
     s.part(lining, { line: false, bias: -0.1 }).mesh(
       rows.map((r) => r.map((q) => [q[0] * 0.985, q[1] - 0.05, q[2] + 0.28])),
@@ -338,7 +338,7 @@ export function cape(f, ramp = 'team', { len = 24, wide = 1, lining = null, coll
 
 // Heads
 const SCLERA = ['fair', 5];
-/** A bare head with a face. `look` is 'calm', 'grim' or 'fierce'; the `cut` of a beard is 'full' or 'goat'. */
+/** A bare head with a face. `look` is 'calm', 'grim' or 'fierce'; the `cut` of a beard is 'full', 'goat' or 'lip', which is a moustache with ends as `long` as asked. */
 export function face(f, { look = 'calm', eye = 'ink', beard = null, cut = 'full', long = 0, old = false, paint = null } = {}) {
   const { b, p } = f,
     skin = f.skin;
@@ -361,7 +361,7 @@ export function face(f, { look = 'calm', eye = 'ink', beard = null, cut = 'full'
     if (beard) {
       s.part(beard, { bias: 0.16, min: 2 });
       if (cut === 'full') s.ball(0, -3, 1.1, 2.6, 1.9, 2.3).ball(-2.3, -1.6, 0.7, 0.9, 1.7, 1.5).ball(2.3, -1.6, 0.7, 0.9, 1.7, 1.5);
-      else s.limb([0, -3.2, 2.4], 1.25, [0, -5.4 - long, 3], 0.3); // a pointed tuft on the chin
+      else if (cut === 'goat') s.limb([0, -3.2, 2.4], 1.25, [0, -5.4 - long, 3], 0.3); // a pointed tuft on the chin
       if (long && cut === 'full')
         s.tube([
           [0, -3.4, 2, 2.3, 1.7],
@@ -370,6 +370,7 @@ export function face(f, { look = 'calm', eye = 'ink', beard = null, cut = 'full'
           [0, -4.8 - long, 2.8, 0.2],
         ]);
       s.part(beard, { line: false, bias: 0.3 }).ball(-0.9, -1.95, 3.2, 1, 0.5, 0.6).ball(0.9, -1.95, 3.2, 1, 0.5, 0.6);
+      if (cut === 'lip') for (const d of [-1, 1]) s.limb([d * 0.8, -1.9, 3.3], 0.75, [d * 2.4, -2.6 - long, 2.9], 0.35);
     }
     const fore = [0, 0, 1],
       open = p.eyes;
@@ -461,6 +462,49 @@ const HAIR = {
   bun: (s) => {
     s.ball(0, 1.5, -0.7, 3.95, 3.6, 3.9).ball(0, 2.6, -4.2, 2, 2, 1.8);
     fringe(s, 5, 0.8);
+  },
+  /** Close curls all over. */
+  curls: (s) => {
+    s.ball(0, 1.5, -0.8, 3.8, 3.5, 3.7);
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4,
+        u = 1 - (i / 26) * 1.25,
+        q = Math.sqrt(Math.max(0, 1 - u * u)),
+        z = Math.cos(a) * q * 3.9 - 0.8;
+      if (z > 1.6 && u < 0.4) continue;
+      s.ball(Math.sin(a) * q * 4, 1.5 + u * 3.7, z, 1.25, 1.2, 1.25, 6);
+    }
+  },
+  /** Two plaits that hang before the shoulders. */
+  plaits: (s, k = 1) => {
+    s.ball(0, 1.5, -0.7, 4, 3.7, 3.9).ball(0, -0.6, -1.7, 3.8, 3, 2.6);
+    for (const d of [-1, 1])
+      for (let i = 0; i < 6; i++) s.ball(d * (3.9 + i * 0.12), -0.8 - i * 1.7 * k, 0.6 + i * 0.42, 1.25 - i * 0.1, 1.15, 1.2 - i * 0.1, 7);
+    fringe(s, 5, 0.9);
+  },
+  /** Plaits pinned round the head. */
+  pinned: (s) => {
+    s.ball(0, 1.5, -0.7, 3.9, 3.6, 3.9);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * TAU;
+      s.ball(Math.sin(a) * 3.7, 3.1 + (Math.cos(a) < 0 ? 0.5 : 0), Math.cos(a) * 3.6 - 0.6, 1.2, 1.1, 1.2, 6);
+    }
+    fringe(s, 5, 0.8);
+  },
+  /** Shaved at the sides, with a stiff crest from brow to nape. */
+  crest: (s) => {
+    for (let i = 0; i < 7; i++) {
+      const a = 0.75 - i * 0.42,
+        y = 1 + Math.cos(a - 0.2) * 3.4,
+        z = Math.sin(a) * 3.8 - 0.4;
+      s.limb([0, y, z], 1.3, [0, y + 2.9 * Math.cos(a), z + Math.sin(a) * 2.6 - 1.2], 0.3, { flat: 1.4 });
+    }
+  },
+  /** Drawn up into a knot. */
+  topknot: (s) => {
+    s.ball(0, 1.5, -0.8, 3.8, 3.5, 3.8)
+      .limb([0, 4.6, -1.4], 1, [0, 6.6, -2.2], 1.5)
+      .limb([0, 6.6, -2.2], 1.4, [0.6, 5.2, -5], 0.3);
   },
   // Under a helm, hood or mitre: only what comes out below its rim.
   helm_short: (s) => {
