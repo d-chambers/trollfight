@@ -103,7 +103,7 @@ Colours are the ramps in `palette.js`; `team`, `team2` and `trim` change with th
 
 1. Copy `src/data/maps/stage01.js` to a new file, change `id`, and add it to `src/data/maps/index.js`.
 2. Draw `terrain` with the letters from `terrain.js`, and `overlay` with `#` for roads; both are `height` rows of `width` letters. It needs one base for each side, one enemy with `boss: true`, and every place must be reachable on foot.
-3. Write its scenes in `src/data/story/scenes.js` and name them in `intro`, `outro` and `camp`; leave a field out if there is no scene. `background` is `title`, `title_empty`, `camp`, or a terrain with an optional time: `forest_night`. `mood` is `neutral`, `grim`, `alarmed`, `pale` or `glad`.
+3. Write its scenes in a file of its own in `src/data/story/`, add it to `index.js` there, and name them in `intro`, `outro` and `camp`; leave a field out if there is no scene. `background` is `title`, `title_empty`, `camp`, or a terrain with an optional time: `forest_night`. `mood` is `neutral`, `grim`, `alarmed`, `pale` or `glad`.
 4. Add its id to `unlocks` of the stage before it, and its place to `CHART_SPOTS` in `src/art/chart.js`, 34 or more from every other. Without a place it gets a spare one.
 
 ### Checking
