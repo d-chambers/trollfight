@@ -55,6 +55,8 @@ export function createAsk(app) {
       const placed = new Set(Object.values(game().squads).flatMap((squad) => squad.members.map((m) => m.unitId)));
       return Object.values(game().units).filter(({ id }) => !placed.has(id));
     },
+    /** Those a temple can bring back: the fallen of the squads that stand in it. */
+    fallenAt: (siteId) => sim.fallenAt(game(), siteId),
     fallen: () => Object.values(game().units).filter(({ dead }) => dead),
     /** Units that could take up another class now, not counting a step back. */
     rising() {

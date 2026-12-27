@@ -38,7 +38,14 @@ const standingAt = ({ content, sim, game }, kind) => {
   Object.assign(squad, { x: site.x + 0.5, y: site.y + 0.5, siteId: site.id, visited: site.id });
 };
 const inShop = `(kit) => (${standingAt})(kit, 'shop')`;
-const inTemple = `(kit) => { const lost = Object.values(kit.game.units).filter(({ dead }) => dead); (${standingAt})(kit, 'temple'); for (const unit of lost) Object.assign(unit, { dead: true, hp: 0 }); }`;
+/** One of the squad there has fallen, and one in the reserve. */
+const inTemple = `(kit) => {
+  (${standingAt})(kit, 'temple');
+  const { units, squads, map } = kit.game;
+  const { members, leaderId } = squads[Object.keys(map.deployed).find((id) => squads[id])];
+  const away = new Set(Object.values(squads).flatMap((squad) => squad.members.map(({ unitId }) => unitId)));
+  for (const id of [members.find(({ unitId }) => unitId !== leaderId).unitId, Object.keys(units).find((one) => !away.has(one))]) Object.assign(units[id], { dead: true, hp: 0 });
+}`;
 
 within('a shop sells one or several, and buys things back for half', async (g) => {
   await g.bigArmy({ squads: 3, units: 20, more: inShop });
@@ -64,15 +71,18 @@ within('a shop sells one or several, and buys things back for half', async (g) =
   assert.equal((await g.now()).scene, 'map');
 });
 
-within('a temple brings back the fallen for money', async (g) => {
+within('a temple brings back the fallen of the squad that stands in it, for money', async (g) => {
   await g.bigArmy({ squads: 3, units: 20, more: inTemple });
   await g.go('begin');
   const before = await g.state();
   await g.go('squads');
   await g.go(`list:${Object.keys(before.map.deployed)[0]}`);
-  const fallen = Object.values(before.units).filter(({ dead }) => dead);
-  assert.ok(fallen.length);
+  const dead = Object.values(before.units).filter((unit) => unit.dead);
+  const isHere = ({ id }) => Object.keys(before.map.deployed).some((squadId) => before.squads[squadId]?.members.some(({ unitId }) => unitId === id));
+  const fallen = dead.filter(isHere);
+  assert.ok(fallen.length === 1 && dead.length > 1);
   await g.go('revive');
+  for (const unit of dead) assert.equal(Boolean(await g.see(`revive:${unit.id}`)), isHere(unit));
   await g.go(`revive:${fallen[0].id}`);
   const after = await g.state();
   assert.equal(after.units[fallen[0].id].dead, false);

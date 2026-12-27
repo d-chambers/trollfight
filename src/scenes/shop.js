@@ -150,11 +150,11 @@ export function reviveScene(app, { siteId }) {
     back: () => app.scenes.pop(),
     exit: () => app.flow.autosave(),
     build(ui) {
-      const fallen = ask.fallen();
+      const fallen = ask.fallenAt(siteId);
       const box = ui.window(160, 58, 320, 244, { title: `${ask.siteDef(siteId).name}: the fallen` });
       purse(ui, app, box.x + box.w, box.y + 3);
       ui.list({
-        id: 'fallen', x: box.x, y: box.y + 24, w: box.w, h: box.h - 52, rowH: 32, count: fallen.length, empty: 'Nobody has fallen. The bells are quiet.',
+        id: 'fallen', x: box.x, y: box.y + 24, w: box.w, h: box.h - 52, rowH: 32, count: fallen.length, empty: 'Nobody here has fallen. The bells are quiet.',
         row(i, x, y, w) {
           const unit = fallen[i];
           const command = { type: 'revive', unitId: unit.id, siteId };

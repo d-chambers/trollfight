@@ -68,7 +68,7 @@ export function squadWindow(app, ui, map) {
     { id: 'use', icon: 'field_kit', label: 'Use something', onClick: () => map.page(itemsScene(app, { squadId })) },
     isOurs && site.shop?.length > 0 && { id: 'shop', icon: 'shop', label: 'Shop', key: 'KeyB', disabled: ask.goods(site.id) ? false : reason('not_at_site'), onClick: () => map.page(shopScene(app, { siteId: site.id })) },
     isOurs && offers.length > 0 && { id: 'hire', icon: 'army', label: 'Hire', key: 'KeyR', onClick: () => map.page(hireScene(app, { squadId })) },
-    isOurs && site.type === 'temple' && { id: 'revive', icon: 'heal', label: 'Bring back the fallen', key: 'KeyR', disabled: ask.fallen().length ? false : 'Nobody has fallen.', onClick: () => map.page(reviveScene(app, { siteId: site.id })) },
+    isOurs && site.type === 'temple' && { id: 'revive', icon: 'heal', label: 'Bring back the fallen', key: 'KeyR', disabled: ask.fallenAt(site.id).length ? false : 'Nobody here has fallen.', onClick: () => map.page(reviveScene(app, { siteId: site.id })) },
     isOurs && site.type === 'base' && { id: 'recall', icon: 'recall', label: 'Take off the map', disabled: why(session.check({ type: 'recall', squadId })), onClick: () => map.send({ type: 'recall', squadId }) },
   ].filter(Boolean);
   const w = 34;
@@ -193,7 +193,7 @@ export function siteWindow(app, ui, map) {
   const tiles = [
     isOurs && site.type === 'base' && { id: 'send', icon: 'deploy', label: 'Send out a squad', onClick: () => map.select({ list: 'squads' }) },
     isOurs && site.shop?.length > 0 && { id: 'shop', icon: 'shop', label: 'Shop', disabled: ask.goods(site.id) ? false : reason('not_at_site'), onClick: () => map.page(shopScene(app, { siteId: site.id })) },
-    isOurs && isTemple && { id: 'revive', icon: 'heal', label: 'Bring back the fallen', disabled: !here.length ? reason('not_at_site') : ask.fallen().length ? false : 'Nobody has fallen.', onClick: () => map.page(reviveScene(app, { siteId: site.id })) },
+    isOurs && isTemple && { id: 'revive', icon: 'heal', label: 'Bring back the fallen', disabled: !here.length ? reason('not_at_site') : ask.fallenAt(site.id).length ? false : 'Nobody here has fallen.', onClick: () => map.page(reviveScene(app, { siteId: site.id })) },
     here.length > 0 && { id: 'here', icon: 'army', label: plural(here.length, 'squad here', 'squads here'), onClick: () => map.select({ squad: here[0].id }) },
     ask.goods() && { id: 'trader', icon: 'gold', label: 'Travelling trader', onClick: () => map.page(shopScene(app, {})) },
   ];
