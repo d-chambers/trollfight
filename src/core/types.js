@@ -260,7 +260,7 @@
    | {type: 'sex', is: Sex} | {type: 'cleared'} | {type: 'assets', min?: number, max?: number}
    | {type: 'leaderCharisma', min?: number, max?: number} | {type: 'endingPoints', min?: number, max?: number}
    | {type: 'armyFull'}} Condition
- * enemyId: EnemySquadDef id. hasCharacter: in the army, fallen or not. hasItem: in the stock or worn; with `stock: true` only in the stock.
+ * enemyId: EnemySquadDef id. hasCharacter: in the army, fallen or not, or waiting for room in it. hasItem: in the stock, worn or waiting for room; with `stock: true` only in the stock.
  * inSquad: the squad that caused this holds that character, alive; `leader` for the player's own. cleared: this map was won before, or just now.
  * assets: gold and what everything would sell for. endingPoints: see `Endings`. armyFull: no room for one more unit.
  */
@@ -274,7 +274,7 @@
    | {type: 'leaderAlignment', amount: number} | {type: 'openMap', mapId: Id} | {type: 'squadSurrenders'} | {type: 'squadDies'}
    | {type: 'breakWalls'} | {type: 'loseAllGold'} | {type: 'randomGear'}} Effect
  * card without an id: a random one. startingSquads: the squads and reserves the opening questions gave.
- * flag until mapWon: the flag is forgotten when the next new stage is won. takeItem: from the stock, else from whoever wears it.
+ * flag until mapWon: the flag is forgotten when the next new stage is won. takeItem: from the stock, else from what waits for room, else from whoever wears it.
  * when: decided at the moment it is reached. squadSurrenders, squadDies: the squad that caused this. Its members leave the army
  * for good, or fall. The main leader's squad never surrenders. squadJoins, recruit: nobody joins twice, or when the army is full.
  */

@@ -81,17 +81,26 @@ export function changeItem(content, game, itemId, count) {
   return true;
 }
 
-/** How many of an item the army has, worn ones counted. */
-export const countOf = (game, itemId) => (game.items[itemId] ?? 0) + Object.values(game.units).filter(({ equip }) => equip === itemId).length;
+/** How many of an item the army has: in the stock, worn, or still waiting for room. */
+export const countOf = (game, itemId) => (game.items[itemId] ?? 0) + game.owed.reduce((sum, gift) => sum + (gift.itemId === itemId ? gift.count : 0), 0)
+  + Object.values(game.units).filter(({ equip }) => equip === itemId).length;
 
-/** Takes an item away: from the stock, and what is missing there from whoever wears it. */
+/** Takes an item away: from the stock, then from what waits for room, and what is missing there from whoever wears it. */
 export function takeItem(game, itemId, count) {
   const stock = Math.min(count, game.items[itemId] ?? 0);
   if (stock === game.items[itemId]) delete game.items[itemId];
   else if (stock > 0) game.items[itemId] -= stock;
-  const wearers = Object.values(game.units).filter(({ equip }) => equip === itemId).slice(0, count - stock);
+  let taken = stock;
+  for (const gift of game.owed) {
+    if (gift.itemId !== itemId) continue;
+    const part = Math.min(count - taken, gift.count);
+    gift.count -= part;
+    taken += part;
+  }
+  game.owed = game.owed.filter((gift) => gift.count !== 0);
+  const wearers = Object.values(game.units).filter(({ equip }) => equip === itemId).slice(0, count - taken);
   for (const unit of wearers) unit.equip = null;
-  const taken = stock + wearers.length;
+  taken += wearers.length;
   if (taken > 0) emit(game, { type: 'taken', itemId, count: taken });
 }
 

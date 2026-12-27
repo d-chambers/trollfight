@@ -41,7 +41,7 @@ function engage(content, game) {
 
 const isTalking = (game) => Boolean(game.dialogue) || game.dialogueQueue.length > 0;
 
-/** Goes on with what has waited for a talk to end: a battle about to begin, or a victory. False when there was nothing. */
+/** Goes on with what has waited for a talk to end: a battle about to begin, or the end of the stage. False when there was nothing. */
 export function resume(content, game) {
   const { map } = game;
   if (map?.status !== 'running' || isTalking(game)) return false;
@@ -50,9 +50,10 @@ export function resume(content, game) {
     if (map.battle) checkEvents(content, game);
     return true;
   }
-  if (!map.bossFallen || map.revisit) return false;
-  finishMap(content, game, 'boss_fallen');
-  return true;
+  if (map.revisit) return false;
+  if (map.bossFallen) finishMap(content, game, 'boss_fallen');
+  else if (!homeBase(content, game)) finishMap(content, game, 'base_lost');
+  return map.status !== 'running';
 }
 
 /** Settles a finished battle, then fights the next one if two more squads are already in reach. */
@@ -272,6 +273,7 @@ export function checkEvents(content, game) {
       if (now && !before) applyEffects(content, game, event.effects);
     }
   }
-  if (map.status !== 'running' || map.bossFallen) return; // `resume` ends the stage, once everybody has had their say.
+  // `resume` ends the stage once everybody has had their say: what a place just freed has to say it says only once.
+  if (map.status !== 'running' || map.bossFallen || isTalking(game)) return;
   if (!homeBase(content, game)) finishMap(content, game, 'base_lost');
 }

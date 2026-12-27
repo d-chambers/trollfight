@@ -54,7 +54,8 @@ function joined(parts) {
 }
 function startPainters() {
   if (typeof Worker === 'undefined') return;
-  painters = Array.from({ length: PAINTERS }, () => {
+  const dismiss = () => { painters.forEach((p) => p.worker.terminate()); painters = []; for (const { resolve } of asked.values()) resolve(); asked.clear(); };
+  const hire = () => {
     const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), painter = { worker, jobs: 0 };
     worker.addEventListener('message', ({ data: { key, part, made } }) => {
       painter.jobs--;
@@ -68,9 +69,11 @@ function startPainters() {
       task.resolve();
     });
     // Without them, pictures are drawn when they are wanted.
-    worker.addEventListener('error', () => { painters.forEach((p) => p.worker.terminate()); painters = []; for (const { resolve } of asked.values()) resolve(); asked.clear(); });
-    return painter;
-  });
+    worker.addEventListener('error', dismiss);
+    painters.push(painter);
+  };
+  // Where workers are forbidden, making one throws.
+  try { while (painters.length < PAINTERS) hire(); } catch { dismiss(); }
 }
 /** Starts the painters and draws the first letters. */
 export function initArt() {

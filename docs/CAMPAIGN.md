@@ -138,7 +138,7 @@ Sites: `type: 'gate'` for a Raven Gate, with `opens: mapId`. Two lists of effect
 Effects, besides those there are:
 
 - `{ type: 'when', if: Condition, then: Effect[], else?: Effect[] }`
-- `{ type: 'takeItem', itemId, count? }` from the stock, else from whoever wears it
+- `{ type: 'takeItem', itemId, count? }` from the stock, else from what waits for room, else from whoever wears it
 - `{ type: 'leaderAlignment', amount }`
 - `{ type: 'openMap', mapId }`
 - `{ type: 'recruit', characterId }` and `{ type: 'squadJoins', squad }` as now; the squad's `character` members join under their names

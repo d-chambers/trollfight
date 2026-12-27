@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { joinSquad } from '../../src/sim/newgame.js';
+import { applyEffects } from '../../src/sim/script.js';
 import { content as real, mainSquad, sim, skipTalk } from './helpers.js';
 
 const ROW = '.'.repeat(24);
@@ -41,10 +42,11 @@ class Table {
 
   listen() { this.told.push(...sim.drainEvents(this.game)); }
   events(type) { return this.told.filter((event) => event.type === type); }
+  /** Ends all talk with `answer` where it can be given, else with the first there is. */
   talkOver() {
     while (sim.activity(this.game) === 'dialogue') {
       const { choices } = sim.dialogueView(this.content, this.game);
-      sim.issue(this.content, this.game, choices.length > 0 ? { type: 'dialogueChoose', choiceId: choices[0].id } : { type: 'dialogueNext' });
+      sim.issue(this.content, this.game, choices.length > 0 ? { type: 'dialogueChoose', choiceId: (choices.find(({ id }) => id === this.answer) ?? choices[0]).id } : { type: 'dialogueNext' });
     }
   }
 
@@ -546,4 +548,88 @@ test('a temple wakes only the fallen of squads that stand in it', () => {
   table.run(() => on.state === 'idle');
   assert.deepEqual(sim.fallenAt(game, 'chapel').map(({ id }) => id), [fallen]);
   assert.ok(table.do('revive', { unitId: fallen, siteId: 'chapel' }).ok);
+});
+
+/** The field, with what a real place of the campaign says and gives in a town of its own. */
+const borrowed = (mapId, siteId) => {
+  const { onFree = [], onVisit = [] } = real.maps[mapId].sites.find(({ id }) => id === siteId);
+  return new Table(world({ field: { sites: [town('inn', 8, 5, { onFree, onVisit })] } }));
+};
+/** Puts an enemy into the base, which falls at the next look at the places. */
+const loseBase = ({ game }) => Object.assign(Object.values(game.map.deployed).find(({ side }) => side === 'enemy'), { x: 2.5, y: 5.5, siteId: 'home' });
+
+test('what a place says as it is freed is heard to the end, even if the base falls in the same moment', () => {
+  const scenes = { asks: { id: 'asks', start: 'a', nodes: { a: { lines: [{ speaker: null, text: 'Take me with you?' }], choices: [{ id: 'yes', text: 'Come.', effects: [{ type: 'recruit', characterId: 'osmer' }] }] } } } };
+  const table = new Table(world({ scenes, field: { sites: [town('mill', 8, 5, { onFree: [flag('asked'), { type: 'dialogue', sceneId: 'asks' }] })] } }));
+  const { game, content } = table;
+  Object.assign(table.own, { x: 8.5, y: 5.5, siteId: 'mill' });
+  loseBase(table);
+  for (let i = 0; i < 10 && sim.activity(game) === 'march'; i++) sim.step(content, game);
+  assert.equal(game.map.sites.home.owner, 'enemy');
+  assert.deepEqual([game.map.status, sim.activity(game), game.dialogue.sceneId], ['running', 'dialogue', 'asks']);
+  assert.deepEqual(sim.validateGame(content, JSON.parse(JSON.stringify(game))), []);
+  assert.ok(sim.playerView(content, game));
+  assert.ok(sim.legalCommands(content, game).every(({ type }) => type.startsWith('dialogue')));
+  table.talkOver();
+  assert.deepEqual([game.map.status, game.map.reason, game.dialogue], ['lost', 'base_lost', null]);
+  assert.ok(Object.values(game.units).some(({ character }) => character === 'osmer'));
+});
+
+test('a stage begun again after a defeat gives no second card, find or count for a place freed before', () => {
+  const content = world({ field: { sites: [town('chapel', 8, 5, { type: 'temple' }), town('mill', 8, 2)] } });
+  const table = new Table({ ...content, rules: { ...content.rules, templeFind: [{ upTo: 100, percent: 100 }] } });
+  const { game } = table;
+  const got = () => ['cardDrawn', 'templeFind'].map((type) => table.events(type).length);
+  table.visit(8, 5);
+  assert.deepEqual([...got(), game.stats.freed], [1, 1, 1]);
+  loseBase(table);
+  table.run(() => game.map.status !== 'running');
+  table.do('leaveMap');
+  table.start('field');
+  table.visit(8, 5);
+  assert.equal(table.site('chapel').owner, 'player');
+  assert.equal(table.events('siteFreed').at(-1).first, false);
+  assert.deepEqual([...got(), game.stats.freed], [1, 1, 1]);
+  table.visit(8, 2);
+  assert.deepEqual([...got(), game.stats.freed], [2, 1, 2], 'a place that was not freed before gives as ever');
+});
+
+for (const [who, mapId] of [['rosalind_hask', 'stage12'], ['liriel', 'stage16']]) {
+  test(`${who} asks no more while waiting for room in the army`, () => {
+    const place = real.maps[mapId].sites.find(({ onVisit }) => JSON.stringify(onVisit ?? []).includes(`${mapId}_${who.split('_')[0]}"`));
+    const table = borrowed(mapId, place.id);
+    const { game } = table;
+    const [model] = Object.values(game.units);
+    for (let i = Object.keys(game.units).length; i < real.rules.maxUnits; i++) game.units[`u9${i}`] = { ...structuredClone(model), id: `u9${i}`, character: null };
+    game.reputation = 80;
+    const gifts = () => table.events('change').filter(({ change }) => change.what === 'reputation' && change.cause === 'story').length;
+    table.visit(8, 5);
+    assert.equal(game.owed.length, 1);
+    assert.equal(gifts(), 1);
+    for (let i = 0; i < 2; i++) { table.visit(5, 5); table.visit(8, 5); }
+    assert.deepEqual([game.owed.length, gifts()], [1, 1]);
+  });
+}
+
+test('a thing that waits for room in the bag counts as had: it is sold once, and can be taken away again', () => {
+  const table = borrowed('stage18', 'veilwick');
+  const { game, content } = table;
+  table.answer = 'buy';
+  game.gold = 500000;
+  game.flags.stage18_gave_up = true;
+  for (const id of Object.keys(real.items)) if (id !== 'black_psalter' && Object.keys(game.items).length < real.rules.maxItems) game.items[id] = 1;
+  const paid = () => table.events('change').filter(({ change }) => change.what === 'gold' && change.amount === -100000).length;
+  table.visit(8, 5);
+  assert.deepEqual(game.owed, [{ itemId: 'black_psalter', count: 1 }]);
+  table.visit(5, 5);
+  table.visit(8, 5);
+  assert.deepEqual([paid(), game.owed.length], [1, 1]);
+
+  const [unit] = Object.values(game.units);
+  unit.equip = 'black_psalter';
+  game.owed[0].count = 2;
+  applyEffects(content, game, [{ type: 'takeItem', itemId: 'black_psalter' }]);
+  assert.deepEqual([game.owed[0].count, unit.equip], [1, 'black_psalter']);
+  applyEffects(content, game, [{ type: 'takeItem', itemId: 'black_psalter', count: 2 }]);
+  assert.deepEqual([game.owed, unit.equip], [[], null]);
 });

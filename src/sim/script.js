@@ -13,13 +13,15 @@ const within = (value, { min = -Infinity, max = Infinity }) => value >= min && v
 function receive(content, game, gift) {
   if (take(content, game, gift)) return;
   const who = personOf(gift);
-  if (who && game.owed.some((other) => personOf(other) === who)) return;
+  if (who && isWaiting(game, who)) return;
   game.owed.push(gift);
   if (gift.itemId) emit(game, { type: 'message', text: `There is no room in the bag for this: ${content.items[gift.itemId].name}. It is kept for you until there is.` });
   else emit(game, { type: 'armyFull', name: gift.squad?.name ?? content.characters[gift.characterId].name });
 }
 
 const personOf = ({ characterId, squad }) => characterId ?? squad?.members.find(({ leader }) => leader).character;
+
+const isWaiting = (game, characterId) => game.owed.some((gift) => personOf(gift) === characterId);
 
 /** Whether there was room. */
 function take(content, game, { itemId, count, characterId, squad }) {
@@ -52,7 +54,7 @@ export function test(content, game, condition, cause = {}) {
     case 'reputation': return within(game.reputation, condition);
     case 'leaderAlignment': return Boolean(leader) && within(leader.stats.ali, condition);
     case 'gold': return game.gold >= condition.min;
-    case 'hasCharacter': return Boolean(characterUnit(game, condition.characterId));
+    case 'hasCharacter': return Boolean(characterUnit(game, condition.characterId)) || isWaiting(game, condition.characterId);
     case 'hasItem': return (condition.stock ? game.items[condition.itemId] ?? 0 : countOf(game, condition.itemId)) > 0;
     case 'mapWon': return game.mapsWon.includes(condition.mapId);
     case 'time': {

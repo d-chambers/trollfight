@@ -371,7 +371,9 @@ export function freeSite(content, game, siteId, squadId) {
   const { map } = game;
   const site = map.sites[siteId];
   const def = siteDef(content, map.id, siteId);
-  const first = !site.freed;
+  // What a place has to give it gives once, even if the stage is lost and begun again.
+  const { gave } = placesOf(game, map.id);
+  const first = !site.freed && !gave.includes(siteId);
   Object.assign(site, { owner: 'player', freed: true });
   const squad = map.deployed[squadId];
   if (squad?.siteId === siteId) squad.visited = siteId;
@@ -383,8 +385,6 @@ export function freeSite(content, game, siteId, squadId) {
     drawCard(content, game, squadId);
     if (def.type === 'temple' && !givesItem(content, game, def.onFree, { squadId })) templeFind(content, game, siteId, squadId);
   }
-  // What a place has to give it gives once, even if the stage is lost and begun again.
-  const { gave } = placesOf(game, map.id);
   if (!gave.includes(siteId)) {
     gave.push(siteId);
     applyEffects(content, game, def.onFree, { squadId });
