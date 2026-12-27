@@ -1,2 +1,199 @@
-// Not written yet.
-export const stage10 = null;
+// Shackle Heights: prison hills under a snowy range. The enemy comes over the mountains and along the roads. A child cries at Lowmarket.
+const at = (who, level, row, col, leader) => ({ class: who, level, row, col, ...(leader && { leader }) });
+const talk = (sceneId) => ({ type: 'dialogue', sceneId });
+const give = (itemId, count = 1) => ({ type: 'item', itemId, count });
+const take = (itemId) => ({ type: 'takeItem', itemId });
+const gain = (amount) => ({ type: 'reputation', amount });
+const flag = (name) => ({ type: 'flag', flag: name });
+const mark = (name) => ({ type: 'flag', flag: name, value: true });
+const not = (of) => ({ type: 'not', of });
+const all = (...of) => ({ type: 'all', of });
+const any = (...of) => ({ type: 'any', of });
+const has = (itemId) => ({ type: 'hasItem', itemId });
+const rep = (min, max = 100) => ({ type: 'reputation', min, max });
+const inSquad = (characterId) => ({ type: 'inSquad', characterId });
+const when = (test, then, other) => ({ type: 'when', if: test, then, ...(other && { else: other }) });
+const once = (name, ...then) => when(not(flag(name)), [mark(name), ...then]);
+const cleared = { type: 'cleared' };
+
+const child = [
+  when(all(flag('stage10_pim_promised'), not(flag('stage10_pim_fed')), has('golden_comb')), [
+    mark('stage10_pim_fed'), take('golden_comb'), give('horse_idol'), gain(3), talk('stage10_pim_fed')], [
+    when(all(not(flag('stage10_pim_met')), rep(45), { type: 'leaderAlignment', min: 55 }), [talk('stage10_pim')])]),
+  when(all(cleared, flag('stage10_pim_promised'), has('sugar_house')), [talk('stage10_sugar_house')]),
+];
+const bees = [when(all(flag('stage10_pim_promised'), not(flag('stage10_pim_fed')), not(flag('stage10_comb')), not(has('golden_comb'))), [
+  mark('stage10_comb'), give('golden_comb'), talk('stage10_bees')])];
+const penhallow = [when(all(cleared, has('horse_idol')), [talk('stage10_penhallow')])];
+const lapis = [when(all(cleared, has('tablet')), [once('stage10_lapis', give('seal_lapis'), talk('stage10_lapis'))])];
+
+export const stage10 = {
+  id: 'stage10',
+  name: 'Shackle Heights',
+  briefing: 'The Empire keeps its prisoners in these hills, and a priestess keeps the prison. Her squads come over the mountains as well as by the road. Hold the towns near the ferry.',
+  width: 48,
+  height: 36,
+  terrain: [
+    '...........hhCCHCChhhh.Ch..................hCh..',
+    '...........hhCHHHCCChhhCCh......FF...hh....hHhhh',
+    '............hCHHCCChhhCCh.....FFFFh.hhh...hhChCC',
+    '...........hCCCHCCCChCCh.FFhhFFFFhCh.hChhhhhCCCC',
+    '...........hChhCCHHHCChhhFhChFFFFhCh.hChCCCCHCHH',
+    '...........hhhhhCCCHHHChhhChh...FFhChhhCCCHHHHHH',
+    '........,......hhhCCHHCChChhhh...hChhhCHHHHHHHCC',
+    '.hCh,,,hhh,hh,..hChhCCHCChhhChh..hhhCCHHCCCHCChh',
+    '.hHh,,,hh,,hCh..hChhCCHHCCCChChhhhhCCHHCChCCChhh',
+    '.hHhhhhCh,hCh,.h...hChCCwHCCCHCHCCCCHHCCCCCChh..',
+    'hhHhhhhChhhCh..h...hhhCCswsHHHHHHHHHHCChh.CCh...',
+    'CCCHCChCCCHhhhhC......hCCswCCCCCCHHCCChh...hh...',
+    'hCHHHCHHHHHChhCh.hh.FFhHhhwhhhhhCCC..hh.........',
+    'CHHCCCCHHHHHCCChhChFFFCChhwshC.hhh...ChFF.FFFF..',
+    'hCCChHwCCCHHHHCCCChFFhChFF.w.ChhCh...HCFFFFFFFF.',
+    'hhChhCssChCCHHHHHChhFhh....wshhhhhhhhCCh.FFFFFF.',
+    'hhCh.CssChChCHHHHHChhhC...swChhCCCChhhh..FFFFF..',
+    '.hhh.hCswsh.hChCHHHCChhC..wsCCCCCCCCh.....FFFF..',
+    '.....hh..wh.hhhhCHHCChCh..wsCCCChCChh...........',
+    '.........ssFChFhCCHHCCChh.wwCCCChhCh............',
+    '........FFwFhhhCChCHHCChh.swwwsCC.h.............',
+    '.......FFFssFFhCCHCCCCHChhhhsswswsh.............',
+    '.......FFFFws....hhhhhhhh..hh.swwws.............',
+    '...C..hh..FFws.....hhhhh.........wws............',
+    '...ChhCh...hsww.....hh............sws..........s',
+    'hhhhCCChh.Ch..sws...hh............sws.........ss',
+    'hhCCCCCCCCh....sws................sws.........ss',
+    'ChCCCCCCCChh....sww....FFFF........wws.........s',
+    'hhChhChCCCCChhh...w...FFFFFFFF.....sws........sw',
+    'h.hh.ChChCCCCh.....w..FFFFFFFFFFF..sws........sw',
+    '.....FFFhChCCh.....swsFFFFFFFFFF....ww........sw',
+    '.FFFFF..hChCCChCh...swwFFFFFFFF.....wss.......sw',
+    'FFFFFF...hhhCCChh....sw.FFFFFFFF....sws.....s.sw',
+    'FFFFFFF...h.hCCCh....swsFFFFF.......sssssssswsww',
+    'FFFFFFF.....hCCChh...sws...........sswwsswwwwwww',
+    '...FFFFF....hChh.....sw...........ssswwwwwwwwwww',
+  ],
+  overlay: [
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '......#.........................................',
+    '......########......................#...........',
+    '.............##.....................#...........',
+    '..............#.....................#...........',
+    '..............#.....................#...........',
+    '..............#####.................#...........',
+    '..................####..............#...##......',
+    '.....................#.............######.......',
+    '.....................#.............#....#.......',
+    '.....................#..................#.......',
+    '.....................###................#.......',
+    '.......................##...............#.......',
+    '........................#...............#.......',
+    '........................##..............#.......',
+    '.........................#..............#.......',
+    '.........................#..............#.......',
+    '......########...........#..............#.......',
+    '......#......###.........#..............#.......',
+    '...............##........##.............#.......',
+    '................##........###...........#.......',
+    '.................##...#####.#############.......',
+    '..................#####.........#.......#.......',
+    '....................#...........#.......##......',
+    '...............######...........#........#......',
+    '...............#................#........###....',
+    '.............###................#...............',
+    '...........###..................#...............',
+    '...........#....................................',
+    '................................................',
+    '................................................',
+    '................................................',
+  ],
+  music: 'march',
+  startHour: 6,
+  deadline: 4,
+  enemyLimit: 9,
+  spawnHours: 1,
+  sites: [
+    { id: 'cold_ferry', name: 'Cold Ferry', type: 'base', x: 43, y: 29, owner: 'player', population: 13196, morale: 53, favour: 2,
+      text: 'The ferryman takes no money. He carried people here in chains for twenty years, and says that he would like to carry some the other way.',
+      textAfter: 'Every boat goes back full. Some of them have to be told twice that nobody is going to count them.' },
+    { id: 'tarnmouth', name: 'Tarnmouth', type: 'town', x: 41, y: 11, owner: 'enemy', population: 10896, morale: 63, favour: 30,
+      text: 'We sell rope, salt and lamp oil to whoever holds the pass. A track goes west from here, up to the snow, and stops at nothing. All the same, there are nights when that nothing has its lights on.',
+      textAfter: 'The people up in the snow come down to market now. They pay in old coins and ask what year it is.' },
+    { id: 'st_wenna', name: 'Saint Wenna\'s', type: 'town', x: 40, y: 21, owner: 'enemy', population: 10423, morale: 79, favour: 74, look: 'city',
+      text: 'This was the bishop\'s town, until the bishop spoke for the prisoners. They hanged him, and sent us Vesna. She prays for us every day. That is the worst of it: she means it.',
+      textAfter: 'We rang the bells for the bishop at last. It is seven years late. He was never a punctual man himself.' },
+    { id: 'tidegate', name: 'Tidegate', type: 'town', x: 32, y: 31, owner: 'enemy', population: 13419, morale: 26, favour: 45,
+      text: 'Everything washes up here in the end, and I put a price on it. See the golden bough on the wall? It grew on an island in the eastern ocean that is not there. There is a witch, they say, who would give anything for it.',
+      textAfter: 'Trade is up. Chains are down. I have forty hundredweight of chain, if you hear of anybody.',
+      shop: ['herb_poultice', 'strong_poultice', 'ferry_token', 'golden_bough', 'golden_comb'] },
+    { id: 'lowmarket', name: 'Lowmarket', type: 'town', x: 29, y: 25, owner: 'enemy', population: 13196, morale: 22, favour: 51,
+      text: 'They took the men who would not sign, and then the women who asked where the men were. The children sit by the well and wait. If you are the sort who would stop for a child, come and see one of them.',
+      textAfter: 'Half of our people have come home. For the other half we have put up a wall with names. Pim can read it now.',
+      onFree: child, onVisit: child },
+    { id: 'stannard', name: 'Stannard', type: 'town', x: 24, y: 16, owner: 'enemy', population: 10086, morale: 69, favour: 67, walled: true,
+      text: 'The garrison watched the road and you came by it anyway. Bold. Look up as well as ahead: her giants and her winged folk do not use the road at all.',
+      textAfter: 'We keep the watch for ourselves now. It is the same wall, but the wind seems less.' },
+    { id: 'moot_hill', name: 'Moot Hill', type: 'town', x: 15, y: 23, owner: 'enemy', population: 10513, morale: 57, favour: 54,
+      text: 'We vote on everything here. We voted against the prison, eleven times. There is a hold west of us, behind the stream, that voted to disappear. The cart track still goes most of the way.',
+      textAfter: 'A motion to thank you was carried, with one against. That is Harl. He is against everything, and he has asked us to say that it is nothing personal.' },
+    { id: 'clinker_row', name: 'Clinker Row', type: 'town', x: 17, y: 10, owner: 'enemy', population: 10714, morale: 59, favour: 47,
+      text: 'We forge what the prison needs. Do not look at us like that. My brother is in there, wearing my work. Break the door and I will strike it off him myself.',
+      textAfter: 'My brother is home. I made him a gate for his garden. He leaves it open.' },
+    { id: 'umberlow', name: 'Umberlow', type: 'town', x: 31, y: 6, owner: 'enemy', population: 10772, morale: 48, favour: 36, hidden: true,
+      text: 'You walked up here? Nobody walks up here. We are scholars, and we were hoping not to be interrupted until the Empire was over. Is it? No? A pity.',
+      textAfter: 'We have a guest, a collector. He has looked at our books, our spoons and our roof. If you own anything in the shape of a horse, he will want to talk to you.',
+      onFree: penhallow, onVisit: penhallow },
+    { id: 'hollin_gard', name: 'Hollin Gard', type: 'town', x: 4, y: 20, owner: 'enemy', population: 11729, morale: 43, favour: 45, hidden: true, walled: true,
+      text: 'Forty years we have kept this hold and never told anybody. The first heroes left something in our care. We may not say what, and we may not say to whom. You would need to be carrying the answer.',
+      textAfter: 'Twelve disciples served the first heroes, and each left a token. Ours is still here. Bring us the tablet that has their names on it, and we shall know you.',
+      onFree: lapis, onVisit: lapis },
+    { id: 'hill_chapel', name: 'Chapel under the Peaks', type: 'temple', x: 35, y: 13, owner: 'enemy',
+      text: 'Vesna was the best of us. The Empress spoke of peace, and Vesna believed her. She was a general\'s sweetheart, too, until Old Averne fell. Do not be too quick with her, if you win.',
+      textAfter: 'People ask whether we forgive her. We say that we are practising.' },
+    { id: 'river_chapel', name: 'Chapel of the Ford', type: 'temple', x: 20, y: 28, owner: 'enemy',
+      text: 'Rest. It is allowed. The bees you hear are not ours: they come over from the old chapel in the south-west, where the road gives up. Nobody has seen their keeper since the harvest.',
+      textAfter: 'The honey this year is very good. We cannot explain it, and we have decided not to try.' },
+    { id: 'bee_chapel', name: 'The Bee Chapel', type: 'temple', x: 7, y: 32, owner: 'enemy', hidden: true,
+      text: 'There are more bees here than brothers, and the bees keep better hours. They say that our honey can cure any sickness. We say that it is honey. People do get well.',
+      textAfter: 'The hives are full again. Tell the little one that we have not forgotten how she likes it.',
+      onFree: bees, onVisit: bees },
+    { id: 'shackle', name: 'The Shackle', type: 'base', x: 6, y: 5, owner: 'enemy', population: 16324, morale: 21, favour: 99, walled: true,
+      text: 'The doors are open from top to bottom. Some of the prisoners are still sitting inside, in case it is a trick.',
+      textAfter: 'We are pulling it down, stone by stone. Everybody who sat in it may take one home. Most of them throw it in the river.' },
+  ],
+  buried: [
+    { id: 'gallows_foot', x: 9, y: 7 },
+    { id: 'fir_hollow', x: 29, y: 31 },
+  ],
+  wild: [
+    { class: 'silver_dragon', level: 9, terrain: 'snow_hill' },
+    { class: 'ice_giant', level: 10, terrain: 'snow_hill' },
+    { class: 'angel', level: 10, terrain: 'deep' },
+  ],
+  enemies: [
+    { id: 'vesna_guard', name: 'Vesna', tactic: 'best', times: 1, order: 'hold', boss: true,
+      onMeet: [when(inSquad('leader'), [once('stage10_met_leader', talk('stage10_vesna_and_leader'))], [once('stage10_met', talk('stage10_vesna_meets'))])],
+      // She cannot be spared any more once Highwing, where Dray is held, has fallen.
+      onBeaten: [when(all(not({ type: 'mapWon', mapId: 'stage17' }), any(all({ type: 'sex', is: 'm' }, rep(60)), all({ type: 'sex', is: 'f' }, rep(55)))), [talk('stage10_vesna_beaten')])],
+      members: [at('titan', 11, 0, 0), at('titan', 11, 0, 1), { character: 'vesna', level: 12, row: 1, col: 1, leader: true }] },
+    { id: 'turnkeys', name: 'The Turnkeys', tactic: 'weak', times: 5, order: 'capture', members: [at('brawler', 11, 0, 0), at('brawler', 11, 0, 2), at('ghost', 11, 1, 0), at('brawler', 12, 1, 1, true), at('ghost', 11, 1, 2)] },
+    { id: 'wardens', name: 'Prison Wardens', tactic: 'weak', times: 5, order: 'capture', members: [at('wizard', 11, 0, 0), at('knight', 11, 0, 2), at('knight', 11, 1, 0), at('wizard', 12, 1, 2, true)] },
+    { id: 'trackers', name: 'The Trackers', tactic: 'weak', times: 5, order: 'hunt', members: [at('hellhound', 11, 0, 0), at('hellhound', 11, 0, 1), at('beast_master', 12, 1, 1, true)] },
+    { id: 'confessors', name: 'The Confessors', tactic: 'strong', times: 5, order: 'capture', members: [at('priestess', 11, 0, 0), at('eagleman', 12, 0, 1, true), at('priestess', 11, 0, 2), at('wizard', 11, 1, 0), at('wizard', 11, 1, 2)] },
+    { id: 'snow_watch', name: 'Snow Watch', tactic: 'strong', times: 5, order: 'capture', members: [at('silver_dragon', 10, 0, 0), at('knight', 12, 1, 1, true)] },
+    { id: 'scorchers', name: 'Hill Burners', tactic: 'strong', times: 5, order: 'capture', members: [at('dragon', 11, 0, 0), at('dragon', 11, 1, 0), at('witch', 12, 1, 2, true)] },
+    { id: 'night_visit', name: 'Night Visitors', tactic: 'strong', times: 5, order: 'hunt', members: [at('imp', 11, 0, 0), at('imp', 11, 0, 2), at('cleric', 12, 1, 0, true), at('wyrm', 11, 1, 1)] },
+    { id: 'headsmen', name: 'The Headsmen', tactic: 'leader', times: 5, order: 'capture', members: [at('swordsman', 11, 0, 0), at('swordsman', 11, 0, 2), at('amazon', 11, 1, 0), at('swordsman', 12, 1, 1, true), at('amazon', 11, 1, 2)] },
+  ],
+  events: [
+    { id: 'near_umberlow', once: true, when: all({ type: 'squadNear', siteId: 'umberlow', radius: 6 }, not({ type: 'siteFound', siteId: 'umberlow' })), effects: [{ type: 'message', text: 'There is a lamp up in the snow, where the track has already ended.' }] },
+    { id: 'near_hollin', once: true, when: all({ type: 'squadNear', siteId: 'hollin_gard', radius: 5 }, not({ type: 'siteFound', siteId: 'hollin_gard' })), effects: [{ type: 'message', text: 'Behind the stream somebody is chopping wood. The sound stops as you listen.' }] },
+    { id: 'near_bees', once: true, when: all({ type: 'squadNear', siteId: 'bee_chapel', radius: 5 }, not({ type: 'siteFound', siteId: 'bee_chapel' })), effects: [{ type: 'message', text: 'The air is full of bees, and all of them are going the same way.' }] },
+  ],
+  goals: [{ text: 'Defeat Vesna at the Shackle', when: { type: 'bossFallen' } }],
+  intro: 'stage10_arrival',
+  outro: 'stage10_won',
+  unlocks: ['stage11'],
+};
