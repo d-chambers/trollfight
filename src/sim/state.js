@@ -16,10 +16,9 @@ export const squadHolding = (game, unitId) =>
 
 export const membersOf = (game, squad) => squad.members.map((member) => unitOf(game, member.unitId));
 
-/** Everybody in the player's army who is still standing. */
-export const livingArmy = (game) => Object.values(game.units).filter((unit) => unit.hp > 0);
+export const livingOf = (game, squad) => membersOf(game, squad).filter((unit) => !unit.dead);
 
-export const livingOf = (game, squad) => membersOf(game, squad).filter((unit) => unit.hp > 0);
+export const playerSquads = (game) => Object.values(game.map?.deployed ?? {}).filter((squad) => squad.side === 'player');
 
 export const nextUnitId = (game) => `u${game.nextId++}`;
 export const nextSquadId = (game) => `s${game.nextId++}`;
@@ -27,63 +26,75 @@ export const nextSquadId = (game) => `s${game.nextId++}`;
 export const characterUnit = (game, characterId) =>
   Object.values(game.units).find((unit) => unit.character === characterId);
 
-export function changeGold(game, amount) {
-  const value = Math.max(0, game.gold + amount);
+export const difficultyOf = (content, game) => content.rules.difficulty[game.difficulty];
+
+/** Writes down why a number moved, for the player and for tools. */
+function record(content, game, what, amount, value, why) {
+  if (amount === 0) return;
+  const { day, hour } = clockOf(content, game);
+  const change = { what, amount, value, ...why, step: game.steps, mapId: game.map?.id ?? null, day, hour };
+  game.changes.push(change);
+  if (game.changes.length > content.rules.maxChanges) game.changes.shift();
+  emit(game, { type: 'change', change });
+}
+
+/** @param {{cause: string}} why goes into the record, with any ids and the `parts` of the sum */
+export function changeGold(content, game, amount, why) {
+  const value = clamp(game.gold + amount, 0, content.rules.maxGold);
   const changed = value - game.gold;
   game.gold = value;
-  if (changed !== 0) emit(game, { type: 'gold', amount: changed, value });
+  record(content, game, 'gold', changed, value, why);
 }
 
-/** Reputation lost to misfortune rather than choice. One map can cost only setbackLimit of it. */
-export function setback(content, game, amount, cause) {
-  const change = Math.max(amount, game.map.setbacks - content.rules.reputation.setbackLimit);
-  if (change >= 0) return;
-  game.map.setbacks -= change;
-  shiftReputation(game, change, cause);
-}
-
-/** Reputation earned or spent by what the player does. The top is hard to climb: from softCap on, gains are halved. */
-export function changeReputation(content, game, amount, cause) {
-  const isHalved = amount > 0 && game.reputation >= content.rules.reputation.softCap;
-  shiftReputation(game, isHalved ? Math.floor(amount / 2) : amount, cause);
-}
-
-/** Moves reputation by exactly this much, within its bounds. `cause` goes into the event: `{cause: 'site_lost', siteId}`. */
-export function shiftReputation(game, amount, cause) {
-  const value = clamp(game.reputation + amount, 0, 100);
+/** Easy halves what is lost. The odd half is kept for the next time. */
+export function changeReputation(content, game, amount, why) {
+  let whole = amount;
+  if (amount < 0) {
+    const exact = (amount * difficultyOf(content, game).losses) / 100 + game.lossCarry;
+    whole = Math.trunc(exact);
+    game.lossCarry = exact - whole;
+  }
+  const value = clamp(game.reputation + whole, 0, 100);
   const changed = value - game.reputation;
   game.reputation = value;
-  if (changed !== 0) emit(game, { type: 'reputation', amount: changed, value, ...cause });
+  record(content, game, 'reputation', changed, value, why);
 }
 
-/** Adds or, with a negative count, removes items; never below zero. */
-export function changeItem(game, itemId, count) {
-  const before = game.items[itemId] ?? 0;
-  const after = Math.max(0, before + count);
-  if (after === before) return;
+/** Alignment and charisma. Those of enemies move too, but nobody writes it down. */
+export function changeCharacter(content, game, unit, what, amount, why) {
+  const value = clamp(unit.stats[what] + amount, 0, 100);
+  const changed = value - unit.stats[what];
+  unit.stats[what] = value;
+  if (game.units[unit.id]) record(content, game, what, changed, value, { ...why, unitId: unit.id });
+}
+
+export const hasRoomFor = (content, game, itemId) =>
+  Boolean(game.items[itemId]) || Object.keys(game.items).length < content.rules.maxItems;
+
+/** Adds or, with a negative count, removes items. A find for which there is no room is lost: returns whether it was kept. */
+export function changeItem(content, game, itemId, count) {
+  const after = Math.max(0, (game.items[itemId] ?? 0) + count);
+  if (count > 0 && !hasRoomFor(content, game, itemId)) return false;
   if (after === 0) delete game.items[itemId];
   else game.items[itemId] = after;
-  emit(game, { type: 'item', itemId, count: after - before });
+  emit(game, { type: 'item', itemId, count });
+  return true;
 }
 
 /** Hours since midnight before day 1. */
-export const hoursNow = (content, game) =>
-  content.maps[game.map.id].startHour + game.map.tick / content.rules.ticksPerHour;
+export const hoursNow = (content, game) => content.maps[game.map.id].startHour + game.map.tick / content.rules.ticksPerHour;
 
-export function isNight(content, hour) {
-  const { dawnHour, duskHour } = content.rules;
-  return hour < dawnHour || hour >= duskHour;
-}
-
-/** @returns {{day: number, hour: number, minute: number, night: boolean}} */
+/** @returns {{day: number, hour: number, minute: number, night: boolean, light: number}} light: 0 at midnight, 100 at noon, in steps of 25 */
 export function clockOf(content, game) {
   const hours = game.map ? hoursNow(content, game) : 12;
   const whole = Math.floor(hours);
   const hour = whole % 24;
+  const { dawnHour, duskHour } = content.rules;
   return {
     day: Math.floor(whole / 24) + 1,
     hour,
     minute: Math.floor((hours - whole) * 60),
-    night: isNight(content, hour),
+    night: hour < dawnHour || hour >= duskHour,
+    light: Math.round((12 - Math.abs(12 - (hours % 24))) / 3) * 25,
   };
 }

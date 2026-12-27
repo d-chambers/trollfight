@@ -2,7 +2,7 @@
 // newline and the JSON of the game as it was at the start of that map.
 // The previous good save of a slot is kept beside it as a backup.
 
-const PREFIX = 'trollfight.';
+const PREFIX = 'raven.';
 const mainKey = (slot) => `${PREFIX}save.${slot}`;
 const backupKey = (slot) => `${PREFIX}backup.${slot}`;
 const SETTINGS_KEY = `${PREFIX}settings`;
@@ -176,7 +176,7 @@ export function createStorage(backend) {
     list: () => guard(() => {
       const slots = new Set();
       for (let i = 0; i < (backend?.length ?? 0); i++) {
-        const match = /^trollfight\.(?:save|backup)\.(.+)$/.exec(backend.key(i));
+        const match = /^raven\.(?:save|backup)\.(.+)$/.exec(backend.key(i));
         if (match) slots.add(match[1]);
       }
       return [...slots]

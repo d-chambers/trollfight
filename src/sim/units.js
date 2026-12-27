@@ -1,319 +1,214 @@
-// Units: creation, levels, final stats, promotion, and joining or leaving the army. Rules: docs/GDD.md section 2.
+// Single units: making them, what they are by day and night, levels, class changes. Rules: docs/GDD.md sections 1 and 2.
 
-import { chance, pick, randomInt } from '../core/rng.js';
-import { changeItem, clamp, emit, isNight, clockOf, nextUnitId, squadHolding, squadOf, unitOf, characterUnit } from './state.js';
-import { blowElement } from './battle.js';
-import { rally } from './mapstate.js';
+import { createRng, pick, randomInt } from '../core/rng.js';
+import { characterUnit, clamp, clockOf, emit, nextUnitId, unitOf } from './state.js';
 
-export const STATS = ['hp', 'str', 'vit', 'int', 'men', 'agi', 'dex'];
-const VARIED = ['str', 'vit', 'int', 'agi', 'dex'];
+export const GROWING = ['hp', 'str', 'agi', 'int'];
+export const STATS = [...GROWING, 'cha', 'ali', 'luk'];
+export const ELEMENTS = ['physical', 'fire', 'ice', 'lightning', 'dark', 'holy'];
 export const TACTICS = ['best', 'strong', 'weak', 'leader'];
+/** Fastest first: on a tie of carrying power the earlier one decides. */
+export const MOVES = ['high_sky', 'low_sky', 'plains', 'forest', 'mountain', 'snow', 'swamp', 'shallows', 'deep_sea', 'slow'];
 
-const classStats = (kind, level) => Object.fromEntries(
-  STATS.map((stat) => [stat, Math.round(kind.base[stat] + kind.growth[stat] * (level - 1))]));
+const CAPS = { hp: 999, str: 255, agi: 255, int: 255, cha: 100, ali: 100, luk: 100 };
+
+/** Adds to a stat within its bounds. The undead never have hit points. */
+export function addStat(content, unit, stat, amount) {
+  if (stat === 'hp' && content.classes[unit.class].undead) return;
+  const before = unit.stats[stat];
+  unit.stats[stat] = clamp(before + amount, stat === 'hp' ? 1 : 0, CAPS[stat]);
+  if (stat === 'hp' && !unit.dead) unit.hp = clamp(unit.hp + unit.stats.hp - before, 1, unit.stats.hp);
+}
 
 /**
- * Builds a unit from a MemberDef-like description. `rng` gives it the small personal differences of the player's
- * army and neutral recruits; enemies pass none.
- * @returns {import('../core/types.js').Unit}
+ * @param {{id: string, class?: string, character?: string, level: number, rng: Object}} options a named character has its own
+ *   numbers at its own level; for any other level it is moved along by the average growth of its class
  */
-export function makeUnit(content, { id, class: classId, character: characterId, level, equip, palette, rng }) {
-  const character = characterId ? content.characters[characterId] : undefined;
-  const kind = content.classes[character?.class ?? classId];
-  const unitLevel = level ?? character?.level ?? 1;
-  const stats = classStats(kind, unitLevel);
-  for (const [stat, extra] of Object.entries(character?.stats ?? {})) stats[stat] += extra;
-  let { alignment, charisma } = kind;
-  if (character) {
-    alignment = character.alignment ?? alignment;
-    charisma = character.charisma ?? charisma;
-  } else if (rng) {
-    const { rollSpread, traitSpread } = content.rules.unit;
-    for (const stat of VARIED) stats[stat] += randomInt(rng, -rollSpread, rollSpread);
-    alignment = clamp(alignment + randomInt(rng, -traitSpread, traitSpread), 0, 100);
-    charisma = clamp(charisma + randomInt(rng, -traitSpread, traitSpread), 0, 100);
-  }
-  for (const stat of STATS) stats[stat] = Math.max(stat === 'hp' ? 1 : 0, stats[stat]);
-  return {
-    id,
-    class: kind.id,
-    name: character?.name ?? kind.name,
-    character: character?.id ?? null,
-    level: unitLevel,
-    exp: 0,
-    hp: stats.hp,
-    stats,
-    alignment,
-    charisma,
-    luck: character?.luck ?? 50,
-    equip: { ...character?.equip, ...equip },
-    palette: character?.palette ?? palette,
-    kills: 0,
+export function makeUnit(content, { id, class: classId, character = null, level, rng }) {
+  const person = content.characters[character];
+  const def = content.classes[classId ?? person.class];
+  const unit = {
+    id, class: def.id, name: person?.name ?? def.name, character, level: Math.max(1, level ?? person.level), exp: 0,
+    hp: 0, dead: false, stats: { ...(person?.stats ?? def.base) }, equip: null, kills: 0,
   };
+  if (person?.stats) {
+    const levels = unit.level - person.level;
+    for (const stat of GROWING) unit.stats[stat] = Math.max(1, unit.stats[stat] + levels * (def.growth[stat] + 1));
+  } else {
+    for (let i = 1; i < unit.level; i++) grow(content, unit, rng);
+  }
+  unit.hp = unit.stats.hp;
+  return unit;
 }
 
-/** What a unit does in each row; the player's own depends on the leader type. */
-export function rowsOf(content, game, unit) {
-  return unit.character === 'leader' ? content.leaders[game.leaderType].rows : content.classes[unit.class].rows;
+/** One level of growth in the current class. */
+function grow(content, unit, rng) {
+  const def = content.classes[unit.class];
+  const gains = {};
+  for (const stat of GROWING) {
+    const rolled = def.growth[stat] + randomInt(rng, 0, 2);
+    const before = unit.stats[stat];
+    addStat(content, unit, stat, rolled);
+    gains[stat] = unit.stats[stat] - before;
+  }
+  return gains;
 }
 
-export const canLead = (content, unit) =>
-  content.characters[unit.character]?.canLead ?? content.classes[unit.class].canLead;
+export function levelUp(content, game, unit) {
+  if (unit.level >= content.rules.maxLevel) return;
+  unit.level++;
+  unit.exp = 0; // Whatever was over is lost.
+  const gains = grow(content, unit, game.rng);
+  if (game.units[unit.id]) emit(game, { type: 'levelUp', unitId: unit.id, level: unit.level, gains });
+}
 
-// ---------------------------------------------------------------- final numbers
+export function gainExp(content, game, unit, amount) {
+  if (unit.dead || unit.level >= content.rules.maxLevel) return;
+  unit.exp += amount;
+  if (unit.exp >= 100) levelUp(content, game, unit);
+}
 
-/** Resistances after equipment, capped at immunity. */
-function resistOf(content, unit) {
-  const resist = { ...content.classes[unit.class].resist };
-  for (const itemId of Object.values(unit.equip)) {
-    for (const [element, percent] of Object.entries(content.items[itemId].resist ?? {})) {
-      resist[element] = Math.min(100, (resist[element] ?? 0) + percent);
+export const costOfUnit = (content, unit) => {
+  const { first, perLevel } = content.classes[unit.class].cost;
+  return first + perLevel * (unit.level - 1);
+};
+
+/** The class a unit is now: shape changers sleep, or walk as cursed men, while the sun is up. */
+export function formOf(content, unit, night) {
+  const def = content.classes[unit.class];
+  return def.dayForm && !night ? content.classes[def.dayForm] : def;
+}
+
+/** Everything about a unit at an hour of the day, equipment counted. */
+export function statsAt(content, unit, night) {
+  const own = content.classes[unit.class];
+  const form = formOf(content, unit, night);
+  const item = content.items[unit.equip];
+  const stats = { ...unit.stats };
+  if (form !== own) {
+    // The day form is weaker by what its own table is weaker by. Hit points stay, so that no wound opens at sunrise.
+    for (const stat of ['str', 'agi', 'int']) {
+      stats[stat] += form.base[stat] - own.base[stat] + (form.growth[stat] - own.growth[stat]) * (unit.level - 1);
     }
   }
-  return resist;
-}
-
-/** The element a unit's weapon, or a channeller's accessory, gives its blows. */
-export function elementOf(content, unit) {
-  const from = (slot) => content.items[unit.equip[slot]]?.element;
-  const channels = content.classes[unit.class].abilities.includes('channel');
-  return from('weapon') ?? (channels ? from('accessory') : undefined) ?? 'physical';
-}
-
-/**
- * Stats as they enter a battle.
- * @param {1|-1|0} light day, night, or neither (in camp)
- * @param {import('../core/types.js').Unit} [leader] whoever leads the unit's squad
- */
-export function finalStats(content, unit, light, leader) {
-  const rules = content.rules.prep;
-  const { abilities } = content.classes[unit.class];
-  const stats = { ...unit.stats };
-  for (const itemId of Object.values(unit.equip)) {
-    for (const [stat, extra] of Object.entries(content.items[itemId].stats ?? {})) stats[stat] += extra;
-  }
-  let scale = 1 + light * ((rules.alignment * (unit.alignment - 50)) / 50
-    + (abilities.includes('day_blood') ? rules.blood : 0) - (abilities.includes('night_blood') ? rules.blood : 0));
-  if (leader) {
-    scale *= 1 + (leader.charisma - 50) * rules.charismaPerPoint
-      + (content.classes[leader.class].abilities.includes('banner') ? rules.banner : 0);
-  }
-  stats.str = Math.round(stats.str * scale);
-  stats.int = Math.round(stats.int * scale);
-  const luck = Math.round((unit.luck - 50) * rules.luckPerPoint);
-  stats.agi += luck;
-  stats.dex += luck;
-  for (const stat of STATS) stats[stat] = Math.max(stat === 'hp' ? 1 : 0, stats[stat]);
-  return stats;
+  for (const stat of ['str', 'int']) stats[stat] += item?.stats?.[stat] ?? 0;
+  for (const stat of ['str', 'agi', 'int']) stats[stat] = clamp(stats[stat], 1, CAPS[stat]);
+  return {
+    ...stats,
+    hpNow: unit.hp,
+    dead: unit.dead,
+    form: form.id,
+    resist: Object.fromEntries(ELEMENTS.map((element) => [element, form.resist[element] + (item?.resist?.[element] ?? 0)])),
+    affinity: form.affinity,
+    move: unit.dead ? 'slow' : form.move,
+    carry: form.carry,
+    cost: costOfUnit(content, unit),
+    canLead: form.canLead,
+    arms: item?.element ?? null,
+  };
 }
 
 /** @returns {import('../core/types.js').UnitStats} */
-export const unitStats = (content, game, unitId) => statsOf(content, game, unitOf(game, unitId));
+export const unitStats = (content, game, unitId) => statsAt(content, unitOf(game, unitId), clockOf(content, game).night);
 
-/** What wearing an item would change for a unit, or null when it cannot wear it. */
-export function equipEffect(content, game, unitId, itemId) {
-  const unit = game.units[unitId];
-  const item = content.items[itemId];
-  if (!unit || !item || !fits(content, unit, item.slot, item)) return null;
-  const dressed = { ...unit, equip: { ...unit.equip, [item.slot]: itemId } };
-  const [now, then] = [unit, dressed].map((one) => ({
-    ...statsOf(content, game, one), elements: rowsOf(content, game, one).map((row) => rowElement(content, one, row.action)),
-  }));
-  const changes = (before, after, keys) => Object.fromEntries(keys
-    .map((key) => [key, (after[key] ?? 0) - (before[key] ?? 0)]).filter(([, change]) => change !== 0));
-  const stats = changes(now, then, STATS);
-  const resist = changes(now.resist, then.resist, [...new Set([...Object.keys(now.resist), ...Object.keys(then.resist)])]);
-  const elements = now.elements.flatMap((from, row) => (from === then.elements[row] ? [] : [{ row, from, to: then.elements[row] }]));
-  return { stats, resist, elements, useful: elements.length > 0 || [stats, resist].some((part) => Object.keys(part).length > 0) };
-}
+/** What a unit does in each row, by the hour it is now. */
+export const unitActions = (content, game, unitId) => formOf(content, unitOf(game, unitId), clockOf(content, game).night).rows;
 
-/** The element of a unit's blows in one row. A healer or drummer attacks with something else when there is nobody to help. */
-function rowElement(content, unit, actionId) {
-  const idle = content.rules.battle.idleActions[content.actions[actionId].kind];
-  return blowElement(elementOf(content, unit), content.actions[idle ?? actionId], content.classes[unit.class].abilities.includes('channel'));
-}
+/** Picture id: the class, with `_f` for a woman who leads the army. */
+export const spriteOf = (unit) => (unit.sex === 'f' ? `${unit.class}_f` : unit.class);
 
-function statsOf(content, game, unit) {
-  const unitId = unit.id;
-  const squad = squadHolding(game, unitId)
-    ?? Object.values(game.map?.squads ?? {}).find((entry) => entry.members.some((member) => member.unitId === unitId));
-  const light = game.map ? (clockOf(content, game).night ? -1 : 1) : 0;
-  return {
-    ...finalStats(content, unit, light, squad && unitOf(game, squad.leaderId)),
-    hpNow: unit.hp,
-    resist: resistOf(content, unit),
-  };
-}
+export const canLead = (content, unit) => content.classes[unit.class].canLead;
 
-export function unitActions(content, game, unitId) {
-  return rowsOf(content, game, unitOf(game, unitId)).map((row) => ({ ...row }));
-}
+// ---------------------------------------------------------------- classes
 
-/** One side of a BattleInput. Fallen members stay at home. */
-export function battleSide(content, game, squadId, side) {
-  const squad = squadOf(game, squadId);
-  const leader = unitOf(game, squad.leaderId);
-  const light = isNight(content, clockOf(content, game).hour) ? -1 : 1;
-  const units = squad.members.flatMap(({ unitId, row, col }) => {
-    const unit = unitOf(game, unitId);
-    if (unit.hp <= 0) return [];
-    const stats = finalStats(content, unit, light, leader);
-    return [{
-      id: unit.id,
-      class: unit.class,
-      name: unit.name,
-      character: unit.character,
-      palette: unit.palette,
-      level: unit.level,
-      row,
-      col,
-      hp: Math.min(unit.hp, stats.hp),
-      stats,
-      element: elementOf(content, unit),
-      resist: resistOf(content, unit),
-      rows: rowsOf(content, game, unit).map((entry) => ({ ...entry })),
-      alignment: unit.alignment,
-    }];
-  });
-  return { side, squadId, name: squad.name, tactic: squad.tactic, leaderId: squad.leaderId, canRetreat: side === 'player', units };
-}
-
-/** Maximum hit points including equipment, which is what healing fills up to. */
-export function maxHp(content, unit) {
-  return Object.values(unit.equip).reduce((sum, itemId) => sum + (content.items[itemId].stats?.hp ?? 0), unit.stats.hp);
-}
-
-// ---------------------------------------------------------------- growth and change
-
-/** Adds experience and applies any levels gained. */
-export function gainExp(content, game, unit, amount) {
-  const { maxLevel } = content.rules;
-  if (unit.level >= maxLevel) return;
-  unit.exp += amount;
-  while (unit.exp >= 100 && unit.level < maxLevel) {
-    unit.exp -= 100;
-    unit.level++;
-    const { growth } = content.classes[unit.class];
-    const gains = {};
-    for (const stat of STATS) {
-      const whole = Math.floor(growth[stat]);
-      gains[stat] = whole + (chance(game.rng, (growth[stat] - whole) * 100) ? 1 : 0);
-      unit.stats[stat] += gains[stat];
-    }
-    if (unit.hp > 0) unit.hp += gains.hp;
-    if (unit.level % content.rules.unit.charismaEveryLevels === 0) unit.charisma = clamp(unit.charisma + 1, 0, 100);
-    emit(game, { type: 'levelUp', unitId: unit.id, level: unit.level, gains });
+/** Classes a human can go back to, however they came by the one they have. */
+function earlier(content, classId, found = []) {
+  for (const id of content.classes[classId].from ?? []) {
+    if (!content.classes[id].human || found.includes(id)) continue;
+    found.push(id);
+    earlier(content, id, found);
   }
-  if (unit.level >= maxLevel) unit.exp = 0;
+  return found;
 }
 
-export function revive(content, game, unit, percent) {
-  unit.hp = Math.max(1, Math.round((maxHp(content, unit) * percent) / 100));
-  emit(game, { type: 'unitRevived', unitId: unit.id });
-  const squad = squadHolding(game, unit.id);
-  if (squad) rally(content, game, squad, unit);
-}
-
-/** @param {import('../core/types.js').UnitChange} change */
-export function changeUnit(content, game, unit, change) {
-  for (const [stat, extra] of Object.entries(change.stats ?? {})) {
-    unit.stats[stat] = Math.max(stat === 'hp' ? 1 : 0, unit.stats[stat] + extra);
-    if (stat === 'hp' && unit.hp > 0) unit.hp = Math.max(1, unit.hp + extra);
-  }
-  const full = maxHp(content, unit);
-  if (unit.hp > 0) {
-    if (change.heal) unit.hp += Math.round((full * change.heal) / 100);
-    if (change.damage) unit.hp = Math.max(1, unit.hp - Math.round((full * change.damage) / 100));
-    unit.hp = Math.min(unit.hp, full);
-  } else if (change.revive) {
-    revive(content, game, unit, change.heal ?? 50);
-  }
-  for (const key of ['alignment', 'charisma', 'luck']) {
-    if (change[key]) unit[key] = clamp(unit[key] + change[key], 0, 100);
-  }
-  if (change.exp) gainExp(content, game, unit, change.exp);
-}
-
-/** True when a UnitChange would do something to this unit, so items are not wasted. */
-export function wouldChange(content, unit, change) {
-  if (unit.hp <= 0) return Boolean(change.revive);
-  return Boolean((change.heal && unit.hp < maxHp(content, unit)) || change.damage || change.stats
-    || (change.exp && unit.level < content.rules.maxLevel)
-    || ['alignment', 'charisma', 'luck'].some((key) => change[key] && clamp(unit[key] + change[key], 0, 100) !== unit[key]));
-}
-
-export function clampHp(content, unit) {
-  unit.hp = Math.min(unit.hp, maxHp(content, unit));
-}
-
-// ---------------------------------------------------------------- promotion
-
-const comesFrom = (content, unit) =>
-  Object.values(content.classes).filter((kind) => kind.promotions.some((entry) => entry.to === unit.class));
-
-/** Classes a unit can become, and the ones it may go back to. Reasons: level, alignment, charisma, item, dead. */
+/** Every class a unit can hope for next, and what is still missing. @returns {import('../core/types.js').Promotion[]} */
 export function promotions(content, game, unitId) {
   const unit = game.units[unitId];
-  if (!unit || unit.character === 'leader') return [];
-  const alive = unit.hp > 0 ? [] : ['dead'];
-  const forward = content.classes[unit.class].promotions.map((entry) => {
-    const reasons = [...alive];
-    if (unit.level < entry.level) reasons.push('level');
-    if (unit.alignment < (entry.alignMin ?? 0) || unit.alignment > (entry.alignMax ?? 100)) reasons.push('alignment');
-    if (unit.charisma < (entry.charisma ?? 0)) reasons.push('charisma');
-    if (entry.item && !game.items[entry.item]) reasons.push('item');
-    return { classId: entry.to, ok: reasons.length === 0, reasons };
+  const own = content.classes[unit.class];
+  if (own.kind === 'leader') return [];
+  const list = Object.values(content.classes).filter((def) => def.from?.includes(own.id)).map((def) => {
+    const { level = 1, ali = [0, 100], cha = 0, item } = def.needs;
+    const missing = [];
+    if (unit.level < level) missing.push('level');
+    if (unit.stats.ali < ali[0]) missing.push('ali_low');
+    if (unit.stats.ali > ali[1]) missing.push('ali_high');
+    if (unit.stats.cha < cha) missing.push('cha');
+    if (item) missing.push('item'); // Used on the unit with `useItem`, never with `promote`.
+    return { classId: def.id, ok: missing.length === 0, back: false, needs: { ...def.needs }, missing };
   });
-  const back = comesFrom(content, unit).map((kind) => ({ classId: kind.id, ok: alive.length === 0, reasons: [...alive] }));
-  return [...forward, ...back];
+  if (!own.human) return list;
+  return list.concat(earlier(content, own.id).map((classId) => ({ classId, ok: true, back: true, needs: {}, missing: [] })));
 }
 
-export function promote(content, game, unit, classId) {
-  const from = content.classes[unit.class];
-  const to = content.classes[classId];
-  const step = from.promotions.find((entry) => entry.to === classId);
-  if (step?.item) changeItem(game, step.item, -1);
-  const share = unit.hp / maxHp(content, unit);
-  for (const stat of STATS) unit.stats[stat] = Math.max(stat === 'hp' ? 1 : 0, unit.stats[stat] + to.base[stat] - from.base[stat]);
-  if (unit.name === from.name) unit.name = to.name;
-  unit.class = to.id;
-  for (const [slot, itemId] of Object.entries(unit.equip)) {
-    if (fits(content, unit, slot, content.items[itemId])) continue;
-    delete unit.equip[slot];
-    changeItem(game, itemId, 1);
-  }
-  unit.hp = Math.max(1, Math.round(share * maxHp(content, unit)));
-  emit(game, { type: 'promoted', unitId: unit.id, from: from.id, to: to.id });
+/** The class an item turns a unit into, or undefined. */
+export const changeBy = (content, unit, itemId) =>
+  Object.values(content.classes).find((def) => def.needs?.item === itemId && def.from.includes(unit.class));
+
+/** Stats stay as they are; everything else comes with the class. */
+export function changeClass(content, game, unit, classId) {
+  const from = unit.class;
+  const wasNamed = unit.name === content.classes[from].name;
+  unit.class = classId;
+  if (wasNamed) unit.name = content.classes[classId].name;
+  if (content.classes[classId].undead) unit.hp = unit.stats.hp = 0;
+  emit(game, { type: 'classChanged', unitId: unit.id, from, to: classId });
 }
 
-export function fits(content, unit, slot, item) {
-  const kind = content.classes[unit.class];
-  return item.type === 'equipment' && item.slot === slot && kind.slots.includes(slot)
-    && (kind.equipKinds[slot] ?? []).includes(item.kind);
+// ---------------------------------------------------------------- joining, falling and coming back
+
+/** An ordinary recruit gets a name of its own, always the same for the same unit of the same game. */
+function giveName(content, game, unit) {
+  const { names } = content.story;
+  const list = names[content.classes[unit.class].kind] ?? names.male;
+  const taken = new Set(Object.values(game.units).map(({ name }) => name));
+  const free = list.filter((name) => !taken.has(name));
+  if (free.length > 0) unit.name = pick(createRng(game.seed + 7919 * Number(unit.id.slice(1))), free);
 }
 
-// ---------------------------------------------------------------- joining and leaving
-
-function addUnit(game, unit) {
+/** Puts a new unit into the army. @param {{class?: string, character?: string, level?: number}} who */
+export function enlist(content, game, who) {
+  const unit = makeUnit(content, { ...who, id: nextUnitId(game), rng: game.rng });
+  if (!unit.character) giveName(content, game, unit);
   game.units[unit.id] = unit;
   emit(game, { type: 'recruited', unitId: unit.id });
   return unit;
 }
 
 export function recruitCharacter(content, game, characterId) {
-  return characterUnit(game, characterId)
-    ?? addUnit(game, makeUnit(content, { id: nextUnitId(game), character: characterId, palette: 'hearth' }));
+  return characterUnit(game, characterId) ?? enlist(content, game, { character: characterId });
 }
 
-export function recruitClass(content, game, classId, level) {
-  const unit = makeUnit(content, { id: nextUnitId(game), class: classId, level, palette: 'hearth', rng: game.rng });
-  giveName(content, game, unit);
-  return addUnit(game, unit);
+export const isArmyFull = (content, game, more = 1) => Object.keys(game.units).length + more > content.rules.maxUnits;
+
+export function revive(game, unit) {
+  if (!unit.dead) return;
+  unit.dead = false;
+  unit.hp = unit.stats.hp;
+  emit(game, { type: 'unitRevived', unitId: unit.id });
 }
 
-/** Names an ordinary unit as nobody else in the army is named. With no name left it keeps its class's. */
-export function giveName(content, game, unit) {
-  const used = new Set(Object.values(game.units).map(({ name }) => name));
-  const free = (content.story.names ?? []).filter((name) => !used.has(name));
-  if (free.length > 0) unit.name = pick(game.rng, free);
+export const healUnit = (unit, amount) => {
+  if (!unit.dead) unit.hp = Math.min(unit.stats.hp, unit.hp + amount);
+};
+
+/** The numbers a unit takes into battle. */
+export function battleUnit(content, unit, member, { night, terrain, bonus }) {
+  const { hpNow, dead, form, affinity, move, carry, cost, canLead: _, arms, resist, ...stats } = statsAt(content, unit, night);
+  return {
+    id: unit.id, class: form, name: unit.name, character: unit.character, ...(unit.sex && { sex: unit.sex }),
+    unique: Boolean(content.characters[unit.character]?.unique) || unit.character === 'leader',
+    level: unit.level, row: member.row, col: member.col, hp: unit.hp, stats, resist, arms,
+    move: content.terrain[terrain].speed[move],
+    actions: content.classes[form].rows.map(({ count }) => count + bonus),
+  };
 }

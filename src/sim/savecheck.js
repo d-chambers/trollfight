@@ -3,6 +3,8 @@
 import { cellsOf, isCell, MAX_SLOTS } from './squads.js';
 import { STATS, TACTICS } from './units.js';
 
+const SIZE = { S: 1, L: 2 };
+
 const SIDES = ['player', 'enemy', 'neutral'];
 
 /** @param {import('../core/types.js').Content} content @returns {string[]} problems, empty when the game is sound */
@@ -27,7 +29,7 @@ function problemsIn(content, game) {
   number('gold', game.gold, 0);
   number('reputation', game.reputation, 0, 100);
   if (typeof game.leaderName !== 'string') say('leaderName is missing');
-  for (const key of ['events', 'dialogueQueue', 'answers', 'cards', 'deck']) if (!Array.isArray(game[key])) say(`${key} is not a list`);
+  for (const key of ['events', 'dialogueQueue', 'answers', 'cards', 'questions', 'changes', 'typeOrder']) if (!Array.isArray(game[key])) say(`${key} is not a list`);
   if (game.leaderType !== null) {
     if (!content.leaders[game.leaderType]) say(`unknown leader type '${game.leaderType}'`);
     if (!game.units[game.leaderId]) say('the leader is missing');
@@ -38,14 +40,13 @@ function problemsIn(content, game) {
     if (!content.items[id]) say(`unknown item '${id}'`);
     number(`items.${id}`, count, 1);
   }
-  const cards = [...game.cards, ...game.deck];
-  for (const id of cards) if (!content.cards[id]) say(`unknown card '${id}'`);
-  if (new Set(cards).size !== cards.length) say('a card is held twice');
+  for (const id of [...game.cards, ...game.questions, game.lastCard]) if (!content.cards[id]) say(`unknown card '${id}'`);
+  if (!content.rules.difficulty[game.difficulty]) say(`unknown difficulty '${game.difficulty}'`);
   for (const id of [...game.mapsWon, ...game.mapsOpen]) if (!content.maps[id]) say(`unknown map '${id}'`);
   const { scenes } = content.story;
   if (game.dialogue && !scenes[game.dialogue.sceneId]?.nodes[game.dialogue.nodeId]) say('dialogue is at an unknown node');
   for (const { sceneId } of game.dialogueQueue) if (!scenes[sceneId]) say(`unknown scene '${sceneId}'`);
-  for (const key of ['battles', 'won', 'kills', 'losses', 'liberated', 'days', 'drawn']) number(`stats.${key}`, game.stats[key], 0);
+  for (const key of ['battles', 'won', 'kills', 'losses', 'freed', 'days']) number(`stats.${key}`, game.stats[key], 0);
   if (game.map !== null) checkMap(content, game, say, number);
   return problems;
 }
@@ -67,8 +68,8 @@ function checkUnits(content, units, name, say, number) {
     number(`${where}.level`, unit.level, 1);
     number(`${where}.exp`, unit.exp, 0);
     for (const stat of STATS) number(`${where}.stats.${stat}`, unit.stats[stat], 0);
-    for (const key of ['alignment', 'charisma', 'luck']) number(`${where}.${key}`, unit[key], 0, 100);
-    for (const itemId of Object.values(unit.equip)) if (!content.items[itemId]) say(`${where} wears unknown '${itemId}'`);
+    if (typeof unit.dead !== 'boolean') say(`${where}.dead is ${unit.dead}`);
+    if (unit.equip !== null && content.items[unit.equip]?.type !== 'equipment') say(`${where} wears unknown '${unit.equip}'`);
   }
 }
 
@@ -89,9 +90,10 @@ function checkSquads(content, squads, units, name, say) {
       }
       if (placed.has(unitId)) say(`${unitId} is in two squads`);
       placed.add(unitId);
-      slots += kind.size;
-      if (!isCell(kind.size, row, col)) say(`${where} has ${unitId} outside the grid`);
-      for (const cell of cellsOf(kind.size, row, col)) {
+      const size = SIZE[kind.size];
+      slots += size;
+      if (!isCell(size, row, col)) say(`${where} has ${unitId} outside the grid`);
+      for (const cell of cellsOf(size, row, col)) {
         if (taken.has(cell)) say(`${where} has two units in one cell`);
         taken.add(cell);
       }
@@ -105,7 +107,8 @@ function checkMap(content, game, say, number) {
   const def = content.maps[map.id];
   if (!def) return say(`unknown map '${map.id}'`);
   number('map.tick', map.tick, 0);
-  number('map.army', map.army, 1);
+  number('map.noons', map.noons, 0);
+  number('map.nextSpawn', map.nextSpawn, 0);
   if (!['running', 'won', 'lost'].includes(map.status)) say(`map status is '${map.status}'`);
   checkUnits(content, map.units, 'map.units', say, number);
   checkSquads(content, map.squads, map.units, 'map.squads', say);
@@ -116,10 +119,8 @@ function checkMap(content, game, say, number) {
     number(`${id}.x`, squad.x, 0, def.width);
     number(`${id}.y`, squad.y, 0, def.height);
     number(`${id}.readyTick`, squad.readyTick, 0);
-    number(`${id}.captureTick`, squad.captureTick, 0);
-    number(`${id}.losses`, squad.losses, 0);
     if (!Array.isArray(squad.path)) say(`${id} has no path`);
-    if (squad.takes !== undefined && !map.sites[squad.takes]) say(`${id} is to take unknown site '${squad.takes}'`);
+    if (squad.enemyId !== undefined && !def.enemies.some((enemy) => enemy.id === squad.enemyId)) say(`${id} is unknown enemy '${squad.enemyId}'`);
     if (squad.siteId !== null && !map.sites[squad.siteId]) say(`${id} stands on unknown site '${squad.siteId}'`);
   }
   if (map.battle && !(map.deployed[map.contact?.left] && map.deployed[map.contact?.right])) say('there is a battle without its squads');

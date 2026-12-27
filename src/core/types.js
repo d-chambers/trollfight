@@ -1,6 +1,6 @@
 /**
  * Shared data shapes. Typedefs only: this file has no runtime code.
- * Conventions (ids, ranges, coordinates) are in docs/ARCHITECTURE.md section 3.
+ * Conventions (ids, ranges, coordinates) are in docs/ARCHITECTURE.md section 3; the rules are in docs/GDD.md.
  * `?` marks an optional field; leave it out rather than writing null, except where a type says `|null`.
  *
  * Use from another file: `@param {import('../core/types.js').Unit} unit`
@@ -9,133 +9,102 @@
 // ---------------------------------------------------------------- basics
 
 /** @typedef {string} Id lowercase snake_case, always starting with a letter */
-/** @typedef {'player'|'enemy'|'neutral'} Side */
-/** @typedef {'physical'|'fire'|'frost'|'storm'|'earth'|'light'|'dark'} Element */
-/** @typedef {'foot'|'heavy'|'forest'|'water'|'snow'|'mountain'|'air'} MoveType */
-/** @typedef {'best'|'strong'|'weak'|'leader'} Tactic target the most effective, the strongest, the weakest, or the leader */
-/** @typedef {'weapon'|'armor'|'shield'|'accessory'} Slot */
-/** @typedef {'poison'|'sleep'|'stun'|'charm'|'weaken'|'shielded'|'inspired'} Status */
+/** @typedef {'player'|'enemy'|'neutral'} Side neutral: wild creatures */
+/** @typedef {'physical'|'fire'|'ice'|'lightning'|'dark'|'holy'} Element */
+/** @typedef {'high_sky'|'low_sky'|'plains'|'forest'|'mountain'|'snow'|'swamp'|'shallows'|'deep_sea'|'slow'} MoveType */
+/** @typedef {'best'|'strong'|'weak'|'leader'} Tactic the biggest threat, the most hit points, the fewest, or the enemy leader */
+/** @typedef {'stun'|'sleep'|'charm'|'petrify'|'kissed'} Status all end with the battle */
+/** @typedef {'easy'|'normal'|'hard'} Difficulty */
+/** @typedef {'m'|'f'} Sex of the leader; changes the pictures and some endings, never a number */
 /** @typedef {'dialogue'|'questionnaire'|'battle'|'march'|'victory'|'defeat'|'ending'|'camp'} Activity */
 /** @typedef {{x: number, y: number}} Point tile units, centre of tile (3,5) is {3.5, 5.5} */
 /** @typedef {{s: number}} Rng state of a seeded generator, see src/core/rng.js */
 /** @typedef {Object<string, boolean|number|string>} Flags */
-
-/**
- * @typedef {Object} Stats
- * @property {number} hp   maximum hit points
- * @property {number} str  physical attack
- * @property {number} vit  physical defence
- * @property {number} int  magical attack and healing
- * @property {number} men  magical defence
- * @property {number} agi  turn order and evasion
- * @property {number} dex  accuracy and critical hits
- */
+/** @typedef {{hp: number, str: number, agi: number, int: number, cha: number, ali: number, luk: number}} Stats hp is the maximum; cha, ali and luk run 0-100 */
+/** @typedef {{hp: number, str: number, agi: number, int: number}} Growth the least a level brings; each stat gains 0 to 2 more */
+/** @typedef {Object<Element, number>} Resist percent of the target's own power that is taken off a blow; 100 is not immune, below 0 makes it worse */
 
 // ---------------------------------------------------------------- content
 
 /**
  * @typedef {Object} Content
- * @property {Rules} rules
+ * @property {Object} rules                          every shared number, see src/data/rules.js
  * @property {Object<Id, ClassDef>} classes
  * @property {Object<Id, ActionDef>} actions
  * @property {Object<Id, ItemDef>} items
  * @property {Object<Id, CardDef>} cards
  * @property {Object<Id, TerrainDef>} terrain
- * @property {Object<Id, CharacterDef>} characters  named people, including `leader` and dialogue-only ones
- * @property {Object<Id, LeaderTypeDef>} leaders    questionnaire outcomes
- * @property {Object<Id, SquadTemplate>} squads     reusable squad line-ups
+ * @property {Object<Id, CharacterDef>} characters   named people, including dialogue-only ones
+ * @property {Object<Id, LeaderTypeDef>} leaders     outcomes of the opening questions
+ * @property {Object<Id, SquadTemplate>} squads      starting squads
  * @property {Object<Id, MapDef>} maps
  * @property {Story} story
  */
 
 /**
- * Numbers every rule shares. The Systems Designer may add fields; document them in docs/GDD.md.
- * @typedef {Object} Rules
- * @property {Id} openingScene        dialogue that starts a new game, before the questionnaire
- * @property {Id} departureScene      dialogue after the questionnaire, before the first camp
- * @property {Id} firstMap
- * @property {number} ticksPerHour     20 ticks are one second at normal speed
- * @property {number} dawnHour         first hour of day
- * @property {number} duskHour         first hour of night
- * @property {number} startReputation
- * @property {number} startGold
- * @property {number} maxLevel
- * @property {number} maxDeployed      player squads on a map at once
- * @property {number} maxTurns         combat actions before a battle is called on damage
- * @property {Object} battle, prep, unit, exp, conduct, reputation, map, economy  numbers for each system; see src/data/rules.js and docs/GDD.md
- * @property {{count: number, from: Id[]}} firstCards  the first cards of a game are drawn from this list
- * @property {Object[]} campShop       stock sold in camp
- * @property {Object[]} campHire       classes for hire in camp
- * @property {{when: Condition, ending: Id, sceneId: Id}[]} endings  first match wins; the last must always match
- */
-
-/**
  * @typedef {Object} ClassDef
- * @property {Id} id                    also the sprite and generic portrait id
+ * @property {Id} id                    also the portrait id; for the sprite id ask `spriteOf(unit)`
  * @property {string} name
- * @property {string} description
- * @property {'player'|'enemy'|'both'} side
- * @property {1|2} size                 slots used; 2 also covers two cells in a row
- * @property {string[]} tags            e.g. 'undead', 'beast', 'dragon', 'giant', 'construct', 'holy'
- * @property {MoveType} move
+ * @property {string} text
+ * @property {'male'|'female'|'beast'|'leader'} kind
+ * @property {'S'|'L'} size             L takes two of the five places and two cells side by side
+ * @property {boolean} [human]          can go back to an earlier class
+ * @property {boolean} [undead]         has no hit points; only holy power, healing and halving destroy it
  * @property {boolean} canLead
- * @property {Stats} base               at level 1
- * @property {Stats} growth             average gain per level
- * @property {Object<Element, number>} resist  percent removed; missing is 0, negative is weak
+ * @property {MoveType} move
+ * @property {number} carry             the member with the most decides how the squad moves
+ * @property {number} affinity          compared with a town's favour and with wild creatures
+ * @property {{first: number, perLevel: number}} cost  first + perLevel * (level - 1), paid at deployment and each noon
+ * @property {Stats} base
+ * @property {Growth} growth
+ * @property {Resist} resist
  * @property {[RowAction, RowAction]} rows  front, back
- * @property {Slot[]} slots
- * @property {Object<Slot, string[]>} equipKinds  ItemDef.kind values each slot accepts
- * @property {string[]} abilities       passive rule codes defined in docs/GDD.md, e.g. 'shield_allies'
- * @property {number} alignment         starting value for new recruits, 0-100
- * @property {number} charisma
- * @property {number} cost              deployment cost added per unit
- * @property {number} [hireCost]        missing: cannot be hired
- * @property {Promotion[]} promotions   classes this one can become
+ * @property {Id[]} [from]              classes that can become this one
+ * @property {{level?: number, ali?: [number, number], cha?: number, item?: Id}} [needs]  with an item: use the item on the unit
+ * @property {Id[]} [hires]             classes a squad led by this one can hire in a freed town
+ * @property {Id} [dayForm]             a shape changer's class while the sun is up; the unit keeps its own class id
+ * @property {Id} [formOf]              set on the day form
+ * @property {boolean} [bites]          its blows can pass the curse on to a fighter
+ * @property {number} [leaderBonus]     more actions for everybody in a squad it leads
  */
 
 /** @typedef {{action: Id, count: number}} RowAction */
 
 /**
- * @typedef {Object} Promotion
- * @property {Id} to
- * @property {number} level             minimum
- * @property {number} [alignMin]
- * @property {number} [alignMax]
- * @property {number} [charisma]        minimum
- * @property {Id} [item]                needed and used up
- */
-
-/**
- * What a unit does on its turn.
  * @typedef {Object} ActionDef
  * @property {Id} id
  * @property {string} name
- * @property {'melee'|'ranged'|'magic'|'heal'|'status'|'buff'|'raise'} kind  melee reaches the back row only when nobody living stands in front (GDD)
- * @property {Element} element
- * @property {number} power             percent of the attacking stat
- * @property {number} accuracy          percent before evasion
- * @property {'one'|'row'|'column'|'all'|'self'} area
- * @property {'enemy'|'ally'} target
- * @property {Status} [status]
- * @property {number} [statusChance]    percent
+ * @property {'blow'|'special'|'magic'|'drain'|'strike'|'halve'|'petrify'|'stun'|'charm'|'heal'|'kiss'|'none'} type
+ *   blow, halve, petrify: STR and AGI, reach the front row first. special: STR and AGI, reaches anyone. magic, drain, stun, charm: INT, reach anyone.
+ *   strike: a blow that reaches anyone, does more, and hurts the striker.
+ * @property {Element[]} elements       more than one: whichever hurts the first target most
+ * @property {boolean} all              the whole enemy squad
  * @property {'attack'|'cast'} anim
- * @property {Id} fx                    art effect sprite
- * @property {Id} sfx                   audio effect
+ * @property {Id} fx
+ * @property {Id} sfx
  */
 
 /**
  * @typedef {Object} ItemDef
  * @property {Id} id                    also the icon id
  * @property {string} name
- * @property {string} description
- * @property {'equipment'|'consumable'|'key'} type
- * @property {string} [kind]            equipment family, matched against ClassDef.equipKinds, e.g. 'blade'
- * @property {Slot} [slot]
- * @property {Partial<Stats>} [stats]   added while equipped
- * @property {Element} [element]        changes physical attacks to this element; for classes with ability `channel`, changes magic instead
- * @property {Object<Element, number>} [resist]
- * @property {Effect[]} [use]           consumables; `unit` effects hit the chosen unit
- * @property {number} price             0: cannot be bought or sold
+ * @property {string} text
+ * @property {'equipment'|'consumable'} type
+ * @property {number} price             sold for half
+ * @property {string} [kind]            equipment: sword spear axe staff bow necklace ring armour helmet glove shield
+ * @property {Element} [element]        equipment that arms: its element goes into the wearer's blows
+ * @property {{str?: number, int?: number}} [stats]
+ * @property {Partial<Resist>} [resist]
+ * @property {'unit'|'squad'|'site'|'enemy'|'none'} [target]  consumables: which field `useItem` needs; site: squadId and siteId; enemy: targetId
+ * @property {ItemUse} [use]
+ */
+
+/**
+ * @typedef {{type: 'heal', amount: number} | {type: 'healSquad', amount: number} | {type: 'revive'} | {type: 'level'}
+ *   | {type: 'stat', stat: keyof Stats, min: number, max: number} | {type: 'change'} | {type: 'squash'}
+ *   | {type: 'card'} | {type: 'home'} | {type: 'gather'} | {type: 'warp'} | {type: 'clock', hour: number}
+ *   | {type: 'findBuried'} | {type: 'findHidden'} | {type: 'breakWalls'} | {type: 'callWild'} | {type: 'winOver'}
+ *   | {type: 'join', of: {class: Id, weight: number}[], small?: Id} | {type: 'trader'}} ItemUse
  */
 
 /**
@@ -143,81 +112,58 @@
  * @property {Id} id                    also the icon id
  * @property {number} number            0-21
  * @property {string} name
- * @property {string} drawText          what drawing it does, for the player
- * @property {string} battleText        what playing it does
- * @property {Effect[]} onDraw
- * @property {CardBattleEffect} battle
+ * @property {string} drawText
+ * @property {string} battleText
+ * @property {CardDraw} draw
+ * @property {CardBattle} battle
+ * @property {Partial<Stats>} bonus     as the last card of the opening: each stat changes by 0 up to this
  */
 
 /**
- * @typedef {Object} CardBattleEffect
- * @property {'damage'|'heal'|'status'|'stats'|'end'|'swap'} type  `end` stops the battle now, `swap` reverses the enemy's rows
- * @property {'enemies'|'allies'|'all'} target
- * @property {number} [power]           damage or healing amount
- * @property {Element} [element]
- * @property {Status} [status]
- * @property {Partial<Stats>} [stats]   percent changes for the rest of the battle
+ * @typedef {{type: 'stat', stat: keyof Stats, amount: number} | {type: 'reputation', min: number, max: number}
+ *   | {type: 'clock', hour: number} | {type: 'world'}} CardDraw
+ */
+
+/**
+ * @typedef {{type: 'attack', stat: 'str'|'int', element: Element, ground?: boolean} | {type: 'heal', amount: number|'full'}
+ *   | {type: 'action'} | {type: 'status', status: Status} | {type: 'defence', side: 'own'|'enemy', percent: number}
+ *   | {type: 'dismiss'} | {type: 'death'} | {type: 'cure'} | {type: 'agility', amount: number} | {type: 'swap'}
+ *   | {type: 'sun'} | {type: 'ward'} | {type: 'scatter'}} CardBattle
  */
 
 /**
  * @typedef {Object} TerrainDef
- * @property {Id} id                    also the tile id
+ * @property {Id} id
  * @property {string} name
  * @property {string} char              one character, used in MapDef.terrain
- * @property {Object<MoveType, number>} speed  percent of normal speed; 0 is impassable
- * @property {number} defence           percent damage reduction for a squad fighting here
- * @property {Id} backdrop              battle background id
+ * @property {Object<MoveType, number>} speed  0-7: pace on the map, and the bonus in battle; 0 cannot be entered
+ * @property {Id} backdrop
  */
 
 /**
  * @typedef {Object} CharacterDef
  * @property {Id} id                    also the portrait id
  * @property {string} name
- * @property {string} title             short description for the profile screen
+ * @property {string} title
  * @property {Id} [class]               missing: appears only in dialogue
  * @property {number} [level]
- * @property {number} [alignment]
- * @property {number} [charisma]
- * @property {number} [luck]
- * @property {Partial<Stats>} [stats]   added to the class's stats
- * @property {boolean} [canLead]        overrides the class
- * @property {boolean} [essential]     cannot be dismissed
- * @property {Object<Slot, Id>} [equip]
- * @property {string} [palette]
+ * @property {Stats} [stats]            exact, at `level`
+ * @property {boolean} [unique]         sleep, charm, death and sun cards do nothing to them; they cannot be won over
  */
 
 /**
  * @typedef {Object} LeaderTypeDef
- * @property {Id} id
+ * @property {Id} id                    sword dark ice beast
  * @property {string} name
- * @property {string} description
- * @property {number} alignment
- * @property {number} charisma
- * @property {Partial<Stats>} stats     added to hearthlord's stats
- * @property {[RowAction, RowAction]} rows  replaces hearthlord's rows
- * @property {Id[]} squads              starting squads (SquadTemplate ids); the first contains `leader`
- * @property {Id[]} reserve             class ids of starting units outside squads
- * @property {Object<Id, number>} items
- * @property {Id[]} cards
+ * @property {string} text
+ * @property {Id} class
+ * @property {Id} own                   the leader's own squad
+ * @property {[Id, Id, Id]} squads      all three join if this is the highest type, the first two if the second, the first if the third
+ * @property {Id[]} reserve             classes that join the reserve with the highest type, at level 1
  */
 
-/**
- * @typedef {Object} SquadTemplate
- * @property {Id} id
- * @property {string} name
- * @property {MemberDef[]} members      exactly one has `leader: true`
- */
-
-/**
- * @typedef {Object} MemberDef
- * @property {Id} [class]               give class or character, not both
- * @property {Id} [character]
- * @property {number} [level]           default: the character's, else 1
- * @property {0|1|2} row
- * @property {0|1|2} col                left cell for a large unit
- * @property {boolean} [leader]
- * @property {Object<Slot, Id>} [equip]
- */
+/** @typedef {{id: Id, name: string, tactic: Tactic, members: MemberDef[]}} SquadTemplate */
+/** @typedef {{class?: Id, character?: Id, level?: number, row: 0|1, col: 0|1|2, leader?: boolean}} MemberDef class `leader` stands for the player */
 
 // ---------------------------------------------------------------- maps
 
@@ -225,215 +171,88 @@
  * @typedef {Object} MapDef
  * @property {Id} id
  * @property {string} name
- * @property {string} briefing          goal in one or two sentences
+ * @property {string} briefing
  * @property {number} width             tiles
  * @property {number} height
  * @property {string[]} terrain         `height` strings of `width` TerrainDef chars
- * @property {string[]} overlay         same size: '.' none, '#' road, '=' bridge
- * @property {Id} theme                 tile theme for art, e.g. 'marsh', 'hills', 'snow'
+ * @property {string[]} overlay         same size: '.' none, '#' road (a snow road on snow)
+ * @property {Id} theme
  * @property {Id} music
  * @property {number} startHour
+ * @property {number} deadline          noons after which each further noon costs reputation
+ * @property {number} enemyLimit        enemy squads on the map at once, the boss not counted
+ * @property {number} spawnHours        between two enemy squads leaving their base
+ * @property {boolean} [noHire]
  * @property {SiteDef[]} sites
+ * @property {{id: Id, x: number, y: number, item?: Id}[]} buried  without an item: a random piece of equipment
+ * @property {{class: Id, level: number, terrain: Id}[]} wild      terrain null: only when called
  * @property {EnemySquadDef[]} enemies
  * @property {MapEvent[]} events
- * @property {{text: string, when: Condition}[]} goals  shown to the player, ticked when true
- * @property {Condition} win
- * @property {Condition} lose
- * @property {Effect[]} [onWin]         rewards
- * @property {Id} [intro]               dialogue scene on arrival
- * @property {Id} [outro]               dialogue scene on victory
- * @property {Id} [camp]                dialogue scene on reaching camp afterwards
- * @property {Id[]} unlocks             maps opened by winning; empty on the last map
- * @property {{after: Id, before: Id}} [opens]  an optional map: open in camp from winning `after` until `before` starts; its `unlocks` is empty
- * @property {{when: Condition, music: Id}[]} [musicWhen]  other music while a condition holds; the first match wins
- * @property {{day: number, reputation: number}[]} [deadlines]  reputation change on passing each day
+ * @property {{text: string, when: Condition}[]} goals
+ * @property {Effect[]} [onWin]
+ * @property {Id} [intro]               scene on arrival
+ * @property {Id} [outro]               scene on victory
+ * @property {Id} [camp]                scene on reaching camp afterwards
+ * @property {Id[]} unlocks
  */
 
 /**
  * @typedef {Object} SiteDef
  * @property {Id} id
  * @property {string} name
- * @property {'base'|'town'|'temple'|'hidden'} type
+ * @property {'base'|'town'|'temple'} type
  * @property {number} x                 tile column, integer; squads stand at its centre
  * @property {number} y
  * @property {Side} owner               at the start
- * @property {string} [text]            flavour text
- * @property {number} [income]          gold per day to its owner
- * @property {number} [alignment]       the town's leaning, compared with its liberator's
- * @property {boolean} [hiddenUntilFound]  not shown until revealed; always true for type 'hidden'
- * @property {Id} [look]                 draws the site as `site_<look>_<owner>` instead of by its type
- * @property {number} [searchRadius]    tiles within which a player squad reveals it; missing: only an effect can
- * @property {Effect[]} [onReveal]      once
- * @property {Effect[]} [onLiberate]    first time the player takes it
- * @property {Id[]} [shop]              item ids sold
- * @property {Id[]} [hire]              class ids offered
- * @property {boolean} [revives]        the fallen can be revived here, as at a temple
+ * @property {string} text              what people say when it is freed
+ * @property {number} [population]      not for temples
+ * @property {number} [morale]
+ * @property {number} [favour]
+ * @property {Id[]} [shop]
+ * @property {boolean} [hidden]         not shown until a squad passes over it
+ * @property {boolean} [walled]         for the picture
+ * @property {Effect[]} [onFree]        the first time
  */
 
 /**
  * @typedef {Object} EnemySquadDef
- * @property {Id} id                    unique in the map, starts with a letter, not `s<n>` or `u<n>`
- * @property {string} [name]
- * @property {Id} [template]            use a SquadTemplate, or give members
- * @property {MemberDef[]} [members]
- * @property {Side} [side]              default 'enemy'; 'neutral' for monsters
- * @property {number} x
- * @property {number} y
- * @property {Tactic} [tactic]          default 'best'
- * @property {AiOrder} order
- * @property {boolean} [boss]
- * @property {Condition} [when]         appears when first true; missing: from the start
- * @property {number} [gold]            for defeating it
- * @property {Id[]} [drops]             item ids
+ * @property {Id} id                    unique in the map; on the map its squads are called `<id>_1`, `<id>_2`
+ * @property {string} name
+ * @property {MemberDef[]} members
+ * @property {Tactic} tactic
+ * @property {number} times             how often it comes in all
+ * @property {'hold'|'capture'|'hunt'} order  hold: stays. capture: goes for the player's nearest place. hunt: goes for the main leader
+ * @property {boolean} [boss]           its fall wins the map; stands on the enemy base
+ */
+
+/** @typedef {{id: Id, when: Condition, effects: Effect[], once: boolean}} MapEvent once false: fires each time the condition turns true */
+
+/**
+ * @typedef {{type: 'always'} | {type: 'all', of: Condition[]} | {type: 'any', of: Condition[]} | {type: 'not', of: Condition}
+ *   | {type: 'flag', flag: string, is?: boolean|number|string} | {type: 'reputation', min?: number, max?: number}
+ *   | {type: 'leaderAlignment', min?: number, max?: number} | {type: 'gold', min: number}
+ *   | {type: 'hasCharacter', characterId: Id} | {type: 'hasItem', itemId: Id} | {type: 'mapWon', mapId: Id}
+ *   | {type: 'time', day?: number, hour?: number} | {type: 'siteOwner', siteId: Id, side: Side}
+ *   | {type: 'siteFound', siteId: Id} | {type: 'squadNear', siteId: Id, radius: number}
+ *   | {type: 'inBattle', enemyId?: Id} | {type: 'bossFallen'}} Condition enemyId: EnemySquadDef id
  */
 
 /**
- * @typedef {{type: 'hold'}
- *   | {type: 'guard', radius: number}
- *   | {type: 'patrol', points: Point[]}
- *   | {type: 'capture', sites: Id[]}
- *   | {type: 'hunt', target: 'nearest'|'leader'}} AiOrder
- * hold: never moves. guard: chases within radius of its start, then returns. patrol: walks points in a loop,
- * fighting what it meets. capture: takes the listed sites in order, retaking lost ones, then holds the last.
- * hunt: goes after a player squad.
- */
-
-/**
- * Checked every tick and after every battle and capture.
- * @typedef {Object} MapEvent
- * @property {Id} id
- * @property {Condition} when
- * @property {Effect[]} effects
- * @property {boolean} once             false: fires each time the condition turns from false to true
- */
-
-/**
- * @typedef {{type: 'always'}
- *   | {type: 'all', of: Condition[]}
- *   | {type: 'any', of: Condition[]}
- *   | {type: 'not', of: Condition}
- *   | {type: 'flag', flag: string, is?: boolean|number|string}
- *   | {type: 'reputation', min?: number, max?: number}
- *   | {type: 'leaderAlignment', min?: number, max?: number}
- *   | {type: 'gold', min: number}
- *   | {type: 'hasCharacter', characterId: Id, alive?: boolean}
- *   | {type: 'hasItem', itemId: Id}
- *   | {type: 'hasCard', cardId: Id}
- *   | {type: 'mapWon', mapId: Id}
- *   | {type: 'time', day?: number, hour?: number}
- *   | {type: 'siteOwner', siteId: Id, side: Side}
- *   | {type: 'sitesOwned', side: Side, min: number}
- *   | {type: 'siteFound', siteId: Id}
- *   | {type: 'squadDefeated', squadId: Id}
- *   | {type: 'squadNear', siteId: Id, radius: number, characterId?: Id}
- *   | {type: 'playerDeployed', min: number}
- *   | {type: 'leaderDead'}
- *   | {type: 'battlesFought', min: number}
- *   | {type: 'inBattle', squadId?: Id}
- *   | {type: 'armyFallen', min: number}
- *   | {type: 'armyLeft', max: number}
- *   | {type: 'enemyNear', siteId: Id, radius: number}} Condition
- * flag: `is` defaults to true. min and max are inclusive. time: at or after that day (from 1) and hour.
- * squadDefeated: wiped out or removed. squadNear: any player squad, or the one holding characterId.
- * battlesFought: finished battles in the campaign (game.stats.battles). inBattle: a battle is waiting for its next action, against that enemy squad if squadId is given.
- * enemyNear: any deployed enemy squad that is not routed. armyFallen: at least this percent of the army has fallen. armyLeft: living trolls are at most this percent of those living when the map began.
- * From siteOwner to leaderDead, and inBattle and enemyNear, are false when no map is active.
- */
-
-/**
- * @typedef {{type: 'flag', flag: string, value: boolean|number|string}
- *   | {type: 'addFlag', flag: string, amount: number}
- *   | {type: 'reputation', amount: number}
- *   | {type: 'gold', amount: number}
- *   | {type: 'item', itemId: Id, count: number}
- *   | {type: 'card', cardId: Id}
- *   | {type: 'drawCard'}
- *   | {type: 'recruit', characterId: Id}
- *   | {type: 'recruitClass', class: Id, level: number}
- *   | {type: 'leave', characterId: Id}
- *   | {type: 'unit', scope: UnitScope, change: UnitChange}
- *   | {type: 'dialogue', sceneId: Id}
- *   | {type: 'revealSite', siteId: Id}
- *   | {type: 'setOwner', siteId: Id, side: Side}
- *   | {type: 'spawn', squad: EnemySquadDef}
- *   | {type: 'removeSquad', squadId: Id}
- *   | {type: 'order', squadId: Id, order: AiOrder}
- *   | {type: 'message', text: string}
- *   | {type: 'win'}
- *   | {type: 'lose'}} Effect
- * item: negative count removes. Several dialogue effects queue. Gold never goes below 0.
- */
-
-/** @typedef {'target'|'leader'|'squad'|'deployed'|'army'} UnitScope target: the item's target; squad: the one that triggered it */
-
-/**
- * @typedef {Object} UnitChange
- * @property {number} [heal]            percent of max hp, living units only
- * @property {number} [damage]          percent of max hp, never kills
- * @property {boolean} [revive]         dead units return with `heal` percent, default 50
- * @property {number} [exp]
- * @property {number} [alignment]
- * @property {number} [charisma]
- * @property {number} [luck]
- * @property {Partial<Stats>} [stats]   permanent
+ * @typedef {{type: 'flag', flag: string, value: boolean|number|string} | {type: 'reputation', amount: number}
+ *   | {type: 'gold', amount: number} | {type: 'item', itemId: Id, count: number} | {type: 'card', cardId?: Id}
+ *   | {type: 'recruit', characterId: Id} | {type: 'squadJoins', squad: SquadTemplate} | {type: 'startingSquads'}
+ *   | {type: 'dialogue', sceneId: Id} | {type: 'revealSite', siteId: Id} | {type: 'message', text: string}} Effect
+ * card without an id: a random one. startingSquads: the squads and reserves the opening questions gave.
  */
 
 // ---------------------------------------------------------------- story
 
-/**
- * @typedef {Object} Story
- * @property {Object<Id, DialogueScene>} scenes
- * @property {Question[]} questionnaire
- * @property {Object<string, string>} text  other strings by key, e.g. tutorial tips
- * @property {string[]} names           for ordinary units, given name and surname, at most 14 characters
- */
-
-/**
- * @typedef {Object} DialogueScene
- * @property {Id} id
- * @property {string} start             node id
- * @property {Id} [background]
- * @property {Id} [music]
- * @property {Object<string, DialogueNode>} nodes
- */
-
-/**
- * @typedef {Object} DialogueNode
- * @property {DialogueLine[]} lines     at least one
- * @property {DialogueChoice[]} [choices]  offered after the last line; at least one has no `when`
- * @property {{when: Condition, next: string}[]} [branches]  without choices: first match wins
- * @property {string} [next]            otherwise go here; missing: the scene ends
- * @property {Effect[]} [effects]       applied on entering the node
- * @property {Id} [background]          replaces the current one from here on
- * @property {Id|null} [music]          likewise; null is silence
- */
-
-/**
- * @typedef {Object} DialogueLine
- * @property {Id|null} speaker          a character id, or null for narration
- * @property {string} text              `{leader}` is replaced
- * @property {string} [mood]            portrait variant
- * @property {string} [palette]         portrait palette, default the character's
- * @property {'left'|'right'} [side]    default: leader left, others right
- * @property {DialogueLine|null} [or]   instead, when the speaker is not a living unit of the army; null skips the line
- */
-
-/**
- * @typedef {Object} DialogueChoice
- * @property {string} id                unique in the node
- * @property {string} text
- * @property {Condition} [when]         hidden when false
- * @property {Effect[]} [effects]
- * @property {string} [next]            node id; missing: the scene ends
- */
-
-/**
- * @typedef {Object} Question
- * @property {Id} id
- * @property {Id} card                  tarot card shown
- * @property {string} text
- * @property {{id: string, text: string, points: Object<Id, number>}[]} answers  points per LeaderTypeDef id
- */
+/** @typedef {{scenes: Object<Id, DialogueScene>, questions: Object<Id, Question>, names: {male: string[], female: string[], beast: string[]}}} Story questions by card id */
+/** @typedef {{id: Id, start: string, background?: Id, music?: Id, nodes: Object<string, DialogueNode>}} DialogueScene */
+/** @typedef {{lines: DialogueLine[], choices?: DialogueChoice[], branches?: {when: Condition, next: string}[], next?: string, effects?: Effect[]}} DialogueNode */
+/** @typedef {{speaker: Id|null, text: string, mood?: string}} DialogueLine speaker: a character id, `leader`, or null for narration; `{leader}` is replaced */
+/** @typedef {{id: string, text: string, when?: Condition, effects?: Effect[], next?: string}} DialogueChoice */
+/** @typedef {{card: Id, text: string, answers: {id: string, text: string, points: Object<Id, number>}[]}} Question three answers; points for each LeaderTypeDef */
 
 // ---------------------------------------------------------------- game state (this is what gets saved)
 
@@ -441,7 +260,11 @@
  * @typedef {Object} NewGameOptions
  * @property {number} seed
  * @property {string} leaderName
- * @property {string[]} [answers]       answer id per question, in order; skips the opening, questionnaire and departure (for bots)
+ * @property {Sex} [sex]                default 'm'
+ * @property {Difficulty} [difficulty]  default 'normal'
+ * @property {string[]} [answers]       six answer ids: skips the opening scene, the questions and the last card
+ * @property {'campaign'|'trial'} [mode]  trial: a ready army and the map `rules.trialMap`, no questions
+ * @property {Id} [leaderType]          for trial, default 'sword'
  */
 
 /**
@@ -450,110 +273,117 @@
  * @property {Rng} rng
  * @property {number} steps             effective steps so far; replay timestamp
  * @property {number} nextId
+ * @property {'campaign'|'trial'} mode
+ * @property {Difficulty} difficulty
  * @property {string} leaderName
- * @property {Id|null} leaderType        null until the questionnaire is done
- * @property {string[]} answers         questionnaire answers so far
- * @property {Id|null} leaderId          unit id of the player's character; no army exists while null
+ * @property {Sex} sex
+ * @property {Id[]} questions           the six cards drawn; the question of number `answers.length` is next
+ * @property {string[]} answers
+ * @property {Id} lastCard              what the face-down card will be. Never show it before `leaderType` is set
+ * @property {Id|null} leaderType       null until the opening is done
+ * @property {Id[]} typeOrder           leader types from the highest score down; empty until then
+ * @property {Id|null} leaderId         unit id of the player's character; no army exists while null
  * @property {number} gold
  * @property {number} reputation        0-100
- * @property {Object<Id, Unit>} units   the player's army, dead included until dismissed
- * @property {Object<Id, Squad>} squads the player's squads
- * @property {Object<Id, number>} items unequipped items and counts, never 0
- * @property {Id[]} cards               tarot hand
- * @property {Id[]} deck                cards left to draw; reshuffled from those not in hand when empty
+ * @property {number} lossCarry         half points of reputation still to be lost on Easy
+ * @property {Object<Id, Unit>} units   the player's army, the dead included
+ * @property {Object<Id, Squad>} squads
+ * @property {Object<Id, number>} items not worn, and counts, never 0
+ * @property {Id[]} cards               the hand; the same card can be there twice
  * @property {Flags} flags
  * @property {Id[]} mapsWon
- * @property {Id[]} mapsOpen            can be started from camp
+ * @property {Id[]} mapsOpen            can be started from camp; won ones can be visited again
  * @property {MapState|null} map
  * @property {DialogueState|null} dialogue
- * @property {{sceneId: Id, squadId: Id|null}[]} dialogueQueue  scenes waiting to start
- * @property {Id|null} ending
- * @property {GameStats} stats
+ * @property {{sceneId: Id, squadId: Id|null}[]} dialogueQueue
+ * @property {{battles: number, won: number, kills: number, losses: number, freed: number, days: number}} stats
+ * @property {Change[]} changes         the latest changes, oldest first, at most `rules.maxChanges`
  * @property {GameEvent[]} events       not yet drained
  */
 
-/** @typedef {{battles: number, won: number, kills: number, losses: number, liberated: number, days: number, drawn: number}} GameStats */
+/** @typedef {{sceneId: Id, nodeId: string, line: number, background: Id|null, music: Id|null, squadId: Id|null}} DialogueState line equal to lines.length means choosing */
+
 /**
- * @typedef {{sceneId: Id, nodeId: string, line: number, background: Id|null, music: Id|null, squadId: Id|null, shown?: DialogueLine|null}} DialogueState
- * line equal to lines.length means choosing. squadId: the squad that triggered the scene, for effects with scope 'squad'.
- * shown: the last line that played; missing in older saves.
+ * Why a number moved. `parts` are the terms of the formula, for the player to read.
+ * @typedef {Object} Change
+ * @property {'gold'|'reputation'|'ali'|'cha'} what
+ * @property {number} amount
+ * @property {number} value             afterwards
+ * @property {ChangeCause} cause
+ * @property {number} step
+ * @property {Id|null} mapId
+ * @property {number} day
+ * @property {number} hour
+ * @property {Id} [unitId]
+ * @property {Id} [siteId]
+ * @property {Id} [cardId]
+ * @property {Id} [itemId]
+ * @property {Object<string, number>} [parts]
+ */
+
+/**
+ * @typedef {'deployed'|'income'|'upkeep'|'bought'|'sold'|'hired'|'revived'|'site_freed'|'site_lost'|'late'|'lingering'|'map_won'
+ *   |'kill'|'fled'|'card'|'item'|'temple_rest'|'story'} ChangeCause
  */
 
 /**
  * @typedef {Object} Unit
  * @property {Id} id
- * @property {Id} class
+ * @property {Id} class                 a shape changer keeps its night class; ask `unitStats` for what it is now
  * @property {string} name
  * @property {Id|null} character        CharacterDef id, `leader` for the player
+ * @property {Sex} [sex]                the player's character only
  * @property {number} level
- * @property {number} exp               towards the next level, 0-99; a level takes 100
- * @property {number} hp                0 is dead
- * @property {Stats} stats              own stats before equipment; stats.hp is maximum hp
- * @property {number} alignment         0-100
- * @property {number} charisma          0-100
- * @property {number} luck              0-100, starts at 50
- * @property {Object<Slot, Id>} equip   empty slots are missing
- * @property {string} palette
+ * @property {number} exp               0-99
+ * @property {number} hp                always 0 for the undead
+ * @property {boolean} dead             ask this, not hp
+ * @property {Stats} stats              own stats without equipment
+ * @property {Id|null} equip            one piece
  * @property {number} kills
+ * @property {boolean} [squash]         can hire squash heads
  */
 
-/**
- * @typedef {Object} Squad
- * @property {Id} id
- * @property {string} name
- * @property {Id} leaderId              unit id
- * @property {Id} [formerLeaderId]      who led before he fell and takes the lead back once revived; gone when the player picks a leader
- * @property {Tactic} tactic
- * @property {{unitId: Id, row: number, col: number}[]} members  leader included
- */
+/** @typedef {{id: Id, name: string, leaderId: Id, tactic: Tactic, members: {unitId: Id, row: 0|1, col: 0|1|2}[]}} Squad */
 
 /**
  * @typedef {Object} MapState
- * @property {Id} id                    MapDef id
- * @property {number} tick              since the map began; hour = startHour + tick / ticksPerHour
+ * @property {Id} id
+ * @property {number} tick              since the map began
+ * @property {number} noons             settled so far
  * @property {'running'|'won'|'lost'} status
- * @property {'boss_defeated'|'base_lost'|null} reason  why the map ended
- * @property {number} setbacks          reputation already lost to setbacks on this map, capped by rules.reputation.setbackLimit
- * @property {number} army              living trolls when the map began
- * @property {Object<Id, SiteState>} sites
+ * @property {'boss_fallen'|'leader_fallen'|'base_lost'|null} reason
+ * @property {boolean} revisit          a map won before: no enemies, leave when you like
+ * @property {boolean} wallsBroken
+ * @property {boolean} world            the World was drawn: later cards touch every deployed squad
+ * @property {number} traderUntil       tick until which the travelling trader is here
+ * @property {Object<Id, {owner: Side, found: boolean, freed: boolean}>} sites
+ * @property {Id[]} dug                 buried things found
  * @property {Object<Id, Unit>} units   enemy and neutral units
  * @property {Object<Id, Squad>} squads enemy and neutral squads
- * @property {Object<Id, MapSquad>} deployed  everything on the map, by squad id, both sides
- * @property {Id[]} defeated            enemy squad ids
- * @property {Object<Id, boolean>} events  id to: has fired (once) or was true last time (repeating)
- * @property {Id[]} spawned             EnemySquadDef ids that have appeared
+ * @property {Object<Id, MapSquad>} deployed  everything on the map, both sides
+ * @property {Object<Id, number>} waves  EnemySquadDef id to how often it has come
+ * @property {number} nextSpawn         tick
+ * @property {Id[]} met                 enemy squads fought at least once
+ * @property {boolean} bossFallen
+ * @property {Object<Id, boolean>} events
  * @property {BattleState|null} battle
- * @property {{left: Id, right: Id, siteId: Id|null}|null} contact  squads in the current battle
- */
-
-/**
- * @typedef {{owner: Side, found: boolean, liberated: boolean, siegeTick: number|null, lost: number,
- *   changedTick: number|null, fit: 'great'|'good'|'poor'|null, retaken: number}} SiteState
- * liberated: the player has taken it at least once. siegeTick: when enemies began taking the player's base, or null. retaken: times the enemy took it back after the player freed it.
- * lost: times the player has lost it. changedTick: when it last changed hands. fit: how well the liberators suited it.
+ * @property {{left: Id, right: Id, siteId: Id|null}|null} contact
  */
 
 /**
  * @typedef {Object} MapSquad
  * @property {Id} id                    same as the squad's id
  * @property {Side} side
+ * @property {Id} [enemyId]             EnemySquadDef id
  * @property {number} x
  * @property {number} y
- * @property {Point[]} path             remaining points, next first; empty is standing still
- * @property {'idle'|'moving'|'pushed'} state  pushed: being driven back, cannot be ordered or attacked
+ * @property {Point[]} path             next first; empty is standing still
+ * @property {'idle'|'moving'|'pushed'} state
  * @property {'left'|'right'} facing
- * @property {Id} [takes]             site it goes on to take once the pursuit is over
- * @property {number} readyTick         no battle before this tick, whatever anybody does
- * @property {number} captureTick       cannot take a site before this tick
- * @property {Id|null} lastFoe          squad it fought last
- * @property {number} losses            battles lost on this map; a second defeat ends an enemy squad
+ * @property {number} readyTick         no battle before this tick
  * @property {Id|null} siteId           site it stands on
- * @property {AiOrder|null} order       null for the player's
- * @property {Point} home               where it started
- * @property {number} orderStep         index into patrol points or capture sites
- * @property {boolean} routed           the player's: nobody left in it can lead; the enemy's: its leader fell. Walks home by itself, cannot be ordered or capture
- * @property {number|null} restingSince tick at which it began resting, or null
- * @property {Id|null} pursuing         enemy squad it was ordered to follow, or null
+ * @property {boolean} leaderless       walks home by itself and takes no orders
+ * @property {Id|null} pursuing
  */
 
 // ---------------------------------------------------------------- battle
@@ -562,10 +392,10 @@
  * Complete and self-contained: `resolveBattle(content, input)` needs nothing else.
  * @typedef {Object} BattleInput
  * @property {number} seed
- * @property {Id} terrain               under the defender
+ * @property {Id} terrain
+ * @property {number} light             0 midnight, 100 noon
  * @property {boolean} night
- * @property {number} defence          percent less damage to the defender: the higher of terrain and site
- * @property {'left'|'right'} attacker
+ * @property {boolean} wild             against wild creatures: the leader can persuade
  * @property {BattleSide} left          the player's squad in the campaign
  * @property {BattleSide} right
  */
@@ -577,181 +407,128 @@
  * @property {string} name
  * @property {Tactic} tactic
  * @property {Id} leaderId
- * @property {boolean} canRetreat
+ * @property {Id|null} vital            when this unit falls the battle ends: a boss, or the main leader
+ * @property {boolean} boss
+ * @property {{id: Id, str: number, int: number}|null} caster  the main leader, whose strength is behind the cards
  * @property {BattleUnit[]} units
  */
 
 /**
  * @typedef {Object} BattleUnit
  * @property {Id} id
- * @property {Id} class
+ * @property {Id} class                 the form it fights in
  * @property {string} name
  * @property {Id|null} character
- * @property {string} palette
+ * @property {Sex} [sex]
+ * @property {boolean} unique
  * @property {number} level
  * @property {number} row
  * @property {number} col
  * @property {number} hp
- * @property {Stats} stats              final: equipment, night, alignment, luck, leader charisma and banner already counted
- * @property {Element} element          of its physical attacks, or of its magic for classes with ability `channel`
- * @property {Object<Element, number>} resist
- * @property {[RowAction, RowAction]} rows
- * @property {number} alignment
+ * @property {Stats} stats              with equipment
+ * @property {Resist} resist
+ * @property {Element|null} arms        element of its weapon
+ * @property {number} move              its terrain number
+ * @property {[number, number]} actions  front and back counts, with the leader's bonus
  */
 
 /**
  * @typedef {Object} BattleState
  * @property {BattleInput} input        never changed
  * @property {Rng} rng
- * @property {{left: Tactic, right: Tactic}} tactics  current
+ * @property {{left: Tactic, right: Tactic}} tactics
  * @property {Object<Id, Fighter>} fighters
  * @property {Id[]} order               units still to act this round
  * @property {number} round             from 1
- * @property {number} turns             actions taken
- * @property {{left: number, right: number}} damage  dealt by each side
- * @property {Id[]} cardsPlayed
- * @property {BattleEvent[]} log        everything so far
- * @property {BattleResult|null} result set when over
- * @property {number|null} swapEnds    round in which a row-swap card wears off
+ * @property {number} rounds            after which it ends
+ * @property {{left: number, right: number}} damage  done for each side, cards not counted
+ * @property {{left: number, right: number}} defence percent of the usual
+ * @property {{left: number, right: number}} agility added by cards
+ * @property {{left: boolean, right: boolean}} ward  magic against this side fails
+ * @property {boolean} persuaded        the attempt has been made
+ * @property {{victim: Id, killer: Id|null, card: boolean}[]} kills
+ * @property {Object<Id, Id>} bitten    unit to the class it will become
+ * @property {BattleEvent[]} log
+ * @property {BattleResult|null} result
  */
 
-/**
- * @typedef {Object} Fighter
- * @property {'left'|'right'} side
- * @property {number} row               can change during battle
- * @property {number} col
- * @property {number} hp
- * @property {number} actionsLeft
- * @property {{status: Status, rounds: number}[]} statuses
- * @property {Partial<Stats>} percent   stat changes from cards and buffs, in percent
- * @property {boolean} raised           fell and was raised
- * @property {boolean} raiseUsed        has spent its one raise this battle
- * @property {boolean} burned           last hit taken was fire or light, so `unquiet` undead stay down
- */
+/** @typedef {{side: 'left'|'right', row: number, col: number, hp: number, dead: boolean, away: boolean, actionsLeft: number, statuses: Status[]}} Fighter away: sent out of the battle by a card */
 
 /**
  * @typedef {Object} BattleResult
  * @property {'left'|'right'|'draw'} winner
- * @property {'wiped_out'|'damage'|'retreat'|'card'|'leader_lost'} reason
+ * @property {'wiped_out'|'leader_fallen'|'damage'|'boss_stands'|'retreat'|'card'|'joined'} reason
  * @property {{left: number, right: number}} damage
  * @property {Id[]} dead
- * @property {Object<Id, number>} hp    final hp of every unit
- * @property {Object<Id, Id[]>} kills   killer to victims
- * @property {number} rounds
- * @property {Object<Id, {reason: 'fell'|'asleep'|'stunned'|'charmed'|'missed'|'immune'|'cut_short', times: number}>} idle  why each unit that did nothing useful did not
+ * @property {Object<Id, number>} hp
  */
 
 /**
  * @typedef {{type: 'round', round: number}
  *   | {type: 'turn', unitId: Id, actionId: Id, targets: Id[], actionsLeft: number}
- *   | {type: 'skip', unitId: Id, reason: Status|'no_target'}
- *   | {type: 'hit', source: Id|null, target: Id, amount: number, element: Element, critical: boolean, hpAfter: number}
- *   | {type: 'miss', source: Id, target: Id}
- *   | {type: 'guard', unitId: Id, target: Id}
+ *   | {type: 'skip', unitId: Id, reason: 'no_target'}
+ *   | {type: 'hit', source: Id|null, target: Id, amount: number, element: Element, hpAfter: number}
+ *   | {type: 'miss', source: Id, target: Id, reason: 'dodged'|'undead'|'warded'}
+ *   | {type: 'recoil', unitId: Id, amount: number, hpAfter: number}
  *   | {type: 'heal', source: Id|null, target: Id, amount: number, hpAfter: number}
  *   | {type: 'status', target: Id, status: Status, on: boolean}
- *   | {type: 'stats', target: Id, stats: Partial<Stats>}
+ *   | {type: 'bitten', target: Id}
  *   | {type: 'death', unitId: Id, killer: Id|null}
- *   | {type: 'raise', source: Id, target: Id, hpAfter: number}
+ *   | {type: 'away', unitId: Id}
  *   | {type: 'moved', unitId: Id, row: number, col: number}
  *   | {type: 'card', cardId: Id}
+ *   | {type: 'persuade', target: Id, percent: number, success: boolean}
  *   | {type: 'tactic', side: 'left'|'right', tactic: Tactic}
  *   | {type: 'end', result: BattleResult}} BattleEvent
- * source null: poison or a card. guard: unitId takes the next hit meant for target.
+ * source and killer null: a card.
  */
 
 // ---------------------------------------------------------------- commands and events
 
-/**
- * `type` and fields are listed in docs/ARCHITECTURE.md section 5.
- * @typedef {{type: string} & Object<string, any>} Command
- */
+/** @typedef {{type: string} & Object<string, any>} Command types and fields are listed in docs/GDD.md */
+/** @typedef {{ok: true, path?: Point[], hours?: number} | {ok: false, reason: ReasonCode}} CommandResult path and hours: only from check, for move and pursue */
+/** @typedef {string} ReasonCode a key of `REASONS` in src/sim/reasons.js, which explains each */
 
 /**
- * path and hours: only from check, for move and pursue. takes: the site it would go on to take, for pursue.
- * @typedef {{ok: true, path?: Point[], hours?: number, takes?: Id} | {ok: false, reason: ReasonCode}} CommandResult
- */
-
-/**
- * @typedef {'wrong_activity'|'not_found'|'not_yours'|'not_enough_gold'|'squad_deployed'|'squad_not_deployed'
- *   |'squad_full'|'squad_empty'|'too_many_deployed'|'cell_taken'|'bad_cell'|'needs_leader'|'cannot_lead'
- *   |'leader_required'|'unit_dead'|'unit_alive'|'unreachable'|'not_at_site'|'not_sold_here'|'not_enough_items'
- *   |'cannot_equip'|'requirements_not_met'|'no_effect'|'card_already_played'|'cannot_retreat'|'squad_busy'
- *   |'map_locked'|'bad_value'|'army_full'|'hand_full'|'leader_in_the_way'} ReasonCode
- * leader_required: the player's own character and essential characters cannot be dismissed. army_full: rules.maxUnits reached. squad_busy: being pushed back.
- */
-
-/** @typedef {'wiped_out'|'broke'|'commander_fell'|'no_base'|'story'} LossReason why a squad left the map for good */
-
-/** @typedef {'site_freed'|'site_lost'|'site_retaken'|'leader_fell'|'unpaid'|'deadline'|'card'|'item'|'talk'|'map_won'|'story'} ReputationCause */
-
-/**
- * Commands also produce events, in the order things happened.
- * @typedef {{type: 'mapStarted', mapId: Id}
- *   | {type: 'mapWon', mapId: Id, reason: 'boss_defeated'}
- *   | {type: 'siege', siteId: Id, squadId: Id, losesMap: boolean}
- *   | {type: 'stronghold', siteId: Id}
- *   | {type: 'freed', siteId: Id, squadId: Id, fit: 'great'|'good'|'poor'}
- *   | {type: 'ready', squadId: Id}
- *   | {type: 'routeLost', squadId: Id}
- *   | {type: 'pursuitEnded', squadId: Id, targetId: Id, reason: string, takes?: Id}
- *   | {type: 'mapLost', mapId: Id, reason: 'base_lost'}
- *   | {type: 'hour', day: number, hour: number}
- *   | {type: 'dawn', day: number}
- *   | {type: 'dusk', day: number}
- *   | {type: 'income', amount: number, upkeep: number}
+ * @typedef {{type: 'mapStarted', mapId: Id} | {type: 'mapWon', mapId: Id} | {type: 'mapLost', mapId: Id, reason: string}
+ *   | {type: 'hour', day: number, hour: number} | {type: 'dawn', day: number} | {type: 'dusk', day: number}
+ *   | {type: 'noon', income: number, upkeep: number}
  *   | {type: 'deployed', squadId: Id, side: Side, x: number, y: number}
  *   | {type: 'arrived', squadId: Id, siteId: Id|null}
- *   | {type: 'recalled', squadId: Id, reason: 'ordered'|'no_leader'|'no_base'|'story'}
- *   | {type: 'leaderChanged', squadId: Id, side: Side, unitId: Id, formerId: Id}
- *   | {type: 'rallied', squadId: Id}
- *   | {type: 'squadLost', squadId: Id, side: Side, name: string, reason: LossReason}
- *   | {type: 'siteTaken', siteId: Id, side: Side, squadId: Id|null, liberated: boolean}
- *   | {type: 'siteFound', siteId: Id}
- *   | {type: 'cardDrawn', cardId: Id}
- *   | {type: 'battleStarted', input: BattleInput}
- *   | {type: 'battle', event: BattleEvent}
- *   | {type: 'battleEnded', result: BattleResult, exp: Object<Id, number>, gold: number, items: Id[], gone: {left: LossReason|null, right: LossReason|null}}
- *   | {type: 'levelUp', unitId: Id, level: number, gains: Stats}
- *   | {type: 'promoted', unitId: Id, from: Id, to: Id}
- *   | {type: 'unitDied', unitId: Id}
- *   | {type: 'unitRevived', unitId: Id}
- *   | {type: 'recruited', unitId: Id}
- *   | {type: 'left', unitId: Id, name: string}
- *   | {type: 'reputation', amount: number, value: number, cause: ReputationCause, siteId?: Id, cardId?: Id, itemId?: Id}
- *   | {type: 'gold', amount: number, value: number}
- *   | {type: 'item', itemId: Id, count: number}
- *   | {type: 'message', text: string}
- *   | {type: 'dialogueStarted', sceneId: Id}
- *   | {type: 'dialogueEnded', sceneId: Id}
- *   | {type: 'leaderChosen', leaderType: Id, scores: Object<Id, number>}
- *   | {type: 'ending', ending: Id}} GameEvent
+ *   | {type: 'pursuitEnded', squadId: Id, targetId: Id, reason: 'gone'|'unreachable'}
+ *   | {type: 'recalled', squadId: Id, reason: 'ordered'|'no_leader'|'no_base'|'item'}
+ *   | {type: 'leaderless', squadId: Id, side: Side}
+ *   | {type: 'squadLost', squadId: Id, side: Side, name: string, reason: 'wiped_out'|'went_home'|'joined'|'boss_fallen'|'left'}
+ *   | {type: 'siteFreed', siteId: Id, squadId: Id, first: boolean}
+ *   | {type: 'siteLost', siteId: Id, squadId: Id}
+ *   | {type: 'siteFound', siteId: Id} | {type: 'dug', buriedId: Id, itemId: Id, squadId: Id|null}
+ *   | {type: 'templeFind', siteId: Id, itemId: Id} | {type: 'spoils', itemId: Id}
+ *   | {type: 'cardDrawn', cardId: Id, kept: boolean, squadId: Id|null}
+ *   | {type: 'battleStarted', input: BattleInput} | {type: 'battle', event: BattleEvent}
+ *   | {type: 'battleEnded', result: BattleResult, exp: Object<Id, number>}
+ *   | {type: 'levelUp', unitId: Id, level: number, gains: Growth}
+ *   | {type: 'classChanged', unitId: Id, from: Id, to: Id}
+ *   | {type: 'unitDied', unitId: Id} | {type: 'unitRevived', unitId: Id}
+ *   | {type: 'recruited', unitId: Id} | {type: 'left', unitId: Id, name: string}
+ *   | {type: 'squadJoined', squadId: Id}
+ *   | {type: 'change', change: Change} | {type: 'item', itemId: Id, count: number}
+ *   | {type: 'trader', here: boolean} | {type: 'message', text: string}
+ *   | {type: 'dialogueStarted', sceneId: Id} | {type: 'dialogueEnded', sceneId: Id}
+ *   | {type: 'leaderChosen', leaderType: Id, scores: Object<Id, number>, lastCard: Id}} GameEvent
+ * change: every move of gold, reputation, alignment and charisma, as it goes into `game.changes`.
  */
 
 // ---------------------------------------------------------------- selectors
 
-/** @typedef {Stats & {hpNow: number, resist: Object<Element, number>}} UnitStats */
+/** @typedef {Stats & {hpNow: number, dead: boolean, form: Id, resist: Resist, affinity: number, move: MoveType, carry: number, cost: number, canLead: boolean, arms: Element|null}} UnitStats form: the class it is now, by day or night */
 
-/**
- * @typedef {Object} SquadInfo
- * @property {number} slots             used, of 5
- * @property {number} cost              to deploy
- * @property {MoveType} move
- * @property {number} speed             tiles per hour on a road
- * @property {number} alignment         average
- * @property {number} charisma          the leader's
- * @property {boolean} valid            can be deployed
- * @property {ReasonCode[]} problems
- */
+/** @typedef {{slots: number, cost: number, move: MoveType, carrierId: Id, ali: number, affinity: number, valid: boolean, problems: ReasonCode[]}} SquadInfo carrierId: the member that decides how it moves */
 
-/**
- * @typedef {Object} DialogueView
- * @property {Id} sceneId
- * @property {Id} [background]          current, after any changes by nodes
- * @property {Id|null} [music]
- * @property {DialogueLine} line        text already filled in; the last line while choosing
- * @property {{id: string, text: string}[]} choices  empty: send `dialogueNext`
- */
+/** @typedef {{classId: Id, ok: boolean, back: boolean, needs: Object, missing: ('level'|'ali_low'|'ali_high'|'cha'|'item')[]}} Promotion back: a return to an earlier class */
+
+/** @typedef {{sceneId: Id, background?: Id, music: Id|null, line: DialogueLine, choices: {id: string, text: string}[]}} DialogueView */
+
+/** @typedef {{type: string, examples: Command[]}} LegalCommand every example would be accepted now */
 
 // ---------------------------------------------------------------- platform
 

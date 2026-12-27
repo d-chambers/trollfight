@@ -1,27 +1,92 @@
-// The 22 cards (CardDef). Ids are traditional. Rules in docs/GDD.md section 7.
-const unit = (scope, change) => ({ type: 'unit', scope, change });
-
+// The 22 fate cards, by their traditional names (CardDef). `bonus` is how far each stat of the leader can move if this is the last
+// card of the opening: a random amount from 0 to that number.
 export const cards = {
-  fool: { id: 'fool', number: 0, name: 'The Turnip', drawText: 'Found money: 150.', battleText: 'The enemy turns round for one round: front row to back.', onDraw: [{ type: 'gold', amount: 150 }], battle: { type: 'swap', target: 'enemies' } },
-  magician: { id: 'magician', number: 1, name: 'The Cook', drawText: 'The squad gains 1 intelligence.', battleText: 'Fire strikes every enemy.', onDraw: [unit('squad', { stats: { int: 1 } })], battle: { type: 'damage', target: 'enemies', power: 10, element: 'fire' } },
-  priestess: { id: 'priestess', number: 2, name: 'The Listener', drawText: 'The squad gains 1 mind and 3 luck.', battleText: 'Your squad is shielded for two rounds.', onDraw: [unit('squad', { stats: { men: 1 }, luck: 3 })], battle: { type: 'status', target: 'allies', status: 'shielded' } },
-  empress: { id: 'empress', number: 3, name: 'The Grandmother', drawText: 'Heals every deployed squad by 40%.', battleText: 'Heals your whole squad.', onDraw: [unit('deployed', { heal: 40 })], battle: { type: 'heal', target: 'allies', power: 25 } },
-  emperor: { id: 'emperor', number: 4, name: 'The Big Chair', drawText: 'The squad gains 3 charisma.', battleText: 'Your squad fights harder: strength and intelligence +15%.', onDraw: [unit('squad', { charisma: 3 })], battle: { type: 'stats', target: 'allies', stats: { str: 15, int: 15 } } },
-  hierophant: { id: 'hierophant', number: 5, name: 'The Rule Reader', drawText: 'The squad gains 4 alignment.', battleText: 'Plain light strikes every enemy.', onDraw: [unit('squad', { alignment: 4 })], battle: { type: 'damage', target: 'enemies', power: 8, element: 'light' } },
-  lovers: { id: 'lovers', number: 6, name: 'The One Coat', drawText: 'The squad gains 2 charisma and heals fully.', battleText: 'Enemies may turn on each other.', onDraw: [unit('squad', { charisma: 2, heal: 100 })], battle: { type: 'status', target: 'enemies', status: 'charm', power: 35 } },
-  chariot: { id: 'chariot', number: 7, name: 'The Wheelbarrow', drawText: 'The squad gains 1 agility.', battleText: 'Your squad is quicker: agility and dexterity +30%.', onDraw: [unit('squad', { stats: { agi: 1 } })], battle: { type: 'stats', target: 'allies', stats: { agi: 30, dex: 30 } } },
-  strength: { id: 'strength', number: 8, name: 'The Beast by the Ear', drawText: 'The squad gains 1 strength.', battleText: 'Your squad is inspired.', onDraw: [unit('squad', { stats: { str: 1 } })], battle: { type: 'status', target: 'allies', status: 'inspired' } },
-  hermit: { id: 'hermit', number: 9, name: 'The Lamp', drawText: 'The squad gains 25 experience.', battleText: 'Enemies may fall asleep.', onDraw: [unit('squad', { exp: 25 })], battle: { type: 'status', target: 'enemies', status: 'sleep' } },
-  fortune: { id: 'fortune', number: 10, name: 'The Mill Wheel', drawText: 'The squad gains 8 luck.', battleText: 'Enemies may be stunned.', onDraw: [unit('squad', { luck: 8 })], battle: { type: 'status', target: 'enemies', status: 'stun', power: 40 } },
-  justice: { id: 'justice', number: 11, name: 'The Fair Toll', drawText: 'Backdated tolls: 200.', battleText: 'Lightning strikes every enemy.', onDraw: [{ type: 'gold', amount: 200 }], battle: { type: 'damage', target: 'enemies', power: 10, element: 'storm' } },
-  hanged_man: { id: 'hanged_man', number: 12, name: 'The One Foot', drawText: 'Hurts the squad by 20%, and gives 50 experience.', battleText: 'Enemies are slow and clumsy: agility and dexterity -30%.', onDraw: [unit('squad', { damage: 20, exp: 50 })], battle: { type: 'stats', target: 'enemies', stats: { agi: -30, dex: -30 } } },
-  death: { id: 'death', number: 13, name: 'The Open Door', drawText: 'The squad loses 4 alignment and 3 luck.', battleText: 'Darkness strikes every enemy.', onDraw: [unit('squad', { alignment: -4, luck: -3 })], battle: { type: 'damage', target: 'enemies', power: 12, element: 'dark' } },
-  temperance: { id: 'temperance', number: 14, name: 'The Slow Pot', drawText: 'Heals the squad fully.', battleText: 'The battle ends now, on the damage so far.', onDraw: [unit('squad', { heal: 100 })], battle: { type: 'end', target: 'all' } },
-  devil: { id: 'devil', number: 15, name: 'The Bracelet', drawText: 'Gain 400 gold. Reputation -3.', battleText: 'Enemies are weakened.', onDraw: [{ type: 'gold', amount: 400 }, { type: 'reputation', amount: -3 }], battle: { type: 'status', target: 'enemies', status: 'weaken' } },
-  tower: { id: 'tower', number: 16, name: 'The Last One', drawText: 'Falling stone hurts the squad by 30%. Everyone in it gains 1 vitality.', battleText: 'Stone falls on everyone, friends too.', onDraw: [unit('squad', { damage: 30, stats: { vit: 1 } })], battle: { type: 'damage', target: 'all', power: 20, element: 'earth' } },
-  star: { id: 'star', number: 17, name: 'The Star', drawText: 'The squad gains 1 mind and 1 dexterity.', battleText: 'Your squad is harder to hurt: vitality and mind +30%.', onDraw: [unit('squad', { stats: { men: 1, dex: 1 } })], battle: { type: 'stats', target: 'allies', stats: { vit: 30, men: 30 } } },
-  moon: { id: 'moon', number: 18, name: 'The Moon', drawText: 'The squad loses 4 alignment and gains 1 agility.', battleText: 'Enemies are poisoned.', onDraw: [unit('squad', { alignment: -4, stats: { agi: 1 } })], battle: { type: 'status', target: 'enemies', status: 'poison', power: 100 } },
-  sun: { id: 'sun', number: 19, name: 'The Sun', drawText: 'The squad gains 4 alignment and heals by half.', battleText: 'Enemies lose heart: strength and intelligence -15%.', onDraw: [unit('squad', { alignment: 4, heal: 50 })], battle: { type: 'stats', target: 'enemies', stats: { str: -15, int: -15 } } },
-  judgement: { id: 'judgement', number: 20, name: 'The Horn', drawText: 'The whole army gains 15 experience.', battleText: 'Bright light strikes every enemy.', onDraw: [unit('army', { exp: 15 })], battle: { type: 'damage', target: 'enemies', power: 12, element: 'light' } },
-  world: { id: 'world', number: 21, name: 'The Thumbprint', drawText: 'Reputation up to +3. Heals every deployed squad fully.', battleText: 'The ground strikes every enemy, hard.', onDraw: [{ type: 'reputation', amount: 3 }, unit('deployed', { heal: 100 })], battle: { type: 'damage', target: 'enemies', power: 14, element: 'earth' } },
+  fool: {
+    id: 'fool', number: 0, name: 'The Fool', drawText: 'Luck +1.', battleText: 'Every enemy but the leader wanders out of the battle.',
+    draw: { type: 'stat', stat: 'luk', amount: 1 }, battle: { type: 'scatter' }, bonus: { hp: 2, agi: 5, int: -4, cha: 4, luk: 8 },
+  },
+  magician: {
+    id: 'magician', number: 1, name: 'The Magician', drawText: 'Intelligence +1.', battleText: 'Fire falls on every enemy.',
+    draw: { type: 'stat', stat: 'int', amount: 1 }, battle: { type: 'attack', stat: 'int', element: 'fire' }, bonus: { str: -4, int: 8, cha: 2 },
+  },
+  priestess: {
+    id: 'priestess', number: 2, name: 'The Priestess', drawText: 'Alignment +1.', battleText: 'Your squad recovers 50 hit points each.',
+    draw: { type: 'stat', stat: 'ali', amount: 1 }, battle: { type: 'heal', amount: 50 }, bonus: { int: 5, ali: 6, str: -3 },
+  },
+  empress: {
+    id: 'empress', number: 3, name: 'The Empress', drawText: 'Charisma +1.', battleText: 'Your squad recovers completely.',
+    draw: { type: 'stat', stat: 'cha', amount: 1 }, battle: { type: 'heal', amount: 'full' }, bonus: { hp: 6, cha: 7, agi: -2 },
+  },
+  emperor: {
+    id: 'emperor', number: 4, name: 'The Emperor', drawText: 'Charisma +2.', battleText: 'Everybody in your squad acts once more.',
+    draw: { type: 'stat', stat: 'cha', amount: 2 }, battle: { type: 'action' }, bonus: { str: 3, cha: 6, ali: -2 },
+  },
+  hierophant: {
+    id: 'hierophant', number: 5, name: 'The Hierophant', drawText: 'Alignment +2.', battleText: 'The enemies fall asleep until they are hit.',
+    draw: { type: 'stat', stat: 'ali', amount: 2 }, battle: { type: 'status', status: 'sleep' }, bonus: { int: 4, ali: 7, agi: -4 },
+  },
+  lovers: {
+    id: 'lovers', number: 6, name: 'The Lovers', drawText: 'Reputation +1.', battleText: 'The enemies fight for you.',
+    draw: { type: 'reputation', min: 1, max: 1 }, battle: { type: 'status', status: 'charm' }, bonus: { cha: 7, luk: 4, str: -3 },
+  },
+  chariot: {
+    id: 'chariot', number: 7, name: 'The Chariot', drawText: 'Strength +2.', battleText: 'Hooves and wheels run every enemy down.',
+    draw: { type: 'stat', stat: 'str', amount: 2 }, battle: { type: 'attack', stat: 'str', element: 'physical' }, bonus: { str: 5, agi: 6, int: -5 },
+  },
+  strength: {
+    id: 'strength', number: 8, name: 'Strength', drawText: 'Strength +1.', battleText: 'Your squad takes a good deal less harm.',
+    draw: { type: 'stat', stat: 'str', amount: 1 }, battle: { type: 'defence', side: 'own', percent: 30 }, bonus: { hp: 5, str: 7, int: -5 },
+  },
+  hermit: {
+    id: 'hermit', number: 9, name: 'The Hermit', drawText: 'Intelligence +2.', battleText: 'Lightning strikes every enemy.',
+    draw: { type: 'stat', stat: 'int', amount: 2 }, battle: { type: 'attack', stat: 'str', element: 'lightning' }, bonus: { int: 7, luk: 3, cha: -5 },
+  },
+  fortune: {
+    id: 'fortune', number: 10, name: 'The Wheel of Fortune', drawText: 'Reputation rises or falls by up to 3.', battleText: 'The battle ends at once and nobody has won.',
+    draw: { type: 'reputation', min: -3, max: 3 }, battle: { type: 'dismiss' }, bonus: { agi: 3, luk: 7, ali: -3 },
+  },
+  justice: {
+    id: 'justice', number: 11, name: 'Justice', drawText: 'Hit points +1.', battleText: 'Ice falls on every enemy.',
+    draw: { type: 'stat', stat: 'hp', amount: 1 }, battle: { type: 'attack', stat: 'int', element: 'ice' }, bonus: { str: 3, int: 3, ali: 5, luk: -3 },
+  },
+  hanged_man: {
+    id: 'hanged_man', number: 12, name: 'The Hanged Man', drawText: 'Strength -1.', battleText: 'The enemies take a good deal more harm.',
+    draw: { type: 'stat', stat: 'str', amount: -1 }, battle: { type: 'defence', side: 'enemy', percent: -30 }, bonus: { hp: -4, int: 6, ali: 4 },
+  },
+  death: {
+    id: 'death', number: 13, name: 'Death', drawText: 'Reputation -2.', battleText: 'Enemies with half their hit points or less fall.',
+    draw: { type: 'reputation', min: -2, max: -2 }, battle: { type: 'death' }, bonus: { hp: -5, str: 6, ali: -6, luk: 5 },
+  },
+  temperance: {
+    id: 'temperance', number: 14, name: 'Temperance', drawText: 'Reputation +2.', battleText: 'Your squad shakes off sleep, stone, charm and stun.',
+    draw: { type: 'reputation', min: 2, max: 2 }, battle: { type: 'cure' }, bonus: { hp: 2, str: 2, agi: 2, int: 2, cha: 2 },
+  },
+  devil: {
+    id: 'devil', number: 15, name: 'The Devil', drawText: 'Reputation -1.', battleText: 'Darkness falls on every enemy.',
+    draw: { type: 'reputation', min: -1, max: -1 }, battle: { type: 'attack', stat: 'str', element: 'dark' }, bonus: { str: 7, int: 4, ali: -8 },
+  },
+  tower: {
+    id: 'tower', number: 16, name: 'The Tower', drawText: 'Alignment -2.', battleText: 'The earth shakes. Fliers do not mind.',
+    draw: { type: 'stat', stat: 'ali', amount: -2 }, battle: { type: 'attack', stat: 'str', element: 'physical', ground: true }, bonus: { hp: 7, str: 4, luk: -6 },
+  },
+  star: {
+    id: 'star', number: 17, name: 'The Star', drawText: 'Agility +1.', battleText: 'Your squad is much quicker and harder to hit.',
+    draw: { type: 'stat', stat: 'agi', amount: 1 }, battle: { type: 'agility', amount: 50 }, bonus: { agi: 7, luk: 4, hp: -3 },
+  },
+  moon: {
+    id: 'moon', number: 18, name: 'The Moon', drawText: 'It is midnight at once.', battleText: 'The enemy rows change places.',
+    draw: { type: 'clock', hour: 0 }, battle: { type: 'swap' }, bonus: { agi: 4, int: 5, ali: -5 },
+  },
+  sun: {
+    id: 'sun', number: 19, name: 'The Sun', drawText: 'It is noon at once.', battleText: 'Burns dark hearts on both sides, and ends the undead.',
+    draw: { type: 'clock', hour: 12 }, battle: { type: 'sun' }, bonus: { hp: 4, cha: 4, ali: 6, int: -3 },
+  },
+  judgement: {
+    id: 'judgement', number: 20, name: 'Judgement', drawText: 'Hit points +2.', battleText: 'Light falls on every enemy, and ends the undead.',
+    draw: { type: 'stat', stat: 'hp', amount: 2 }, battle: { type: 'attack', stat: 'int', element: 'holy' }, bonus: { hp: 3, ali: 5, int: 3, luk: -4 },
+  },
+  world: {
+    id: 'world', number: 21, name: 'The World', drawText: 'From now on, cards drawn on this map touch every squad out there.', battleText: 'Enemy magic cannot touch your squad.',
+    draw: { type: 'world' }, battle: { type: 'ward' }, bonus: { hp: 3, str: 3, agi: 3, int: 3, luk: 3 },
+  },
 };

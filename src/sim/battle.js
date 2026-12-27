@@ -1,556 +1,459 @@
-// Automatic squad battles. Self-contained: needs only content and a BattleInput. Rules: docs/GDD.md.
+// A battle between two squads, from its input alone. Rules: docs/GDD.md section 3.
 
-import { chance, createRng, pick, random } from '../core/rng.js';
-import { clamp } from './state.js';
+import { createRng, randomInt } from '../core/rng.js';
 
-const PHYSICAL = ['melee', 'ranged'];
 const other = (side) => (side === 'left' ? 'right' : 'left');
-
-// ---------------------------------------------------------------- lookups
-
-/** Joins each fixed input unit, its class and its changing fighter into one view. */
-function viewOf(content, battle) {
-  const all = {};
-  const teams = {};
-  for (const side of ['left', 'right']) {
-    // In order of id, so that no choice depends on how the squad was put together.
-    const units = [...battle.input[side].units].sort((a, b) => (a.id < b.id ? -1 : 1));
-    teams[side] = units.map((unit) => {
-      const kind = content.classes[unit.class];
-      all[unit.id] = {
-        id: unit.id,
-        side,
-        unit,
-        kind,
-        fighter: battle.fighters[unit.id],
-        leads: battle.input[side].leaderId === unit.id,
-        can: (ability) => kind.abilities.includes(ability),
-        is: (tag) => kind.tags.includes(tag),
-      };
-      return all[unit.id];
-    });
-  }
-  const fell = { left: hasLeaderFallen(battle, 'left'), right: hasLeaderFallen(battle, 'right') };
-  return {
-    get: (id) => all[id],
-    team: (side) => teams[side],
-    living: (side) => teams[side].filter((one) => one.fighter.hp > 0),
-    isLed: (side) => !fell[side] && teams[side].some((one) => one.leads && one.fighter.hp > 0),
-  };
-}
-
-/** True once a side's leader has gone down in this battle, even if somebody has raised them since. */
-export const hasLeaderFallen = (battle, side) =>
-  battle.log.some((event) => event.type === 'death' && event.unitId === battle.input[side].leaderId);
-
-const columnsOf = (one) => (one.kind.size === 2 ? [one.fighter.col, one.fighter.col + 1] : [one.fighter.col]);
-const hasStatus = (one, status) => one.fighter.statuses.some((entry) => entry.status === status);
-const statOf = (one, stat) => Math.max(0, one.unit.stats[stat] * (1 + (one.fighter.percent[stat] ?? 0) / 100));
-const actionOf = (content, one) => content.actions[one.unit.rows[one.fighter.row].action];
-
-function attackStat(one, kind) {
-  if (kind === 'melee') return statOf(one, 'str');
-  if (kind === 'ranged') return (statOf(one, 'str') + statOf(one, 'dex')) / 2;
-  return statOf(one, 'int');
-}
-
-/** Whom a blow can reach: melee gets no further than the front row while anyone living stands in it. */
-function reachable(action, foes) {
-  const front = foes.filter((one) => one.fighter.row === 0);
-  return action.kind === 'melee' && front.length > 0 ? front : foes;
-}
-
 const log = (battle, event) => void battle.log.push(event);
+const isMagic = ({ type }) => ['magic', 'drain', 'stun', 'charm'].includes(type);
 
-// ---------------------------------------------------------------- creation and rounds
-
-/**
- * @param {import('../core/types.js').Content} content
- * @param {import('../core/types.js').BattleInput} input
- * @returns {import('../core/types.js').BattleState}
- */
+/** @param {import('../core/types.js').BattleInput} input @returns {import('../core/types.js').BattleState} */
 export function createBattle(content, input) {
   const fighters = {};
   for (const side of ['left', 'right']) {
     for (const unit of input[side].units) {
       fighters[unit.id] = {
-        side,
-        row: unit.row,
-        col: unit.col,
-        hp: unit.hp,
-        actionsLeft: unit.hp > 0 ? unit.rows[unit.row].count : 0,
-        statuses: [],
-        percent: {},
-        raised: false,
-        raiseUsed: false,
-        burned: false,
+        side, row: unit.row, col: unit.col, hp: unit.hp, dead: false, away: false, actionsLeft: unit.actions[unit.row], statuses: [],
       };
     }
   }
-  const battle = {
+  return {
     input,
     rng: createRng(input.seed),
     tactics: { left: input.left.tactic, right: input.right.tactic },
     fighters,
     order: [],
     round: 0,
-    turns: 0,
+    rounds: Math.max(...Object.values(fighters).map(({ actionsLeft }) => actionsLeft)),
     damage: { left: 0, right: 0 },
-    cardsPlayed: [],
-    swapEnds: null,
+    defence: { left: 100, right: 100 },
+    agility: { left: 0, right: 0 },
+    ward: { left: false, right: false },
+    persuaded: false,
+    kills: [],
+    bitten: {},
     log: [],
     result: null,
   };
-  settle(content, battle);
-  return battle;
 }
 
-/** Fills `order` for the next round, or leaves it empty when nobody can act any more. */
-function nextRound(content, battle) {
-  const { rounds, orderSpread } = content.rules.battle;
-  if (battle.round >= rounds) return;
-  const view = viewOf(content, battle);
-  const ready = [...view.living('left'), ...view.living('right')].filter((one) => one.fighter.actionsLeft > 0);
-  if (ready.length === 0) return;
-  if (battle.round > 0) expireStatuses(battle);
-  battle.round++;
-  log(battle, { type: 'round', round: battle.round });
-  if (battle.swapEnds === battle.round) {
-    for (const side of ['left', 'right']) {
-      for (const one of view.team(side)) if (one.fighter.row !== one.unit.row) moveToRow(battle, one, one.unit.row);
-    }
-  }
-  battle.order = ready
-    .map((one) => ({ id: one.id, speed: statOf(one, 'agi') + random(battle.rng) * orderSpread }))
-    .sort((a, b) => b.speed - a.speed || (a.id < b.id ? -1 : 1))
-    .map(({ id }) => id);
-}
-
-function moveToRow(battle, one, row) {
-  one.fighter.row = row;
-  log(battle, { type: 'moved', unitId: one.id, row, col: one.fighter.col });
-}
-
-function expireStatuses(battle) {
-  for (const [id, fighter] of Object.entries(battle.fighters)) {
-    for (const entry of fighter.statuses) {
-      entry.rounds--;
-      if (entry.rounds <= 0) log(battle, { type: 'status', target: id, status: entry.status, on: false });
-    }
-    fighter.statuses = fighter.statuses.filter((entry) => entry.rounds > 0);
-  }
-}
-
-// ---------------------------------------------------------------- estimates
-
-/** Damage before the random spread, percent chance to hit, and the element used. */
-function estimate(content, battle, view, source, target, action) {
-  const rules = content.rules.battle;
-  const physical = PHYSICAL.includes(action.kind);
-  const raw = (attackStat(source, action.kind) * action.power) / 100;
-  const guard = statOf(target, physical ? 'vit' : 'men');
-  const element = blowElement(source.unit.element, action, source.can('channel'));
-  let damage = raw <= 0 ? 0 : (rules.damageScale * raw * raw) / (raw + guard);
-  damage *= 1 - (target.unit.resist[element] ?? 0) / 100;
-  if (target.side !== battle.input.attacker) damage *= 1 - (battle.input.defence ?? content.terrain[battle.input.terrain].defence) / 100;
-  const mates = view.living(source.side);
-  const led = view.isLed(source.side);
-  if (!led) damage *= source.can('zeal') ? rules.zealDamage : rules.leaderlessDamage;
-  if (source.is('beast') && mates.some((mate) => mate.can('beast_friend'))) damage *= rules.friendDamage;
-  if (source.is('construct') && mates.some((mate) => mate.can('doll_friend'))) damage *= rules.friendDamage;
-  if (source.can('rage') && source.fighter.hp < source.unit.stats.hp / 2) damage *= rules.rageDamage;
-  if (hasStatus(source, 'weaken')) damage *= rules.weakenDealt;
-  if (hasStatus(target, 'weaken')) damage *= rules.weakenTaken;
-  if (hasStatus(source, 'inspired')) damage *= rules.inspiredDamage;
-  if (hasStatus(target, 'shielded')) damage *= rules.shieldedDamage;
-  let hit = 100;
-  if (!hasStatus(target, 'sleep') && !hasStatus(target, 'stun')) {
-    hit = action.accuracy + (physical
-      ? (statOf(source, 'dex') - statOf(target, 'agi')) * rules.physicalHit
-      : (statOf(source, 'int') - statOf(target, 'int')) * rules.magicHit);
-  }
-  if (!led) hit -= rules.leaderlessAccuracy;
-  if (battle.tactics[source.side] === 'leader' && action.area === 'one') hit -= rules.leaderTacticAccuracy;
-  return { damage: Math.max(0, damage), hit: clamp(hit, rules.minHit, rules.maxHit), element };
-}
-
-/** A weapon's element replaces plain physical damage, and the element of a channeller's magic. */
-export function blowElement(own, action, channels) {
-  if (own === 'physical') return action.element;
-  return (PHYSICAL.includes(action.kind) ? action.element === 'physical' : channels) ? own : action.element;
-}
-
-function inArea(target, team, area, column) {
-  if (area === 'all') return team;
-  if (area === 'row') return team.filter((one) => one.fighter.row === target.fighter.row);
-  if (area === 'column') return team.filter((one) => columnsOf(one).includes(column));
-  return [target];
-}
-
-function threatOf(content, one) {
-  const action = actionOf(content, one);
-  return (attackStat(one, action.kind) * Math.max(action.power, 60) * one.unit.rows[one.fighter.row].count) / 100;
-}
-
-/** Chooses a target by tactic; returns everyone the action will reach. */
-function chooseTargets(content, battle, view, source, action) {
-  const foes = reachable(action, view.living(other(source.side)));
-  const tactic = battle.tactics[source.side];
-  const total = (target, column) => inArea(target, foes, action.area, column).reduce((sum, one) => {
-    const { damage, hit } = estimate(content, battle, view, source, one, action);
-    return sum + (Math.min(damage, one.fighter.hp) * hit) / 100;
-  }, 0);
-  const score = (target, column) => {
-    if (tactic === 'leader' && target.leads) return 1e6;
-    if (tactic === 'leader' || tactic === 'best') return total(target, column);
-    const { damage, hit } = estimate(content, battle, view, source, target, action);
-    if (tactic === 'weak') return (-Math.ceil(target.fighter.hp / Math.max(damage, 1)) * 1000) / hit;
-    return threatOf(content, target) * Math.min(1, (damage * hit) / 100 / target.fighter.hp);
-  };
-  let best = null;
-  for (const target of foes) {
-    for (const column of action.area === 'column' ? columnsOf(target) : [target.fighter.col]) {
-      const value = score(target, column);
-      if (!best || value > best.value || (value === best.value && target.id < best.target.id)) best = { value, target, column };
-    }
-  }
-  return best ? inArea(best.target, foes, action.area, best.column) : [];
-}
-
-// ---------------------------------------------------------------- outcomes
-
-/** Removes hit points and scores them for the other side. A fallen unit keeps its actions in case it is raised. */
-function hurt(battle, target, amount, { source = null, element, critical = false, minimum = 0 }) {
-  const { fighter } = target;
-  const dealt = Math.min(fighter.hp - minimum, Math.max(0, Math.round(amount)));
-  if (dealt <= 0) return;
-  fighter.hp -= dealt;
-  battle.damage[other(target.side)] += dealt;
-  log(battle, { type: 'hit', source, target: target.id, amount: dealt, element, critical, hpAfter: fighter.hp });
-  setStatus(battle, target, 'sleep', 0);
-  if (fighter.hp > 0) return;
-  fighter.statuses = [];
-  fighter.burned = element === 'fire' || element === 'light';
-  log(battle, { type: 'death', unitId: target.id, killer: source });
-}
-
-function heal(battle, target, amount, source = null) {
-  const { fighter, unit } = target;
-  const healed = Math.min(unit.stats.hp - fighter.hp, Math.max(0, Math.round(amount)));
-  if (healed <= 0) return 0;
-  fighter.hp += healed;
-  log(battle, { type: 'heal', source, target: target.id, amount: healed, hpAfter: fighter.hp });
-  return healed;
-}
-
-/** Sets a status for a number of rounds; 0 removes it. */
-function setStatus(battle, target, status, rounds) {
-  const { fighter } = target;
-  const had = hasStatus(target, status);
-  fighter.statuses = fighter.statuses.filter((entry) => entry.status !== status);
-  if (rounds > 0) fighter.statuses.push({ status, rounds });
-  if (had !== rounds > 0) log(battle, { type: 'status', target: target.id, status, on: rounds > 0 });
-}
-
-function raise(battle, target, percent, sourceId) {
-  const { fighter, unit } = target;
-  fighter.hp = Math.max(1, Math.round((unit.stats.hp * percent) / 100));
-  log(battle, { type: 'raise', source: sourceId, target: target.id, hpAfter: fighter.hp });
-}
-
-// ---------------------------------------------------------------- one turn
-
-/**
- * One unit's turn. Returns false once the battle is over.
- * @param {import('../core/types.js').Content} content
- * @param {import('../core/types.js').BattleState} battle
- */
-export function stepBattle(content, battle) {
-  if (battle.result) return false;
-  const view = viewOf(content, battle);
-  takeTurn(content, battle, view, view.get(battle.order.shift()));
-  settle(content, battle);
-  return battle.result === null;
-}
-
-function takeTurn(content, battle, view, source) {
-  const rules = content.rules.battle;
-  const { fighter } = source;
-  battle.turns++;
-  fighter.actionsLeft--;
-  if (hasStatus(source, 'poison')) {
-    hurt(battle, source, (source.unit.stats.hp * rules.poisonPercent) / 100, { element: 'physical', minimum: 1 });
-  }
-  if (hasStatus(source, 'stun')) {
-    log(battle, { type: 'skip', unitId: source.id, reason: 'stun' });
-    setStatus(battle, source, 'stun', 0);
-  } else if (hasStatus(source, 'sleep') && !chance(battle.rng, rules.wakeChance)) {
-    log(battle, { type: 'skip', unitId: source.id, reason: 'sleep' });
-  } else {
-    setStatus(battle, source, 'sleep', 0);
-    act(content, battle, view, source);
-  }
-}
-
-function announce(battle, source, action, targets) {
-  log(battle, {
-    type: 'turn',
-    unitId: source.id,
-    actionId: action.id,
-    targets: targets.map((one) => one.id),
-    actionsLeft: source.fighter.actionsLeft,
-  });
-}
-
-function act(content, battle, view, source) {
-  const rules = content.rules.battle;
-  let action = actionOf(content, source);
-  if (hasStatus(source, 'charm')) return actCharmed(content, battle, view, source);
-  if (action.kind === 'heal' && actHeal(rules, battle, view, source, action)) return;
-  if (action.kind === 'raise' && actRaise(rules, battle, view, source, action)) return;
-  if (action.kind === 'buff' && actBuff(rules, battle, view, source, action)) return;
-  // A healer, raiser or drummer with nobody to help attacks instead.
-  const idle = rules.idleActions[action.kind];
-  if (idle) action = content.actions[idle];
-  const targets = chooseTargets(content, battle, view, source, action);
-  if (targets.length === 0) return void log(battle, { type: 'skip', unitId: source.id, reason: 'no_target' });
-  announce(battle, source, action, targets);
-  for (const target of targets) strike(content, battle, view, source, target, action);
-}
-
-/** A charmed unit hits one of its own, once. */
-function actCharmed(content, battle, view, source) {
-  setStatus(battle, source, 'charm', 0);
-  const mates = view.living(source.side).filter((one) => one !== source);
-  if (mates.length === 0) return void log(battle, { type: 'skip', unitId: source.id, reason: 'charm' });
-  const target = pick(battle.rng, mates);
-  const blow = { ...content.actions.cudgel, power: content.rules.battle.charmPower };
-  announce(battle, source, blow, [target]);
-  const { damage, element } = estimate(content, battle, view, source, target, blow);
-  hurt(battle, target, Math.max(1, damage), { source: source.id, element });
-}
-
-function actHeal(rules, battle, view, source, action) {
-  const mates = view.living(source.side);
-  const share = (one) => one.fighter.hp / one.unit.stats.hp;
-  const wounded = mates.filter((one) => share(one) < rules.healBelow / 100).sort((a, b) => share(a) - share(b));
-  if (wounded.length === 0) return false;
-  const targets = inArea(wounded[0], mates, action.area, wounded[0].fighter.col);
-  announce(battle, source, action, targets);
-  const flat = action.area === 'one' ? rules.healFlatOne : rules.healFlatMany;
-  for (const target of targets) {
-    const amount = ((statOf(source, 'int') * action.power) / 100) * (0.95 + random(battle.rng) * 0.1) + flat;
-    battle.damage[source.side] += Math.round(heal(battle, target, amount, source.id) * rules.healScore);
-  }
-  return true;
-}
-
-function actRaise(rules, battle, view, source, action) {
-  if (source.fighter.raiseUsed) return false;
-  const fallen = view.team(source.side).find(({ fighter, kind, is }) =>
-    fighter.hp === 0 && is('undead') && kind.size === 1 && !fighter.raised && !fighter.burned);
-  if (!fallen) return false;
-  announce(battle, source, action, [fallen]);
-  source.fighter.raiseUsed = true;
-  fallen.fighter.raised = true;
-  raise(battle, fallen, rules.raisePercent, source.id);
-  return true;
-}
-
-function actBuff(rules, battle, view, source, action) {
-  const useful = (one) => one !== source && one.fighter.actionsLeft > 0 && !hasStatus(one, action.status);
-  const mates = view.living(source.side).filter(useful);
-  if (mates.length === 0) return false;
-  const row = Math.min(...mates.map((one) => one.fighter.row));
-  const targets = action.area === 'all' ? mates : mates.filter((one) => one.fighter.row === row);
-  announce(battle, source, action, targets);
-  for (const target of targets) setStatus(battle, target, action.status, rules.statusRounds[action.status]);
-  return true;
-}
-
-function strike(content, battle, view, source, intended, action) {
-  const rules = content.rules.battle;
-  const physical = PHYSICAL.includes(action.kind);
-  let target = intended;
-  let scale = 1;
-  if (action.area === 'one' && physical) {
-    const guard = guardOf(view, intended);
-    if (guard && chance(battle.rng, rules.guardChance)) {
-      log(battle, { type: 'guard', unitId: guard.id, target: intended.id });
-      target = guard;
-      scale = rules.guardDamage;
-    }
-  }
-  const { damage, hit, element } = estimate(content, battle, view, source, target, action);
-  if (!chance(battle.rng, hit)) return void log(battle, { type: 'miss', source: source.id, target: target.id });
-  let amount = damage * scale * (1 + (random(battle.rng) * 2 - 1) * rules.damageSpread);
-  let critical = false;
-  if (physical) {
-    const odds = rules.critBase + Math.max(0, statOf(source, 'dex') - rules.critFrom) * rules.critPerDex;
-    critical = chance(battle.rng, odds + (source.can('keen') ? rules.critKeen : 0));
-    if (critical) amount *= rules.critDamage;
-  }
-  const immune = (target.unit.resist[element] ?? 0) >= 100;
-  hurt(battle, target, immune ? 0 : Math.max(1, amount), { source: source.id, element, critical });
-  if (target.fighter.hp === 0 || !action.status || target.can('unmoved')) return;
-  let odds = action.statusChance + (statOf(source, 'int') - statOf(target, 'int')) * rules.statusPerInt;
-  if (target.can('steadfast') || target.can('steady')) odds *= rules.steadyStatus;
-  if (chance(battle.rng, clamp(odds, rules.minStatus, rules.maxStatus))) {
-    setStatus(battle, target, action.status, rules.statusRounds[action.status]);
-  }
-}
-
-/** An awake shield bearer beside a unit, or directly ahead of it, may take a blow for it. */
-const guardOf = (view, target) => view.living(target.side).find((one) => {
-  if (one === target || !one.can('shield_allies') || hasStatus(one, 'sleep') || hasStatus(one, 'stun')) return false;
-  const gap = target.fighter.row - one.fighter.row;
-  if (gap !== 0 && gap !== 1) return false;
-  return columnsOf(one).some((a) => columnsOf(target).some((b) => Math.abs(a - b) <= (gap === 0 ? 1 : 0)));
-});
-
-// ---------------------------------------------------------------- the end
-
-/** Drops units that cannot act, starts rounds, and ends the battle when it is time. */
-function settle(content, battle) {
-  if (battle.result) return;
-  const view = viewOf(content, battle);
-  if (view.living('left').length === 0 || view.living('right').length === 0) return finish(content, battle, 'wiped_out');
-  if (battle.turns >= content.rules.maxTurns) return finish(content, battle, 'damage');
-  const canAct = (id) => battle.fighters[id].hp > 0 && battle.fighters[id].actionsLeft > 0;
-  battle.order = battle.order.filter(canAct);
-  if (battle.order.length === 0) nextRound(content, battle);
-  if (battle.order.length === 0) finish(content, battle, 'damage');
-}
-
-/** @param {'wiped_out'|'damage'|'retreat'|'card'} reason @param {'left'|'right'} [winner] */
-function finish(content, battle, reason, winner) {
-  const view = viewOf(content, battle);
-  const { left, right } = battle.damage;
-  if (reason === 'wiped_out') {
-    winner = view.living('left').length > 0 ? 'left' : view.living('right').length > 0 ? 'right' : 'draw';
-  }
-  winner ??= left > right ? 'left' : right > left ? 'right' : 'draw';
-  // The unquiet get up again if anyone on their side is still standing.
-  const fell = new Set(battle.log.flatMap((event) => (event.type === 'death' ? [event.unitId] : [])));
-  for (const side of ['left', 'right']) {
-    if (view.living(side).length === 0) continue;
-    for (const one of view.team(side)) {
-      if (one.fighter.hp > 0 || !fell.has(one.id) || !one.can('unquiet') || one.fighter.burned) continue;
-      raise(battle, one, content.rules.battle.unquietPercent, one.id);
-    }
-  }
-  const kills = {};
-  for (const event of battle.log) {
-    if (event.type !== 'death' || !event.killer) continue;
-    const victims = (kills[event.killer] ??= []);
-    if (!victims.includes(event.unitId)) victims.push(event.unitId);
-  }
-  battle.order = [];
-  battle.result = {
-    winner,
-    reason,
-    damage: { left, right },
-    dead: Object.keys(battle.fighters).filter((id) => battle.fighters[id].hp === 0),
-    hp: Object.fromEntries(Object.entries(battle.fighters).map(([id, fighter]) => [id, fighter.hp])),
-    kills,
-    rounds: battle.round,
-    idle: idleReasons(content, battle),
-  };
-  log(battle, { type: 'end', result: battle.result });
-}
-
-/**
- * Why each unit that did nothing useful in a finished battle did not: neither damage to the enemy, nor healing, cheering or raising.
- * @returns {Object<string, {reason: 'fell'|'asleep'|'stunned'|'charmed'|'missed'|'immune'|'cut_short', times: number}>}
- */
-function idleReasons(content, battle) {
-  const found = {};
-  for (const [id, fighter] of Object.entries(battle.fighters)) {
-    const turns = battle.log.filter((event) => event.type === 'turn' && event.unitId === id);
-    const helped = turns.some((event) => ['heal', 'raise', 'buff'].includes(content.actions[event.actionId].kind));
-    const hits = battle.log.filter((event) => event.type === 'hit' && event.source === id);
-    if (helped || hits.some((event) => battle.fighters[event.target].side !== fighter.side)) continue;
-    const misses = battle.log.filter((event) => event.type === 'miss' && event.source === id).length;
-    const skipped = (reason) => battle.log.filter((event) => event.type === 'skip' && event.unitId === id && event.reason === reason).length;
-    if (turns.length === 0 && fighter.actionsLeft === 0 && !battle.log.some((event) => event.unitId === id)) continue; // Never took part.
-    // What cost it the most turns; the first of equals.
-    const [reason, times] = [
-      ['asleep', skipped('sleep')],
-      ['stunned', skipped('stun')],
-      ['charmed', skipped('charm') + hits.length],
-      ['missed', misses],
-      [battle.log.some((event) => event.type === 'death' && event.unitId === id) ? 'fell' : 'cut_short', fighter.actionsLeft],
-    ].reduce((most, entry) => (entry[1] > most[1] ? entry : most), ['immune', 0]);
-    found[id] = { reason, times: times || turns.length };
-  }
-  return found;
-}
-
-/** Runs a whole battle. */
 export function resolveBattle(content, input) {
   const battle = createBattle(content, input);
   while (stepBattle(content, battle));
   return battle;
 }
 
-// ---------------------------------------------------------------- orders during a battle
+// ---------------------------------------------------------------- reading
+
+/** A unit's numbers. They never change in a battle; what does change is in its Fighter. */
+export function dataOf(battle, id) {
+  const { side } = battle.fighters[id];
+  return battle.input[side].units.find((unit) => unit.id === id);
+}
+
+const isPresent = (fighter) => !fighter.dead && !fighter.away;
+const present = (battle, side) => Object.keys(battle.fighters).filter((id) => battle.fighters[id].side === side && isPresent(battle.fighters[id]));
+const isUndead = (content, battle, id) => Boolean(content.classes[dataOf(battle, id).class].undead);
+const isIdle = ({ statuses }) => ['stun', 'sleep', 'petrify'].some((status) => statuses.includes(status));
+const canAct = (fighter) => isPresent(fighter) && fighter.actionsLeft > 0 && !isIdle(fighter);
+/** The side a unit fights for: the other one while it is charmed. */
+const causeOf = (battle, id) => {
+  const { side, statuses } = battle.fighters[id];
+  return statuses.includes('charm') ? other(side) : side;
+};
+const agilityOf = (battle, id) => dataOf(battle, id).stats.agi + battle.agility[battle.fighters[id].side];
+/** How far a unit's heart is from the hour, 0 to 100. */
+const strangeness = (battle, id) => Math.abs(dataOf(battle, id).stats.ali - battle.input.light);
+
+// ---------------------------------------------------------------- one turn
+
+/** Lets the next unit act. False when the battle is over. */
+export function stepBattle(content, battle) {
+  if (battle.result) return false;
+  for (;;) {
+    while (battle.order.length > 0) {
+      const id = battle.order.shift();
+      if (!canAct(battle.fighters[id])) continue;
+      act(content, battle, id);
+      settle(battle);
+      return battle.result === null;
+    }
+    if (battle.round >= battle.rounds || !Object.values(battle.fighters).some(canAct)) {
+      endByDamage(battle);
+      return false;
+    }
+    startRound(battle);
+  }
+}
+
+function startRound(battle) {
+  battle.round++;
+  const rolls = {};
+  for (const id of [...present(battle, 'left'), ...present(battle, 'right')]) {
+    const { stats, move } = dataOf(battle, id);
+    rolls[id] = agilityOf(battle, id) + stats.luk / 2 + move + randomInt(battle.rng, 3, 10);
+  }
+  battle.order = Object.keys(rolls).sort((a, b) => rolls[b] - rolls[a]);
+  log(battle, { type: 'round', round: battle.round });
+}
+
+function act(content, battle, id) {
+  const fighter = battle.fighters[id];
+  const action = content.actions[content.classes[dataOf(battle, id).class].rows[fighter.row].action];
+  fighter.actionsLeft--;
+  const { type, targets } = aim(content, battle, id, action);
+  if (targets.length === 0) return log(battle, { type: 'skip', unitId: id, reason: 'no_target' });
+  log(battle, { type: 'turn', unitId: id, actionId: action.id, targets, actionsLeft: fighter.actionsLeft });
+  const element = elementOf(battle, id, action, targets[0]);
+  for (const target of targets) {
+    if (battle.result) return;
+    if (type === 'mend') mend(battle, id, target);
+    else if (type === 'kiss') setStatus(battle, target, 'kissed', true);
+    else strike(content, battle, id, target, action, element);
+  }
+}
+
+/** Whom an action goes for. A healer turns on the undead unless told to go for the strong. */
+function aim(content, battle, id, action) {
+  const cause = causeOf(battle, id);
+  const friends = present(battle, cause);
+  const foes = present(battle, other(cause)).filter((foe) => foe !== id);
+  const tactic = battle.tactics[battle.fighters[id].side];
+  const first = (list) => (action.all ? list : list.slice(0, 1));
+  if (action.type === 'none') return { targets: [] };
+  if (action.type === 'heal') {
+    const undead = foes.filter((foe) => isUndead(content, battle, foe));
+    if (tactic !== 'strong' && undead.length > 0) return { type: 'heal', targets: first(rank(content, battle, undead, tactic, action)) };
+    const share = (friend) => battle.fighters[friend].hp / dataOf(battle, friend).stats.hp;
+    const hurt = friends.filter((friend) => !isUndead(content, battle, friend) && share(friend) < 1).sort((a, b) => share(a) - share(b));
+    return { type: 'mend', targets: first(hurt) };
+  }
+  if (action.type === 'kiss') {
+    const worth = (friend) => battle.fighters[friend].actionsLeft * dataOf(battle, friend).stats.str;
+    const waiting = friends.filter((friend) => friend !== id && canAct(battle.fighters[friend]) && !battle.fighters[friend].statuses.includes('kissed'));
+    return { type: 'kiss', targets: waiting.sort((a, b) => worth(b) - worth(a)).slice(0, 1) };
+  }
+  const near = ['blow', 'halve', 'petrify'].includes(action.type) ? withinReach(content, battle, id, foes) : foes;
+  return { type: 'attack', targets: first(rank(content, battle, near, tactic, action)) };
+}
+
+/** Where a unit stands from left to right, seen by its own squad; a large one stands between two columns. */
+const placeOf = (content, battle, id) => battle.fighters[id].col + (content.classes[dataOf(battle, id).class].size === 'L' ? 0.5 : 0);
+
+/** Blows land on the front row. With one man left there, on the far side, the one straight ahead in the back is open too. */
+export function withinReach(content, battle, id, foes) {
+  const front = foes.filter((foe) => battle.fighters[foe].row === 0);
+  if (front.length === 0) return foes;
+  if (front.length > 1) return front;
+  const facing = battle.fighters[id].side !== battle.fighters[foes[0]].side;
+  const own = placeOf(content, battle, id);
+  const gap = (foe) => Math.abs((facing ? 2 - placeOf(content, battle, foe) : placeOf(content, battle, foe)) - own);
+  if (gap(front[0]) <= 1) return front;
+  return [...front, ...foes.filter((foe) => battle.fighters[foe].row === 1 && gap(foe) < 1)];
+}
+
+/** Foes in the order a tactic wants them. Those the action cannot harm come last. */
+function rank(content, battle, foes, tactic, action) {
+  const { fighters } = battle;
+  const threat = (id) => {
+    const { str, int } = dataOf(battle, id).stats;
+    return (fighters[id].statuses.some((status) => status !== 'kissed') ? 0 : 1000) + Math.max(str, int) * (1 + fighters[id].actionsLeft);
+  };
+  const leads = (id) => (id === battle.input[fighters[id].side].leaderId ? 1 : 0);
+  const value = {
+    best: threat,
+    strong: (id) => fighters[id].hp,
+    weak: (id) => -fighters[id].hp,
+    leader: (id) => leads(id) * 1e6 + threat(id),
+  }[tactic];
+  const harmless = (id) => (isUndead(content, battle, id) && !canHurtUndead(action, action.elements[0]) ? 1 : 0);
+  return [...foes].sort((a, b) => harmless(a) - harmless(b) || value(b) - value(a));
+}
+
+const canHurtUndead = ({ type }, element) => element === 'holy' || ['heal', 'halve', 'petrify'].includes(type);
+
+/** The weapon's element for blows; else, of several, the one the first target stands least. */
+function elementOf(battle, id, action, target) {
+  const { arms } = dataOf(battle, id);
+  if (arms && ['blow', 'strike'].includes(action.type)) return arms;
+  const { resist } = dataOf(battle, target);
+  return action.elements.reduce((best, element) => (resist[element] < resist[best] ? element : best));
+}
+
+// ---------------------------------------------------------------- the formulas
+
+const HIT = [[-49, 40], [-33, 50], [-17, 60], [-1, 70], [15, 80], [31, 90], [48, 100]];
+const HARDER = { halve: 10, petrify: 30, stun: 40, charm: 40 };
+
+/** Percent chance for a difference of speeds. Only the harder effects ever see the last step. */
+export function hitChance(difference, type) {
+  const base = HIT.find(([up]) => Math.floor(difference) <= up)?.[1] ?? 110;
+  return Math.min(100, base - (HARDER[type] ?? 0));
+}
+
+function doesHit(battle, id, target, action) {
+  const attacker = dataOf(battle, id);
+  const defender = dataOf(battle, target);
+  const hard = HARDER[action.type] !== undefined;
+  const roll = (unit, unitId) => (isMagic(action) ? unit.stats.int : agilityOf(battle, unitId)) + unit.stats.luk / 2
+    + (hard ? randomInt(battle.rng, 3, 10) : unit.move + randomInt(battle.rng, 0, 7));
+  const friendly = battle.fighters[id].side === battle.fighters[target].side ? 10 : 0;
+  const difference = roll(attacker, id) - roll(defender, target) - friendly;
+  return randomInt(battle.rng, 0, 99) < hitChance(difference, action.type);
+}
+
+const TACTIC = { weak: 4, strong: -4, best: 0, leader: 0 };
+
+/**
+ * What a blow does, before the target's hit points limit it. `raw` is the attack before anything is absorbed.
+ * @param {{power: number, move: number, time: number, tactic: string, roll: number, bonus: number}} attack
+ * @param {{power: number, move: number, time: number, tactic: string, roll: number, resist: number, defence: number}} guard defence: percent of the usual
+ */
+export function damageOf(attack, guard) {
+  const raw = attack.power / 2 + 2 * attack.move - attack.time / 5 + TACTIC[attack.tactic] + attack.roll + attack.bonus;
+  const absorbed = ((guard.power / 2 + 2 * guard.move - guard.time / 5 + guard.roll) * guard.resist * guard.defence) / 10000 - TACTIC[guard.tactic];
+  return { raw, amount: Math.max(1, Math.floor(raw - absorbed)) };
+}
+
+/** @param {number} [power] of a healer: its INT, ALI, distance from the hour and a roll of 0 to 7 */
+export const healingOf = (int, ali, time, roll) => Math.max(1, Math.floor((int + ali / 2 - time / 4 + roll) / 4));
+
+function strike(content, battle, id, target, action, element) {
+  const { fighters, rng } = battle;
+  const miss = (reason) => log(battle, { type: 'miss', source: id, target, reason });
+  if (isMagic(action) && battle.ward[fighters[target].side]) return miss('warded');
+  const undead = isUndead(content, battle, target);
+  if (undead && !canHurtUndead(action, element)) return miss('undead');
+  if (!doesHit(battle, id, target, action)) return miss('dodged');
+  if (action.type === 'stun' || action.type === 'charm') return setStatus(battle, target, action.type, true);
+  if (undead) {
+    // It stands or falls. Stone is the one thing that only stops it.
+    return action.type === 'petrify' ? setStatus(battle, target, 'petrify', true) : hurt(battle, id, target, 1, element);
+  }
+  if (action.type === 'halve') return hurt(battle, id, target, Math.floor(fighters[target].hp / 2), element);
+
+  const stat = isMagic(action) ? 'int' : 'str';
+  const attacker = dataOf(battle, id);
+  const defender = dataOf(battle, target);
+  const { raw, amount } = damageOf({
+    power: attacker.stats[stat], move: attacker.move, time: strangeness(battle, id), tactic: battle.tactics[fighters[id].side],
+    roll: randomInt(rng, 1, 8), bonus: fighters[id].statuses.includes('kissed') ? content.rules.battle.kiss : 0,
+  }, {
+    power: defender.stats[stat], move: defender.move, time: strangeness(battle, target), tactic: battle.tactics[fighters[target].side],
+    roll: randomInt(rng, 3, 10), resist: defender.resist[element], defence: battle.defence[fighters[target].side],
+  });
+  const before = fighters[target].hp;
+  hurt(battle, id, target, action.type === 'strike' ? Math.floor(amount * 1.5) : amount, element);
+  const done = before - fighters[target].hp;
+  if (action.type === 'strike') recoil(battle, id, Math.floor(raw / 2));
+  if (action.type === 'drain') restore(battle, id, id, done);
+  if (fighters[target].dead) return;
+  if (action.type === 'petrify') setStatus(battle, target, 'petrify', true);
+  if (content.classes[attacker.class].bites && defender.class === 'fighter' && randomInt(rng, 1, 8) === 1) {
+    battle.bitten[target] = attacker.class;
+    log(battle, { type: 'bitten', target });
+  }
+}
+
+/** The price of the swordsman's strike. It never takes his last hit point. */
+function recoil(battle, id, amount) {
+  const fighter = battle.fighters[id];
+  if (isUndeadData(battle, id)) return;
+  const paid = Math.min(Math.max(0, amount), fighter.hp - 1);
+  fighter.hp -= paid;
+  log(battle, { type: 'recoil', unitId: id, amount: paid, hpAfter: fighter.hp });
+}
+const isUndeadData = (battle, id) => dataOf(battle, id).stats.hp === 0;
+
+function mend(battle, id, target) {
+  const { int, ali } = dataOf(battle, id).stats;
+  restore(battle, id, target, healingOf(int, ali, strangeness(battle, id), randomInt(battle.rng, 0, 7)));
+}
+
+function restore(battle, source, target, amount) {
+  const fighter = battle.fighters[target];
+  const healed = Math.min(amount, dataOf(battle, target).stats.hp - fighter.hp);
+  if (healed <= 0) return;
+  fighter.hp += healed;
+  log(battle, { type: 'heal', source, target, amount: healed, hpAfter: fighter.hp });
+}
+
+function setStatus(battle, target, status, on) {
+  const fighter = battle.fighters[target];
+  if (fighter.statuses.includes(status) === on) return;
+  fighter.statuses = on ? [...fighter.statuses, status] : fighter.statuses.filter((entry) => entry !== status);
+  log(battle, { type: 'status', target, status, on });
+}
+
+const WAKE = [[-48, 10], [-32, 20], [0, 30], [48, 40]];
+
+/** Percent chance that a blow brings a stunned unit round. */
+export const wakeChance = (value) => WAKE.find(([up]) => value <= up)?.[1] ?? 50;
+
+/** Takes hit points off. `source` null is a card, which counts for nobody's victory. */
+function hurt(battle, source, target, amount, element) {
+  const fighter = battle.fighters[target];
+  const undead = isUndeadData(battle, target);
+  const done = undead ? 1 : Math.min(amount, fighter.hp);
+  fighter.hp = undead ? 0 : fighter.hp - done;
+  if (source !== null) battle.damage[other(fighter.side)] += done;
+  log(battle, { type: 'hit', source, target, amount: done, element, hpAfter: fighter.hp });
+  if (fighter.hp <= 0) return kill(battle, source, target);
+  if (done === 0) return;
+  if (fighter.statuses.includes('sleep')) setStatus(battle, target, 'sleep', false);
+  if (fighter.statuses.includes('stun')) {
+    const { str, luk } = dataOf(battle, target).stats;
+    const value = str + luk / 2 - strangeness(battle, target) + randomInt(battle.rng, 3, 10);
+    if (randomInt(battle.rng, 0, 99) < wakeChance(value)) setStatus(battle, target, 'stun', false);
+  }
+}
+
+function kill(battle, source, target) {
+  const fighter = battle.fighters[target];
+  Object.assign(fighter, { hp: 0, dead: true, statuses: [] });
+  battle.kills.push({ victim: target, killer: source, card: source === null });
+  log(battle, { type: 'death', unitId: target, killer: source });
+  if (battle.input[fighter.side].vital === target && !battle.result) end(battle, other(fighter.side), 'leader_fallen');
+}
+
+// ---------------------------------------------------------------- the end
+
+/** Ends the battle when a side has nobody left in it. */
+function settle(battle) {
+  if (battle.result) return;
+  for (const side of ['right', 'left']) {
+    if (present(battle, side).length > 0) continue;
+    const wiped = battle.input[side].units.every(({ id }) => battle.fighters[id].dead);
+    if (wiped) return end(battle, other(side), 'wiped_out');
+    return endByDamage(battle);
+  }
+}
+
+/** The side that did more wins, but a boss who is still standing is never beaten. */
+function endByDamage(battle) {
+  const { input, damage } = battle;
+  if (input.right.boss || input.left.boss) return end(battle, input.right.boss ? 'right' : 'left', 'boss_stands');
+  end(battle, damage.left === damage.right ? 'draw' : damage.left > damage.right ? 'left' : 'right', 'damage');
+}
+
+function end(battle, winner, reason) {
+  const ids = Object.keys(battle.fighters);
+  battle.result = {
+    winner, reason, damage: { ...battle.damage },
+    dead: ids.filter((id) => battle.fighters[id].dead),
+    hp: Object.fromEntries(ids.map((id) => [id, battle.fighters[id].hp])),
+  };
+  log(battle, { type: 'end', result: battle.result });
+}
+
+// ---------------------------------------------------------------- what the player can do
 
 export function changeTactic(battle, side, tactic) {
   battle.tactics[side] = tactic;
   log(battle, { type: 'tactic', side, tactic });
 }
 
-/** `side` gives up the field. */
-export function retreatFrom(content, battle, side) {
-  finish(content, battle, 'retreat', other(side));
+export const retreatFrom = (battle, side) => end(battle, other(side), 'retreat');
+
+/** @param {number} percent chance, see `persuasion` in contact.js */
+export function persuade(battle, target, percent) {
+  battle.persuaded = true;
+  const success = randomInt(battle.rng, 0, 99) < percent;
+  log(battle, { type: 'persuade', target, percent, success });
+  if (success) end(battle, 'left', 'joined');
 }
 
-/** Plays a tarot card for `side`. */
-export function playCard(content, battle, side, cardId) {
-  const rules = content.rules.battle;
+/** Whether a card would do nothing at all in this battle, so that nobody wastes one. */
+export function isCardUseless(content, battle, side, cardId) {
   const { battle: effect } = content.cards[cardId];
-  const view = viewOf(content, battle);
-  battle.cardsPlayed.push(cardId);
-  log(battle, { type: 'card', cardId });
-  if (effect.type === 'end') return finish(content, battle, 'card');
-  if (effect.type === 'swap') {
-    for (const one of swappable(view.team(other(side)))) moveToRow(battle, one, 1 - one.fighter.row);
-    battle.swapEnds = battle.round + rules.swapRounds;
-    return settle(content, battle);
+  const foes = present(battle, other(side));
+  const friends = present(battle, side);
+  const { fighters } = battle;
+  const common = foes.filter((id) => !dataOf(battle, id).unique);
+  switch (effect.type) {
+    case 'attack': return !foes.some((id) => isTouched(content, battle, id, effect));
+    case 'heal': return !friends.some((id) => fighters[id].hp < dataOf(battle, id).stats.hp);
+    case 'status': return !common.some((id) => !fighters[id].statuses.includes(effect.status));
+    case 'dismiss': case 'swap': return battle.input[other(side)].boss;
+    case 'death': return !common.some((id) => isDoomed(battle, id));
+    case 'cure': return !friends.some((id) => fighters[id].statuses.some((status) => status !== 'kissed'));
+    case 'sun': return ![...common, ...friends].some((id) => sunHarms(content, battle, id));
+    case 'ward': return battle.ward[side];
+    case 'scatter': return foes.length < 2 || !foes.includes(battle.input[other(side)].leaderId);
+    default: return false;
   }
-  const targets = [
-    ...(effect.target !== 'enemies' ? view.living(side) : []),
-    ...(effect.target !== 'allies' ? view.living(other(side)) : []),
-  ];
-  const highest = battle.input[side].units.reduce((level, unit) => Math.max(level, unit.level), 0);
-  const power = (effect.power ?? 0) + highest * rules.cardPerLevel;
-  for (const target of targets) {
-    if (effect.type === 'damage') {
-      const base = (rules.damageScale * power * power) / (power + statOf(target, 'men'));
-      hurt(battle, target, base * (1 - (target.unit.resist[effect.element] ?? 0) / 100), { element: effect.element });
-    } else if (effect.type === 'heal') {
-      battle.damage[target.side] += Math.round(heal(battle, target, power) * rules.healScore);
-    } else if (effect.type === 'status') {
-      const resists = target.can('steadfast') || target.can('steady') ? rules.steadyStatus : 1;
-      const lands = target.side === side || (!target.can('unmoved') && chance(battle.rng, (effect.power ?? rules.cardStatusChance) * resists));
-      if (lands) setStatus(battle, target, effect.status, rules.statusRounds[effect.status]);
-    } else {
-      const { percent } = target.fighter;
-      for (const [stat, change] of Object.entries(effect.stats)) percent[stat] = (percent[stat] ?? 0) + change;
-      log(battle, { type: 'stats', target: target.id, stats: { ...effect.stats } });
-    }
-  }
-  settle(content, battle);
 }
 
-/** Units the `swap` card can turn round: not the unmoved, nor anyone who would land on somebody staying put. */
-function swappable(team) {
-  let moving = team.filter((one) => !one.can('unmoved'));
-  for (;;) {
-    const staying = team.filter((one) => !moving.includes(one));
-    const free = moving.filter((one) => !staying.some((mate) =>
-      mate.fighter.row === 1 - one.fighter.row && columnsOf(mate).some((col) => columnsOf(one).includes(col))));
-    if (free.length === moving.length) return free;
-    moving = free;
+const isDoomed = (battle, id) => !isUndeadData(battle, id) && battle.fighters[id].hp * 2 <= dataOf(battle, id).stats.hp;
+const sunHarms = (content, battle, id) => !dataOf(battle, id).unique && (isUndead(content, battle, id) || sunlight(dataOf(battle, id).stats.ali, 7) > 0);
+/** Damage of the Sun card. */
+export const sunlight = (ali, roll) => Math.max(0, Math.floor((100 - ali) ** 2 / 50 - 20 + roll));
+
+/** The undead feel only holy cards, and an earthquake only those who stand on the ground. */
+function isTouched(content, battle, id, { element, ground }) {
+  if (isUndead(content, battle, id) && element !== 'holy') return false;
+  return !ground || !['high_sky', 'low_sky'].includes(content.classes[dataOf(battle, id).class].move);
+}
+
+export function playCard(content, battle, side, cardId) {
+  const { battle: effect } = content.cards[cardId];
+  const { fighters, input, rng } = battle;
+  const foeSide = other(side);
+  const foes = present(battle, foeSide);
+  const friends = present(battle, side);
+  log(battle, { type: 'card', cardId });
+  const each = (ids, change) => {
+    for (const id of ids) {
+      if (battle.result) return;
+      if (!fighters[id].dead) change(id);
+    }
+  };
+  const common = foes.filter((id) => !dataOf(battle, id).unique);
+  switch (effect.type) {
+    case 'attack': each(foes, (id) => {
+      if (!isTouched(content, battle, id, effect)) return;
+      const { stats, resist } = dataOf(battle, id);
+      const raw = (input[side].caster[effect.stat] * content.rules.battle.cardPower) / 100 + randomInt(rng, 1, 8);
+      const absorbed = ((stats[effect.stat] / 2 + randomInt(rng, 3, 10)) * resist[effect.element] * battle.defence[foeSide]) / 10000;
+      hurt(battle, null, id, Math.max(1, Math.floor(raw - absorbed)), effect.element);
+    }); break;
+    case 'heal': each(friends, (id) => restore(battle, null, id, effect.amount === 'full' ? Infinity : effect.amount)); break;
+    case 'action':
+      battle.rounds++;
+      each(friends, (id) => void fighters[id].actionsLeft++);
+      break;
+    case 'status': each(common, (id) => setStatus(battle, id, effect.status, true)); break;
+    case 'defence': {
+      const at = effect.side === 'own' ? side : foeSide;
+      battle.defence[at] = Math.max(0, Math.round((battle.defence[at] * (100 + effect.percent)) / 100));
+      break;
+    }
+    case 'dismiss': end(battle, 'draw', 'card'); break;
+    case 'death': each(common, (id) => { if (isDoomed(battle, id)) hurt(battle, null, id, 999, 'dark'); }); break;
+    case 'cure': each(friends, (id) => {
+      for (const status of fighters[id].statuses) if (status !== 'kissed') setStatus(battle, id, status, false);
+    }); break;
+    case 'agility': battle.agility[side] += effect.amount; break;
+    case 'swap': each(foes, (id) => {
+      const fighter = fighters[id];
+      const spent = dataOf(battle, id).actions[fighter.row] - fighter.actionsLeft;
+      fighter.row = 1 - fighter.row;
+      // It keeps what it has done, and has what its new row leaves it.
+      fighter.actionsLeft = Math.max(0, dataOf(battle, id).actions[fighter.row] - spent);
+      battle.rounds = Math.max(battle.rounds, battle.round + fighter.actionsLeft);
+      log(battle, { type: 'moved', unitId: id, row: fighter.row, col: fighter.col });
+    }); break;
+    case 'sun': each([...foes, ...friends], (id) => {
+      if (!sunHarms(content, battle, id)) return;
+      const amount = isUndead(content, battle, id) ? 1 : sunlight(dataOf(battle, id).stats.ali, randomInt(rng, 0, 7));
+      if (amount > 0) hurt(battle, null, id, amount, 'holy');
+    }); break;
+    case 'ward': battle.ward[side] = true; break;
+    case 'scatter': each(foes, (id) => {
+      if (id === input[foeSide].leaderId) return;
+      fighters[id].away = true;
+      log(battle, { type: 'away', unitId: id });
+    }); break;
+    default: throw new Error(`Unknown card effect: ${effect.type}`);
   }
+  settle(battle);
 }

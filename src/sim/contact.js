@@ -1,13 +1,13 @@
-// Squads meeting on the map: starting a battle, and everything that follows one. Rules: docs/GDD.md sections 2, 3 and 5.
+// Squads meeting on the map: starting a battle, and everything that follows one. Rules: docs/GDD.md sections 3 to 5.
 
-import { deriveSeed } from '../core/rng.js';
+import { chance, deriveSeed, pick } from '../core/rng.js';
 import { decide } from './ai.js';
-import { createBattle, hasLeaderFallen } from './battle.js';
-import { defeat, endPursuit, halt, isBoss, reroute, sendHome, siteDef, withdraw } from './mapstate.js';
+import { createBattle, dataOf } from './battle.js';
+import { finishMap, freeSite, halt, isBoss, recall, removeSquad, sendHome, stopPursuit, walkTo } from './mapstate.js';
 import { distance, pushPath, terrainAt } from './path.js';
-import { paceOf, takeOver } from './squads.js';
-import { clamp, clockOf, emit, livingOf, setback, squadOf, unitOf } from './state.js';
-import { battleSide, gainExp } from './units.js';
+import { freeCell, moveOf } from './squads.js';
+import { changeCharacter, changeItem, clamp, clockOf, emit, livingOf, squadOf, unitOf } from './state.js';
+import { battleUnit, changeClass, enlist, gainExp, statsAt } from './units.js';
 
 /** Passes on the battle events that are new since `from`. */
 export function reportBattle(game, battle, from) {
@@ -17,52 +17,74 @@ export function reportBattle(game, battle, from) {
 /** True for squads that fight on touching: one of the player's and one that is not. */
 export const areOpposed = (a, b) => (a.side === 'player') !== (b.side === 'player');
 
-/** Whether a squad can be in a battle. After one it has a while to itself, whatever it or anybody else does, so that it can be given orders. */
 const isReady = (game, squad) => squad.state !== 'pushed' && squad.readyTick <= game.map.tick;
 
-/** Starts a battle between the two nearest opposed squads that touch; a commander comes first. True when one began. */
+/** Starts a battle between the two nearest opposed squads that touch. True when one began. */
 export function meet(content, game) {
   const { map } = game;
-  const { contactRadius } = content.rules.map;
-  const squads = Object.values(map.deployed);
+  const squads = Object.values(map.deployed).filter((squad) => isReady(game, squad));
   let pair = null;
   for (const own of squads) {
-    if (own.side !== 'player' || !isReady(game, own)) continue;
+    if (own.side !== 'player') continue;
     for (const foe of squads) {
-      if (foe.side === 'player' || !isReady(game, foe)) continue;
+      if (foe.side === 'player') continue;
       const gap = distance(own, foe);
-      if (gap > contactRadius) continue;
-      // A commander who has just made a speech should not send a passer-by to fight.
-      const rank = isBoss(content, game, foe.id) ? -1 : gap;
-      if (!pair || rank < pair.rank) pair = { own, foe, rank };
+      if (gap <= content.rules.map.contactRadius && (!pair || gap < pair.gap)) pair = { own, foe, gap };
     }
   }
   if (pair) startBattle(content, game, pair.own, pair.foe);
   return pair !== null;
 }
 
-function startBattle(content, game, own, foe) {
+export function startBattle(content, game, own, foe) {
   const { map } = game;
-  const attacker = foe.state === 'moving' && own.state !== 'moving' ? 'right' : 'left';
-  const defender = attacker === 'left' ? foe : own;
-  const terrain = terrainAt(content, map.id, defender);
-  const site = defender.siteId && siteDef(content, map.id, defender.siteId);
+  const { night, light } = clockOf(content, game);
+  const ground = terrainAt(content, map, own.state === 'moving' ? foe : own).id;
   own.facing = own.x <= foe.x ? 'right' : 'left';
   foe.facing = own.x <= foe.x ? 'left' : 'right';
+  const wild = foe.side === 'neutral';
+  if (!wild && !map.met.includes(foe.id)) map.met.push(foe.id);
   const input = {
-    seed: deriveSeed(game.rng),
-    terrain: terrain.id,
-    defence: Math.max(terrain.defence, site ? content.rules.map.siteDefence[site.type] : 0),
-    night: clockOf(content, game).night,
-    attacker,
-    left: battleSide(content, game, own.id, own.side),
-    right: battleSide(content, game, foe.id, foe.side),
+    seed: deriveSeed(game.rng), terrain: ground, light, night, wild,
+    left: battleSide(content, game, own, { night, terrain: ground }),
+    right: battleSide(content, game, foe, { night, terrain: ground }),
   };
   map.battle = createBattle(content, input);
-  map.contact = { left: own.id, right: foe.id, siteId: defender.siteId };
+  map.contact = { left: own.id, right: foe.id, siteId: own.siteId ?? foe.siteId };
   emit(game, { type: 'battleStarted', input });
-  reportBattle(game, map.battle, 0);
 }
+
+/** One side of a battle, with everything the battle needs to know. */
+function battleSide(content, game, mapSquad, where) {
+  const squad = squadOf(game, mapSquad.id);
+  const leader = unitOf(game, squad.leaderId);
+  const bonus = leader.dead ? 0 : content.classes[leader.class].leaderBonus ?? 0;
+  const isOwn = mapSquad.side === 'player';
+  const boss = isBoss(content, game, mapSquad);
+  const units = squad.members.filter(({ unitId }) => !unitOf(game, unitId).dead)
+    .map((member) => battleUnit(content, unitOf(game, member.unitId), member, { ...where, bonus }));
+  const hasMain = isOwn && units.some(({ id }) => id === game.leaderId);
+  const { str, int } = isOwn ? statsAt(content, game.units[game.leaderId], where.night) : {};
+  return {
+    side: mapSquad.side, squadId: mapSquad.id, name: squad.name, tactic: squad.tactic, leaderId: squad.leaderId,
+    vital: hasMain ? game.leaderId : boss ? squad.leaderId : null, boss,
+    caster: isOwn ? { id: game.leaderId, str, int } : null, units,
+  };
+}
+
+/** Percent chance that a wild creature listens. `leader` is a UnitStats, `creature` a ClassDef. */
+export function persuasion(content, leader, creature) {
+  const value = leader.cha - creature.base.cha + leader.luk / 2 - Math.abs(leader.affinity - creature.affinity) + 30;
+  return content.rules.persuade.find(({ upTo }) => value <= upTo).percent;
+}
+
+export function persuasionNow(content, game) {
+  const { input } = game.map.battle;
+  const leader = statsAt(content, game.units[input.left.leaderId], input.night);
+  return persuasion(content, leader, content.classes[unitOf(game, input.right.leaderId).class]);
+}
+
+// ---------------------------------------------------------------- afterwards
 
 /** Applies a finished battle to the campaign and clears it. */
 export function concludeBattle(content, game) {
@@ -77,139 +99,159 @@ export function concludeBattle(content, game) {
   if (result.winner === 'left') game.stats.won++;
   for (const side of ['left', 'right']) {
     for (const { id } of input[side].units) {
-      unitOf(game, id).hp = result.hp[id];
-      if (result.hp[id] > 0) continue;
+      const unit = unitOf(game, id);
+      unit.hp = result.hp[id];
+      if (!result.dead.includes(id)) continue;
+      unit.dead = true;
       if (side === 'left') game.stats.losses++;
       emit(game, { type: 'unitDied', unitId: id });
     }
   }
   const exp = reward(content, game, battle);
-  if (result.dead.includes(game.leaderId)) setback(content, game, content.rules.reputation.leaderFell, { cause: 'leader_fell' });
-
-  // The player's trolls can follow anybody: somebody takes over from a fallen leader at once, and only a squad with nobody left
-  // who could goes home. The enemy follows one voice, and goes home without it.
-  for (const squad of [own, foe]) {
-    const group = squadOf(game, squad.id);
-    if (squad.side === 'player' ? takeOver(content, game, group) : unitOf(game, group.leaderId).hp > 0) continue;
-    Object.assign(squad, { routed: true, restingSince: null });
-    endPursuit(squad);
+  for (const [id, classId] of Object.entries(battle.bitten)) {
+    const unit = game.units[id];
+    if (unit && !unit.dead) changeClass(content, game, unit, content.classes[classId].formOf ?? classId);
   }
-  push(content, game, own, foe, battle.result.winner);
-  let spoils = { gold: 0, items: [] };
-  const gone = { left: whyFinished(content, game, own, battle), right: whyFinished(content, game, foe, battle) };
-  if (gone.right) spoils = defeat(content, game, foe.id, gone.right);
-  if (gone.left) {
-    withdraw(content, game, own.id);
-    emit(game, { type: 'squadLost', squadId: own.id, side: 'player', name: squadOf(game, own.id).name, reason: gone.left });
-  }
-  emit(game, { type: 'battleEnded', result, exp, gold: spoils.gold, items: spoils.items, gone });
-  for (const squad of [own, foe]) {
-    if (!map.deployed[squad.id]) continue;
-    if (squad.routed) sendHome(content, game, squad);
-    else if (squad.side === 'player') reroute(content, game, squad);
-    else decide(content, game, squad);
-  }
+  emit(game, { type: 'battleEnded', result, exp });
+  if (game.units[game.leaderId].dead) return finishMap(content, game, 'leader_fallen');
+  if (foe.side === 'neutral') settleWild(content, game, own, foe, result);
+  else settleFoe(content, game, own, foe, battle);
+  if (map.status !== 'running') return;
+  own.readyTick = map.tick + content.rules.map.recoverHours * content.rules.ticksPerHour;
+  settleOwn(content, game, own);
 }
 
-/** Why a squad leaves the map after a battle: its commander fell, nobody is left, or it has been beaten too often. Null when it stays. */
-function whyFinished(content, game, squad, battle) {
-  const isCommander = isBoss(content, game, squad.id);
-  if (isCommander && hasLeaderFallen(battle, 'right')) return 'commander_fell';
-  if (livingOf(game, squadOf(game, squad.id)).length === 0) return 'wiped_out';
-  // A commander fights until he falls. The others have only so many defeats in them.
-  if (squad.side === 'player' || isCommander) return null;
-  return squad.losses >= content.rules.map.breakAfter ? 'broke' : null;
+/** The creature is gone, whatever happened, or it comes along. */
+function settleWild(content, game, own, foe, result) {
+  const creature = unitOf(game, game.map.squads[foe.id].leaderId);
+  removeSquad(content, game, foe.id, result.reason === 'joined' ? 'joined' : result.dead.includes(creature.id) ? 'wiped_out' : 'left');
+  if (result.reason === 'joined') adopt(content, game, creature, game.squads[own.id]);
 }
 
-/** Drives the loser back, or both after a draw. The loser also needs some hours before it can capture again. */
+/** Takes a unit into the army as it is, into a squad if there is room and else into the reserve. */
+export function adopt(content, game, stranger, squad) {
+  const { id: _, name, ...rest } = stranger;
+  const unit = enlist(content, game, { class: stranger.class, level: 1 });
+  Object.assign(unit, structuredClone(rest));
+  const cell = squad && freeCell(content, game, squad, unit.class);
+  if (cell) squad.members.push({ unitId: unit.id, ...cell });
+  return unit;
+}
+
+function settleFoe(content, game, own, foe, battle) {
+  const { map } = game;
+  const { result } = battle;
+  const squad = map.squads[foe.id];
+  foe.readyTick = map.tick + content.rules.map.recoverHours * content.rules.ticksPerHour;
+  push(content, game, own, foe, result.winner);
+  if (battle.input.right.boss && result.dead.includes(squad.leaderId)) {
+    const { siteId } = foe;
+    removeSquad(content, game, foe.id, 'boss_fallen');
+    map.bossFallen = true;
+    // His base falls to whoever beat him.
+    if (siteId && map.sites[siteId].owner === 'enemy' && livingOf(game, game.squads[own.id]).length > 0) freeSite(content, game, siteId, own.id);
+    return;
+  }
+  if (livingOf(game, squad).length === 0) {
+    removeSquad(content, game, foe.id, 'wiped_out');
+    const { spoils, spoilsPercent } = content.rules;
+    if (!chance(game.rng, spoilsPercent)) return;
+    const itemId = pick(game.rng, spoils);
+    if (changeItem(content, game, itemId, 1)) emit(game, { type: 'spoils', itemId });
+    return;
+  }
+  if (unitOf(game, squad.leaderId).dead && !foe.leaderless) {
+    foe.leaderless = true;
+    emit(game, { type: 'leaderless', squadId: foe.id, side: 'enemy' });
+  }
+  if (foe.leaderless) sendHome(content, game, foe);
+  else decide(content, game, foe);
+}
+
+/** A squad of the player's after a battle: gone, going home, or free to go on the way it was going. */
+function settleOwn(content, game, own) {
+  const squad = game.squads[own.id];
+  if (livingOf(game, squad).length === 0) {
+    recall(content, game, own.id, 'no_leader');
+    emit(game, { type: 'squadLost', squadId: own.id, side: 'player', name: squad.name, reason: 'wiped_out' });
+    return;
+  }
+  if (game.units[squad.leaderId].dead) {
+    if (!own.leaderless) emit(game, { type: 'leaderless', squadId: own.id, side: 'player' });
+    own.leaderless = true;
+    stopPursuit(game, own);
+    return sendHome(content, game, own);
+  }
+  // Whoever carried it may have fallen, so it looks for its way anew.
+  if (own.state === 'moving' && own.path.length > 0 && !walkTo(content, game, own, own.path.at(-1))) halt(own);
+}
+
+/** Drives the loser back, or both after a draw. */
 function push(content, game, own, foe, winner) {
   const rules = content.rules.map;
-  const { ticksPerHour } = content.rules;
   // Both directions are measured before either squad starts to slide.
   const paths = [[own, foe, 'left'], [foe, own, 'right']].map(([squad, other, side]) => {
-    const beaten = winner !== side && winner !== 'draw';
-    squad.lastFoe = other.id;
-    squad.readyTick = game.map.tick + rules.recoverHours * ticksPerHour;
-    if (beaten || squad.routed) squad.losses++; // Being left without a leader is a defeat too, whatever the score.
-    if (beaten) {
-      squad.captureTick = game.map.tick + rules.captureRest * ticksPerHour;
-    }
     if (winner === side) return null;
-    const { move } = paceOf(content, game, squadOf(game, squad.id));
-    return pushPath(content, game.map.id, move, squad, other, beaten ? rules.pushDistance : rules.drawPushDistance);
+    if (side === 'right' && isBoss(content, game, foe)) return null; // He stays where he is.
+    const move = moveOf(content, game, squadOf(game, squad.id));
+    return pushPath(content, game.map, move, squad, other, winner === 'draw' ? rules.drawPush : rules.push);
   });
   [own, foe].forEach((squad, index) => {
     const path = paths[index];
     if (!path) return;
     halt(squad);
-    endPursuit(squad);
+    if (squad.pursuing) stopPursuit(game, squad);
     if (path.length > 0) Object.assign(squad, { path, state: 'pushed' });
   });
 }
 
-/** Experience, alignment and charisma for the player's side. Returns experience by unit id. */
+// ---------------------------------------------------------------- experience, alignment and charisma
+
+export const expFor = (content, gap) => content.rules.exp.byGap[clamp(gap, -5, 4)];
+
+/** Charisma for a killing blow, by enemy level less own level. */
+export const charismaFor = (gap) => clamp((gap + 2) * 2, -8, 8);
+
+/** Alignment for a killing blow: the level gap, and how far the killer stands from what the victim's kind is. */
+export function alignmentFor(gap, own, theirs) {
+  const apart = own - theirs;
+  const step = apart >= 30 ? 3 : apart >= 20 ? 2 : apart >= 10 ? 1 : apart >= 0 ? 0 : apart >= -10 ? -1 : apart >= -20 ? -2 : -3;
+  return { amount: gap + step, step };
+}
+
+/** What a battle taught the player's side. Returns experience by unit id. */
 function reward(content, game, battle) {
-  const { exp: rules, conduct } = content.rules;
   const { result, input } = battle;
-  const won = result.winner === 'left';
-  const enemies = Object.fromEntries(input.right.units.map((unit) => [unit.id, unit]));
-  // An enemy raised and felled again counts once, for whoever felled it last.
-  const felled = {};
-  for (const event of battle.log) {
-    if (event.type === 'death' && enemies[event.unitId]) felled[event.unitId] = event.killer;
-  }
-  const average = (units) => units.reduce((sum, unit) => sum + unit.level, 0) / units.length;
-  const brave = average(input.right.units) >= average(input.left.units);
   const gained = {};
-  for (const { id, level } of input.left.units) {
-    const unit = game.units[id];
-    let alignment = 0;
-    let charisma = 0;
-    const gap = average(input.right.units) - level;
-    let total = (won ? rules.won : rules.lost) * clamp(1 + rules.perLevel * gap, rules.minScale, rules.maxScale);
-    for (const [victimId, killer] of Object.entries(felled)) {
-      const victim = enemies[victimId];
-      const scale = clamp(1 + rules.perLevel * (victim.level - level), rules.minScale, rules.maxScale);
-      total += (killer === id ? rules.killer : rules.felled) * scale;
-      if (killer !== id) continue;
-      unit.kills++;
-      game.stats.kills++;
-      const bullied = victim.level <= level - conduct.bullyLevels;
-      if (bullied) charisma += conduct.bullyCharisma;
-      if (victim.level > level) charisma += conduct.braveCharisma;
-      if (input.right.side !== 'enemy') continue; // Wild beasts are nobody's sin.
-      alignment += conductFor(content, conduct, victim) + (bullied ? conduct.bullyAlignment : 0);
+  const give = (unit, amount) => {
+    if (unit.dead) return;
+    gained[unit.id] = (gained[unit.id] ?? 0) + amount;
+    gainExp(content, game, unit, amount);
+  };
+  const own = input.left.units;
+  for (const { victim, killer, card } of battle.kills) {
+    if (battle.fighters[victim].side !== 'right') continue;
+    const fallen = dataOf(battle, victim);
+    game.stats.kills++;
+    if (card) {
+      const main = game.units[game.leaderId];
+      give(main, expFor(content, fallen.level - main.level));
+      continue;
     }
-    if (id === input.left.leaderId) {
-      if (won && brave) charisma += conduct.leaderWin;
-      if (result.reason === 'retreat') charisma += conduct.leaderRetreat;
-    }
-    unit.alignment = clamp(unit.alignment + clamp(alignment, -conduct.maxAlignment, conduct.maxAlignment), 0, 100);
-    unit.charisma = clamp(unit.charisma + charisma, 0, 100);
-    if (unit.hp === 0) continue;
-    gained[id] = Math.min(rules.maxPerBattle, Math.round(total));
-    gainExp(content, game, unit, gained[id]);
+    for (const { id, level } of own) give(game.units[id], expFor(content, fallen.level - level));
+    const unit = game.units[killer];
+    if (!unit) continue; // One of their own, charmed.
+    unit.kills++;
+    const gap = fallen.level - dataOf(battle, killer).level;
+    const theirs = content.classes[fallen.class].base.ali;
+    const { amount, step } = alignmentFor(gap, unit.stats.ali, theirs);
+    changeCharacter(content, game, unit, 'ali', amount, { cause: 'kill', parts: { gap, step } });
+    changeCharacter(content, game, unit, 'cha', charismaFor(gap), { cause: 'kill', parts: { gap } });
   }
-  shareWithBench(content, game, input, Object.values(gained));
+  for (const { id } of own) {
+    give(game.units[id], content.rules.exp.battle);
+    if (result.reason === 'retreat' && !game.units[id].dead) changeCharacter(content, game, game.units[id], 'cha', -1, { cause: 'fled' });
+  }
   return gained;
 }
 
-/** The rest of the army hears the story and learns a little from it, those behind the most. */
-function shareWithBench(content, game, input, gains) {
-  const { bench, perLevel, minScale, maxScale } = content.rules.exp;
-  if (gains.length === 0) return;
-  const share = bench * Math.round(gains.reduce((sum, gain) => sum + gain, 0) / gains.length);
-  const enemyLevel = input.right.units.reduce((sum, unit) => sum + unit.level, 0) / input.right.units.length;
-  const fought = new Set(input.left.units.map((unit) => unit.id));
-  for (const unit of Object.values(game.units)) {
-    if (unit.hp === 0 || fought.has(unit.id)) continue;
-    gainExp(content, game, unit, Math.round(share * clamp(1 + perLevel * (enemyLevel - unit.level), minScale, maxScale)));
-  }
-}
-
-/** What felling an enemy does to the killer's alignment. */
-function conductFor(content, conduct, victim) {
-  if (content.classes[victim.class].tags.includes('undead')) return conduct.undead;
-  if (victim.alignment >= conduct.lightMin) return conduct.light;
-  return victim.alignment <= conduct.darkMax ? conduct.dark : conduct.living;
-}

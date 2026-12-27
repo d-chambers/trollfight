@@ -1,30 +1,6 @@
-// Names for ordinary trolls, drawn when a unit is created. None is shared with the cast or the King's roll.
-export const names = [
-  'Abb Thistle', 'Agga Pond', 'Alby Crupp', 'Alder Moss', 'Amber Tock', 'Annis Peat',
-  'Arn Fettle', 'Asa Gutter', 'Aud Bramley', 'Bab Loam', 'Barley Finch', 'Barm Copse',
-  'Bask Hollin', 'Bay Trudge', 'Beck Tallow', 'Bern Culvert', 'Berry Flagg', 'Bidd Oxley',
-  'Birch Penner', 'Blyth Rudd', 'Bodkin Shaw', 'Bran Lockett', 'Bray Sluice', 'Brin Haddock',
-  'Burr Wimple', 'Cade Mullock', 'Cam Furrow', 'Carrow Bly', 'Ces Dabbler', 'Clem Bucket',
-  'Clover Nape', 'Cob Hazard', 'Cole Wherry', 'Comfrey Lugg', 'Coney Drake', 'Coot Banner',
-  'Crumb Askew', 'Daw Millet', 'Deck Plover', 'Dill Hobday', 'Dipper Cray', 'Dock Farrow',
-  'Dorrin Eel', 'Dov Mudge', 'Drift Cowley', 'Dun Pickett', 'Ebb Tarrant', 'Eddy Sallow',
-  'Eider Knapp', 'Elm Gudgeon', 'Emmer Styles', 'Esk Bolster', 'Ettin Wray', 'Fan Copper',
-  'Fen Whittle', 'Fern Oddy', 'Fitch Garrow', 'Flax Tooley', 'Flint Dray', 'Fogg Leary',
-  'Gale Trotter', 'Garnet Sprue', 'Gib Larder', 'Gorse Tranter', 'Grale Hook', 'Grig Pottle',
-  'Gull Straker', 'Hale Dimmock', 'Hap Weatherby', 'Hawk Mumby', 'Haze Purkiss', 'Heath Collop',
-  'Hob Lantern', 'Holly Scuttle', 'Hopper Vane', 'Hyssop Grout', 'Ilk Barrow', 'Inch Moffat',
-  'Ivy Trench', 'Jam Alcott', 'Jarrow Pike', 'Jay Thimble', 'Jess Cobbler', 'Jory Skep',
-  'Kell Ambler', 'Kep Withers', 'Kes Hurdle', 'Kip Turnpike', 'Knot Ferris', 'Lark Dobbin',
-  'Larch Pewter', 'Leck Summers', 'Ley Capstan', 'Lin Kettle', 'Loach Bright', 'Lorn Tapper',
-  'Lovage Kemp', 'Lum Hatcher', 'Mace Ruddock', 'Mash Ollery', 'Meadow Cripps', 'Merle Stoat',
-  'Midge Hallow', 'Mint Garside', 'Moor Peggs', 'Moth Winslow', 'Murk Dawson', 'Myrtle Spoke',
-  'Nab Cotter', 'Nan Thrupp', 'Nib Culver', 'Noll Sedgley', 'Nook Parrish', 'Orrin Puddle',
-  'Otter Grange', 'Pad Kirtle', 'Parsnip Joy', 'Pease Lowther', 'Perch Oakes', 'Pip Mangle',
-  'Plum Harker', 'Posy Threlkeld', 'Quill Tarry', 'Quince Abbot', 'Rafe Turbary', 'Rennet Gow',
-  'Rill Hassock', 'Robin Skillet', 'Roe Tunnicliff', 'Rowan Butters', 'Rue Spindle', 'Rye Hammond',
-  'Sage Clinker', 'Scoter Lamb', 'Shad Bellow', 'Sloe Mottram', 'Snipe Udall', 'Sorrel Gant',
-  'Sprat Hewitt', 'Squill Tanner', 'Stack Orchard', 'Swift Pannier', 'Tarn Lidgate', 'Teal Muster',
-  'Tench Audley', 'Thrift Mole', 'Tod Gurney', 'Twill Hodge', 'Umber Lathe', 'Vetch Corrie',
-  'Vole Stamper', 'Wade Trivet', 'Wag Fossett', 'Weld Pargeter', 'Whin Dockray', 'Willow Scant',
-  'Wold Bickers', 'Wren Tolley', 'Yarrow Budge', 'Yaw Pinner', 'Yew Garland', 'Zeb Cooper',
-];
+// Names for recruits (Story.names), by ClassDef kind.
+export const names = {
+  male: ['Abel', 'Alder', 'Ambrose', 'Anselm', 'Barnaby', 'Bennet', 'Bram', 'Cale', 'Cuthbert', 'Dunstan', 'Edmer', 'Ellis', 'Emmet', 'Fulk', 'Garrick', 'Gideon', 'Godric', 'Hal', 'Hew', 'Ives', 'Jory', 'Kit', 'Lambert', 'Leofric', 'Lubin', 'Matthias', 'Merrick', 'Ned', 'Odo', 'Osric', 'Perrin', 'Piers', 'Quill', 'Rafe', 'Reeve', 'Rowan', 'Sander', 'Silas', 'Simkin', 'Tam', 'Tobias', 'Ulric', 'Wat', 'Wilfrid', 'Wystan'],
+  female: ['Ada', 'Agnes', 'Alys', 'Avice', 'Beatrix', 'Brida', 'Cecily', 'Clemence', 'Dorrit', 'Edith', 'Elspeth', 'Emmot', 'Frida', 'Gillian', 'Greer', 'Hester', 'Hilda', 'Ibb', 'Isolde', 'Jennet', 'Joan', 'Kestrel', 'Linnet', 'Mabel', 'Maud', 'Merle', 'Nell', 'Oriel', 'Petra', 'Philippa', 'Rosamund', 'Sabine', 'Sibyl', 'Tamsin', 'Thea', 'Una', 'Verity', 'Wenna', 'Willa', 'Winifred'],
+  beast: ['Anvil', 'Ash', 'Bellow', 'Biscuit', 'Bramble', 'Buckle', 'Burr', 'Cinder', 'Clod', 'Dapple', 'Ember', 'Flint', 'Grumble', 'Gust', 'Hob', 'Jackdaw', 'Knock', 'Marl', 'Moss', 'Nettle', 'Oaf', 'Pebble', 'Pike', 'Rumble', 'Rust', 'Sedge', 'Slate', 'Snag', 'Soot', 'Tatters', 'Thistle', 'Thud', 'Tump', 'Whistle', 'Wick'],
+};

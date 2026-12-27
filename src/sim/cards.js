@@ -1,37 +1,37 @@
-// The tarot deck: drawing. Playing a card in battle is in battle.js.
+// Drawing cards. What they do in a battle is in battle.js. Rules: docs/GDD.md section 7.
 
-import { shuffled } from '../core/rng.js';
-import { applyEffects } from './script.js';
-import { emit } from './state.js';
+import { pick, randomInt } from '../core/rng.js';
+import { jumpToHour } from './march.js';
+import { changeCharacter, changeReputation, emit, livingOf, playerSquads } from './state.js';
+import { addStat } from './units.js';
 
-/**
- * Draws one card into the hand and applies its immediate effect. The hand may grow past its limit this way:
- * the player then chooses what to give up, and can play no card until that is done.
- */
-export function drawCard(content, game, cause = {}) {
-  if (game.deck.length === 0) {
-    game.deck = shuffled(game.rng, Object.keys(content.cards).filter((id) => !game.cards.includes(id)));
-  }
-  if (game.deck.length === 0) return; // Every card there is, is in the hand.
-  // The first cards of a campaign are kind ones.
-  const { count, from } = content.rules.firstCards;
-  const kind = game.stats.drawn < count ? game.deck.findIndex((id) => from.includes(id)) : 0;
-  const [cardId] = game.deck.splice(Math.max(0, kind), 1);
-  game.stats.drawn++;
-  game.cards.push(cardId);
-  emit(game, { type: 'cardDrawn', cardId });
-  applyEffects(content, game, content.cards[cardId].onDraw, { ...cause, from: { cause: 'card', cardId } });
+/** Puts a card in the hand without its first effect. A full hand has no room for it. */
+export function gainCard(content, game, cardId, squadId = null) {
+  const kept = game.cards.length < content.rules.maxCards;
+  if (kept) game.cards.push(cardId);
+  emit(game, { type: 'cardDrawn', cardId, kept, squadId });
 }
 
-export const isHandTooFull = (content, game) => game.cards.length > content.rules.handLimit;
+export const randomCard = (content, game) => pick(game.rng, Object.keys(content.cards));
 
-/** Puts a card of an overfull hand back under the deck. */
-export function planGiveUpCard(content, game, { cardId }) {
-  if (!content.cards[cardId]) return 'not_found';
-  if (!game.cards.includes(cardId)) return 'not_enough_items';
-  if (!isHandTooFull(content, game)) return 'no_effect';
-  return () => {
-    game.cards = game.cards.filter((id) => id !== cardId);
-    game.deck.push(cardId);
-  };
+/** Draws a card for freeing a place: its first effect touches the squad that did it, or everybody once the World is out. */
+export function drawCard(content, game, squadId) {
+  const cardId = randomCard(content, game);
+  gainCard(content, game, cardId, squadId);
+  const { draw } = content.cards[cardId];
+  const cause = { cause: 'card', cardId };
+  if (draw.type === 'reputation') {
+    let amount = randomInt(game.rng, draw.min, draw.max);
+    if (amount === 0) amount = randomInt(game.rng, 0, 1) === 0 ? -1 : 1; // Fortune always turns one way.
+    return changeReputation(content, game, amount, cause);
+  }
+  if (draw.type === 'clock') return jumpToHour(content, game, draw.hour);
+  if (draw.type === 'world') return void (game.map.world = true);
+  const squads = game.map.world ? playerSquads(game).map(({ id }) => id) : [squadId];
+  for (const id of squads) {
+    for (const unit of livingOf(game, game.squads[id])) {
+      if (draw.stat === 'cha' || draw.stat === 'ali') changeCharacter(content, game, unit, draw.stat, draw.amount, cause);
+      else addStat(content, unit, draw.stat, draw.amount);
+    }
+  }
 }

@@ -1,450 +1,210 @@
-// Headless players for measuring balance. They see and do only what a person could, through the public commands.
-// Frozen: results are compared across versions of the game, so raise VERSION on any change to how they play.
-
-import { chance, createRng, pick } from '../src/core/rng.js';
+// Players without a screen. They see only `playerView`, and every order goes through the session like a click would.
+import { createRng, pick, randomInt } from '../src/core/rng.js';
+import { createSession, playReplay } from '../src/core/session.js';
+import { content } from '../src/data/index.js';
 import * as sim from '../src/sim/index.js';
 
-export const VERSION = 1;
+export { content, playReplay, sim };
 
-const TICKS_PER_MINUTE = 20 * 60;
-const SECONDS_PER_ACTION = 0.7;
-const TACTICS = ['best', 'strong', 'weak', 'leader'];
-
-/**
- * hours: between decisions. rest, resume: health percent at which a squad goes to heal, and sets out again.
- * guard: squads always at the base; rotate: they take turns, day by day, or the same one stays all map. watch: distance at which an approaching enemy counts as a threat to it.
- * group: squads sent at one target. nerve: strength of defenders accepted, as a share of ours. towns: share wanted before
- * the commander. spend: share of gold spent in camp. purse: gold kept back on the map. whim: percent chance of an odd choice.
- */
-export const STYLES = {
-  // Knows the game: scouts strength, guards the base, rotates, promotes, revives.
-  cautious: { hours: 1, rest: 60, resume: 90, guard: 1, rotate: true, watch: 14, group: 2, nerve: 1.1, towns: 0.8, spend: 0.8, purse: 300, whim: 5, cards: 'losing', retreat: true, revive: true, tactic: 'best' },
-  // Knows the game and is in a hurry.
-  aggressive: { hours: 1, rest: 40, resume: 75, guard: 0, rotate: true, watch: 10, group: 2, nerve: 1.8, towns: 0.35, spend: 0.8, purse: 100, whim: 10, cards: 'always', retreat: false, revive: false, tactic: 'strong' },
-  // First time: does what the tutorial says, looks up now and then, and never compares strength.
-  naive: { hours: 3, rest: 40, resume: 70, guard: 1, rotate: false, watch: 7, group: 1, nerve: 99, towns: 0.6, spend: 0.5, purse: 200, whim: 25, cards: 'sometimes', retreat: false, revive: true, tactic: 'best' },
-};
-
-/** Sends every squad out on the first day and never leaves the base: shows whether waiting is a winning plan. See `sitsOn`. */
-const SITTER = { ...STYLES.cautious, guard: Infinity, retreat: false, resume: 60 };
-
-const centre = ({ x, y }) => ({ x: x + 0.5, y: y + 0.5 });
-const gapBetween = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
-const nearestFirst = (point, of = (entry) => entry) => (a, b) => gapBetween(of(a), point) - gapBetween(of(b), point);
-
-/** One player at one game. */
-function createPlayer(content, game, style, rng) {
-  const resting = new Set();
-  const asked = new Set();
-  const tally = { actions: 0, refused: 0, use: {} };
-  let lastMorning = 1;
-  // Whose turn it is to stand at the base.
-  let duty = pick(rng, [0, 1, 2, 3]);
-
-  const attempt = (command) => sim.issue(content, game, command).ok;
-  const must = (command) => {
-    const result = sim.issue(content, game, command);
-    if (!result.ok) throw new Error(`${JSON.stringify(command)} refused: ${result.reason}`);
-  };
-  const isOut = (squadId) => Boolean(game.map?.deployed[squadId]);
-  const unitsOf = (squadId) => (game.squads[squadId] ?? game.map.squads[squadId]).members
-    .map(({ unitId }) => game.units[unitId] ?? game.map.units[unitId]);
-  const share = (unit) => Math.min(1, unit.hp / unit.stats.hp);
-  const average = (units) => (units.length === 0 ? 0 : (100 * units.reduce((sum, unit) => sum + share(unit), 0)) / units.length);
-  const healthOf = (squadId) => average(unitsOf(squadId));
-  /** Health of the living alone: the dead do not improve with waiting. Fewer than three slots are not a squad. */
-  const fitness = (squadId) => {
-    const living = unitsOf(squadId).filter((unit) => unit.hp > 0);
-    return living.reduce((sum, unit) => sum + content.classes[unit.class].size, 0) < 3 ? 0 : average(living);
-  };
-  const strengthOf = (squadId) => unitsOf(squadId)
-    .reduce((sum, unit) => sum + (unit.level + 6) * content.classes[unit.class].size * share(unit), 0);
-
-  /** Asks everything once in the hubs, then moves on. */
-  function talk() {
-    const { sceneId, choices } = sim.dialogueView(content, game);
-    if (choices.length === 0) return must({ type: 'dialogueNext' });
-    const fresh = choices.filter(({ id }) => !asked.has(`${sceneId} ${id}`));
-    const { id } = pick(rng, fresh.length > 0 ? fresh : choices);
-    asked.add(`${sceneId} ${id}`);
-    must({ type: 'dialogueChoose', choiceId: id });
-  }
-
-  // ---- the army: in camp, and at the base each morning for squads that are not out
-
-  function prepare(siteId) {
-    let purse = Math.floor((game.gold - style.purse) * style.spend);
-    const afford = (cost) => {
-      if (purse < cost) return false;
-      purse -= cost;
-      return true;
-    };
-    promoteAll();
-    formSquads(siteId, afford);
-    for (const { id, members } of Object.values(game.squads)) {
-      if (isOut(id)) continue;
-      attempt({ type: 'setTactic', squadId: id, tactic: chance(rng, 50) ? style.tactic : pick(rng, TACTICS) });
-      for (const { unitId } of members) dress(game.units[unitId], siteId, afford);
-    }
-    for (const [itemId, count] of [['soup_flask', 3], ['second_helping', 1]]) {
-      const offer = sim.trade(content, game, siteId).items.find((entry) => entry.itemId === itemId);
-      if (offer && (game.items[itemId] ?? 0) < count && afford(offer.buy)) attempt({ type: 'buy', itemId, count: 1, siteId });
-    }
-  }
-
-  function promoteAll() {
-    const counts = {};
-    for (const { class: id } of Object.values(game.units)) counts[id] = (counts[id] ?? 0) + 1;
-    for (const unit of Object.values(game.units)) {
-      const onward = content.classes[unit.class].promotions.map(({ to }) => to);
-      // The class we have fewest of, so that every branch gets played.
-      const [option] = sim.promotions(content, game, unit.id)
-        .filter(({ classId, ok }) => ok && onward.includes(classId))
-        .sort((a, b) => (counts[a.classId] ?? 0) - (counts[b.classId] ?? 0));
-      if (option && attempt({ type: 'promote', unitId: unit.id, classId: option.classId })) {
-        counts[option.classId] = (counts[option.classId] ?? 0) + 1;
-      }
-    }
-  }
-
-  /** Puts the best thing we own or can afford in each slot. Price is a fair guess at quality. */
-  function dress(unit, siteId, afford) {
-    const { slots, equipKinds } = content.classes[unit.class];
-    const { items } = sim.trade(content, game, siteId);
-    const worth = (itemId) => (itemId ? content.items[itemId].price : 0);
-    for (const slot of slots) {
-      const suits = (itemId) => content.items[itemId].slot === slot && equipKinds[slot]?.includes(content.items[itemId].kind)
-        && worth(itemId) > worth(unit.equip[slot]);
-      const [owned] = Object.keys(game.items).filter(suits).sort((a, b) => worth(b) - worth(a));
-      if (owned && attempt({ type: 'equip', unitId: unit.id, slot, itemId: owned })) continue;
-      if (slot === 'accessory') continue;
-      const offer = items.filter(({ itemId }) => suits(itemId)).sort((a, b) => b.buy - a.buy).find(({ buy }) => afford(buy));
-      if (offer && attempt({ type: 'buy', itemId: offer.itemId, count: 1, siteId })) attempt({ type: 'equip', unitId: unit.id, slot, itemId: offer.itemId });
-    }
-  }
-
-  /** Shooters and casters go behind; everyone else in front. */
-  function rowFor(unit) {
-    if (chance(rng, style.whim)) return pick(rng, [0, 1]);
-    const rows = sim.unitActions(content, game, unit.id);
-    const worth = ({ action, count }) => count * (content.actions[action].kind === 'melee' ? 1 : 1.3);
-    return worth(rows[1]) >= worth(rows[0]) ? 1 : 0;
-  }
-
-  /** Clears the fallen out of a squad, and finds it a new leader if it needs one. */
-  function buryDead(squad) {
-    const isDead = ({ unitId }) => game.units[unitId].hp <= 0;
-    if (isDead({ unitId: squad.leaderId })) {
-      squad.members.filter((member) => !isDead(member)).some(({ unitId }) => attempt({ type: 'setLeader', squadId: squad.id, unitId }));
-    }
-    const dead = squad.members.filter(isDead).map(({ unitId }) => unitId);
-    // The leader goes last: a squad cannot lose one while it has others.
-    for (const unitId of [...dead.filter((id) => id !== squad.leaderId), ...dead]) attempt({ type: 'removeUnit', unitId });
-  }
-
-  /** The dead fill places in the army, so ordinary ones are let go when it is nearly full. */
-  function dismissDead() {
-    const placed = new Set(Object.values(game.squads).flatMap((squad) => squad.members.map(({ unitId }) => unitId)));
-    for (const unit of Object.values(game.units)) {
-      if (Object.keys(game.units).length < content.rules.maxUnits - 8) return;
-      if (unit.hp <= 0 && !unit.character && !placed.has(unit.id)) attempt({ type: 'dismiss', unitId: unit.id });
-    }
-  }
-
-  /** Fills gaps in squads from the reserve, hiring when it is empty, then makes new squads of what is left. */
-  function formSquads(siteId, afford) {
-    const offers = sim.trade(content, game, siteId).hires;
-    const sizeOf = (unitId) => content.classes[game.units[unitId].class].size;
-    const slots = (squadId) => sim.squadInfo(content, game, squadId).slots;
-    const reserve = () => {
-      const placed = new Set(Object.values(game.squads).flatMap((squad) => squad.members.map(({ unitId }) => unitId)));
-      return Object.values(game.units).filter((unit) => !placed.has(unit.id) && unit.hp > 0).sort((a, b) => b.level - a.level);
-    };
-    const seat = (squadId, unit) => {
-      const first = rowFor(unit);
-      // Placing on someone would swap them out, and a large unit covers the next column too.
-      const isFree = (row, col) => !game.squads[squadId].members.some((member) => member.row === row
-        && member.col < col + sizeOf(unit.id) && col < member.col + sizeOf(member.unitId));
-      return [first, 1 - first].some((row) => [1, 0, 2].some((col) =>
-        isFree(row, col) && attempt({ type: 'placeUnit', unitId: unit.id, squadId, row, col })));
-    };
-    const hire = () => {
-      const offer = offers.length > 0 && pick(rng, offers);
-      return Boolean(offer) && afford(offer.cost) && attempt({ type: 'hire', classId: offer.classId, siteId });
-    };
-    const fill = (squadId) => {
-      while (slots(squadId) < 5) {
-        if (reserve().length === 0 && !hire()) return;
-        if (!reserve().some((unit) => seat(squadId, unit))) return;
-      }
-    };
-    const atHome = Object.values(game.squads).filter(({ id }) => !isOut(id));
-    atHome.forEach(buryDead);
-    dismissDead();
-    for (const squad of atHome) {
-      if (!game.squads[squad.id]) continue;
-      fill(squad.id);
-      // Too few to go out: they are more use filling gaps elsewhere.
-      if (slots(squad.id) < 3 && !squad.members.some(({ unitId }) => unitId === game.leaderId)) attempt({ type: 'disbandSquad', squadId: squad.id });
-    }
-    while (Object.keys(game.squads).length < content.rules.maxDeployed) {
-      while (reserve().length < 4 && hire());
-      if (reserve().length < 3) return;
-      if (!reserve().some((unit) => attempt({ type: 'createSquad', unitId: unit.id, row: rowFor(unit), col: 1 }))) return;
-      fill(Object.keys(game.squads).at(-1));
-    }
-  }
-
-  // ---- the map
-
-  function think() {
-    const { map } = game;
-    const def = content.maps[map.id];
-    const owned = (site) => map.sites[site.id].owner === 'player';
-    const base = def.sites.find((site) => site.type === 'base' && owned(site));
-    if (!base) return;
-    const door = centre(base);
-    lookAfterWounded(def);
-    const { day, hour } = sim.clockOf(content, game);
-    if (day > lastMorning && hour >= 6) {
-      lastMorning = day;
-      if (style.rotate) duty++;
-      prepare(base.id);
-    }
-    callOut(base.id);
-
-    const all = Object.values(map.deployed);
-    const foes = all.filter((squad) => squad.side !== 'player');
-    let idle = all.filter((squad) => squad.side === 'player' && !squad.routed && squad.state !== 'pushed');
-    for (const { id } of idle) {
-      if (healthOf(id) < style.rest) resting.add(id);
-      if (fitness(id) >= style.resume) resting.delete(id);
-    }
-    const take = (point, count) => {
-      idle.sort(nearestFirst(point));
-      return idle.splice(0, count);
-    };
-
-    // The base comes first: somebody stands there, and more come while the enemy is on its way.
-    const threat = foes.filter((foe) => foe.side === 'enemy' && foe.state === 'moving' && gapBetween(foe, door) < style.watch)
-      .reduce((sum, foe) => sum + strengthOf(foe.id), 0);
-    const roster = Object.keys(game.squads);
-    const guards = [];
-    if (style.guard === Infinity) for (const { id } of idle.filter((squad) => fitness(squad.id) === 0)) attempt({ type: 'recall', squadId: id });
-    for (let i = 0; i < style.guard && idle.length > 0; i++) {
-      const wanted = idle.findIndex(({ id }) => id === roster[(duty + i) % roster.length]);
-      guards.push(...(wanted === -1 ? take(door, 1) : idle.splice(wanted, 1)));
-    }
-    while (idle.length > 0 && guards.reduce((sum, { id }) => sum + strengthOf(id), 0) < threat) guards.push(...take(door, 1));
-    for (const squad of guards) go(squad, door);
-
-    for (const squad of idle) if (resting.has(squad.id)) rest(squad, def, base);
-    idle = idle.filter((squad) => !resting.has(squad.id));
-
-    const wanted = def.sites.filter((site) => ['town', 'temple'].includes(site.type));
-    const targets = wanted.filter((site) => !owned(site)).map((site) => ({ point: centre(site) }));
-    const boss = foes.find((foe) => def.enemies.find(({ id }) => id === foe.id)?.boss);
-    if (boss && targets.length <= wanted.length * (1 - style.towns)) targets.push({ point: { x: boss.x, y: boss.y }, boss: true });
-    while (idle.length > 0 && targets.length > 0) {
-      const target = nextTarget(idle, targets, foes);
-      targets.splice(targets.indexOf(target), 1);
-      for (const squad of take(target.point, target.boss ? 4 : style.group)) go(squad, target.point);
-    }
-    for (const squad of idle) rest(squad, def, base);
-  }
-
-  /** Sends squads out while tolls and savings can carry their wages. */
-  function callOut(siteId) {
-    for (const squadId of Object.keys(game.squads)) {
-      if (isOut(squadId) || fitness(squadId) < style.resume) continue;
-      const { income, upkeep } = sim.upkeep(content, game);
-      const { cost } = sim.squadInfo(content, game, squadId);
-      const few = Object.keys(game.squads).filter(isOut).length <= style.guard;
-      if (few || game.gold - cost - Math.max(0, upkeep + cost / 2 - income) * 2 >= style.purse) attempt({ type: 'deploy', squadId, siteId });
-    }
-  }
-
-  /** To the nearest site of ours; a squad with many dead goes all the way home to be made up again. */
-  function rest(squad, def, base) {
-    const ready = fitness(squad.id);
-    if (ready === 0 || (healthOf(squad.id) < 50 && ready >= healthOf(squad.id) + 15)) {
-      if (squad.siteId === base.id) attempt({ type: 'recall', squadId: squad.id });
-      else go(squad, centre(base));
-      return;
-    }
-    const [refuge] = def.sites.filter((site) => game.map.sites[site.id].owner === 'player' && site.type !== 'hidden').sort(nearestFirst(squad, centre));
-    go(squad, centre(refuge));
-  }
-
-  /** The nearest target whose defenders are not too strong; failing that, the nearest. */
-  function nextTarget(idle, targets, foes) {
-    if (chance(rng, style.whim)) return pick(rng, targets);
-    targets.sort(nearestFirst(idle[0], ({ point }) => point));
-    const best = Math.max(...idle.map((squad) => strengthOf(squad.id)));
-    const isFair = ({ point }) => foes.filter((foe) => gapBetween(foe, point) < 1.5)
-      .every((foe) => strengthOf(foe.id) <= best * style.nerve);
-    return targets.find(isFair) ?? targets[0];
-  }
-
-  function go(squad, { x, y }) {
-    if (gapBetween(squad.path.at(-1) ?? squad, { x, y }) < 0.1) return;
-    if (!attempt({ type: 'move', squadId: squad.id, to: { x, y } })) tally.refused++;
-  }
-
-  function lookAfterWounded(def) {
-    const temples = def.sites.filter((site) => site.type === 'temple');
-    const leader = game.units[game.leaderId];
-    if (leader.hp <= 0) attempt({ type: 'useItem', itemId: 'second_helping', unitId: leader.id });
-    for (const unit of Object.values(game.units)) {
-      if (!style.revive || unit.hp > 0 || game.gold < sim.reviveCost(content, game, unit.id) + style.purse) continue;
-      temples.some((site) => attempt({ type: 'revive', unitId: unit.id, siteId: site.id }));
-    }
-    const hurt = Object.keys(game.squads).filter(isOut).flatMap(unitsOf).find((unit) => unit.hp > 0 && share(unit) < 0.3);
-    if (hurt) attempt({ type: 'useItem', itemId: 'soup_flask', unitId: hurt.id });
-  }
-
-  // ---- battle
-
-  function fight() {
-    const { battle } = game.map;
-    const { left, right } = battle.damage;
-    if (battle.cardsPlayed.length === 0 && game.cards.length > 0 && battle.turns >= 4) {
-      const wants = { always: true, losing: left < right, sometimes: chance(rng, 5) }[style.cards];
-      if (wants) playCard(left < right);
-    }
-    if (style.retreat && right > left * 3 + 60 && sim.activity(game) === 'battle') attempt({ type: 'retreat' });
-    if (sim.activity(game) !== 'battle') return;
-    tally.actions++;
-    sim.step(content, game);
-  }
-
-  /** Any card will do, but one that stops the fight only when ahead. */
-  function playCard(losing) {
-    const useful = game.cards.filter((id) => !losing || content.cards[id].battle.type !== 'end');
-    if (useful.length > 0) attempt({ type: 'playCard', cardId: pick(rng, useful) });
-  }
-
-  // ---- counting what gets used, and how it does
-
-  let input;
-  let dealt;
-
-  function note(event) {
-    if (event.type === 'battleStarted') {
-      input = event.input;
-      dealt = {};
-    } else if (event.type === 'battle') {
-      const { type, source, amount, side } = event.event;
-      if ((type === 'hit' || type === 'heal') && source) dealt[source] = (dealt[source] ?? 0) + amount;
-      if (type === 'tactic') input = { ...input, [side]: { ...input[side], tactic: event.event.tactic } };
-      if (type === 'card') input = { ...input, card: event.event.cardId };
-    } else if (event.type === 'battleEnded') {
-      noteBattle(event.result);
-    }
-  }
-
-  function noteBattle(result) {
-    const { use } = tally;
-    const won = result.winner === 'left' ? 1 : 0;
-    const add = (group, id, more = {}) => {
-      const entry = ((use[group] ??= {})[id] ??= { n: 0, won: 0 });
-      entry.n++;
-      entry.won += won;
-      for (const [key, value] of Object.entries(more)) entry[key] = (entry[key] ?? 0) + value;
-    };
-    const { units, tactic } = input.left;
-    for (const unit of units) add('class', unit.class, { dealt: dealt[unit.id] ?? 0, fell: result.hp[unit.id] > 0 ? 0 : 1, level: unit.level });
-    add('tactic', tactic);
-    if (input.card) add('card', input.card);
-    const large = units.filter((unit) => content.classes[unit.class].size === 2).length;
-    add('shape', `${[0, 1].map((row) => units.filter((unit) => unit.row === row).length).join('-')}${large ? ` (${large} large)` : ''}`);
-  }
-
-  /** Plays until the map is won or lost, or `maxDays` have gone by. */
-  function run(maxDays) {
-    const { ticksPerHour } = content.rules;
-    let nextThought = 0;
-    for (;;) {
-      const now = sim.activity(game);
-      // Nobody here is attached to a card: what no longer fits goes back.
-      const extra = game.cards[content.rules.handLimit];
-      if (extra && now !== 'dialogue' && attempt({ type: 'giveUpCard', cardId: extra })) continue;
-      sim.drainEvents(game).forEach(note);
-      if (now === 'dialogue') talk();
-      else if (now === 'battle') fight();
-      else if (now !== 'march') return now;
-      else {
-        if (game.map.tick > maxDays * 24 * ticksPerHour) return 'stalled';
-        if (game.map.tick >= nextThought) {
-          nextThought = game.map.tick + style.hours * ticksPerHour;
-          think();
-        }
-        sim.step(content, game);
-      }
-    }
-  }
-
-  return { run, prepare, talk, must, tally };
+/** Starts a game in a session. */
+export function begin(options) {
+  const session = createSession(sim, content);
+  session.start(sim.createGame(content, { leaderName: 'Wren', ...options }));
+  return session;
 }
 
-const averageLevel = (game) => {
-  const units = Object.values(game.units);
-  return units.reduce((sum, unit) => sum + unit.level, 0) / units.length;
+const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Clicks through whatever waits: scenes, questions, camp. False when nothing did. */
+export function clickThrough(session, rng) {
+  const { game } = session;
+  switch (sim.activity(game)) {
+    case 'dialogue': {
+      const { choices } = sim.dialogueView(content, game);
+      session.issue(choices.length > 0 ? { type: 'dialogueChoose', choiceId: pick(rng, choices).id } : { type: 'dialogueNext' });
+      return true;
+    }
+    case 'questionnaire':
+      session.issue({ type: 'answer', answerId: pick(rng, sim.questionView(content, game).answers).id });
+      return true;
+    default: return false;
+  }
+}
+
+/** A sensible beginner: a few squads go for the nearest places and enemies, one guards the base, the strongest go for the boss last. */
+export function playMap(session, mapId, { rng, maxDays = 20 }) {
+  const { game } = session;
+  while (clickThrough(session, rng));
+  prepare(session);
+  const started = session.issue({ type: 'startMap', mapId });
+  if (!started.ok) throw new Error(`Cannot start ${mapId}: ${started.reason}`);
+  let next = 0;
+  for (;;) {
+    if (clickThrough(session, rng)) continue;
+    const now = sim.activity(game);
+    if (now === 'victory' || now === 'defeat') return { result: now, days: sim.clockOf(content, game).day, noons: game.map.noons };
+    if (now === 'camp') throw new Error('the map ended without a result');
+    if (sim.clockOf(content, game).day > maxDays) return { result: 'too long', days: maxDays, noons: game.map.noons };
+    if (now === 'battle') fight(session);
+    else if (game.map.tick >= next) {
+      command(session);
+      next = game.map.tick + 60;
+    }
+    session.step();
+    session.takeEvents();
+  }
+}
+
+/** Puts on what is in the bag, takes promotions and fills squads from the reserve. */
+function prepare(session) {
+  const view = sim.playerView(content, session.game);
+  for (const { type, examples } of sim.legalCommands(content, session.game, 1)) if (type === 'equip') session.issue(examples[0]);
+  for (const unit of view.units) {
+    const up = sim.promotions(content, session.game, unit.id).find(({ ok, back }) => ok && !back);
+    if (up) session.issue({ type: 'promote', unitId: unit.id, classId: up.classId });
+    if (unit.squadId) continue;
+    for (const squad of view.squads) {
+      const { row } = unit.now.str >= unit.now.int ? { row: 0 } : { row: 1 };
+      if ([0, 1, 2].some((col) => session.game.squads[squad.id].members.every((m) => m.row !== row || m.col !== col)
+        && session.issue({ type: 'placeUnit', unitId: unit.id, squadId: squad.id, row, col }).ok)) break;
+    }
+  }
+}
+
+const healthOf = (view, squad) => {
+  const units = squad.members.map(({ unitId }) => view.units.find(({ id }) => id === unitId));
+  const living = units.filter(({ dead, stats }) => !dead && stats.hp > 0);
+  return living.reduce((sum, { hp }) => sum + hp, 0) / Math.max(1, units.reduce((sum, { stats }) => sum + stats.hp, 0));
 };
 
-/**
- * Plays a campaign up to `lastMap`. Returns one record per attempt at a map, and the final state.
- * With `side`, every optional map is played too when it opens. One that is not won in `tries` attempts is passed over.
- * On the map `sitsOn` the player only waits at the base, with `gift` more gold to prepare with.
- */
-export function playCampaign(content, { seed, styleName, lastMap, sitsOn, gift = 0, tries = 3, maxDays = 30, side = false }) {
-  let rng = createRng(seed * 7919 + 13);
-  const answers = content.story.questionnaire.map((question) => pick(rng, question.answers).id);
-  let game = sim.createGame(content, { seed, leaderName: 'Bot', answers });
-  const records = [];
-  const passed = new Set();
-  for (;;) {
-    const mapId = (side && game.mapsOpen.find((id) => content.maps[id].opens && !passed.has(id))) || game.mapsOpen[0];
-    const sits = mapId === sitsOn;
-    const style = sits ? SITTER : STYLES[styleName];
-    let player = createPlayer(content, game, style, rng);
-    while (sim.activity(game) === 'dialogue') player.talk();
-    if (sim.activity(game) !== 'camp') return { records, game };
-    if (sits) game.gold += gift;
-    player.prepare();
-    const saved = structuredClone(game);
-    let outcome;
-    for (let attempt = 1; attempt <= tries && outcome !== 'victory'; attempt++) {
-      if (attempt > 1) {
-        // Someone who loads the save plays differently, and gets different luck.
-        game = structuredClone(saved);
-        game.rng = createRng(seed + attempt * 1000003);
-        rng = createRng(seed * 7919 + 13 + attempt);
-        player = createPlayer(content, game, style, rng);
-      }
-      const { losses, won, battles } = game.stats;
-      const levelStart = averageLevel(game);
-      player.must({ type: 'startMap', mapId });
-      outcome = player.run(maxDays);
-      while (sim.activity(game) === 'dialogue') player.talk();
-      const { tick, reason } = game.map;
-      const fightMinutes = (player.tally.actions * SECONDS_PER_ACTION) / 60;
-      records.push({
-        seed, style: sits ? 'sitter' : styleName, leader: game.leaderType, map: mapId, attempt, outcome, reason,
-        days: tick / content.rules.ticksPerHour / 24,
-        // The map at 2x, which most players settle on, and battles at 1x.
-        minutes: tick / TICKS_PER_MINUTE / 2 + fightMinutes,
-        battles: game.stats.battles - battles, battlesWon: game.stats.won - won, losses: game.stats.losses - losses,
-        refused: player.tally.refused, gold: game.gold, reputation: game.reputation, levelStart, levelEnd: averageLevel(game),
-        leaderLevel: game.units[game.leaderId].level, army: Object.keys(game.units).length, use: player.tally.use,
-      });
-    }
-    if (mapId === lastMap || (outcome !== 'victory' && !content.maps[mapId].opens)) return { records, game };
-    if (outcome !== 'victory') {
-      game = saved;
-      passed.add(mapId);
+function command(session) {
+  const view = sim.playerView(content, session.game);
+  const { map } = view;
+  const own = map.sites.filter(({ owner }) => owner === 'player');
+  const base = own.find(({ type }) => type === 'base');
+  const foes = map.others.filter(({ side }) => side === 'enemy');
+  const boss = foes.find((foe) => foe.boss) ?? map.sites.find(({ type, owner }) => type === 'base' && owner === 'enemy');
+  const wanted = map.sites.filter(({ owner, type }) => owner === 'enemy' && type !== 'base');
+  const out = view.squads.filter(({ on }) => on);
+  for (const squad of view.squads) {
+    if (squad.on || squad.info.valid) continue;
+    for (const { unitId } of squad.members) if (session.issue({ type: 'setLeader', squadId: squad.id, unitId }).ok) break;
+  }
+  if (view.gold > 1500 && base) {
+    const ready = view.squads.filter((squad) => !squad.on && squad.info.valid && healthOf(view, squad) > 0.75);
+    if (ready.length > 0 && out.length < 7) session.issue({ type: 'deploy', squadId: ready[0].id });
+  }
+  // Whoever stands in a temple or a shop makes use of it.
+  for (const { type, examples } of sim.legalCommands(content, session.game, 3)) {
+    if (type === 'revive' && view.gold > 2500) session.issue(examples[0]);
+    if (type === 'promote') for (const example of examples) if (sim.promotions(content, session.game, example.unitId).some(({ classId, back }) => classId === example.classId && !back)) session.issue(example);
+  }
+  const fallen = view.units.find(({ dead, squadId }) => dead && squadId);
+  if (fallen && view.items.phoenix_ash) session.issue({ type: 'useItem', itemId: 'phoenix_ash', unitId: fallen.id });
+  for (const { id, goods } of map.sites) if (goods?.includes('phoenix_ash') && !view.items.phoenix_ash && view.gold > 4000) session.issue({ type: 'buy', itemId: 'phoenix_ash', count: 2, siteId: id });
+  const taken = new Set();
+  // The leader stays at the base while others can do the work, and comes along when few are left, or at the end.
+  const isNeeded = wanted.length === 0 || out.length < 4 || map.noons >= map.deadline - 1;
+  for (const squad of out) {
+    const { on } = squad;
+    if (on.leaderless || on.state === 'pushed') continue;
+    const isMain = squad.leaderId === view.leaderId;
+    const main = view.units.find(({ id }) => id === view.leaderId);
+    const health = Math.min(healthOf(view, squad), isMain ? main.hp / main.stats.hp : 1);
+    const inPlace = own.some(({ id }) => id === on.siteId);
+    const go = (to) => near(on, to) > 0.4 && session.issue({ type: 'move', squadId: squad.id, to: { x: to.x, y: to.y } });
+    if (health < 0.45 || (inPlace && on.state === 'idle' && health < 0.85)) {
+      if (!inPlace && own.length > 0) go(own.reduce((best, site) => (near(site, on) < near(best, on) ? site : best)));
       continue;
     }
-    player.must({ type: 'leaveMap' });
+    const threat = foes.filter((foe) => !foe.boss && near(foe, on) < 5).sort((a, b) => near(a, on) - near(b, on))[0];
+    if (threat && !(isMain && health < 0.7)) { session.issue({ type: 'pursue', squadId: squad.id, targetId: threat.id }); continue; }
+    if (on.state === 'moving' && !on.pursuing) { taken.add(`${on.path.at(-1).x} ${on.path.at(-1).y}`); continue; }
+    if (isMain && !isNeeded) { if (base && on.siteId !== base.id) go(base); continue; }
+    const place = wanted.filter(({ x, y }) => !taken.has(`${x} ${y}`)).sort((a, b) => near(a, on) - near(b, on))[0];
+    // Nobody goes for the boss with wounds.
+    const target = place ?? (health >= 0.8 ? boss : own.find(({ type }) => type !== 'base') ?? base);
+    if (target) { taken.add(`${target.x} ${target.y}`); go(target); }
   }
+}
+
+function fight(session) {
+  const { game } = session;
+  const { battle } = sim.playerView(content, game);
+  if (battle.persuade > 30) session.issue({ type: 'persuade' });
+  if (!game.map?.battle) return;
+  const main = battle.fighters.find(({ id }) => id === game.leaderId);
+  if (main && main.hp < main.maxHp * 0.4) {
+    // Nothing is worth the leader's life: a card that heals, or away.
+    const cure = game.cards.find((cardId) => content.cards[cardId].battle.type === 'heal');
+    if (!cure || !session.issue({ type: 'playCard', cardId: cure }).ok) session.issue({ type: 'retreat' });
+    return;
+  }
+  const boss = battle.fighters.some(({ side, leader, id }) => side === 'right' && leader && game.map.battle.input.right.vital === id);
+  const { left } = game.map.contact;
+  // Only the boss's fall counts, so go for him; otherwise for the biggest threat.
+  session.issue({ type: 'setTactic', squadId: left, tactic: boss ? 'leader' : 'best' });
+  if (!boss || battle.round > 1) return;
+  for (const cardId of [...game.cards]) {
+    if (sim.activity(game) !== 'battle') return;
+    if (['attack', 'defence', 'action'].includes(content.cards[cardId].battle.type)) session.issue({ type: 'playCard', cardId });
+  }
+}
+
+/** Gives any legal order now and then, and sometimes a senseless one. Returns problems found. */
+export function fuzz(seed, steps = 2500) {
+  const rng = createRng(seed);
+  const session = begin({ seed, mode: seed % 3 === 0 ? 'campaign' : 'trial', difficulty: pick(rng, ['easy', 'normal', 'hard']), leaderType: pick(rng, Object.keys(content.leaders)), sex: pick(rng, ['m', 'f']) });
+  const { game } = session;
+  for (const id of Object.keys(content.items)) if (seed % 2 === 0 && randomInt(rng, 0, 2) === 0) game.items[id] = randomInt(rng, 1, 3);
+  session.start(structuredClone(game));
+  const live = session.game;
+  for (let i = 0; i < steps; i++) {
+    const now = sim.activity(live);
+    if (now === 'defeat') {
+      if (sim.legalCommands(content, live).length > 0) throw new Error('there is something to do after a defeat');
+      break;
+    }
+    if (now !== 'march' && now !== 'battle' || randomInt(rng, 0, 30) === 0) {
+      const legal = sim.legalCommands(content, live, 40);
+      if (legal.length === 0 && now !== 'march') throw new Error(`dead end in ${now}`);
+      for (const { type, examples } of legal) for (const example of examples) if (!sim.check(content, live, example).ok) throw new Error(`${type} example refused`);
+      if (legal.length > 0) {
+        const { type, examples } = pick(rng, legal);
+        const command = pick(rng, examples);
+        const { ok, reason } = session.issue(command);
+        if (!ok) throw new Error(`${type} was legal but gave ${reason}`);
+      }
+    }
+    if (randomInt(rng, 0, 40) === 0) {
+      const command = nonsense(rng, live);
+      const listed = sim.legalCommands(content, live, 1).some(({ type }) => type === command.type);
+      const result = session.issue(command);
+      if (result.ok && !listed) throw new Error(`${command.type} was accepted but not listed as legal in ${now}: ${JSON.stringify(command)}`);
+      if (!result.ok && !sim.REASONS[result.reason]) throw new Error(`unknown reason ${result.reason}`);
+    }
+    session.step();
+    session.takeEvents();
+    if (i % 250 === 0) {
+      const problems = sim.validateGame(content, JSON.parse(JSON.stringify(live)));
+      if (problems.length > 0) throw new Error(problems.join('; '));
+    }
+  }
+  return session;
+}
+
+const TYPES = ['startMap', 'leaveMap', 'deploy', 'move', 'pursue', 'stop', 'recall', 'hire', 'revive', 'buy', 'sell', 'useItem', 'setTactic', 'playCard', 'retreat', 'persuade', 'discardCard', 'createSquad', 'disbandSquad', 'placeUnit', 'removeUnit', 'setLeader', 'renameSquad', 'renameUnit', 'equip', 'promote', 'dismiss', 'dialogueNext', 'dialogueChoose', 'answer'];
+
+/** A random command with fields of the right kind, most of which make no sense. */
+function nonsense(rng, game) {
+  const some = (list) => (list.length > 0 && randomInt(rng, 0, 9) > 0 ? pick(rng, list) : pick(rng, ['nobody', null, undefined, 7]));
+  const units = [...Object.keys(game.units), ...Object.keys(game.map?.units ?? {})];
+  const items = [...Object.keys(game.items), ...Object.keys(content.items)];
+  return {
+    type: pick(rng, TYPES), unitId: some(units), squadId: some(Object.keys(game.squads)), targetId: some(Object.keys(game.map?.deployed ?? {})),
+    siteId: some([...Object.keys(game.map?.sites ?? {}), undefined]), itemId: some(items), cardId: some(Object.keys(content.cards)), classId: some(Object.keys(content.classes)),
+    mapId: some(Object.keys(content.maps)), tactic: some(['best', 'strong', 'weak', 'leader']), name: some(['Robin', '', 'x'.repeat(40)]),
+    row: randomInt(rng, -1, 2), col: randomInt(rng, -1, 3), count: randomInt(rng, 0, 3), answerId: some(['a', 'b', 'c']), choiceId: some(['sorry', 'why']),
+    to: pick(rng, [{ x: randomInt(rng, -2, 50), y: randomInt(rng, -2, 36) }, null, { x: 'a', y: 2 }]),
+  };
 }

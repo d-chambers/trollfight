@@ -8,33 +8,38 @@ const NEIGHBOURS = [
 
 /** @type {WeakMap<object, Object>} */
 const cache = new WeakMap();
+const SNOWY = ['snow', 'snow_forest', 'snow_hill', 'snow_peak'];
 
-/** Per-map lookup tables: terrain ids per tile, and percent speed per tile for each movement type. */
-function gridOf(content, mapId) {
-  const def = content.maps[mapId];
-  let grid = cache.get(def);
-  if (grid && grid.source === content.terrain) return grid;
+/**
+ * Terrain and speeds of a running map, by tile. `map` is `game.map`, or `{id}` for one untouched.
+ * A site is `town` ground, and a road is `snow_road` on snow. Broken walls are waste.
+ */
+function gridOf(content, map) {
+  const def = content.maps[map.id];
+  if (!cache.has(def)) cache.set(def, {});
+  const grids = cache.get(def);
+  const key = map.wallsBroken ? 'broken' : 'whole';
+  if (grids[key]?.source === content.terrain) return grids[key];
   const byChar = {};
   for (const terrain of Object.values(content.terrain)) byChar[terrain.char] = terrain;
   const ground = [];
-  const travel = [];
   for (let y = 0; y < def.height; y++) {
     for (let x = 0; x < def.width; x++) {
-      const terrain = byChar[def.terrain[y][x]];
-      const over = def.overlay[y][x];
-      ground.push(over === '=' ? content.terrain.bridge : terrain);
-      travel.push(over === '=' ? content.terrain.bridge : over === '#' ? content.terrain.road : terrain);
+      let terrain = byChar[def.terrain[y][x]];
+      if (def.overlay[y][x] === '#') terrain = content.terrain[SNOWY.includes(terrain.id) ? 'snow_road' : 'road'];
+      else if (terrain.id === 'wall' && map.wallsBroken) terrain = content.terrain.waste;
+      ground.push(terrain);
     }
   }
-  grid = { source: content.terrain, width: def.width, height: def.height, ground, travel, speeds: {}, fields: {} };
-  cache.set(def, grid);
-  return grid;
+  for (const site of def.sites) ground[site.y * def.width + site.x] = content.terrain.town;
+  grids[key] = { source: content.terrain, width: def.width, height: def.height, ground, speeds: {}, fields: {} };
+  return grids[key];
 }
 
-/** `stuck` above 0 lets a squad cross forbidden ground at that percent. */
+/** `stuck` above 0 lets a squad cross forbidden ground at that speed. */
 function speedsOf(grid, move, stuck = 0) {
   const key = `${move}${stuck}`;
-  grid.speeds[key] ??= grid.travel.map((terrain) => terrain.speed[move] || stuck);
+  grid.speeds[key] ??= grid.ground.map((terrain) => terrain.speed[move] || stuck);
   return grid.speeds[key];
 }
 
@@ -44,7 +49,7 @@ const inside = (grid, x, y) => x >= 0 && y >= 0 && x < grid.width && y < grid.he
  * Points straight away from `away`, stopping before `range` tiles where the ground cannot be entered.
  * @returns {{x: number, y: number}[]} empty when there is no room at all
  */
-export function pushPath(content, mapId, move, from, away, range) {
+export function pushPath(content, map, move, from, away, range) {
   let dx = from.x - away.x;
   let dy = from.y - away.y;
   const length = Math.sqrt(dx * dx + dy * dy);
@@ -53,21 +58,21 @@ export function pushPath(content, mapId, move, from, away, range) {
   let end = null;
   for (let gone = 0.25; gone <= range + 1e-9; gone += 0.25) {
     const next = { x: from.x + dx * gone, y: from.y + dy * gone };
-    if (speedAt(content, mapId, move, next) === 0) break;
+    if (speedAt(content, map, move, next) === 0) break;
     end = next;
   }
   return end ? [end] : [];
 }
 
-/** The terrain under a point, for defence and the battle backdrop. */
-export function terrainAt(content, mapId, point) {
-  const grid = gridOf(content, mapId);
+/** The terrain under a point. */
+export function terrainAt(content, map, point) {
+  const grid = gridOf(content, map);
   return grid.ground[Math.floor(point.y) * grid.width + Math.floor(point.x)];
 }
 
-/** Percent of normal speed at a point; 0 when impassable or off the map. */
-export function speedAt(content, mapId, move, point) {
-  const grid = gridOf(content, mapId);
+/** The terrain number at a point; 0 when impassable or off the map. */
+export function speedAt(content, map, move, point) {
+  const grid = gridOf(content, map);
   const x = Math.floor(point.x);
   const y = Math.floor(point.y);
   return inside(grid, x, y) ? speedsOf(grid, move)[y * grid.width + x] : 0;
@@ -78,7 +83,7 @@ function cutsCorner(speeds, width, x, y, dx, dy) {
   return dx !== 0 && dy !== 0 && (speeds[y * width + x + dx] === 0 || speeds[(y + dy) * width + x] === 0);
 }
 
-/** A* from a tile to a goal tile, or to every tile when `goal` is null. Costs are time in units of one tile at 100 percent speed. */
+/** A* from a tile to a goal tile, or to every tile when `goal` is null. Costs are tiles divided by terrain numbers; a squad needs cost / rules.map.pace hours. */
 function search(grid, speeds, startX, startY, goal) {
   const { width, height } = grid;
   const best = new Float64Array(width * height).fill(Infinity);
@@ -90,7 +95,7 @@ function search(grid, speeds, startX, startY, goal) {
     if (!goal) return 0;
     const dx = Math.abs(goal.x - x);
     const dy = Math.abs(goal.y - y);
-    return ((Math.max(dx, dy) + (SQRT2 - 1) * Math.min(dx, dy)) * 100) / fastest;
+    return (Math.max(dx, dy) + (SQRT2 - 1) * Math.min(dx, dy)) / fastest;
   };
   // Binary heap of [priority, serial, index]; the serial makes ties deterministic.
   const heap = [];
@@ -139,7 +144,7 @@ function search(grid, speeds, startX, startY, goal) {
       const next = ny * width + nx;
       if (done[next] || speeds[next] === 0 || cutsCorner(speeds, width, x, y, dx, dy)) continue;
       // Half the step is on each tile. A squad standing on blocked ground may still leave it.
-      const cost = best[index] + length * 50 * (1 / (speeds[index] || speeds[next]) + 1 / speeds[next]);
+      const cost = best[index] + (length / 2) * (1 / (speeds[index] || speeds[next]) + 1 / speeds[next]);
       if (cost < best[next]) {
         best[next] = cost;
         from[next] = index;
@@ -171,15 +176,15 @@ function trace(grid, from, index) {
 
 /**
  * Fastest route between two points for a movement type, or null.
- * `cost` is time in units of one tile at 100 percent speed. A squad already on forbidden ground, or one with
+ * `cost` is tiles divided by terrain numbers. A squad already on forbidden ground, or one with
  * `anywhere`, may cross forbidden tiles slowly, so that nobody is ever stranded.
  * @returns {{path: {x: number, y: number}[], cost: number}|null}
  */
-export function findPath(content, mapId, move, from, to, anywhere = false) {
-  const grid = gridOf(content, mapId);
+export function findPath(content, map, move, from, to, anywhere = false) {
+  const grid = gridOf(content, map);
   const goal = { x: Math.floor(to.x), y: Math.floor(to.y) };
   if (!inside(grid, goal.x, goal.y)) return null;
-  const stranded = anywhere || speedAt(content, mapId, move, from) === 0;
+  const stranded = anywhere || speedAt(content, map, move, from) === 0;
   const speeds = speedsOf(grid, move, stranded ? content.rules.map.stuckSpeed : 0);
   const goalIndex = goal.y * grid.width + goal.x;
   if (speeds[goalIndex] === 0) return null;
@@ -191,12 +196,12 @@ export function findPath(content, mapId, move, from, to, anywhere = false) {
   // End on the exact point asked for rather than the centre of its tile.
   if (path.length > 0) path[path.length - 1] = { x: to.x, y: to.y };
   else path.push({ x: to.x, y: to.y });
-  return { path, cost: pathCost(content, mapId, move, from, path) };
+  return { path, cost: pathCost(content, map, move, from, path) };
 }
 
 /** Time between the tiles of two points, crossing forbidden ground slowly. Cheap: each `to` is searched from once. */
-export function travelTime(content, mapId, move, from, to) {
-  const grid = gridOf(content, mapId);
+export function travelTime(content, map, move, from, to) {
+  const grid = gridOf(content, map);
   const tileOf = ({ x, y }) => Math.floor(y) * grid.width + Math.floor(x);
   const key = `${move} ${tileOf(to)}`;
   grid.fields[key] ??= search(grid, speedsOf(grid, move, content.rules.map.stuckSpeed), Math.floor(to.x), Math.floor(to.y), null).best;
@@ -204,8 +209,8 @@ export function travelTime(content, mapId, move, from, to) {
 }
 
 /** True when a squad can walk a whole path without entering a closed tile or brushing past a blocked corner. */
-export function isPassable(content, mapId, move, from, path) {
-  const grid = gridOf(content, mapId);
+export function isPassable(content, map, move, from, path) {
+  const grid = gridOf(content, map);
   const { width } = grid;
   const speeds = speedsOf(grid, move);
   let x = Math.floor(from.x);
@@ -231,8 +236,8 @@ export function isPassable(content, mapId, move, from, path) {
   return true;
 }
 
-/** Time to walk a path, in units of one tile at 100 percent speed, sampled the way squads move. */
-export function pathCost(content, mapId, move, from, path) {
+/** Time to walk a path, in tiles divided by terrain numbers, sampled the way squads move. */
+export function pathCost(content, map, move, from, path) {
   let cost = 0;
   let at = from;
   for (const point of path) {
@@ -241,7 +246,7 @@ export function pathCost(content, mapId, move, from, path) {
     for (let i = 0; i < samples; i++) {
       const t = (i + 0.5) / samples;
       const here = { x: at.x + (point.x - at.x) * t, y: at.y + (point.y - at.y) * t };
-      cost += ((length / samples) * 100) / (speedAt(content, mapId, move, here) || content.rules.map.stuckSpeed);
+      cost += length / samples / (speedAt(content, map, move, here) || content.rules.map.stuckSpeed);
     }
     at = point;
   }

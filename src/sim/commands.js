@@ -1,43 +1,41 @@
 // Every command the player can give. A plan returns a reason why not, or a function that does it,
-// so `check` and `issue` can never disagree.
+// so `check` and `issue` can never disagree. Fields and rules: docs/GDD.md section 10.
 
-import { changeTactic, playCard, retreatFrom } from './battle.js';
-import { isHandTooFull, planGiveUpCard } from './cards.js';
-import { reportBattle } from './contact.js';
+import { changeTactic, isCardUseless, persuade, playCard, retreatFrom } from './battle.js';
+import { persuasionNow, reportBattle } from './contact.js';
 import { planChoose, planNext } from './dialogue.js';
-import { endPursuit, halt, leaveMap, place, siteCentre, setOff, siteDef, startMap, recall } from './mapstate.js';
+import { halt, homeBase, isVisible, leaveMap, place, recall, setOff, siteCentre, startMap, stopPursuit } from './mapstate.js';
 import { finishBattle } from './march.js';
 import { planAnswer } from './newgame.js';
-import { distance, findPath, pathCost } from './path.js';
-import { planBuy, planHire, planRevive, planSell, planUseItem } from './shop.js';
-import { costOf, dismissUnit, paceOf, planCreateSquad, planDisband, planPlace, planRemove, planSetLeader, squadInfo } from './squads.js';
-import { changeGold, changeItem, emit, livingArmy, squadHolding } from './state.js';
-import { clampHp, fits, promote, promotions, TACTICS } from './units.js';
+import { findPath } from './path.js';
+import { costOf, moveOf, planCreateSquad, planDisband, planDismiss, planPlace, planRemove, planSetLeader, squadInfo } from './squads.js';
+import { changeGold, changeItem, hasRoomFor, playerSquads } from './state.js';
+import { planBuy, planHire, planRevive, planSell, planUseItem } from './trade.js';
+import { changeClass, isArmyFull, promotions, TACTICS } from './units.js';
 
 const MAX_NAME = 20;
 const ARMY = ['march', 'camp'];
+const plain = (run) => (content, game) => () => run(content, game);
 
 /** Type to where it is legal and how it is planned. */
 export const COMMANDS = {
   startMap: { where: ['camp'], plan: planStartMap },
-  leaveMap: { where: ['victory'], plan: (content, game) => () => leaveMap(content, game) },
+  leaveMap: { where: ['march', 'victory'], plan: (content, game) => (game.map.status === 'won' || game.map.revisit ? () => leaveMap(content, game) : 'not_won') },
   deploy: { where: ['march'], plan: planDeploy },
   move: { where: ['march'], plan: planMove },
   pursue: { where: ['march'], plan: planPursue },
   stop: { where: ['march'], plan: planStop },
   recall: { where: ['march'], plan: planRecall },
+  hire: { where: ['march'], plan: planHire },
+  revive: { where: ['march'], plan: planRevive },
+  buy: { where: ['march'], plan: planBuy },
+  sell: { where: ['march'], plan: planSell },
   useItem: { where: ARMY, plan: planUseItem },
-  revive: { where: ['march', 'camp'], plan: planRevive },
-  buy: { where: ARMY, plan: planBuy },
-  sell: { where: ARMY, plan: planSell },
-  hire: { where: ARMY, plan: planHire },
   setTactic: { where: ['march', 'battle', 'camp'], plan: planSetTactic },
   playCard: { where: ['battle'], plan: planPlayCard },
-  giveUpCard: { where: ['march', 'battle', 'camp'], plan: planGiveUpCard },
-  retreat: { where: ['battle'], plan: planRetreat },
-  dialogueNext: { where: ['dialogue'], plan: planNext },
-  dialogueChoose: { where: ['dialogue'], plan: planChoose },
-  answer: { where: ['questionnaire'], plan: planAnswer },
+  retreat: { where: ['battle'], plan: plain((content, game) => inBattle(content, game, (battle) => retreatFrom(battle, 'left'))) },
+  persuade: { where: ['battle'], plan: planPersuade },
+  discardCard: { where: [...ARMY, 'battle'], plan: planDiscard },
   createSquad: { where: ARMY, plan: planCreateSquad },
   disbandSquad: { where: ARMY, plan: planDisband },
   placeUnit: { where: ARMY, plan: planPlace },
@@ -48,6 +46,9 @@ export const COMMANDS = {
   equip: { where: ARMY, plan: planEquip },
   promote: { where: ARMY, plan: planPromote },
   dismiss: { where: ARMY, plan: planDismiss },
+  dialogueNext: { where: ['dialogue'], plan: planNext },
+  dialogueChoose: { where: ['dialogue'], plan: planChoose },
+  answer: { where: ['questionnaire'], plan: planAnswer },
 };
 
 // ---------------------------------------------------------------- the map
@@ -58,29 +59,30 @@ function planStartMap(content, game, { mapId }) {
   return () => startMap(content, game, mapId);
 }
 
-/** A player squad on the map that can take orders, or the reason there is none. */
+/** A player's squad on the map that can take orders, or the reason there is none. */
 function commandable(game, squadId) {
   if (!game.squads[squadId]) return game.map.squads[squadId] ? 'not_yours' : 'not_found';
   const squad = game.map.deployed[squadId];
   if (!squad) return 'squad_not_deployed';
-  return squad.state === 'pushed' || squad.routed ? 'squad_busy' : squad;
+  if (squad.leaderless) return 'squad_leaderless';
+  return squad.state === 'pushed' ? 'squad_busy' : squad;
 }
 
-function planDeploy(content, game, { squadId, siteId }) {
+function planDeploy(content, game, { squadId }) {
   const { map } = game;
   const squad = game.squads[squadId];
   if (!squad) return map.squads[squadId] ? 'not_yours' : 'not_found';
-  if (!map.sites[siteId]) return 'not_found';
   if (map.deployed[squadId]) return 'squad_deployed';
-  if (siteDef(content, map.id, siteId).type !== 'base' || map.sites[siteId].owner !== 'player') return 'not_at_site';
+  const base = homeBase(content, game);
+  if (!base) return 'no_base';
   const { problems } = squadInfo(content, game, squadId);
   if (problems.length > 0) return problems[0];
-  if (Object.values(map.deployed).filter((entry) => entry.side === 'player').length >= content.rules.maxDeployed) return 'too_many_deployed';
+  if (playerSquads(game).length >= content.rules.maxDeployed) return 'too_many_deployed';
   const cost = costOf(content, game, squad);
   if (game.gold < cost) return 'not_enough_gold';
   return () => {
-    changeGold(game, -cost);
-    place(content, game, squadId, 'player', siteCentre(content, map.id, siteId), null);
+    changeGold(content, game, -cost, { cause: 'deployed' });
+    place(content, game, squadId, 'player', siteCentre(content, map.id, base.id));
   };
 }
 
@@ -89,55 +91,37 @@ const isPoint = (point) => Number.isFinite(point?.x) && Number.isFinite(point?.y
 /** A plan that `check` can describe: the way and the hours it takes. */
 const withRoute = (route, apply) => Object.assign(apply, { route });
 
-function planMove(content, game, { squadId, to, append = false }) {
+function planMove(content, game, { squadId, to }) {
   const squad = commandable(game, squadId);
   if (typeof squad === 'string') return squad;
   if (!isPoint(to)) return 'bad_value';
-  const target = { x: to.x, y: to.y };
-  const route = append && squad.path.length > 0 ? longerPath(content, game, squad, target) : previewPath(content, game, squadId, target);
+  const route = previewPath(content, game, squadId, { x: to.x, y: to.y });
   if (!route) return 'unreachable';
   return withRoute(route, () => {
-    endPursuit(squad);
+    if (squad.pursuing) stopPursuit(game, squad);
     setOff(squad, route.path);
   });
 }
 
-/** The way a squad is going already, and from its end on to a further point; or null. */
-function longerPath(content, game, squad, target) {
-  const { move, speed } = paceOf(content, game, game.squads[squad.id]);
-  const found = findPath(content, game.map.id, move, squad.path.at(-1), target);
-  if (!found) return null;
-  const path = [...squad.path, ...found.path];
-  return { path, hours: pathCost(content, game.map.id, move, squad, path) / speed };
-}
-
-/** Follows an enemy squad until it is gone, and then takes the place where it stands now, unless the player holds that. */
 function planPursue(content, game, { squadId, targetId }) {
   const squad = commandable(game, squadId);
   if (typeof squad === 'string') return squad;
-  const target = game.map.deployed[targetId];
-  if (!target) return 'not_found';
-  if (target.side === 'player') return 'bad_value';
+  if (game.map.deployed[targetId]?.side !== 'enemy' || !isVisible(content, game, targetId)) return 'not_found';
   const route = previewPath(content, game, squadId, targetId);
   if (!route) return 'unreachable';
-  const { siteId } = target;
-  const isPost = siteId && target.state === 'idle' && game.map.sites[siteId].owner !== 'player' && siteDef(content, game.map.id, siteId).type !== 'hidden';
-  const errand = isPost ? { takes: siteId } : {};
-  return withRoute({ ...route, ...errand }, () => {
-    endPursuit(squad);
-    Object.assign(squad, { pursuing: targetId, ...errand });
+  return withRoute(route, () => {
+    squad.pursuing = targetId;
     setOff(squad, route.path);
   });
 }
 
-/** The route a squad would take to a point, or to where the squad with that id is now, and the hours it needs; or null. */
+/** The route a squad would take to a point, or to where a visible squad is now, and the hours it needs; or null. */
 export function previewPath(content, game, squadId, to) {
   const squad = game.map?.deployed[squadId];
-  const target = typeof to === 'string' ? game.map?.deployed[to] : to;
+  const target = typeof to !== 'string' ? to : isVisible(content, game, to) ? game.map.deployed[to] : null;
   if (!squad || !game.squads[squadId] || !isPoint(target)) return null;
-  const { move, speed } = paceOf(content, game, game.squads[squadId]);
-  const found = findPath(content, game.map.id, move, squad, target);
-  return found && { path: found.path, hours: found.cost / speed };
+  const found = findPath(content, game.map, moveOf(content, game, game.squads[squadId]), squad, target);
+  return found && { path: found.path, hours: found.cost / content.rules.map.pace };
 }
 
 function planStop(content, game, { squadId }) {
@@ -145,7 +129,7 @@ function planStop(content, game, { squadId }) {
   if (typeof squad === 'string') return squad;
   if (squad.path.length === 0 && !squad.pursuing) return 'no_effect';
   return () => {
-    endPursuit(squad);
+    if (squad.pursuing) stopPursuit(game, squad);
     halt(squad);
   };
 }
@@ -153,12 +137,9 @@ function planStop(content, game, { squadId }) {
 function planRecall(content, game, { squadId }) {
   const squad = commandable(game, squadId);
   if (typeof squad === 'string') return squad;
-  const { map } = game;
-  const onBase = Object.keys(map.sites).some((id) => map.sites[id].owner === 'player'
-    && siteDef(content, map.id, id).type === 'base'
-    && distance(squad, siteCentre(content, map.id, id)) <= content.rules.map.captureRadius);
-  if (!onBase) return 'not_at_site';
-  return () => recall(content, game, squadId, 'ordered');
+  const base = homeBase(content, game);
+  if (!base) return 'no_base';
+  return squad.siteId === base.id ? () => recall(content, game, squadId, 'ordered') : 'not_at_site';
 }
 
 // ---------------------------------------------------------------- battle
@@ -170,7 +151,7 @@ function planSetTactic(content, game, { squadId, tactic }) {
   if (squad.tactic === tactic) return 'no_effect';
   return () => {
     squad.tactic = tactic;
-    if (game.map?.battle && game.map.contact.left === squadId) inBattle(content, game, (battle) => changeTactic(battle, 'left', tactic));
+    if (game.map?.contact?.left === squadId) inBattle(content, game, (battle) => changeTactic(battle, 'left', tactic));
   };
 }
 
@@ -183,22 +164,33 @@ function inBattle(content, game, change) {
   if (battle.result) finishBattle(content, game);
 }
 
+const withoutCard = (cards, cardId) => cards.filter((_, index) => index !== cards.indexOf(cardId));
+
 function planPlayCard(content, game, { cardId }) {
   if (!content.cards[cardId]) return 'not_found';
-  if (game.map.battle.cardsPlayed.length >= content.rules.cardsPerBattle) return 'card_already_played';
   if (!game.cards.includes(cardId)) return 'not_enough_items';
-  if (isHandTooFull(content, game)) return 'hand_full';
+  if (isCardUseless(content, game.map.battle, 'left', cardId)) return 'no_effect';
   return () => {
-    game.cards = game.cards.filter((id) => id !== cardId);
+    game.cards = withoutCard(game.cards, cardId);
     inBattle(content, game, (battle) => playCard(content, battle, 'left', cardId));
   };
 }
 
-function planRetreat(content, game) {
+function planDiscard(content, game, { cardId }) {
+  if (!content.cards[cardId]) return 'not_found';
+  if (!game.cards.includes(cardId)) return 'not_enough_items';
+  return () => { game.cards = withoutCard(game.cards, cardId); };
+}
+
+function planPersuade(content, game) {
   const { battle } = game.map;
-  // The first round has to be fought.
-  if (!battle.input.left.canRetreat || battle.round < 2) return 'cannot_retreat';
-  return () => inBattle(content, game, () => retreatFrom(content, battle, 'left'));
+  if (!battle.input.wild) return 'not_wild';
+  if (battle.persuaded) return 'already_tried';
+  if (isArmyFull(content, game)) return 'army_full';
+  return () => {
+    const percent = persuasionNow(content, game);
+    inBattle(content, game, () => persuade(battle, battle.input.right.leaderId, percent));
+  };
 }
 
 // ---------------------------------------------------------------- the army
@@ -207,60 +199,65 @@ function planRename(game, thing, name) {
   if (!thing) return 'not_found';
   const text = typeof name === 'string' ? name.trim() : '';
   if (text.length === 0 || text.length > MAX_NAME) return 'bad_value';
+  if (text === thing.name) return 'no_effect';
   return () => {
     thing.name = text;
-    if (thing === game.units[game.leaderId]) game.leaderName = text; // What everybody calls them in conversation.
+    if (thing.character === 'leader') game.leaderName = text; // What everybody calls them in conversation.
   };
 }
 
-function planEquip(content, game, { unitId, slot, itemId }) {
+/** One piece each. The undead and beasts wear them too. */
+function planEquip(content, game, { unitId, itemId }) {
   const unit = game.units[unitId];
   if (!unit) return 'not_found';
-  if (squadIsOut(game, unitId)) return 'squad_deployed';
-  const worn = unit.equip[slot];
-  if (itemId === null) {
-    if (!worn) return 'no_effect';
-  } else {
+  if (unit.equip === itemId) return 'no_effect';
+  if (itemId !== null) {
     if (!content.items[itemId]) return 'not_found';
-    if (!fits(content, unit, slot, content.items[itemId])) return 'cannot_equip';
-    if (worn === itemId) return 'no_effect';
+    if (content.items[itemId].type !== 'equipment') return 'wrong_target';
     if (!game.items[itemId]) return 'not_enough_items';
   }
+  // The last one of a kind leaves its place in the bag to the piece that comes off.
+  if (unit.equip && !hasRoomFor(content, game, unit.equip) && game.items[itemId] !== 1) return 'bag_full';
   return () => {
-    if (worn) changeItem(game, worn, 1);
-    delete unit.equip[slot];
-    if (itemId !== null) {
-      changeItem(game, itemId, -1);
-      unit.equip[slot] = itemId;
-    }
-    clampHp(content, unit);
+    const worn = unit.equip;
+    if (itemId !== null) changeItem(content, game, itemId, -1);
+    if (worn) changeItem(content, game, worn, 1);
+    unit.equip = itemId;
   };
 }
-
-const squadIsOut = (game, unitId) => Boolean(game.map?.deployed[squadHolding(game, unitId)?.id]);
 
 function planPromote(content, game, { unitId, classId }) {
   const unit = game.units[unitId];
   if (!unit) return 'not_found';
-  if (unit.hp <= 0) return 'unit_dead';
-  if (squadIsOut(game, unitId)) return 'squad_deployed';
+  if (unit.dead) return 'unit_dead';
   const option = promotions(content, game, unitId).find((entry) => entry.classId === classId);
   if (!option) return 'not_found';
-  return option.ok ? () => promote(content, game, unit, classId) : 'requirements_not_met';
+  if (!option.ok) return 'requirements_not_met';
+  const leads = Object.values(game.squads).some(({ leaderId }) => leaderId === unitId);
+  if (leads && !content.classes[classId].canLead) return 'cannot_lead';
+  return () => changeClass(content, game, unit, classId);
 }
 
-function planDismiss(content, game, { unitId }) {
-  const unit = game.units[unitId];
-  if (!unit) return 'not_found';
-  if (unitId === game.leaderId || content.characters[unit.character]?.essential) return 'leader_required';
-  if (squadIsOut(game, unitId)) return 'squad_deployed';
-  const squad = squadHolding(game, unitId);
-  if (squad?.leaderId === unitId && squad.members.length > 1) return 'needs_leader';
-  return () => {
-    const { map } = game;
-    const living = livingArmy(game).length;
-    // Sending trolls home is no loss, so the share of the army still alive stays as it was. Hired ones beyond it do not count.
-    if (map && unit.hp > 0 && living <= map.army) map.army = Math.max(1, (map.army * (living - 1)) / living);
-    dismissUnit(content, game, unitId);
-  };
+// ---------------------------------------------------------------- checking and doing
+
+/** @param {import('../core/types.js').GameState} game @returns {import('../core/types.js').Activity} */
+export function activity(game) {
+  if (game.dialogue) return 'dialogue';
+  if (game.leaderType === null) return 'questionnaire';
+  if (game.map?.battle) return 'battle';
+  if (game.map) return { running: 'march', won: 'victory', lost: 'defeat' }[game.map.status];
+  return 'camp';
+}
+
+/** A reason why not, or a function that carries the command out. */
+export function plan(content, game, command) {
+  const entry = COMMANDS[command.type];
+  if (!entry) throw new Error(`Unknown command type: ${command.type}`);
+  return entry.where.includes(activity(game)) ? entry.plan(content, game, command) : 'wrong_activity';
+}
+
+/** For `move` and `pursue` the answer also has the `path` and the `hours` it takes. @returns {import('../core/types.js').CommandResult} */
+export function check(content, game, command) {
+  const planned = plan(content, game, command);
+  return typeof planned === 'string' ? { ok: false, reason: planned } : { ok: true, ...planned.route };
 }
