@@ -1,6 +1,7 @@
 // Stages 1 to 9: the numbers that must not drift, and what happens at the places that matter, played through the real rules.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { applyEffects } from '../../src/sim/script.js';
 import { content, mainSquad, sim } from '../sim/helpers.js';
 
 const STAGES = Object.keys(content.maps).filter((id) => /^stage0[1-9]$/.test(id));
@@ -165,4 +166,35 @@ test('the wicked censer is offered to a doubtful name, and Tobit takes it for th
   visit.at(tobit, 'yes');
   assert.ok(visit.has('horse_idol') && !visit.has('wicked_censer') && visit.game.flags.censer_given);
   assert.ok(!new Visit('stage04', { reputation: 80 }).at(held, 'yes').has('wicked_censer'));
+});
+
+test('people speak sense whatever the order in which places are freed', () => {
+  assert.deepEqual(new Visit('stage05').at('fernlea').at('merehithe', 'no').heard, ['stage05_lorcan_fernlea', 'stage05_lorcan_merehithe']);
+  assert.deepEqual(new Visit('stage05').at('merehithe', 'no').at('fernlea').heard, ['stage05_lorcan_stranger', 'stage05_lorcan_again']);
+  assert.deepEqual(new Visit('stage09', { reputation: 20 }).at('sword_house').heard, ['stage09_not_worthy']);
+  assert.deepEqual(new Visit('stage09').at('sword_house').heard, ['stage09_dawnbringer']);
+});
+
+test('Halvard says why he will not follow a bad name, and only speaks of Kestrin as absent when he is', () => {
+  const { onBeaten } = content.maps.stage03.enemies.find(({ id }) => id === 'halvard');
+  const said = (reputation, withKestrin) => {
+    const { game } = new Visit('stage03', { reputation });
+    if (withKestrin) applyEffects(content, game, content.story.scenes.stage03_kestrin_plume.nodes.a.choices.find(({ id }) => id === 'yes').effects);
+    Object.assign(game, { reputation, dialogueQueue: [] });
+    applyEffects(content, game, onBeaten);
+    return game.dialogueQueue.map(({ sceneId }) => sceneId);
+  };
+  assert.deepEqual([said(50, true), said(49, true), said(80, false)], [['stage03_halvard_yields'], ['stage03_halvard_refuses'], ['stage03_halvard_falls']]);
+});
+
+test('a victory foretells only what is still to come', () => {
+  const told = (id, mapsWon) => {
+    const { game } = new Visit('stage05');
+    Object.assign(game, { mapsWon, dialogueQueue: [{ sceneId: id, squadId: null }] });
+    const texts = [];
+    sim.step(content, game);
+    while (sim.activity(game) === 'dialogue') { texts.push(sim.dialogueView(content, game).line?.text); sim.issue(content, game, { type: 'dialogueNext' }); }
+    return texts.length;
+  };
+  for (const [scene, later] of [['stage14_won', 'stage17'], ['cloudmoor_won', 'stormrest']]) assert.equal(told(scene, []) - told(scene, [later]), 1, scene);
 });

@@ -35,7 +35,7 @@ export const scenes = [
     { id: 'no', text: 'Too much.', lines: [['baruk', 'It is a lot of cow. I am in no hurry. Come back when the war has moved on. I shall be cheaper then.']] },
   ]),
   ask('stage07_baruk_cheap', [
-    ['baruk', 'You again. The war has moved on, and the girls are getting fat. Nobody is hiring.'],
+    ['baruk', 'Baruk, if you have forgotten, or never asked. I tame beasts. The war has moved on, these two are getting fat, and nobody is hiring.'],
     ['baruk', 'Five thousand. That is not a price, that is the hay. Say yes, before Knife eats the inn.'],
   ], [
     hire(5000, 'Pay 5,000.', [['baruk', 'Good. I would have come for three. Do not tell the girls.']]),
@@ -87,7 +87,7 @@ export const scenes = [
     { id: 'no', text: 'No. I think he is alive.', effects: [{ type: 'flag', flag: 'stage07_key', value: true }, { type: 'item', itemId: 'glory_key', count: 1 }], lines: [
       ['nan_tilly', 'Sit down. Oh, sit down. I carried him out under the washing. Sir Garrick\'s wife took him over the hills. Her own boy was the same age. I never heard which of them lived.'],
       ['nan_tilly', 'He will be a grown man. He will not believe that he is anybody. Show him this. The Key of Averne. The king hung it over the cradle. There is no lock that it fits. It only fits him.']] },
-  ]),
+  ], { music: 'sorrow' }),
   talk('stage07_tilly_and_prince', [
     ['nan_tilly', 'Let me look at him. Do not tell me. I should know that chin anywhere. It was always in the porridge.'],
     ['tristam', 'They tell me that I owe you my life, madam.'],

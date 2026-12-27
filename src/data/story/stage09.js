@@ -34,9 +34,9 @@ export const scenes = [
     [null, 'You give the order that evening, on every island: whoever hunts the sea people will hang, whoever he is. In the morning there are heads in the harbour, watching. They do not come closer. But they stay.'],
     ['osmer', 'I have nothing clever to say, {leader}. She was wrong to serve them. I only wish that it had been harder to see why she did.'],
     ['osmer', 'Beyond this sea lie the Vale of Three Rivers, and Drowned Carrow. Both of them on dry land, I am happy to say. More or less.'],
-  ], { music: 'victory' }),
+  ], { music: 'sorrow' }),
   ask('stage09_medlar', [
-    ['witch_medlar', 'You have been talking to my sister. I can see it in your ears. They are still red. What will you have? I know about stones, about ravens, and about the bath.'],
+    ['witch_medlar', 'Come in, whoever you are. If my sister Damson sent you, your ears will still be red. What will you have? I know about stones, about ravens, and about the bath.'],
   ], [
     { id: 'stones', text: 'The rings of stones.', next: 'stones' },
     { id: 'ravens', text: 'The ravens.', next: 'ravens' },
@@ -52,7 +52,7 @@ export const scenes = [
       ['witch_medlar', 'It is always the same story, dear. Watch for the clever man. Anything else?']], answers: [
       { id: 'stones', text: 'And the rings of stones?', next: 'stones' }, { id: 'bath', text: 'And the bath?', next: 'bath' }, { id: 'none', text: 'That is all.' }] },
     bath: { lines: [
-      ['witch_medlar', 'Damson told you that it was me on the ladder. It was not. I was holding the ladder. She was on it, and it was raining, and the king had only gone in to wash the dog.'],
+      ['witch_medlar', 'Damson tells everybody that it was me on the ladder. It was not. I was holding the ladder. She was on it, and it was raining, and the king had only gone in to wash the dog.'],
       ['witch_medlar', 'It was a lovely dog. Anything else?']], answers: [
       { id: 'stones', text: 'The rings of stones?', next: 'stones' }, { id: 'ravens', text: 'The ravens?', next: 'ravens' }, { id: 'none', text: 'That is all.' }] } } }),
 ];

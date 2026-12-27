@@ -57,7 +57,7 @@ export const scenes = [
     [null, '"Solid gold, for a cup nobody should drink from. I will not take coin. There is a book of black hymns in the temple in the middle of the land. I have a buyer who does not haggle."'],
     [null, '"The priest will say no. Priests do. That part I leave to you."'],
   ]),
-  { id: 'stage18_priest', start: 'a', nodes: {
+  { id: 'stage18_priest', start: 'a', music: 'sorrow', nodes: {
     a: { lines: lines([
       [null, 'The priest knows what you have come for. He stands in front of a small iron door.'],
       [null, '"The Black Psalter was written in praise of the thing that sleeps under the north. Every hymn in it is an invitation. While I live, it stays here."'],
@@ -132,7 +132,7 @@ export const scenes = [
     [null, '"For you," says the eldest. "A Black Lotus. It heals or it kills. We thought you would only ever use it to heal."'],
   ]),
   talk('stage18_gift_idol', [
-    [null, '"You did well by us," say the masters of Hammerby. "Mostly." They give you an old idol with the head of a horse. "It keeps off bad spirits. Mostly."'],
+    [null, '"You did well by us," say the masters of Hammerby. "Mostly." They give you an old idol, half a man and half a horse. "It keeps off bad spirits. Mostly."'],
   ]),
   talk('stage18_gift_scales', [
     [null, 'The masters of Hammerby cannot agree about you. They have argued since breakfast.'],

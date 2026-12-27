@@ -18,26 +18,26 @@ export const scenes = [
   talk('stage17_corvane_meets', [
     ['corvane', 'They have sent me the small ones. Is your leader afraid of heights?'],
     ['corvane', 'You killed me once, on an island, and here I am. Think about that while you climb.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   talk('stage17_corvane_and_leader', [
     ['corvane', '{leader}. I have looked forward to this. That was only armour you broke, last time. I have better armour now.'],
     ['leader', 'Is there anybody left inside it?'],
     ['corvane', 'My mother asks me that as well. She cries when she does. Malvern says that it will pass.'],
     ['corvane', 'Look over the edge. Do you see that patch of green? That is your country. It is just about the right size.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   talk('stage17_corvane_and_rosalind', [
     ['rosalind_hask', 'Corvane! It is Rosalind. We stole pears together. You cut your hand on the wall, and you told your mother that it was the cat.'],
     ['corvane', 'There was a boy like that. He was afraid of the dark. The old man took it away, the being afraid. It did hurt. Afterwards nothing did.'],
     ['rosalind_hask', 'Then he took too much. Take off that helmet and look at me.'],
     ['corvane', 'There is nothing under the helmet, Rosalind. I looked.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   talk('stage17_corvane_and_tristam', [
     ['corvane', 'The little prince of Averne. We ought to understand each other. We are both what was left over from that night.'],
     ['tristam', 'Your mother had mine killed.'],
     ['corvane', 'Yes. I was six. I had wanted a pony for my birthday, and I got your country. Is it not a pity? We might have shared the pony.'],
     ['tristam', 'I have thought about you often. I believed that I would hate you more.'],
     ['corvane', 'Hate is warm. Do hold on to it. You will need something on the way down.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   ask('stage17_dray', [
     [null, 'Vesna is not looking at the fallen armour. She has heard something under the floor, and is already running. By the time you catch up she has opened the third door.'],
     ['vesna', 'Casimir.'],

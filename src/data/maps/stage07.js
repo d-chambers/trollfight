@@ -8,6 +8,7 @@ const all = (...of) => ({ type: 'all', of });
 const when = (test, then, other) => ({ type: 'when', if: test, then, ...(other && { else: other }) });
 const cleared = { type: 'cleared' };
 const first = (name, sceneId) => when(not(flag(name)), [mark(name), talk(sceneId)]);
+const baruk = when(not(flag('stage07_baruk_hired')), [when(cleared, [talk('stage07_baruk_cheap')], [talk('stage07_baruk')])]);
 
 export const stage07 = {
   id: 'stage07',
@@ -121,8 +122,7 @@ export const stage07 = {
       textAfter: 'We say the prayer for travellers still. Is that wrong? Nobody has come to correct us.' },
     { id: 'drovers_keep', name: 'Drover\'s Keep', type: 'town', x: 45, y: 26, owner: 'enemy', population: 10880, morale: 54, favour: 79, walled: true,
       text: 'We raise dragons here, or they raise us. If those walls trouble you, talk to the monks on the little island south-west of here. They worked in the quarries once, and they have kept the powder dry.',
-      onFree: [when(not(flag('stage07_baruk_hired')), [talk('stage07_baruk')])],
-      onVisit: [when(not(flag('stage07_baruk_hired')), [when(cleared, [talk('stage07_baruk_cheap')], [talk('stage07_baruk')])])],
+      onFree: [baruk], onVisit: [baruk],
       textAfter: 'There is less work for dragons, in peace. One of them has taken up thatching. It is not going well.' },
     { id: 'canons_cross', name: 'Canon\'s Cross', type: 'town', x: 42, y: 15, owner: 'enemy', population: 10946, morale: 66, favour: 35,
       text: 'General Dray comes to our services, and stands at the back. He told the bishop that he serves the Empress, not her sorcerer. The bishop has been very nervous ever since.',

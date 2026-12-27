@@ -33,7 +33,7 @@ export const scenes = [
       ['azgarth', 'There. How light you are, all at once. That was your soul, I expect. You will not miss it. I do not.']] },
     { id: 'no', text: 'No. Lie down and die.', effects: [reputation(5), alignment(5)], lines: [
       ['azgarth', 'Ah. A pity. So there was somebody in there, after all... How interesting...']] },
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   talk('underhall_won', [
     [null, 'It has become quiet in the Underhall. One after another, small lights are lit along the northern shore, where nobody lives.'],
     ['osmer', 'Let us go up, {leader}. I should like to see a cow.'],

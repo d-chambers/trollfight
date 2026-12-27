@@ -23,7 +23,7 @@ export const scenes = [
     ['tristam', 'I have watched you all this time to see whether you would become like them. I am ashamed of that. You had a right to know it.'],
     [null, 'It is a plain bracelet, worn thin. The queen of Averne had it on her arm when she held the door shut, so that her son could be carried out.'],
     ['tristam', 'The third treasure of the kings. You take it. I would only look at it.'],
-  ]),
+  ], { music: 'sorrow' }),
   talk('stage21_lady', [
     [null, 'The people of Quarrel Green carry out a lady of ivory, as tall as a child. She has been carved with great patience, and she looks as though she had some left.'],
     [null, '"We could not agree who should keep her," they say. "It was easier to agree on you."'],

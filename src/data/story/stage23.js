@@ -19,10 +19,10 @@ export const scenes = [
     ['rosalind_hask', 'You taught me to stand between the strong and the weak. I only did it. Come away with us. Please.'],
     ['edmund_hask', 'I taught you, and I did not do it. One of us should have been brave, and I am very glad that it was you.'],
     ['edmund_hask', 'But a soldier who walks away at the end has only been waiting for his chance. Guard your left, Rosalind. You always forget it.'],
-  ], { music: 'boss' }),
+  ], { music: 'sorrow' }),
   talk('stage23_won', [
     ['edmund_hask', 'Good. That is enough now. Tell my men to go home. Say that it is an order. It is the last one.'],
     ['edmund_hask', 'She is at Ravenhold, and she is not alone. Whatever answers you up there, with her voice, be quick. She would have thanked you.'],
     [null, 'The bells of Dorne ring for him all night, and your army does not stop them. In the morning the road to Ravenhold is white, and there is no mark on it.'],
-  ], { music: 'victory' }),
+  ], { music: 'sorrow' }),
 ];

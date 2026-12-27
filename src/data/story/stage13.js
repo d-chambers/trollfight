@@ -29,7 +29,7 @@ export const scenes = [
     { id: 'no', text: 'No pupils of his.', effects: [reputation(-5)], lines: [
       ['selwyn_marsh', 'No. I understand. I should say the same, in your place. Thank you for the bell, all the same.'],
       [null, 'He goes out into the sun, slowly, with the daisy. Nobody sees him again.']] },
-  ]),
+  ], { music: 'sorrow' }),
   talk('stage13_silvane_meets', [
     ['silvane', 'Do not touch the walls, please. They are older than you, and better made.'],
     ['silvane', 'I am quite close to something, and people keep coming in with swords. You have good bones, all of you. I shall try to keep them in order.'],
@@ -50,7 +50,7 @@ export const scenes = [
     ['silvane', 'I can be mended. It is quite simple, somebody only has to... no, not that hand...'],
     [null, 'All over the bay the golems stop where they stand. The tide comes in around their knees.'],
     ['osmer', 'I looked for my two books\' place on the shelf. It is still there, with a gap. I cannot decide whether that is sad.'],
-    ['aldous_fenn', 'Marrowick next. Bring the books, Osmer. The Baron is said to have a library that he has never opened.'],
+    ['aldous_fenn', 'Take them to Marrowick, Osmer. They say that there is a library in the Baron\'s house which he never opened.'],
   ], { music: 'victory' }),
   talk('stage13_medal', [
     [null, 'The master founder waits at the quay with something in a cloth. "The divers found it in the harbour master\'s house. It is not bronze, so it is no business of ours."'],

@@ -25,7 +25,7 @@ export const scenes = [
   ], [
     { id: 'yes', text: 'Let her speak.', next: 'sure' },
     { id: 'no', text: 'No. It ends here.', effects: slain, lines: [['morwen_thistle', 'Oh. Well. Somebody ought to water the roses.'], ...end] },
-  ], { music: 'boss', more: { sure: { lines: [
+  ], { music: 'sorrow', more: { sure: { lines: [
     ['morwen_thistle', 'Let me stay. I will keep to my garden. No more legs, I swear. I shall make medicines, or jam. People can hate me as much as they like. They have a right to.'],
     [null, 'A woman with a scythe is looking at you. "My brother was in that field," she says. Do you let the witch live?'],
   ], answers: [
@@ -37,7 +37,7 @@ export const scenes = [
   talk('stage06_won', [
     [null, 'On the witch\'s table lies a page with a black seal. It asks, politely, how soon the dead of a whole battlefield could be made useful.'],
     ['osmer', 'Malvern\'s hand. He never asks for what he wants. He only asks how far one has got.'],
-    ['osmer', 'The road to Averne is open, {leader}. I have dreamed about that road. In the dream I was always younger.'],
+    ['osmer', 'The road from here goes north to Averne, {leader}. I have often dreamed about that road. In the dream I was always younger.'],
   ], { music: 'victory' }),
   talk('stage06_rotten_squash', [
     [null, 'The tanner\'s cousin comes out with a bucket. "They keep coming up," he says. "Nobody dares to eat them. Take one, please. Take it a long way off."'],

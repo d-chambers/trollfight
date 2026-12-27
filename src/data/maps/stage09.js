@@ -8,7 +8,8 @@ const all = (...of) => ({ type: 'all', of });
 const when = (test, then, other) => ({ type: 'when', if: test, then, ...(other && { else: other }) });
 const cleared = { type: 'cleared' };
 const first = (name, sceneId) => when(not(flag(name)), [mark(name), talk(sceneId)]);
-const sword = when(not(flag('stage09_dawnbringer')), [when({ type: 'reputation', min: 35 }, [mark('stage09_dawnbringer'), { type: 'item', itemId: 'dawnbringer', count: 1 }, talk('stage09_dawnbringer')], [talk('stage09_not_worthy')])]);
+const sword = when(not(flag('stage09_dawnbringer')), [when({ type: 'reputation', min: 35 }, [mark('stage09_dawnbringer'), { type: 'item', itemId: 'dawnbringer', count: 1 }, talk('stage09_dawnbringer')])]);
+const notWorthy = when(not(flag('stage09_dawnbringer')), [talk('stage09_not_worthy')]);
 const wiseMan = when({ type: 'reputation', min: 65 }, [talk('stage09_wise_man')]);
 
 export const stage09 = {
@@ -164,7 +165,7 @@ export const stage09 = {
       textAfter: 'Mother Medlar has taken the house at the end of the quay. She has a ladder. We do not know what it is for.' },
     { id: 'sword_house', name: 'The House on the Rock', type: 'temple', x: 7, y: 6, owner: 'enemy', hidden: true,
       text: 'One room, one window, one very old priest. Something on the wall is covered with a cloth.',
-      onFree: [sword], onVisit: [sword],
+      onFree: [sword], onVisit: [sword, notWorthy],
       textAfter: 'The nail is still in the wall. The priest has hung his hat on it. He says that it is a comedown for the nail.' },
     { id: 'whale_chapel', name: 'The Whale\'s Chapel', type: 'temple', x: 61, y: 45, owner: 'enemy', hidden: true,
       text: 'The roof is the ribs of a whale. The hermit says that it swam here on purpose, and lay down. He has kept it company ever since.',

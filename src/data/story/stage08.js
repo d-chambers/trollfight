@@ -21,18 +21,18 @@ export const scenes = [
       ['ilse_faraday', 'Thank you. The sisters\' guard will come too, and two friends from the bay. They are mermaids. My mother always said that a church needs somebody who is not afraid of getting wet.']] },
     { id: 'no', text: 'No. Stay with your sisters.', effects: [{ type: 'reputation', amount: -5 }], lines: [
       ['ilse_faraday', 'I see. Then I will stay, and pray for you. I would rather have done something.']] },
-  ]),
+  ], { music: 'sorrow' }),
   talk('stage08_corvane_meets', [
     ['corvane', 'So you are the noise in the west. I expected a giant. It is only somebody who got out of bed.'],
     ['corvane', 'The old woman stood where you are standing. She told me that God would judge me. I waited. I waited quite some time.'],
     ['corvane', 'I am the sword of the Empire, and there is no end to me. Come. Let us see what you are made of. All of you are made of something. I envy you that.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   talk('stage08_corvane_and_ilse', [
     ['ilse_faraday', 'You killed my mother.'],
     ['corvane', 'Very likely. The one with the grey hair? She would not stop praying. It was for me, I think. It gave me a headache, and I no longer have a head.'],
     ['ilse_faraday', 'Then I shall go on where she left off. And after that I am going to put out whatever it is that burns in there.'],
     ['corvane', 'You have her voice. I had hoped I was rid of it.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   talk('stage08_won', [
     [null, 'The armour comes apart. The helmet rolls to your feet and is still talking.'],
     ['corvane', 'Not bad. But you have only broken a suit of clothes. My mother has others. We shall do this again, and again, and one day you will be tired. I shall not.'],
@@ -41,6 +41,6 @@ export const scenes = [
   ], { music: 'victory' }),
   talk('stage08_seal', [
     [null, 'As you kneel at the saint\'s grave, the Tablet of the Twelve begins to hum, very low, like somebody at work.'],
-    [null, 'In the dust beside Abbess Maud lies a small cross of two stones, the fifth of the twelve seals. Its name is Mother. The sisters swear that it was not there this morning.'],
+    [null, 'In the dust beside Abbess Maud lies a small stone with a dark cross in it, which nobody has carved: the fifth of the twelve seals. Its name is Mother. The sisters swear that it was not there this morning.'],
   ]),
 ];

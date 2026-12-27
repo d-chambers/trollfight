@@ -44,11 +44,11 @@ export const scenes = [
     ['osric_hale', 'Malvern stands behind her chair and whispers. Whatever you do in the capital... do not turn your back on the old man.'],
     [null, 'Four hundred soldiers of the Empire stand in the snow with their helmets off. Nobody has given the order.'],
     ['osmer', 'The White Reach lies to the east, and to the west the fen that nobody talks about. We may choose, {leader}. I wish I could say that one of them is pleasant.'],
-  ], { music: 'victory' }),
+  ], { music: 'sorrow' }),
   talk('stage11_long_regret', [
     [null, 'Casimir Dray stays behind at the grave. When he comes back, he is carrying a second sword.'],
     ['casimir_dray', 'His squire gave it to me. It has a sad name and a very good edge. He would want it to go on working. Take it, {leader}. I could not lift it without talking to it.'],
-  ], { music: 'victory' }),
+  ], { music: 'sorrow' }),
   ask('stage11_moon_rose', [
     [null, 'A man in a fine grey coat comes over the ice, slipping only a little. He does not look at your face. He looks at your pack.'],
     [null, '"The Moon Rose. You do have it. The bud that fell and turned to stone. Fifty thousand, here, in good coin. I should hate to have to tell people that you were unreasonable."'],

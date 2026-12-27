@@ -11,6 +11,10 @@ export function talk(id, lines, rest = {}) {
   return { id, start: 'who', ...rest, nodes: { who: { lines: [], branches: [{ when: { type: 'hasCharacter', characterId: guest }, next: 'a' }], next: 'b' }, ...nodes } };
 }
 
+/** Talk whose last words, `more`, are only said while the stage `mapId` is not won. */
+export const told = (id, lines, mapId, more, rest = {}) => ({ id, start: 'a', ...rest, nodes: {
+  a: { lines: lines.map(line), branches: [{ when: { type: 'not', of: { type: 'mapWon', mapId } }, next: 'more' }] }, more: { lines: more.map(line) } } });
+
 /** Talk that ends in a choice. `answers` are {id, text, when?, effects?, lines?, next?}; `lines` are what follows the answer, and `more` holds further nodes, `{lines, answers?}`. */
 export function ask(id, lines, answers, { more = {}, ...rest } = {}) {
   const nodes = {};

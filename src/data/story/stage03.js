@@ -81,11 +81,19 @@ export const scenes = [
     { id: 'no', text: 'No. He served the Empress.', effects: [{ type: 'reputation', amount: -5 }], lines: [
       ['halvard_brock', 'That is just. Kestrin, look after the hounds. They are fed at six.'],
       [null, 'It is very quiet in the yard afterwards.']] },
-  ], { music: 'boss' }),
+  ], { music: 'sorrow' }),
+  // Kestrin is with the army, but its name is too bad for Halvard.
+  talk('stage03_halvard_refuses', [
+    ['kestrin', 'It is done, Halvard. Get up, and come with us.'],
+    ['halvard_brock', 'With you, gladly. Not with {leader}. I hear what people say of your commander, on both roads. I have knelt to a hard master once, to spare them. I will not do it again.'],
+    [null, 'Kestrin looks round at you. He would like to say that it is not true. The people in the yard look at the ground.'],
+    ['halvard_brock', 'If they had spoken well of you, I would have come. Kestrin, look after the hounds. They are fed at six.'],
+    [null, 'It is very quiet in the yard afterwards.'],
+  ], { music: 'sorrow' }),
   talk('stage03_halvard_falls', [
     ['halvard_brock', 'Good. Good. I was so tired of it.'],
     ['halvard_brock', 'Somebody should tell Kestrin... that I never... No. Leave it. He knows.'],
-  ], { music: 'boss' }),
+  ], { music: 'sorrow' }),
   talk('stage03_won', [
     [null, 'Both roads are open. By evening there are carts on them, and people are arguing about who goes first. It sounds like peace.'],
     ['osmer', 'From here there are two ways to the old capital. North lies the Wailing Wood, where the dead do not lie down. South is Moonmere, where they do, but not for long.'],

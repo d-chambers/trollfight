@@ -12,19 +12,19 @@ export const scenes = [
   talk('stage25_corvane', [
     ['corvane', 'This is the good armour. I am inside it. I thought that you would like to know the difference.'],
     ['corvane', 'He has gone down already. He did not say goodbye. Come on, then. Once, and properly.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   talk('stage25_corvane_ilse_faraday', [
     ['ilse_faraday', 'You came to Saint Orra\'s with a sword, and my mother opened the door to you. She opened it to everyone.'],
     ['corvane', 'The abbess. She asked me whether I was cold. I have killed so many people, and she is the one I remember.'],
     ['ilse_faraday', 'I wanted to hate you. I have tried it every day. She would have asked you again.'],
     ['corvane', 'Then ask me, priestess. No. Do not. I might answer.'],
-  ], { music: 'boss' }),
+  ], { music: 'sorrow' }),
   talk('stage25_corvane_casimir_dray', [
     ['casimir_dray', 'I taught you to ride, my prince. You fell off, and you would not let anyone see that you were crying.'],
     ['corvane', 'You saw. You looked at the horse instead, and said that it had a stone in its hoof.'],
     ['casimir_dray', 'It is over. Your mother is asleep. Let me take you home.'],
     ['corvane', 'There is no one left in here to take, Casimir. But thank you. There was never any stone, was there?'],
-  ], { music: 'boss' }),
+  ], { music: 'sorrow' }),
 
   talk('stage25_malvern_leader', [
     ['malvern', 'The one in the cards. Osmer has a tidy mind, but he never could read further than the edge of the table.'],
@@ -32,36 +32,36 @@ export const scenes = [
     ['malvern', 'You have a great gift. People follow you, and they do not know why. Do you? Shall we go down, and ask?'],
     ['leader', 'No.'],
     ['malvern', 'No. How short it is, when somebody else says it.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   talk('stage25_malvern_tristam', [
     ['tristam', 'My father called you his friend. He kept a chair for you at his table.'],
     ['malvern', 'He did, and I sat in it on the last evening. Edric was the best man I have ever known. He would have locked the door and thrown away the key. So you see that I had no choice.'],
     ['tristam', 'You had a chair.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   talk('stage25_malvern_selwyn_marsh', [
     ['malvern', 'Selwyn. I see that somebody has washed the stone off you. You were a better pupil when you kept still.'],
     ['selwyn_marsh', 'You taught me that there are no wicked questions. I have thought about it a good deal. I had time. I was a statue.'],
     ['selwyn_marsh', 'There are none, master. There are only wicked ways of being curious. This is my answer. You may mark it.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   talk('stage25_malvern_liriel', [
     ['liriel', 'You came to my sister when she was sad, and told her that heaven had forgotten her.'],
     ['malvern', 'And had it not? I only read the letter to her. It was heaven that did not write.'],
     ['liriel', 'I looked for her for a hundred years. I am heaven\'s answer, mage, and I am late. I shall not be late again.'],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
   ask('stage25_malvern_asks', [
     ['malvern', 'Soldiers. How brave, and how many of you there are who will be dead by evening, for a door that you have never seen the inside of.'],
     ['malvern', 'I do not need your swords. I need people who can carry a lamp. You would live, and you would know everything. Will you fight me all the same?'],
   ], [
     ['fight', 'Yes. All the same.', [], [['malvern', 'People always say it as if it were an argument.']]],
     ['yield', 'No. We will carry the lamp.', [{ type: 'squadSurrenders' }, { type: 'reputation', amount: -5 }], [[null, 'They go down the stairs behind him, with the lamp. For a while the light can be seen on the wall, getting smaller.']]],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
 
   ask('stage25_malvern_asks_again', [
     ['malvern', 'There is still a lamp to carry. Well?'],
   ], [
     ['fight', 'No lamp.', [], [['malvern', 'Then we shall do it in the dark.']]],
     ['yield', 'Give us the lamp.', [{ type: 'squadSurrenders' }, { type: 'reputation', amount: -5 }], [[null, 'He hands it over without a word. They go down, and nobody calls after them.']]],
-  ], { music: 'boss' }),
+  ], { music: 'villain' }),
 
   talk('stage25_baalgrim', [
     ['malvern', 'The thirteenth seal. There. It turns quite easily. All these years, and it was never even stiff.'],

@@ -10,7 +10,7 @@ const sold = (amount) => [take, gold(amount), { type: 'when', if: { type: 'not',
 export const scenes = [
   talk('stormrest_intro', [
     [null, 'The stones turn cold, and then there are clouds where the grass was. You are standing on an island, and there is no sea.'],
-    ['osmer', 'Three knights stood by the first heroes, and were given three islands to sleep on until they were wanted. This is the last. Ser Anselm. He is the one who asked for no thanks.'],
+    ['osmer', 'Three knights stood by the first heroes, and were given three islands to sleep on until they were wanted. This one is Ser Anselm\'s. He is the one who asked for no thanks.'],
     ['osmer', 'They are dragons here, mostly. Send those who can fly, {leader}. Whoever cannot, keep him away from the edge.'],
   ], { music: 'camp' }),
   talk('stormrest_boss', [
@@ -67,9 +67,9 @@ export const scenes = [
     [null, 'You eat with the monks, and nobody speaks. When you leave they give you a loaf for the road. It weighs as much as a shield, and it does very nearly the same work.'],
   ]),
   talk('stormrest_crest', [
-    [null, 'You lay the four swords down on the stone: north, east, south and west. For the space of a breath there is no wind in the whole world.'],
+    [null, 'You lay the four winds down on the stone: north, east, south and west. For the space of a breath there is no wind in the whole world.'],
     [null, 'Then the altar burns, without any smoke. Something lies in the fire, and it lets you take it. It is a crest with a flame on it, the arms of a knight in another story.'],
-    [null, 'On the back is scratched a single word: WYRMROCK. "It is the name one gives at the beginning," says the priest. "I could not tell you of what." The four winds take up their blowing again, and you take up your swords.'],
+    [null, 'On the back is scratched a single word: WYRMROCK. "It is the name one gives at the beginning," says the priest. "I could not tell you of what." The four winds take up their blowing again, and you take up yours.'],
   ]),
   talk('stormrest_seal', [
     [null, 'The tablet hums, and the goat stops eating. A drop of amber as big as an egg rolls out from under the altar, as if it had been waiting for somebody to stand in the right place.'],
@@ -80,7 +80,7 @@ export const scenes = [
     [null, '"Take it. My grandfather was proud of it until he was old, and then he used to come in here and tell it that he was sorry."'],
   ]),
   talk('stormrest_idol', [
-    [null, 'A child in Loosekite has tied a stone idol to a kite, to see whether it would fly. It did not. It has the head of a horse, and a hole in the roof below it has the same.'],
+    [null, 'A child in Loosekite has tied an old idol to a kite, to see whether it would fly. It did not. It is half a man and half a horse, and there is a hole of the same shape in the roof below.'],
     [null, '"You had better take it," says his mother.'],
   ]),
   talk('stormrest_wind', [

@@ -1,5 +1,5 @@
 // Marrowick: the Baron and those whom he has wronged, the Prince of Averne behind closed shutters, and Tobit with a book for the wrong readers.
-import { ask, talk } from './scenes.js';
+import { ask, talk, told } from './scenes.js';
 
 const mark = (name) => ({ type: 'flag', flag: name, value: true });
 const reputation = (amount) => ({ type: 'reputation', amount });
@@ -46,7 +46,7 @@ export const scenes = [
       [null, 'He looks at you for a long time. "You drank from our well this morning," he says. "All of you."']] },
   ]),
   ask('stage14_diary', [
-    [null, 'The old man is still sitting there, but the door behind him is open. "My son found this under the floor. It was written by one of the first heroes, or by somebody who walked behind them. Half of it is about his feet."'],
+    [null, 'An old man sits before an open door, with the last of a chalk mark on it. "My son was ill in there. He is well again, and he found this under the floor. It was written by one of the first heroes, or by somebody who walked behind them. Half of it is about his feet."'],
     [null, '"The Baron\'s heirs are asking for it. We would sooner that you had it. Would you read it, though, and not only carry it?"'],
   ], [
     { id: 'yes', text: 'Every word.', effects: [mark('stage14_diary'), reputation(2), give('old_diary')], lines: [
@@ -98,10 +98,12 @@ export const scenes = [
     ['baron_loach', 'Your father was a fool, boy. He trusted people!'],
     ['tristam', 'Yes. I mean to do it too. But not you.'],
   ], { music: 'boss' }),
-  talk('stage14_won', [
+  // Highwing can be reached from the White Reach as well, so it may be free already.
+  told('stage14_won', [
     ['baron_loach', 'My good people! Help me up! Somebody... I shall remember it... There must be somebody...'],
     [null, 'It is a full hall. Nobody moves. Afterwards they open the cellars.'],
     ['aldous_fenn', 'I had thought that I would feel more. Well. That is Averne paid for, or one night of it.'],
+  ], 'stage17', [
     ['osmer', 'Something else, {leader}. The fishermen say that there is a new island in the sky, and that it is coming down. The Black Prince has Highwing, the garden of the gods, and he means to drop it on somebody. I believe that it is us.'],
   ], { music: 'victory' }),
   talk('stage14_law', [

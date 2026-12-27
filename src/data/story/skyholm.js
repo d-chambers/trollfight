@@ -29,7 +29,7 @@ export const scenes = [
     [null, 'He sits on the floor of his own hall and holds his head. When he looks up, the eyes are his own.'],
     ['ser_ignace', 'You have woken me. Thank you. I believe that I have done a great deal of harm, and I should be glad to be alone now. I do not know you, and I do not yet know myself.'],
     [null, 'He gets on his dragon, and flies once round the mountain, and is gone.'],
-  ], { music: 'camp' }),
+  ], { music: 'sorrow' }),
   talk('skyholm_won', [
     ['osmer', 'Malvern climbed all the way up here to turn one man. He is afraid of these three, {leader}. I find that a comfort.'],
     ['aldous_fenn', 'I find it hot. Can we go down?'],

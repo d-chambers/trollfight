@@ -45,7 +45,7 @@ export const scenes = [
     [null, 'All through the wood, the walkers stop. They stand a while like people who have forgotten what they came for. Then they lie down where they are.'],
     [null, 'Your clerics are out until morning. In the end there are more than four hundred graves. Somebody has counted the small ones, and will not say the number.'],
     ['osmer', 'Malvern did that. Not with his own hand. He showed a fool how, and then went to look at something more interesting. Remember it when you meet him.'],
-  ], { music: 'victory' }),
+  ], { music: 'sorrow' }),
   ask('stage04_sage_bede', [
     ['sage_bede', 'There you are. Bede. I used to be called wise. It passes, if you live alone. They told me about you in every village, and I walked here to see if it was true.'],
     ['sage_bede', 'Tell me. When you have beaten her, will you remember that the people who died for it did not do so to put you on a chair?'],

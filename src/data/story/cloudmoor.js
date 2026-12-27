@@ -1,5 +1,5 @@
 // Cloudmoor: Dame Halla, who speaks as little as possible, a house of sugar, and a school with money for a rose.
-import { ask, talk } from './scenes.js';
+import { ask, talk, told } from './scenes.js';
 
 const reputation = (amount) => ({ type: 'reputation', amount });
 const sellRose = (price) => [{ type: 'takeItem', itemId: 'moon_rose' }, { type: 'gold', amount: price }];
@@ -38,10 +38,12 @@ export const scenes = [
     [null, 'She stands up by herself. She looks at each of you in turn, and does not seem to find what she was looking for.'],
     ['dame_halla', 'You have done me a service. I thank you. I shall not follow you. I have followed too many people whom I was not sure of.'],
     [null, 'The mist opens for her and shuts again.'],
-  ], { music: 'camp' }),
-  talk('cloudmoor_won', [
+  ], { music: 'sorrow' }),
+  // The islands can be freed in any order.
+  told('cloudmoor_won', [
     [null, 'The locks fall from the hall, and from the hymn books. Somewhere in the mist somebody begins to sing, a little flat.'],
     ['aldous_fenn', 'How many more doors has that old man sat behind?'],
+  ], 'stormrest', [
     ['osmer', 'There were three knights, {leader}, and one was the best of them. I have not heard anybody say his name today, and I do not like it.'],
   ], { music: 'victory' }),
   talk('cloudmoor_ark', [

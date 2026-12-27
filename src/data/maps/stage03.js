@@ -155,7 +155,8 @@ export const stage03 = {
       onMeet: [when({ type: 'inSquad', characterId: 'kestrin' },
         [when(not(flag('stage03_met_kestrin')), [mark('stage03_met_kestrin'), talk('stage03_halvard_and_kestrin')])],
         [when(not(flag('stage03_met')), [mark('stage03_met'), talk('stage03_halvard_meets')])])],
-      onBeaten: [when(all({ type: 'reputation', min: 50 }, { type: 'hasCharacter', characterId: 'kestrin' }), [talk('stage03_halvard_yields')], [talk('stage03_halvard_falls')])],
+      onBeaten: [when(all({ type: 'reputation', min: 50 }, { type: 'hasCharacter', characterId: 'kestrin' }), [talk('stage03_halvard_yields')], [
+        when({ type: 'hasCharacter', characterId: 'kestrin' }, [talk('stage03_halvard_refuses')], [talk('stage03_halvard_falls')])])],
       members: [at('wyrm', 4, 1, 0), { character: 'halvard_brock', level: 6, row: 1, col: 1, leader: true }, at('wyrm', 4, 1, 1)] },
     { id: 'reavers', name: 'Road Reavers', tactic: 'weak', times: 3, order: 'capture', members: [at('fighter', 4, 0, 0), at('brawler', 5, 0, 1, true), at('fighter', 4, 0, 2)] },
     { id: 'knives', name: 'Night Riders', tactic: 'best', times: 3, order: 'capture', members: [at('ninja', 4, 0, 1), at('knight', 4, 1, 0, true), at('ninja', 4, 1, 2)] },

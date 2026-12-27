@@ -58,7 +58,7 @@ export const scenes = [
     { id: 'kill', text: 'As you wish.', effects: [reputation(-10)], lines: [
       [null, 'It is quick. Nobody cheers. One of the prisoners takes off his coat and lays it over her.']] },
     { id: 'spare', text: 'No. Live, and put it right.', next: 'offer' },
-  ], { music: 'boss', more: { offer: {
+  ], { music: 'sorrow', more: { offer: {
     lines: [['vesna', 'Put it right? There is not time enough in the world. But... I could begin. If you could bear to have me near you.']],
     answers: [
       { id: 'join', text: 'Come with us.', effects: [reputation(3), vesnasGuard], lines: [

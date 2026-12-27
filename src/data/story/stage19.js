@@ -1,5 +1,5 @@
 // The Sere: the master of the Empress's assassins, and Ferran, the second of the three wise ones.
-import { talk } from './say.js';
+import { talk, lines } from './say.js';
 
 export const scenes = [
   talk('stage19_intro', [
@@ -17,11 +17,14 @@ export const scenes = [
     [null, 'He is a small man with grey hair. He might have been anybody\'s uncle.'],
     [null, 'The desert is free. In the mountains to the north they are already lighting the watch fires, all the way up to Hammergate.'],
   ], { music: 'victory' }),
-  talk('stage19_ferran', [
-    ['sage_ferran', 'Sit. You are standing in my light, and I have not much of it left. I am Ferran.'],
-    ['sage_ferran', 'There were three of us who would not serve Malvern. Bede hid in a wood, Quince behind a lake, and I behind nothing at all. It works very well.'],
-    ['sage_ferran', 'Finish your war here, and come again. If you carry the badge of those who fell with their king, bring that too. I want to see what sort of person was given it.'],
-  ]),
+  // He sends nobody away who comes when the war here is over.
+  { id: 'stage19_ferran', start: 'a', nodes: {
+    a: { lines: lines([
+      ['sage_ferran', 'Sit. You are standing in my light, and I have not much of it left. I am Ferran.'],
+      ['sage_ferran', 'There were three of us who would not serve Malvern. Bede hid in a wood, Quince behind a lake, and I behind nothing at all. It works very well.'],
+    ]), branches: [{ when: { type: 'not', of: { type: 'cleared' } }, next: 'later' }] },
+    later: { lines: lines([['sage_ferran', 'Finish your war here, and come again. If you carry the badge of those who fell with their king, bring that too. I want to see what sort of person was given it.']]) },
+  } },
   talk('stage19_seals', [
     ['sage_ferran', 'When the first heroes shut Baalgrim under the earth, twelve servants of heaven stood by them. Each left a seal behind, and the seals went to twelve holy places.'],
     ['sage_ferran', 'You will not see one by looking. There is a tablet of black stone that calls them, and the goddess at Highwing gives it to whoever brings her our three stones.'],

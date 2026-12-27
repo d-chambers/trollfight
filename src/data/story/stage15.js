@@ -39,12 +39,12 @@ export const scenes = [
     ['liriel', 'That is a cook. He always does it. He is quite bad at it.'],
     ['azhira', 'It is lovely...'],
     ['liriel', 'Thank you for letting me hold her, {leader}. People will tell this wrongly later on. Tell them that she came because she had heard them crying.'],
-  ], { music: 'camp' }),
+  ], { music: 'sorrow' }),
   talk('stage15_won', [
     [null, 'The snow has stopped. Her army stands about on the hill, and nobody has asked them any question. They do not know what to do with their hands.'],
     ['aldous_fenn', 'Go home. All of you. Put a log on the fire. That is an order, if you need one.'],
     ['osmer', 'She spoke of the ones below, and of Malvern. {leader}, I have hoped all my life that that was only an old story.'],
-  ], { music: 'victory' }),
+  ], { music: 'sorrow' }),
   talk('stage15_cloak', [
     [null, 'The keeper of the throne room has something over her arm: a cloak of white sealskin, as light as breath.'],
     [null, '"It was made for her, and she never wore it. No frost goes through it. Somebody should be warm in it," she says. "Somebody who came such a long way."'],
