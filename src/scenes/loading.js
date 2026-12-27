@@ -20,17 +20,18 @@ export function loadingScene(app, next) {
   function drawAhead() {
     const { warmer } = app;
     app.mapView = createMapView(app);
-    const fields = prepare({ fields: [[ask.terrain(def.sites.find(({ type, owner }) => type === 'base' && owner === 'player')), timeOf(ask.clock().hour)]] });
+    const fields = prepare({ fields: [['court', timeOf(ask.clock().hour)]] });
     Promise.all([app.mapView.load(), fields]).then(() => { painted = true; });
     for (const squad of Object.values(session.game.squads)) {
       const look = ask.look(ask.unit(squad.leaderId));
-      for (let frame = 0; frame < 4; frame++) for (const facing of ['front', 'back']) warmer.add(`marker:${look}:${facing}:${frame}`, () => getMarker(look, { side: 'player', role: ask.isMain(squad.id) ? 'leader' : null, facing, frame }));
-      for (const { unitId } of squad.members) warmer.fighter(ask.look(ask.unit(unitId)), 'player');
+      for (let frame = 0; frame < 4; frame++) for (const facing of ['front', 'back']) warmer.add(`marker:${look}:${facing}:${frame}`, () => getMarker(look, { side: 'player', role: ask.isMain(squad.id) ? 'leader' : null, facing, frame }), Boolean(map.deployed[squad.id]));
+      const isOut = Boolean(map.deployed[squad.id]);
+      for (const { unitId } of squad.members) warmer.fighter(ask.look(ask.unit(unitId)), 'player', isOut);
     }
     for (const { members, boss } of ask.foes()) {
       for (const { class: id, character, leader } of members) {
         const look = character ? portraitId({ character, class: content.characters[character].class }) : id;
-        if (leader) for (let frame = 0; frame < 4; frame++) warmer.add(`foe:${look}:${frame}`, () => getMarker(look, { side: 'enemy', role: boss ? 'boss' : null, facing: 'front', frame }));
+        if (leader) for (let frame = 0; frame < 4; frame++) warmer.add(`foe:${look}:${frame}`, () => getMarker(look, { side: 'enemy', role: boss ? 'boss' : null, facing: 'front', frame }), true);
         warmer.fighter(look, 'enemy');
       }
     }
@@ -39,9 +40,9 @@ export function loadingScene(app, next) {
         for (const { speaker, mood } of node.lines) if (speaker && speaker !== 'leader') warmer.portrait(portraitId({ character: speaker, class: content.characters[speaker].class ?? 'fighter' }), ask.sideOf(speaker), mood);
       }
     }
-    most = Math.max(1, warmer.left);
+    most = Math.max(1, warmer.soon);
   }
-  const ready = () => painted && app.warmer.left < most * 0.35; // the rest is drawn while the map runs
+  const ready = () => painted && app.warmer.soon === 0; // the rest is drawn while the map runs
   const begin = () => {
     if (!ready()) return;
     app.scenes.replace(next());
@@ -83,7 +84,7 @@ export function loadingScene(app, next) {
         ui.text(label, box.x + 6, top + 8 + i * 20, { color: C.label });
         ui.text(text, box.x + 86, top + 8 + i * 20, { w: box.w - 92, color });
       });
-      ui.paint((ctx) => bar(ctx, 230, 284, 180, 6, painted ? most - app.warmer.left * 0.6 : (most - app.warmer.left) * 0.6, most * 0.79, C.exp));
+      ui.paint((ctx) => bar(ctx, 230, 284, 180, 6, (most - app.warmer.soon) * 0.6 + (painted ? most * 0.4 : 0), most, C.exp));
       ui.button({ id: 'begin', x: 250, y: 300, w: 140, h: 22, label: ready() ? 'Begin' : 'Drawing the land', style: 'primary', disabled: ready() ? false : 'The land is still being drawn.', onClick: begin });
     },
   });

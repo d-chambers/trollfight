@@ -6,6 +6,7 @@ import { drawFrame } from '../core/draw.js';
 import { lookId } from '../ui/figure.js';
 import { faded, icon, outlined, rect } from '../ui/paint.js';
 import { standsAt } from '../ui/rows.js';
+import { SFX } from '../ui/sound.js';
 import { bigCard } from '../ui/tarot.js';
 import { C } from '../ui/theme.js';
 import { STATUSES } from '../ui/words.js';
@@ -17,6 +18,9 @@ const COLOR = { physical: '#ffffff', fire: '#ffc060', ice: '#a8e8ff', lightning:
 const GOOD = new Set(['kissed']);
 /** Kinds of action that need the attacker beside the target. */
 const CLOSE = new Set(['blow', 'halve', 'strike', 'petrify']);
+
+/** The god below is three fighters in one body: no part of it leaves the others. */
+const isRooted = (unit) => unit.class.startsWith('dark_god');
 
 /** `time` is the light of the ground: day, dusk or night. */
 export function createField(app, input, fighters, time = 'day') {
@@ -61,7 +65,7 @@ export function createField(app, input, fighters, time = 'day') {
   function windup(event) {
     const unit = units[event.unitId];
     const action = content.actions[event.actionId];
-    const isClose = CLOSE.has(action.type);
+    const isClose = CLOSE.has(action.type) && !isRooted(unit);
     return {
       time: isClose ? WINDUP + 0.12 : WINDUP,
       start() {
@@ -69,8 +73,9 @@ export function createField(app, input, fighters, time = 'day') {
         unit.actionsLeft = event.actionsLeft;
         if (action.type !== 'blow') banner = { text: action.name, side: unit.side };
         if (action.anim === 'cast') wantDark = 0.45;
+        if (input[unit.side].boss && unit.id === input[unit.side].leaderId && !CLOSE.has(action.type)) playSfx(SFX.special);
         const target = units[event.targets[0]];
-        unit.goal = { x: unit.side === 'left' ? -5 : 5, y: unit.side === 'left' ? -3 : 3 };
+        unit.goal = isRooted(unit) ? { x: 0, y: 0 } : { x: unit.side === 'left' ? -5 : 5, y: unit.side === 'left' ? -3 : 3 };
         if (isClose && target) {
           const reach = target.large || unit.large ? 38 : 26;
           const back = unit.side === 'left' ? 1 : -1;
@@ -300,7 +305,7 @@ export function createField(app, input, fighters, time = 'day') {
         ctx.beginPath();
         ctx.ellipse(x, y, unit.large ? 27 : 14, unit.large ? 9 : 5.5, 0, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(6,8,24,${0.42 * unit.shade})`;
-        ctx.fill();
+        if (!isRooted(unit)) ctx.fill(); // that one has a shadow of its own
         if (unit.id !== acting) continue;
         ctx.strokeStyle = C.gold;
         ctx.lineWidth = 1.5;
@@ -323,7 +328,7 @@ export function createField(app, input, fighters, time = 'day') {
       for (const { id, unit, age } of effects) {
         const { fps, frames } = getAnim(id, 'fx');
         const { x, y } = at(unit);
-        drawFrame(ctx, getSprite(id, { frame: Math.min(frames - 1, Math.floor(age * fps)) }), x, y - (unit.large ? 22 : 12), { scale: unit.large ? 1.4 : 1 });
+        drawFrame(ctx, getSprite(id, { frame: Math.min(frames - 1, Math.floor(age * fps)) }), x, y - (unit.large ? 28 : 20), { scale: unit.large ? 1.4 : 1 });
       }
       for (const unit of all) {
         if (unit.dead) continue;

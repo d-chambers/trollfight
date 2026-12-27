@@ -62,11 +62,11 @@ export function shopScene(app, { siteId } = {}) {
         const item = content.items[itemId];
         ui.block(item.type === 'equipment' ? `${item.text} ${gives(item)}.` : item.text, box.x + 4, y, box.w - 8, { lines: 3, color: C.dim });
         const command = { type: mode, itemId, count, ...at };
-        const more = session.check({ ...command, count: count + 1 }).ok;
+        const more = session.check({ ...command, count: count + 1 });
         ui.text('How many', box.x + 4, y + 52, { color: C.label });
         ui.button({ id: 'less', x: box.x + 72, y: y + 49, w: 22, h: 19, label: '-', sfx: SFX.tab, disabled: count > 1 ? false : 'One is the least.', onClick: () => { count--; } });
         ui.text(String(count), box.x + 96, y + 52, { w: 30, align: 'center', color: C.gold });
-        ui.button({ id: 'more', x: box.x + 128, y: y + 49, w: 22, h: 19, label: '+', sfx: SFX.tab, disabled: more ? false : mode === 'buy' ? 'There is no money for more.' : 'You have no more.', onClick: () => { count++; } });
+        ui.button({ id: 'more', x: box.x + 128, y: y + 49, w: 22, h: 19, label: '+', sfx: SFX.tab, disabled: why(more), onClick: () => { count++; } });
         ui.text(`${(price(itemId) * count).toLocaleString('en')} gold`, box.x + 160, y + 52, { w: 100, color: C.gold });
         ui.button({ id: 'trade', x: box.x + 262, y: y + 49, w: 116, h: 20, label: mode === 'buy' ? 'Buy' : 'Sell', style: 'primary', sfx: null, disabled: why(session.check(command)), onClick: () => order(app, command, SFX.coin) && (count = 1) });
       }

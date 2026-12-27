@@ -88,7 +88,7 @@ export function armyScene(app, start = {}) {
   function show(ui, id) {
     squadId = id;
     isList = false;
-    ui.recall('scroll:panels', { at: 0 }).at = Math.floor(Object.keys(game.squads).indexOf(id) / 2) * (PANEL.h + 2);
+    ui.recall('scroll:panels', { at: 0 }).at = Math.max(0, Math.floor(Object.keys(game.squads).indexOf(id) / 2) * (PANEL.h + 2) - 30); // clear of the edge, where dragging scrolls
   }
   function buildList(ui) {
     const squads = Object.values(game.squads);

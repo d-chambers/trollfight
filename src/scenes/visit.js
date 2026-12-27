@@ -14,6 +14,7 @@ export function visitScene(app, siteId) {
   const goOn = () => { if (speech.press()) app.scenes.pop(); };
   return createScene(app, {
     name: 'visit',
+    music: site.type === 'temple' ? 'temple' : undefined,
     toasts: false,
     enter: () => speech.say({ key: siteId, speaker: null, text: ask.siteText(siteId) }),
     under: (ctx) => dim(ctx, 0.3),

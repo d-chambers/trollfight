@@ -3,7 +3,7 @@
 import { getField, prepare, timeOf } from '../art/index.js';
 import { playSfx } from '../audio/index.js';
 import { blit } from '../core/draw.js';
-import { mini } from '../ui/figure.js';
+import { lookId, mini } from '../ui/figure.js';
 import { dim, icon, outline, outlined, rect } from '../ui/paint.js';
 import { doingName, squadPanel, statusTip } from '../ui/parts.js';
 import { createScene, open } from '../ui/scene.js';
@@ -19,16 +19,19 @@ import { storyScene } from './story.js';
 
 const MINE = { x: 418, y: 6, w: 216, h: 118 };
 const THEIRS = { x: 6, y: 236, w: 216, h: 118 };
+const MUSTER = 1.6; // seconds at most that they stand and look at each other
 /** Some have music of their own. */
-const THEIR_TUNE = { corvane: 'villain', baalgrim: 'last_boss' };
+const THEIR_TUNE = { corvane: 'villain', malvern: 'last_boss', baalgrim: 'last_boss' };
 
 /** @param {{input: any, fighters: any, events: any[], ended: any, extras: any[], resumed?: boolean}} fight collected by the flow */
 export function battleScene(app, fight) {
   const { ask, content, flow, session } = app;
   const { input } = fight;
   const boss = input.right.boss;
+  const isGod = input.right.units.some(({ class: id }) => id === 'dark_god'); // so tall that the count of rounds has to make way
   let ground = null;
   let wait = 0;
+  let muster = 0; // seconds since the armies came into sight
   let paused = false;
   let menu = null; // 'cards' or 'tactics'
   let last = { round: 1, rounds: input.rounds ?? 1, order: [] };
@@ -41,8 +44,25 @@ export function battleScene(app, fight) {
   const squadId = input.left.squadId;
 
   const { hour } = session.game.map ? ask.clock() : { hour: 12 };
-  const wanted = [input.terrain, timeOf(hour)];
+  const wanted = [ask.battleground(session.game.map?.contact?.siteId, input.terrain), timeOf(hour)];
   const field = createField(app, input, fight.fighters, wanted[1]);
+
+  /** What the fighters are going to do is painted while the armies face each other, so that no blow has to wait for its picture. */
+  function paintAhead() {
+    const { warmer } = app;
+    for (const side of ['left', 'right']) {
+      for (const unit of input[side].units) {
+        const actions = ask.rows(unit).flatMap(({ action, turns }) => [action, ...(turns ?? []).flat()]).map((id) => content.actions[id]);
+        const owner = input[side].side;
+        warmer.fighter(lookId(unit), owner, true, [...new Set(['idle', ...actions.map(({ anim }) => anim), 'hurt'])]);
+        warmer.fighter(lookId(unit), owner, false, ['dead']);
+        for (const { fx, elements } of actions) {
+          warmer.effect(fx);
+          if (elements.length > 1) for (const element of elements) warmer.effect(`fx_${element}`);
+        }
+      }
+    }
+  }
 
   /** Hands what the rules have reported to the picture. */
   function feed() {
@@ -115,7 +135,10 @@ export function battleScene(app, fight) {
   function topLine(ui) {
     const { round, rounds, order: turns } = battle() ?? last;
     last = { round, rounds, order: [] }; // for the final blow, when the rules are through
+    const top = isGod ? 192 : 6;
     ui.paint((ctx) => {
+      ctx.save();
+      ctx.translate(0, top - 6);
       rect(ctx, 6, 6, 226, 40, C.veil);
       outline(ctx, 6, 6, 226, 40, C.edge, 0.5);
       drawLine(ctx, `Round ${Math.max(1, round)} of ${rounds}`, 12, 9, { color: C.gold });
@@ -130,9 +153,10 @@ export function battleScene(app, fight) {
         rect(ctx, 40 + i * 23, 43, 22, 1, SIDE[unit.palette].color);
         mini(ctx, unit.look, 51 + i * 23, 43, { side: unit.palette, width: 22, height: 20 });
       });
+      ctx.restore();
     });
-    ui.tip('tally', 100, 6, 132, 16, 'Damage dealt by each side, ours first. Whoever has dealt more when the rounds are over wins. Cards do not count.');
-    ui.tip('order', 6, 22, 226, 24, 'Who acts next, from the left.');
+    ui.tip('tally', 100, top, 132, 16, 'Damage dealt by each side, ours first. Whoever has dealt more when the rounds are over wins. Cards do not count.');
+    ui.tip('order', 6, top + 16, 226, 24, 'Who acts next, from the left.');
   }
 
   function caption(ui) {
@@ -228,6 +252,7 @@ export function battleScene(app, fight) {
       }
       if (skipping) return;
       playSfx(SFX.battle);
+      paintAhead();
       prepare({ fields: [wanted] }).then(() => { ground = getField(...wanted); });
       field.announce(boss ? `${input.right.name}, the commander!` : `${input.left.name} meets ${input.right.name}`);
       feed();
@@ -247,11 +272,14 @@ export function battleScene(app, fight) {
     },
     update(dt) {
       if (skipping) return void rush();
-      if (!ground) return undefined;
+      if (!ground) return void app.warmer.run(10);
+      muster += dt;
+      if (app.warmer.soon && muster < MUSTER) app.warmer.run(14);
       if (paused || menu) return undefined;
       const speed = app.settings.battleSpeed;
       field.update(dt * speed);
-      if (field.busy) return undefined;
+      if (field.busy || (app.warmer.soon && muster < MUSTER)) return undefined;
+      if (app.warmer.soon) app.warmer.run(1); // between two turns nobody moves
       wait += dt * speed;
       if (wait < (fight.ended ? 0.5 : 0.08)) return undefined;
       wait = 0;

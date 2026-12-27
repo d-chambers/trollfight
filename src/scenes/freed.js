@@ -41,10 +41,11 @@ export function freedScene(app, freed) {
   return createScene(app, {
     name: 'freed',
     enter() {
-      playMusic('liberation');
+      playMusic(site.type === 'temple' ? 'temple' : 'liberation');
+      playSfx(SFX.cheer);
       tell();
     },
-    exit: () => playMusic(ask.mapDef()?.music ?? 'camp'),
+    exit: () => playMusic(ask.tune()),
     under: (ctx) => dim(ctx, 0.35),
     update(dt) {
       speech.update(dt);

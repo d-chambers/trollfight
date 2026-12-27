@@ -6,6 +6,7 @@ import { dim, icon, outlined, rect } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
 import { C } from '../ui/theme.js';
 import { confirm, openOptions, openSlots } from './dialogs.js';
+import { isMusicRoom, musicRoomScene } from './musicroom.js';
 
 export function titleScene(app) {
   const hasSaves = () => app.storage.list().length > 0;
@@ -77,6 +78,7 @@ function nameScene(app, mode) {
   };
   const start = () => {
     if (!chosen.name.trim()) return;
+    if (!isTrial && isMusicRoom(chosen.name)) return void app.scenes.replace(musicRoomScene(app));
     app.flow.newGame({ seed: app.seed(), leaderName: chosen.name.trim(), sex: chosen.sex, difficulty: chosen.difficulty, mode, ...(isTrial && { leaderType: chosen.leaderType }) });
   };
   offer();

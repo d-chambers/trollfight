@@ -51,38 +51,48 @@ export function crownMark(ctx, x, y) {
 
 // ---------------------------------------------------------------- drawing ahead
 
-/** Pictures are drawn on first use, which can take a few frames' time, so scenes ask for them ahead. */
+/**
+ * Pictures are drawn on first use, which can take a few frames' time, so scenes ask for them ahead. Those wanted `soon` come
+ * before all the others.
+ */
 export function createWarmer() {
   const done = new Set();
-  let queue = [];
-  const add = (key, make) => {
-    if (done.has(key)) return;
-    done.add(key);
-    queue.push(make);
+  const soon = new Map();
+  const later = new Map();
+  const add = (key, make, isSoon = false) => {
+    if (done.has(key) || soon.has(key)) return;
+    if (isSoon) later.delete(key);
+    (isSoon ? soon : later).set(key, make);
   };
   return {
     add,
-    get left() {
-      return queue.length;
+    /** How many are wanted soon. */
+    get soon() {
+      return soon.size;
     },
-    /** Every drawing a fighter needs. */
-    fighter(id, side) {
+    /** Every drawing a fighter needs, or those of some `anims`. */
+    fighter(id, side, isSoon, anims = ['idle', 'attack', 'cast', 'hurt', 'dead']) {
       const facing = side === 'player' ? 'back' : 'front';
-      for (const anim of ['idle', 'attack', 'cast', 'hurt', 'dead']) {
-        for (let frame = 0; frame < getAnim(id, anim).frames; frame++) add(`${id}:${side}:${anim}:${frame}`, () => getSprite(id, { side, facing, anim, frame }));
+      for (const anim of anims) {
+        for (let frame = 0; frame < getAnim(id, anim).frames; frame++) add(`${id}:${side}:${anim}:${frame}`, () => getSprite(id, { side, facing, anim, frame }), isSoon);
       }
     },
-    portrait: (id, side = 'player', mood) => add(`face:${id}:${side}:${mood}`, () => getPortrait(id, { side, mood })),
+    effect(id) {
+      for (let frame = 0; frame < getAnim(id, 'fx').frames; frame++) add(`${id}:${frame}`, () => getSprite(id, { frame }), true);
+    },
+    portrait: (id, side = 'player', mood) => add(`face:${id}:${side}:${mood}`, () => getPortrait(id, { side, mood }), true),
     /** Draws for about `ms`; at least one picture. */
     run(ms) {
       const until = performance.now() + ms;
-      while (queue.length) {
-        queue.shift()();
-        if (performance.now() >= until) break;
-      }
-    },
-    clear() {
-      queue = [];
+      do {
+        const queue = soon.size ? soon : later;
+        const next = queue.entries().next();
+        if (next.done) return;
+        const [key, make] = next.value;
+        queue.delete(key);
+        done.add(key);
+        make();
+      } while (performance.now() < until);
     },
   };
 }

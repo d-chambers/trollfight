@@ -47,7 +47,7 @@ export function resultScene(app, fight, onDone) {
       playMusic(won ? 'victory' : 'defeat');
       if (rows.some(({ levels }) => levels.length)) playSfx(SFX.levelUp);
     },
-    exit: () => playMusic(ask.mapDef()?.music ?? 'camp'),
+    exit: () => playMusic(ask.tune()),
     under: (ctx) => dim(ctx, 0.45),
     update(dt) { clock += dt; },
     late(event) {

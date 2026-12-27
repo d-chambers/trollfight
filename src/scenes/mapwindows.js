@@ -159,7 +159,7 @@ export function siteWindow(app, ui, map) {
   // What its people say, once they are free to say it.
   const words = isOurs ? ask.siteText(site.id) : null;
   const says = words ? Math.min(3, wrap(words, 'small', w - 22).length) * lineHeight('small') + 6 : 0;
-  const h = (isTemple ? 82 : 128) + (isOurs ? says : isTemple ? 0 : 14);
+  const h = (isTemple ? 86 : 140) + (isOurs ? says : isTemple ? 10 : 14);
   const [x, y] = spotFor(app, map, site, w, h + 30);
   const box = ui.window(x, y, w, h, { title: site.name, side: isOurs ? 'player' : 'enemy' });
   ui.paint((ctx) => {

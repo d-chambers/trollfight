@@ -29,6 +29,13 @@ export function createAsk(app) {
     sellPrice: (itemId) => sim.sellPrice(app.content, itemId),
     reviveCost: (unit) => sim.reviveCost(app.content, unit),
     terrain: (point) => sim.terrainAt(app.content, game().map, point).id,
+    /** What a fight looks like: a base and a temple are fought over within their walls, whatever the rules count the ground as. */
+    battleground(siteId, terrain) {
+      const { type } = siteId ? ask.siteDef(siteId) : {};
+      if (type === 'temple') return 'sanctum';
+      if (type !== 'base') return terrain;
+      return game().map.sites[siteId].owner === 'player' ? 'court' : 'hall';
+    },
     speed: (move, point) => sim.speedAt(app.content, game().map, move, point),
 
     unit: (id) => game().units[id] ?? game().map?.units[id],
@@ -58,6 +65,8 @@ export function createAsk(app) {
     },
 
     mapDef: () => (game().map ? app.content.maps[game().map.id] : null),
+    /** The music of the stage. */
+    tune: () => (game().map?.id === 'wyrmrock' ? 'bonus' : ask.mapDef()?.music ?? 'camp'),
     siteDef: (id) => ask.mapDef().sites.find((site) => site.id === id),
     /** Places the player knows of. */
     sites: () => ask.mapDef().sites.filter(({ id }) => game().map.sites[id].found).map((site) => ({ ...site, x: site.x + 0.5, y: site.y + 0.5, now: game().map.sites[site.id] })),

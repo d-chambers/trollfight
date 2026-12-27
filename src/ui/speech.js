@@ -1,7 +1,7 @@
 // The speech window: words that appear as if written, and answers to choose from.
 import { playSfx } from '../audio/index.js';
 import { icon, outlined, rect, speechFrame } from './paint.js';
-import { voiceOf } from './sound.js';
+import { SFX, voiceOf } from './sound.js';
 import { drawLine, lineHeight, textWidth, wrap } from './text.js';
 import { C } from './theme.js';
 
@@ -42,6 +42,7 @@ export function createSpeech(app, box = SPEECH) {
       if (shown < pages[page].length) shown = pages[page].length;
       else if (page < pages.length - 1) {
         page++;
+        playSfx(SFX.page);
         start();
       } else return true;
       return false;

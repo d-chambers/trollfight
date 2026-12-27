@@ -12,7 +12,7 @@ import { C } from '../ui/theme.js';
 import { plural } from '../ui/words.js';
 
 const SKY = { good: 'sky_blue', middling: 'sky_sunset', bad: 'sky_blood' };
-const TUNE = { good: 'ending_good', middling: 'ending_middle', bad: 'ending_bad' };
+const TUNE = { good: 'ending', middling: 'ending_middle', bad: 'ending_bad' };
 const FADE = 1.2; // seconds a paragraph takes to appear
 const SCROLL = 22; // logical pixels a second
 const WIDE = 420;

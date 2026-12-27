@@ -1,4 +1,5 @@
 // One unit: every number, the classes ahead, and what it wears.
+import { playSfx } from '../audio/index.js';
 import { figure, portrait } from '../ui/figure.js';
 import { bar, icon, itemIcon, rect } from '../ui/paint.js';
 import { membersOf, moveTip, rowActions, squadPanel, statTip, unitTip } from '../ui/parts.js';
@@ -34,6 +35,7 @@ export function unitScene(app, { unitId: first, tab: firstTab = 'numbers' }) {
   const row = () => ask.squadOf(unitId)?.members.map((m) => m.unitId) ?? ask.reserve().map(({ id }) => id);
   const turn = (by) => {
     const all = row();
+    playSfx(SFX.page);
     unitId = all[(all.indexOf(unitId) + by + all.length) % all.length];
     classId = null;
     naming = null;
@@ -74,8 +76,8 @@ export function unitScene(app, { unitId: first, tab: firstTab = 'numbers' }) {
     if (squad) squadPanel(ui, { x: box.x, y: box.y + 166, w: box.w, lane: 36, members: membersOf(app, squad.id), leaderId: squad.leaderId, selected: unitId, onPick: (id) => { unitId = id; classId = null; naming = null; }, tip: (id) => unitTip(app, ask.unit(id)) });
     else ui.block('In the reserve nobody fights, nobody heals and nobody asks for pay.', box.x + 4, box.y + 170, 222, { color: C.dim });
     const y = box.y + 305;
-    ui.button({ id: 'prev', x: box.x, y: box.y + 280, w: 34, h: 19, icon: 'left', tip: 'The one before', onClick: () => turn(-1), key: 'BracketLeft', showKey: false });
-    ui.button({ id: 'next', x: box.x + 36, y: box.y + 280, w: 34, h: 19, icon: 'right', tip: 'The next one', onClick: () => turn(1), key: 'BracketRight', showKey: false });
+    ui.button({ id: 'prev', x: box.x, y: box.y + 280, w: 34, h: 19, icon: 'left', tip: 'The one before', sfx: null, onClick: () => turn(-1), key: 'BracketLeft', showKey: false });
+    ui.button({ id: 'next', x: box.x + 36, y: box.y + 280, w: 34, h: 19, icon: 'right', tip: 'The next one', sfx: null, onClick: () => turn(1), key: 'BracketRight', showKey: false });
     ui.button({ id: 'rename', x: box.x + 74, y: box.y + 280, w: 76, h: 19, label: naming === null ? 'Rename' : 'Name it', onClick: () => (naming === null ? (naming = unit.name) : rename()) });
     const dismissal = { type: 'dismiss', unitId };
     ui.button({

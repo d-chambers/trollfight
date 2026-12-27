@@ -179,16 +179,25 @@ export function mapScene(app) {
     const now = ask.others();
     const fresh = now.filter(({ id }) => !seen.has(id));
     seen = new Set(now.map(({ id }) => id));
+    if (fresh.length) {
+      // They may be fighting before long: whoever could take part is drawn first.
+      for (const { id } of [...fresh, ...ask.ours()]) {
+        const side = game().squads[id] ? 'player' : ask.on(id).side;
+        for (const { unitId } of ask.squadData(id).members) app.warmer.fighter(ask.look(ask.unit(unitId)), side, true);
+      }
+    }
     setIntensity(now.length === 0 ? 1 : now.length < 3 ? 2 : 3);
     setNight(ask.clock().night);
     guardBase(now);
     const first = fresh.find(({ id, side }) => side === 'enemy' && !threats.has(id));
+    if (first) playSfx(SFX.sighted);
     if (first) flow.say(`Enemy in sight: ${ask.squadData(first.id).name}`, 'bad', { at: { x: first.x, y: first.y }, hold: true });
     for (const [id] of shown) if (!game().map.deployed[id]) shown.delete(id);
     // The battle grounds our squads stand on are painted ahead, so that a battle opens without a wait.
     const time = timeOf(ask.clock().hour);
     for (const squad of ask.ours()) {
-      const key = `${ask.terrain(squad)}:${time}`;
+      const near = ask.mapDef().sites.find((site) => Math.hypot(site.x + 0.5 - squad.x, site.y + 0.5 - squad.y) < 2.5);
+      const key = `${ask.battleground(near?.id, ask.terrain(squad))}:${time}`;
       if (painted.has(key)) continue;
       painted.add(key);
       prepare({ fields: [key.split(':')] });
@@ -538,7 +547,7 @@ export function mapScene(app) {
   return createScene(app, {
     name: 'map',
     opaque: true,
-    music: ask.mapDef().music,
+    music: ask.tune(),
     toasts: { top: 140, overWindows: true },
     enter() {
       view.begin(home(), ask.sites());
@@ -577,8 +586,9 @@ export function mapScene(app) {
       run(dt);
       if (sel?.squad && !game()?.squads[sel.squad]) clear();
       if (sel?.foe && !ask.sees(sel.foe)) clear();
-      // Pictures still wanted are drawn a few at a time, and only while nothing else is going on.
-      if (!view.moving) app.warmer.run(2);
+      // Pictures still wanted are drawn while the clock stands; one alone can take most of a frame, so on the march they come seldom.
+      const isIdle = clock.paused || holding();
+      if (!view.moving && (isIdle || Math.floor(time * 60) % (app.warmer.soon ? 3 : 12) === 0)) app.warmer.run(isIdle ? 4 : 1);
     },
     early(event, ui) {
       if (event.type === 'keydown') keys.add(event.code);
