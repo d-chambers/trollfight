@@ -78,6 +78,7 @@ const healthOf = (view, squad) => {
 };
 
 function command(session) {
+  tendWounds(session);
   const view = sim.playerView(content, session.game);
   const { map } = view;
   const own = map.sites.filter(({ owner }) => owner === 'player');
@@ -125,6 +126,24 @@ function command(session) {
     // Nobody goes for the boss with wounds.
     const target = place ?? (health >= 0.8 ? boss : own.find(({ type }) => type !== 'base') ?? base);
     if (target) { taken.add(`${target.x} ${target.y}`); go(target); }
+  }
+}
+
+/** Use supplies before sending a wounded squad walking home; keep a modest stock when a shop is within reach. */
+function tendWounds(session) {
+  const view = sim.playerView(content, session.game);
+  const shops = view.map.sites.filter(({ goods }) => goods?.includes('strong_poultice'));
+  if ((view.items.strong_poultice ?? 0) < 3 && view.gold > 5000 && shops.length > 0) {
+    session.issue({ type: 'buy', itemId: 'strong_poultice', count: 3 - (view.items.strong_poultice ?? 0), siteId: shops[0].id });
+  }
+  for (const squad of view.squads.filter(({ on }) => on)) {
+    const wounded = squad.members.map(({ unitId }) => view.units.find(({ id }) => id === unitId))
+      .filter(({ dead, hp, stats }) => !dead && stats.hp > 0 && hp < stats.hp * 0.6);
+    if (wounded.length >= 2 && session.issue({ type: 'useItem', itemId: 'field_kit', squadId: squad.id }).ok) continue;
+    for (const unit of wounded) {
+      const itemId = unit.stats.hp - unit.hp >= 50 ? 'strong_poultice' : 'herb_poultice';
+      session.issue({ type: 'useItem', itemId, unitId: unit.id });
+    }
   }
 }
 

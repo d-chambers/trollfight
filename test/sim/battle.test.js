@@ -25,7 +25,9 @@ test('damage: a worked example', () => {
 
 test('the chance to hit goes in steps', () => {
   for (const [difference, percent] of [[-60, 40], [-49, 40], [-48, 50], [-33, 50], [-17, 60], [-16, 70], [-1, 70], [-0.5, 70], [0, 80], [15, 80], [16, 90], [32, 100], [90, 100]]) assert.equal(hitChance(difference, 'blow'), percent, `${difference}`);
-  assert.deepEqual([hitChance(0, 'halve'), hitChance(0, 'petrify'), hitChance(0, 'stun'), hitChance(0, 'charm'), hitChance(60, 'stun')], [70, 50, 40, 40, 70]);
+  assert.deepEqual([hitChance(0, 'halve'), hitChance(0, 'petrify'), hitChance(0, 'stun'), hitChance(0, 'charm'), hitChance(60, 'stun')], [70, 50, 40, 40, 60]);
+  // d=60: base caps at 100 first, then subtract 10/30/40/40.
+  assert.deepEqual(['halve', 'petrify', 'stun', 'charm'].map((type) => hitChance(60, type)), [90, 70, 60, 60]);
 });
 
 test('healing, waking and sunlight', () => {
@@ -60,17 +62,26 @@ test('the undead fall to holy power and healing, and to nothing else', () => {
   assert.ok(of(sword, 'miss').every(({ reason }) => reason === 'undead'));
   assert.equal(sword.result.winner, 'draw');
   for (const row of [0, 1]) {
-    const holy = resolveBattle(content, battleInput([fighter('a', row, 1, { class: 'cleric', stats: { agi: 200 } })], [bones]));
+    const holy = resolveBattle(content, battleInput([fighter('a', row, 1, { class: 'cleric', stats: { agi: 200 } })], [bones], { leftTactic: 'strong' }));
     assert.equal(holy.fighters.z.dead, true, `row ${row}`);
     assert.equal(holy.result.damage.left, 1);
     assert.equal(holy.result.reason, 'wiped_out');
   }
 });
 
-test('the reckless cut costs half of the raw attack, and never the last hit point', () => {
-  const battle = start([fighter('a', 1, 1, { class: 'swordsman', stats: { agi: 200, hp: 10 } })], [fighter('b', 0, 1, { stats: { hp: 500, agi: 1 } })]);
-  stepBattle(content, battle);
-  assert.equal(of(battle, 'recoil')[0].hpAfter, 1);
+test('12: reckless cut can kill its user without crediting enemy damage', () => {
+  // Seed 1: raw = 50/2 + 2*5 + 3 = 38; recoil floor(38/2)=19 exceeds 10 HP.
+  for (const [hp, paid, after] of [[10, 10, 0], [19, 19, 0], [20, 19, 1]]) {
+    const battle = start([fighter('a', 1, 1, { class: 'swordsman', stats: { agi: 200, hp: 100 }, hp })], [fighter('b', 0, 1, { stats: { hp: 500, agi: 1 } })]);
+    stepBattle(content, battle);
+    assert.deepEqual(of(battle, 'recoil'), [{ type: 'recoil', unitId: 'a', amount: paid, hpAfter: after }]);
+    assert.equal(battle.fighters.a.dead, after === 0);
+    assert.equal(battle.damage.right, 0);
+    if (after === 0) {
+      assert.deepEqual(battle.kills, [{ victim: 'a', killer: 'a', card: false }]);
+      assert.deepEqual([battle.result.winner, battle.result.reason], ['right', 'wiped_out']);
+    }
+  }
 });
 
 test('a boss who stands wins, and one who falls ends it at once', () => {
@@ -111,7 +122,7 @@ test('every card does what it says', () => {
   assert.deepEqual([after('strength').defence, after('hanged_man').defence], [{ left: 130, right: 100 }, { left: 100, right: 70 }]);
   assert.deepEqual(after('fool').fighters.b.away, false);
   assert.ok(['c', 'fly', 'z'].every((id) => after('fool').fighters[id].away));
-  assert.deepEqual([after('fortune').result.winner, after('fortune').result.reason], ['draw', 'card']);
+  assert.deepEqual([after('fortune').result.winner, after('fortune').result.reason], ['left', 'card']);
   const death = after('death', (battle) => { battle.fighters.c.hp = 150; });
   assert.deepEqual([death.fighters.c.dead, death.fighters.b.dead, death.fighters.z.dead], [true, false, false]);
   assert.deepEqual(after('temperance', (battle) => battle.fighters.a.statuses.push('sleep')).fighters.a.statuses, []);

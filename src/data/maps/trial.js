@@ -94,7 +94,7 @@ export const trial = {
       text: 'The sisters say nothing. They bring soup.' },
     { id: 'eastwick', name: 'Eastwick', type: 'town', x: 30, y: 24, owner: 'enemy', population: 10431, morale: 46, favour: 56,
       text: 'The marshal paid for her bread. We would like that noted.' },
-    { id: 'stonebow', name: 'Stonebow', type: 'town', x: 34, y: 16, owner: 'enemy', population: 10810, morale: 51, favour: 69,
+    { id: 'stonebow', name: 'Stonebow', type: 'town', x: 34, y: 16, owner: 'enemy', population: 10810, morale: 51, favour: 69, hidden: true,
       text: 'A bridge town without a bridge. It is a long story.' },
     { id: 'high_lantern', name: 'The High Lantern', type: 'temple', x: 41, y: 26, owner: 'enemy',
       text: 'We keep one lamp for everybody who is out late. It was yours tonight.' },
@@ -130,6 +130,7 @@ export const trial = {
       { class: 'witch', level: 4, row: 1, col: 0, leader: true }, { class: 'octopus', level: 3, row: 1, col: 1 }] },
   ],
   events: [
+    { id: 'stonebow_hint', once: true, when: { type: 'squadNear', siteId: 'stonebow', radius: 5 }, effects: [{ type: 'message', text: 'Beyond the eastern hills, Stonebow keeps its roofs out of sight.' }] },
     { id: 'marshal_meets', once: true, when: { type: 'inBattle', enemyId: 'marshal' }, effects: [{ type: 'dialogue', sceneId: 'marr_meets' }] },
   ],
   goals: [{ text: 'Defeat Marshal Ysolt Marr', when: { type: 'bossFallen' } }],

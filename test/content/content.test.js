@@ -10,6 +10,7 @@ test('the validator notices what is broken', () => {
   assert.ok(broken((copy) => { copy.classes.knight.rows[0].action = 'moo'; }));
   assert.ok(broken((copy) => { copy.maps.trial.sites[1].x = 24; copy.maps.trial.sites[1].y = 1; copy.maps.trial.terrain[1] = 'o'.repeat(48); copy.maps.trial.terrain[0] = 'o'.repeat(48); copy.maps.trial.terrain[2] = 'o'.repeat(48); }));
   assert.ok(broken((copy) => { delete copy.story.questions.sun; }));
+  assert.ok(broken((copy) => { copy.items.hiring_fair.use.small = 'missing_guest'; }));
   assert.ok(broken((copy) => { copy.story.scenes.osmer_meets.nodes.a.choices[0].next = 'nowhere'; }));
 });
 

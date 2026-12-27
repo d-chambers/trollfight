@@ -107,6 +107,7 @@ export function validateContent(content) {
     } else if (!TARGETS.includes(def.target) || !def.use) say(at, 'cannot be used');
     if (def.use?.type === 'change' && !Object.values(content.classes).some(({ needs }) => needs?.item === def.id)) say(at, 'changes nobody');
     for (const { class: id } of def.use?.of ?? []) need(at, 'classes', id);
+    if (def.use?.small) need(at, 'classes', def.use.small);
   }
   if (Object.keys(content.items).length > 200) say('items', 'there are too many');
   for (const def of Object.values(content.cards)) {

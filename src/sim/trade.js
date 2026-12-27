@@ -57,7 +57,7 @@ export function hiringOffers(content, game, squadId) {
   if (siteDef(content, game.map.id, on.siteId).type !== 'town' || on.state !== 'idle' || on.leaderless) return [];
   const leader = game.units[squad.leaderId];
   const level = Math.max(1, leader.level - content.rules.hireLevelsBelow);
-  const classes = [...(content.classes[leader.class].hires ?? []), ...(leader.squash ? ['squash_head'] : [])];
+  const classes = [...(content.classes[leader.class].hires ?? []), ...(leader.class === 'witch' && leader.squash ? ['squash_head'] : [])];
   return classes.map((classId) => ({ classId, level, price: costOfUnit(content, { class: classId, level }) }));
 }
 
@@ -149,19 +149,26 @@ const USES = {
     return unit.squash ? 'no_effect' : () => { unit.squash = true; };
   },
   card: (content, game) => (game.cards.length >= content.rules.maxCards ? 'no_effect' : () => gainCard(content, game, randomCard(content, game))),
-  home: (content, game, use, { on }) => {
+  home: (content, game, use, { on, squad }) => {
+    if (squad.leaderId === game.leaderId) return 'main_squad';
     if (on.state === 'pushed') return 'squad_busy';
     const base = homeBase(content, game);
     return base ? () => land(content, game, on, siteCentre(content, game.map.id, base.id)) : 'no_base';
   },
-  gather: (content, game, use, { on }) => {
+  gather: (content, game) => {
+    const main = squadHolding(game, game.leaderId);
+    const on = game.map.deployed[main.id];
+    if (!on) return 'squad_not_deployed';
+    if (on.state === 'pushed' || on.leaderless) return 'squad_busy';
     const others = playerSquads(game).filter((other) => other !== on && other.state !== 'pushed' && !other.leaderless
       && speedAt(content, game.map, moveOf(content, game, game.squads[other.id]), on) > 0);
     return others.length === 0 ? 'no_effect' : () => others.forEach((other) => land(content, game, other, on));
   },
   warp: (content, game, use, { on, siteId }) => {
     if (on.state === 'pushed' || on.leaderless) return 'squad_busy';
-    if (game.map.sites[siteId]?.owner !== 'player') return game.map.sites[siteId]?.found ? 'not_at_site' : 'not_found';
+    const site = game.map.sites[siteId];
+    if (!site?.found) return 'not_found';
+    if (site.owner !== 'player' || !site.freed || siteDef(content, game.map.id, siteId).type !== 'town') return 'not_at_site';
     return on.siteId === siteId ? 'no_effect' : () => land(content, game, on, siteCentre(content, game.map.id, siteId));
   },
   clock: (content, game, { hour }) => () => jumpToHour(content, game, hour),
@@ -190,11 +197,20 @@ const USES = {
     if (Object.keys(game.squads).length >= content.rules.maxSquads) return 'too_many_squads';
     return () => winOver(content, game, squad);
   },
-  join: (content, game, { of }) => (isArmyFull(content, game) ? 'army_full' : () => {
-    let roll = randomInt(game.rng, 1, of.reduce((sum, { weight }) => sum + weight, 0));
-    const { class: classId } = of.find(({ weight }) => (roll -= weight) <= 0);
-    enlist(content, game, { class: classId, level: Math.max(1, game.units[game.leaderId].level - content.rules.hireLevelsBelow) });
-  }),
+  join: (content, game, { of, small }, { squad }) => {
+    if (isArmyFull(content, game)) return 'army_full';
+    const places = of.map(({ class: classId }) => freeCell(content, game, squad, classId));
+    const spare = small && freeCell(content, game, squad, small);
+    if (places.some((cell) => !cell && !spare)) return 'squad_full';
+    return () => {
+      let roll = randomInt(game.rng, 1, of.reduce((sum, { weight }) => sum + weight, 0));
+      const index = of.findIndex(({ weight }) => (roll -= weight) <= 0);
+      const cell = places[index] || spare;
+      const classId = places[index] ? of[index].class : small;
+      const unit = enlist(content, game, { class: classId, level: Math.max(1, game.units[game.leaderId].level - content.rules.hireLevelsBelow) });
+      squad.members.push({ unitId: unit.id, ...cell });
+    };
+  },
   trader: (content, game) => (isTraderHere(game) ? 'no_effect' : () => {
     const { ticksPerHour, trader } = content.rules;
     // On the hour, so that the hour that ends it can say so.
@@ -242,8 +258,8 @@ export function planUseItem(content, game, { itemId, unitId, squadId, siteId, ta
   } else if (item.target === 'squad' || item.target === 'site') {
     on.squad = game.squads[squadId];
     if (!on.squad) return 'not_found';
-    on.on = game.map.deployed[squadId];
-    if (!on.on && item.use.type !== 'healSquad') return 'squad_not_deployed';
+    on.on = game.map?.deployed[squadId];
+    if (!on.on && !['healSquad', 'join'].includes(item.use.type)) return 'squad_not_deployed';
   }
   const apply = USES[item.use.type](content, game, item.use, { ...on, itemId, siteId, targetId });
   if (typeof apply === 'string') return apply;

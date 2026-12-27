@@ -27,6 +27,7 @@ export const REASONS = {
   needs_leader: 'The squad needs a living leader.',
   cannot_lead: 'That unit cannot lead.',
   main_leader: 'Your own character always leads their own squad and cannot leave it.',
+  main_squad: 'Your main leader\'s squad cannot use this return item.',
   unit_dead: 'That unit has fallen.',
   unit_alive: 'That unit is alive.',
   unreachable: 'There is no way there.',

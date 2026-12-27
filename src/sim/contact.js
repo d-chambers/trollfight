@@ -144,6 +144,11 @@ function settleFoe(content, game, own, foe, battle) {
   const squad = map.squads[foe.id];
   foe.readyTick = map.tick + content.rules.map.recoverHours * content.rules.ticksPerHour;
   push(content, game, own, foe, result.winner);
+  const wiped = livingOf(game, squad).length === 0;
+  if (wiped && chance(game.rng, content.rules.spoilsPercent)) {
+    const itemId = pick(game.rng, content.rules.spoils);
+    if (changeItem(content, game, itemId, 1)) emit(game, { type: 'spoils', itemId });
+  }
   if (battle.input.right.boss && result.dead.includes(squad.leaderId)) {
     const { siteId } = foe;
     removeSquad(content, game, foe.id, 'boss_fallen');
@@ -152,12 +157,8 @@ function settleFoe(content, game, own, foe, battle) {
     if (siteId && map.sites[siteId].owner === 'enemy' && livingOf(game, game.squads[own.id]).length > 0) freeSite(content, game, siteId, own.id);
     return;
   }
-  if (livingOf(game, squad).length === 0) {
+  if (wiped) {
     removeSquad(content, game, foe.id, 'wiped_out');
-    const { spoils, spoilsPercent } = content.rules;
-    if (!chance(game.rng, spoilsPercent)) return;
-    const itemId = pick(game.rng, spoils);
-    if (changeItem(content, game, itemId, 1)) emit(game, { type: 'spoils', itemId });
     return;
   }
   if (unitOf(game, squad.leaderId).dead && !foe.leaderless) {

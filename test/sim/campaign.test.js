@@ -222,14 +222,14 @@ test('things to use', () => {
   assert.ok(use('hazel_fork').ok);
   assert.equal(game.map.dug.length, 1);
   assert.ok(use('smudged_map').ok);
-  assert.equal(game.map.sites.fennel_end.found, true);
+  assert.equal(['fennel_end', 'stonebow'].filter((id) => game.map.sites[id].found).length, 1);
   assert.ok(use('ferry_token', { squadId: squad.id, siteId: 'west_camp' }).reason);
   freeSite(content, game, 'reedham', squad.id);
   skipTalk(game);
   assert.ok(use('ferry_token', { squadId: squad.id, siteId: 'reedham' }).ok);
   assert.equal(game.map.deployed[squad.id].siteId, 'reedham');
-  assert.ok(use('bridge_whistle', { squadId: squad.id }).ok);
-  assert.equal(game.map.deployed[squad.id].siteId, 'west_camp');
+  assert.equal(use('bridge_whistle', { squadId: squad.id }).reason, 'main_squad');
+  assert.equal(game.map.deployed[squad.id].siteId, 'reedham');
   assert.ok(use('peddler_flag').ok);
   game.gold = 9000;
   assert.ok(issue(game, { type: 'buy', itemId: 'phoenix_ash', count: 1 }).reason, 'not_sold_here');

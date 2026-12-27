@@ -109,10 +109,11 @@ function act(content, battle, id) {
     if (type === 'mend') mend(battle, id, target);
     else if (type === 'kiss') setStatus(battle, target, 'kissed', true);
     else strike(content, battle, id, target, action, element);
+    settle(battle);
   }
 }
 
-/** Whom an action goes for. A healer turns on the undead unless told to go for the strong. */
+/** Whom an action goes for. Best lets healers tend allies even when undead are present. */
 function aim(content, battle, id, action) {
   const cause = causeOf(battle, id);
   const friends = present(battle, cause);
@@ -122,7 +123,7 @@ function aim(content, battle, id, action) {
   if (action.type === 'none') return { targets: [] };
   if (action.type === 'heal') {
     const undead = foes.filter((foe) => isUndead(content, battle, foe));
-    if (tactic !== 'strong' && undead.length > 0) return { type: 'heal', targets: first(rank(content, battle, undead, tactic, action)) };
+    if (tactic !== 'best' && undead.length > 0) return { type: 'heal', targets: first(rank(content, battle, id, undead, tactic, action)) };
     const share = (friend) => battle.fighters[friend].hp / dataOf(battle, friend).stats.hp;
     const hurt = friends.filter((friend) => !isUndead(content, battle, friend) && share(friend) < 1).sort((a, b) => share(a) - share(b));
     return { type: 'mend', targets: first(hurt) };
@@ -133,7 +134,7 @@ function aim(content, battle, id, action) {
     return { type: 'kiss', targets: waiting.sort((a, b) => worth(b) - worth(a)).slice(0, 1) };
   }
   const near = ['blow', 'halve', 'petrify'].includes(action.type) ? withinReach(content, battle, id, foes) : foes;
-  return { type: 'attack', targets: first(rank(content, battle, near, tactic, action)) };
+  return { type: 'attack', targets: first(rank(content, battle, id, near, tactic, action)) };
 }
 
 /** Where a unit stands from left to right, seen by its own squad; a large one stands between two columns. */
@@ -152,7 +153,7 @@ export function withinReach(content, battle, id, foes) {
 }
 
 /** Foes in the order a tactic wants them. Those the action cannot harm come last. */
-function rank(content, battle, foes, tactic, action) {
+function rank(content, battle, attacker, foes, tactic, action) {
   const { fighters } = battle;
   const threat = (id) => {
     const { str, int } = dataOf(battle, id).stats;
@@ -165,29 +166,29 @@ function rank(content, battle, foes, tactic, action) {
     weak: (id) => -fighters[id].hp,
     leader: (id) => leads(id) * 1e6 + threat(id),
   }[tactic];
-  const harmless = (id) => (isUndead(content, battle, id) && !canHurtUndead(action, action.elements[0]) ? 1 : 0);
+  const harmless = (id) => (isUndead(content, battle, id) && !canHurtUndead(action, elementOf(battle, attacker, action, id)) ? 1 : 0);
   return [...foes].sort((a, b) => harmless(a) - harmless(b) || value(b) - value(a));
 }
 
 const canHurtUndead = ({ type }, element) => element === 'holy' || ['heal', 'halve', 'petrify'].includes(type);
 
-/** The weapon's element for blows; else, of several, the one the first target stands least. */
+/** The weapon's element for blows, strikes and arrows; else the first target's weakest element. */
 function elementOf(battle, id, action, target) {
   const { arms } = dataOf(battle, id);
-  if (arms && ['blow', 'strike'].includes(action.type)) return arms;
+  if (arms && (['blow', 'strike'].includes(action.type) || action.id === 'arrow')) return arms;
   const { resist } = dataOf(battle, target);
   return action.elements.reduce((best, element) => (resist[element] < resist[best] ? element : best));
 }
 
 // ---------------------------------------------------------------- the formulas
 
-const HIT = [[-49, 40], [-33, 50], [-17, 60], [-1, 70], [15, 80], [31, 90], [48, 100]];
+const HIT = [[-49, 40], [-33, 50], [-17, 60], [-1, 70], [15, 80], [31, 90]];
 const HARDER = { halve: 10, petrify: 30, stun: 40, charm: 40 };
 
-/** Percent chance for a difference of speeds. Only the harder effects ever see the last step. */
+/** Percent chance for a difference of speeds, capped before harder-effect penalties. */
 export function hitChance(difference, type) {
-  const base = HIT.find(([up]) => Math.floor(difference) <= up)?.[1] ?? 110;
-  return Math.min(100, base - (HARDER[type] ?? 0));
+  const base = HIT.find(([up]) => Math.floor(difference) <= up)?.[1] ?? 100;
+  return base - (HARDER[type] ?? 0);
 }
 
 function doesHit(battle, id, target, action) {
@@ -254,13 +255,14 @@ function strike(content, battle, id, target, action, element) {
   }
 }
 
-/** The price of the swordsman's strike. It never takes his last hit point. */
+/** Recoil can kill its user, and counts as neither enemy damage nor a card kill. */
 function recoil(battle, id, amount) {
   const fighter = battle.fighters[id];
   if (isUndeadData(battle, id)) return;
-  const paid = Math.min(Math.max(0, amount), fighter.hp - 1);
+  const paid = Math.min(Math.max(0, amount), fighter.hp);
   fighter.hp -= paid;
   log(battle, { type: 'recoil', unitId: id, amount: paid, hpAfter: fighter.hp });
+  if (fighter.hp === 0) kill(battle, id, id);
 }
 const isUndeadData = (battle, id) => dataOf(battle, id).stats.hp === 0;
 
@@ -312,14 +314,18 @@ function kill(battle, source, target) {
   Object.assign(fighter, { hp: 0, dead: true, statuses: [] });
   battle.kills.push({ victim: target, killer: source, card: source === null });
   log(battle, { type: 'death', unitId: target, killer: source });
-  if (battle.input[fighter.side].vital === target && !battle.result) end(battle, other(fighter.side), 'leader_fallen');
 }
 
 // ---------------------------------------------------------------- the end
 
-/** Ends the battle when a side has nobody left in it. */
+/** Ends the battle after an action and its recoil if a vital leader or a whole side has fallen. */
 function settle(battle) {
   if (battle.result) return;
+  // Finish the blow and its recoil before taking the result snapshot. The main leader's fall loses even a mutual finishing blow.
+  for (const side of ['left', 'right']) {
+    const { vital } = battle.input[side];
+    if (vital && battle.fighters[vital].dead) return end(battle, other(side), 'leader_fallen');
+  }
   for (const side of ['right', 'left']) {
     if (present(battle, side).length > 0) continue;
     const wiped = battle.input[side].units.every(({ id }) => battle.fighters[id].dead);
@@ -404,7 +410,10 @@ export function playCard(content, battle, side, cardId) {
   const each = (ids, change) => {
     for (const id of ids) {
       if (battle.result) return;
-      if (!fighters[id].dead) change(id);
+      if (!fighters[id].dead) {
+        change(id);
+        settle(battle);
+      }
     }
   };
   const common = foes.filter((id) => !dataOf(battle, id).unique);
@@ -427,7 +436,7 @@ export function playCard(content, battle, side, cardId) {
       battle.defence[at] = Math.max(0, Math.round((battle.defence[at] * (100 + effect.percent)) / 100));
       break;
     }
-    case 'dismiss': end(battle, 'draw', 'card'); break;
+    case 'dismiss': end(battle, side, 'card'); break;
     case 'death': each(common, (id) => { if (isDoomed(battle, id)) hurt(battle, null, id, 999, 'dark'); }); break;
     case 'cure': each(friends, (id) => {
       for (const status of fighters[id].statuses) if (status !== 'kissed') setStatus(battle, id, status, false);

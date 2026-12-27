@@ -78,7 +78,11 @@ export const stage01 = {
     { id: 'hook_sand', x: 23, y: 20 },
     { id: 'bay_cairn', x: 5, y: 18 },
   ],
-  wild: [],
+  wild: [
+    { class: 'dragon', level: 8, terrain: null },
+    { class: 'wyrm', level: 8, terrain: null },
+    { class: 'cockatrice', level: 8, terrain: null },
+  ],
   enemies: [
     { id: 'osmer_guard', name: 'Osmer', tactic: 'strong', times: 1, order: 'hold', boss: true,
       members: [{ character: 'osmer', row: 1, col: 1, leader: true }] },

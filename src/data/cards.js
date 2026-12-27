@@ -42,7 +42,7 @@ export const cards = {
     draw: { type: 'stat', stat: 'int', amount: 2 }, battle: { type: 'attack', stat: 'str', element: 'lightning' }, bonus: { hp: -4, str: -2, agi: -3, int: 7, cha: 5, ali: 7, luk: 2 },
   },
   fortune: {
-    id: 'fortune', number: 10, name: 'The Wheel of Fortune', drawText: 'Reputation rises or falls by up to 3.', battleText: 'The battle ends at once and nobody has won.',
+    id: 'fortune', number: 10, name: 'The Wheel of Fortune', drawText: 'Reputation rises or falls by up to 3.', battleText: 'The enemy withdraws, leaving your squad in place.',
     draw: { type: 'reputation', min: -3, max: 3 }, battle: { type: 'dismiss' }, bonus: { hp: -4, str: -5, agi: 7, int: -2, cha: 4, ali: 6, luk: -1 },
   },
   justice: {

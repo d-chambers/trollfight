@@ -77,7 +77,7 @@ export const classes = {
     id: 'lich', name: 'Lich', text: 'No longer quite alive. Fears nothing but holy power.',
     kind: 'male', size: 'S', canLead: true, move: 'plains', carry: 2, affinity: 20, cost: { first: 1900, perLevel: 250 },
     base: { hp: 88, str: 35, agi: 46, int: 59, cha: 62, ali: 9, luk: 42 }, growth: { hp: 2, str: 1, agi: 2, int: 4 }, resist: { physical: 100, fire: 100, ice: 100, lightning: 68, dark: 100, holy: 10 },
-    rows: [{ action: 'cold_stare', count: 3 }, { action: 'dread_storm', count: 3 }], from: ['sorcerer'], needs: { item: 'grave_ring' }, hires: ['wraith', 'phantom'],
+    rows: [{ action: 'holy_blow', count: 3 }, { action: 'dread_storm', count: 3 }], from: ['sorcerer'], needs: { item: 'grave_ring' }, hires: ['wraith', 'phantom'],
   },
   puppeteer: {
     id: 'puppeteer', name: 'Puppeteer', text: 'Lets a wooden friend do the hitting.',
@@ -197,7 +197,7 @@ export const classes = {
     id: 'princess', name: 'Princess', text: 'Whoever follows her fights harder: one more action for all.',
     kind: 'female', size: 'S', human: true, canLead: true, move: 'plains', carry: 3, affinity: 45, cost: { first: 2000, perLevel: 250 },
     base: { hp: 70, str: 37, agi: 48, int: 57, cha: 72, ali: 81, luk: 63 }, growth: { hp: 2, str: 1, agi: 2, int: 4 }, resist: { physical: 27, fire: 21, ice: 22, lightning: 25, dark: 20, holy: 65 },
-    rows: [{ action: 'star_wand', count: 2 }, { action: 'starfall', count: 1 }], from: ['amazon'], needs: { item: 'dream_circlet' }, hires: ['angel', 'fairy'], leaderBonus: 1,
+    rows: [{ action: 'slap', count: 2 }, { action: 'starfall', count: 1 }], from: ['amazon'], needs: { item: 'dream_circlet' }, hires: ['angel', 'fairy'], leaderBonus: 1,
   },
   squash_head: {
     id: 'squash_head', name: 'Squash Head', text: 'Takes half of what is left of you, whatever that is.',
@@ -491,6 +491,6 @@ export const classes = {
     id: 'lord_beast', name: 'Leader of the Storm', text: 'A friend of beasts and of bad weather.',
     kind: 'leader', size: 'S', canLead: true, move: 'plains', carry: 5, affinity: 75, cost: { first: 0, perLevel: 0 },
     base: { hp: 76, str: 50, agi: 55, int: 52, cha: 50, ali: 45, luk: 50 }, growth: { hp: 8, str: 3, agi: 3, int: 2 }, resist: { physical: 45, fire: 28, ice: 56, lightning: 52, dark: 40, holy: 40 },
-    rows: [{ action: 'slash', count: 2 }, { action: 'thunderclap', count: 1 }],
+    rows: [{ action: 'slash', count: 2 }, { action: 'storm_call', count: 1 }],
   },
 };

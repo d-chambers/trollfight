@@ -39,7 +39,7 @@ export function newGame(content, { seed, leaderName, sex = 'm', difficulty = 'no
   return game;
 }
 
-/** Points for each leader type, and the types from the highest down. On a tie the one listed first in `content.leaders` goes first. */
+/** Points and ranking: compare sword/dark and ice/beast, then winners, losers and the middle two. Ties keep the first argument. */
 export function readAnswers(content, questions, answers) {
   const types = Object.keys(content.leaders);
   const scores = Object.fromEntries(types.map((id) => [id, 0]));
@@ -47,7 +47,12 @@ export function readAnswers(content, questions, answers) {
     const { points } = content.story.questions[questions[index]].answers.find(({ id }) => id === answerId);
     for (const id of types) scores[id] += points[id];
   });
-  return { scores, order: [...types].sort((a, b) => scores[b] - scores[a]) };
+  const pair = (a, b) => (scores[a] >= scores[b] ? [a, b] : [b, a]);
+  const [first, second] = pair('sword', 'dark');
+  const [third, fourth] = pair('ice', 'beast');
+  const [winner, runner] = pair(first, third);
+  const [loser, last] = pair(second, fourth);
+  return { scores, order: [winner, ...pair(runner, loser), last] };
 }
 
 /** The question waiting for an answer, without what its answers are worth. */

@@ -104,7 +104,7 @@ export function statsAt(content, unit, night) {
     carry: form.carry,
     cost: costOfUnit(content, unit),
     canLead: form.canLead,
-    arms: item?.element ?? null,
+    arms: ['sword', 'spear', 'axe', 'staff', 'bow', 'necklace', 'ring', 'bag'].includes(item?.kind) ? item.element : null,
   };
 }
 
