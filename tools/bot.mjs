@@ -6,6 +6,8 @@ import { createRng } from '../src/core/rng.js';
 import { begin, campaign, content, playMap, sim, suited } from './players.mjs';
 
 const TYPES = ['sword', 'dark', 'ice', 'beast'];
+/** First from a safe base; if that goes wrong, once more straight for the boss. */
+const WAYS = { patient: { hold: 6 }, bold: { rush: true } };
 const [mode = 'trial', ...rest] = process.argv.slice(2);
 if (mode === 'check') check(...rest);
 else if (mode === 'campaign') playAll(...rest);
@@ -29,15 +31,22 @@ function playOne(mapId, games = '20', difficulty = 'normal', first = '1') {
   if (!content.maps[mapId]) throw new Error(`There is no map '${mapId}'`);
   const results = [];
   for (let seed = Number(first); seed < Number(first) + Number(games); seed++) {
-    const session = start(mapId, seed, difficulty);
-    const { result, days, noons } = playMap(session, mapId, { rng: createRng(seed), informed: true, hold: 6 });
+    let session;
+    let end;
+    let way;
+    for (way of Object.keys(WAYS)) {
+      session = start(mapId, seed, difficulty);
+      end = playMap(session, mapId, { rng: createRng(seed), informed: true, ...WAYS[way] });
+      if (end.result === 'victory') break;
+    }
+    const { result, days, noons } = end;
     const { game } = session;
-    results.push({ seed, type: game.leaderType, result, reason: game.map?.reason, days, noons, minutes: Math.round(game.steps / 120) / 10, battles: game.stats.battles, won: game.stats.won, losses: game.stats.losses, freed: game.stats.freed, gold: game.gold, reputation: game.reputation, level: Math.max(...Object.values(game.units).map(({ level }) => level)) });
+    results.push({ seed, type: game.leaderType, way, result, reason: game.map?.reason, days, noons, minutes: Math.round(game.steps / 120) / 10, battles: game.stats.battles, won: game.stats.won, losses: game.stats.losses, freed: game.stats.freed, gold: game.gold, reputation: game.reputation, level: Math.max(...Object.values(game.units).map(({ level }) => level)) });
   }
   console.table(results);
   const won = results.filter(({ result }) => result === 'victory');
   const mean = (key) => (won.reduce((sum, entry) => sum + entry[key], 0) / Math.max(1, won.length)).toFixed(1);
-  console.log(`${mapId} ${difficulty}: won ${won.length} of ${results.length}; won games took ${mean('days')} days, ${mean('minutes')} minutes at normal speed, ${mean('battles')} battles`);
+  console.log(`${mapId} ${difficulty}: won ${won.length} of ${results.length}, ${won.filter(({ way }) => way === 'bold').length} of them only by a bold march on the boss; won games took ${mean('days')} days, ${mean('minutes')} minutes at normal speed, ${mean('battles')} battles`);
 }
 
 function playAll(seed = '1', difficulty = 'normal', until = undefined) {

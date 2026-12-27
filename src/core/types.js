@@ -365,7 +365,7 @@
  * @property {Ended|null} ended         set when the last battle of the game is won
  * @property {MapState|null} map
  * @property {DialogueState|null} dialogue
- * @property {{sceneId: Id, squadId: Id|null}[]} dialogueQueue
+ * @property {({sceneId: Id, squadId: Id|null} | {visit: Id, squadId: Id, asked?: true})[]} dialogueQueue  scenes, and places just taken whose `onVisit` comes after them
  * @property {{battles: number, won: number, kills: number, losses: number, freed: number, days: number}} stats
  * @property {Change[]} changes         the latest changes, oldest first, at most `rules.maxChanges`
  * @property {GameEvent[]} events       not yet drained

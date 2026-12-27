@@ -1,6 +1,7 @@
 // What a stage of the campaign may use, on a small field made here: gates, visits, talks before battles, followers of a boss, endings.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { joinSquad } from '../../src/sim/newgame.js';
 import { content as real, mainSquad, sim, skipTalk } from './helpers.js';
 
 const ROW = '.'.repeat(24);
@@ -80,7 +81,7 @@ test('a place gives its gift once in a game, and speaks to visitors each time th
   const { game } = table;
   table.visit(8, 5);
   assert.equal(game.flags.field_free, true);
-  assert.equal(game.flags.field_seen, undefined, 'freeing is no visit');
+  assert.equal(game.flags.field_seen, true, 'whoever takes it is a visitor too');
   assert.equal(table.events('visited').length, 0);
   table.visit(5, 5);
   table.visit(8, 5);
@@ -383,8 +384,6 @@ test('a game of the first part is brought up to date', () => {
 test('nobody joins an army that is full, and a second squad under the same character stays away', () => {
   const table = new Table(world({ field: { sites: [town('mill', 8, 5, { onVisit: [{ type: 'recruit', characterId: 'osmer' }] })] } }));
   const { game } = table;
-  table.visit(8, 5);
-  table.visit(5, 5);
   const [model] = Object.values(game.units);
   for (let i = Object.keys(game.units).length; i < real.rules.maxUnits; i++) game.units[`u9${i}`] = { ...structuredClone(model), id: `u9${i}`, character: null };
   table.visit(8, 5);
@@ -489,4 +488,62 @@ test('a gift for which the bag has no room waits until there is some', () => {
   assert.ok(table.do('equip', { unitId, itemId }).ok);
   assert.equal(game.items.seal_amber, 1);
   assert.deepEqual(game.owed, []);
+});
+
+test('a squad that yields when it meets somebody leaves a sound state behind, at every line', () => {
+  const scenes = { offer: { id: 'offer', start: 'a', nodes: {
+    a: { lines: [{ speaker: null, text: 'Yield?' }], choices: [{ id: 'yield', text: 'We do.', lines: [{ speaker: null, text: 'Wise.' }, { speaker: null, text: 'Take them.' }], effects: [{ type: 'squadSurrenders' }] }] } } } };
+  const table = new Table(world({ scenes, field: { enemies: [boss({ onMeet: [{ type: 'dialogue', sceneId: 'offer' }] })] } }));
+  const { game } = table;
+  joinSquad(table.content, game, { id: 'late', name: 'Late', tactic: 'best', members: [{ class: 'knight', level: 1, row: 0, col: 1, leader: true }] });
+  const other = Object.values(game.squads).find(({ leaderId }) => leaderId !== game.leaderId);
+  game.gold = 90000;
+  assert.ok(table.do('deploy', { squadId: other.id }).ok);
+  assert.ok(table.go(21, 5, { id: other.id }).ok);
+  for (let i = 0; i < 9000 && sim.activity(game) !== 'dialogue'; i++) sim.step(table.content, game);
+  while (sim.activity(game) === 'dialogue') {
+    const { choices } = sim.dialogueView(table.content, game);
+    assert.ok(table.do(...(choices.length > 0 ? ['dialogueChoose', { choiceId: 'yield' }] : ['dialogueNext'])).ok);
+    assert.deepEqual(sim.validateGame(table.content, game), []);
+  }
+  assert.equal(game.squads[other.id], undefined);
+  assert.equal(game.map.meeting, null);
+  assert.equal(game.map.battle, null);
+});
+
+test('taking a place is a visit too, once all is said there, unless there was something to decide', () => {
+  const visitors = [{ type: 'when', if: { type: 'flag', flag: 'told', value: true }, then: [{ type: 'dialogue', sceneId: 'thanks' }] }];
+  const scenes = {
+    ...say('tale', { effects: [flag('told')] }), ...say('thanks'),
+    ask: { id: 'ask', start: 'a', nodes: { a: { lines: [{ speaker: null, text: 'Well?' }], effects: [flag('told')], choices: [{ id: 'no', text: 'No.' }] } } },
+  };
+  const heard = (sceneId) => {
+    const table = new Table(world({ scenes, field: { sites: [town('mill', 8, 5, { onFree: [{ type: 'dialogue', sceneId }], onVisit: visitors })] } }));
+    const all = () => table.events('dialogueStarted').map((event) => event.sceneId);
+    table.visit(8, 5);
+    const first = all();
+    table.visit(5, 5);
+    table.visit(8, 5);
+    return [first, all()];
+  };
+  assert.deepEqual(heard('tale'), [['tale', 'thanks'], ['tale', 'thanks', 'thanks']]);
+  assert.deepEqual(heard('ask'), [['ask'], ['ask', 'thanks']]);
+});
+
+test('a temple wakes only the fallen of squads that stand in it', () => {
+  const table = new Table(world({ field: { sites: [town('chapel', 8, 5, { type: 'temple' })] } }));
+  const { game } = table;
+  game.gold = 90000;
+  joinSquad(table.content, game, { id: 'late', name: 'Late', tactic: 'best', members: [{ class: 'knight', level: 1, row: 0, col: 1, leader: true }, { class: 'fighter', level: 1, row: 0, col: 0 }] });
+  const late = Object.values(game.squads).find(({ name }) => name === 'Late');
+  assert.ok(table.do('deploy', { squadId: late.id }).ok);
+  const fallen = late.members[1].unitId;
+  Object.assign(game.units[fallen], { dead: true, hp: 0 });
+  table.visit(8, 5);
+  assert.equal(table.do('revive', { unitId: fallen, siteId: 'chapel' }).reason, 'not_in_temple');
+  const on = game.map.deployed[late.id];
+  table.go(8, 5, on);
+  table.run(() => on.state === 'idle');
+  assert.deepEqual(sim.fallenAt(game, 'chapel').map(({ id }) => id), [fallen]);
+  assert.ok(table.do('revive', { unitId: fallen, siteId: 'chapel' }).ok);
 });

@@ -1,5 +1,6 @@
 // Walks story scenes. The UI only draws `dialogueView`.
 
+import { welcome } from './mapstate.js';
 import { applyEffects, test } from './script.js';
 import { emit } from './state.js';
 
@@ -8,7 +9,11 @@ const nodeOf = (content, { sceneId, nodeId }) => content.story.scenes[sceneId].n
 /** Starts the next waiting scene if none is running. */
 export function pumpDialogue(content, game) {
   while (!game.dialogue && game.dialogueQueue.length > 0) {
-    const { sceneId, squadId } = game.dialogueQueue.shift();
+    // Visits wait until all scenes are over.
+    const index = game.dialogueQueue.findIndex((one) => one.sceneId);
+    const [next] = game.dialogueQueue.splice(Math.max(0, index), 1);
+    if (!next.sceneId) { welcome(content, game, next); continue; }
+    const { sceneId, squadId } = next;
     const { start, background = null, music = null } = content.story.scenes[sceneId];
     game.dialogue = { sceneId, nodeId: start, line: 0, background, music, squadId };
     emit(game, { type: 'dialogueStarted', sceneId });
@@ -54,6 +59,8 @@ export function planChoose(content, game, { choiceId }) {
   const choice = choicesOf(content, game).find(({ id }) => id === choiceId);
   if (!choice) return 'not_found';
   return () => {
+    // Whoever has just had an answer does not ask again at once, as a visitor would be asked.
+    for (const one of game.dialogueQueue) if (one.visit) one.asked = true;
     applyEffects(content, game, choice.effects, game.dialogue);
     leaveNode(content, game, choice.next);
   };

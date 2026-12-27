@@ -52,7 +52,7 @@ After the last battle the game is over: `look` shows the ending, which depends o
 
 ## Bots
 
-`tools/limited.sh node tools/bot.mjs stage07 5 normal` lets a bot play a stage five times with an army of the level that is usual there. `tools/limited.sh node tools/bot.mjs campaign 1` plays stage after stage with one army, sparing and recruiting where it can, and prints a line for each. `node tools/bot.mjs check stage07` says what is wrong with a stage and its scenes.
+`tools/limited.sh node tools/bot.mjs stage07 5 normal` lets a bot play a stage five times with an army of the level that is usual there: first from a safe base, and if that fails once more straight for the boss. `tools/limited.sh node tools/bot.mjs campaign 1` plays stage after stage with one army, sparing and recruiting where it can, and prints a line for each. `node tools/bot.mjs check stage07` says what is wrong with a stage and its scenes.
 
 ## On the real screen
 

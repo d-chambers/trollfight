@@ -49,7 +49,7 @@ function problemsIn(content, game) {
   for (const id of [...game.mapsWon, ...game.mapsOpen]) if (!content.maps[id]) say(`unknown map '${id}'`);
   const { scenes } = content.story;
   if (game.dialogue && !scenes[game.dialogue.sceneId]?.nodes[game.dialogue.nodeId]) say('dialogue is at an unknown node');
-  for (const { sceneId } of game.dialogueQueue) if (!scenes[sceneId]) say(`unknown scene '${sceneId}'`);
+  for (const { sceneId, visit } of game.dialogueQueue) if (visit ? !game.map?.sites[visit] : !scenes[sceneId]) say(`unknown scene '${sceneId ?? visit}'`);
   for (const key of ['battles', 'won', 'kills', 'losses', 'freed', 'days']) number(`stats.${key}`, game.stats[key], 0);
   if (game.map !== null) checkMap(content, game, say, number);
   for (const [id, { gave, sites }] of Object.entries(game.places)) checkPlaces(content, id, gave, sites, say);

@@ -21,7 +21,7 @@ export { validateGame } from './savecheck.js';
 export { squadInfo } from './squads.js';
 export { endingPoints } from './script.js';
 export { assetsOf, clockOf, sellPrice } from './state.js';
-export { goodsAt, hiringOffers, reviveCost } from './trade.js';
+export { fallenAt, goodsAt, hiringOffers, reviveCost } from './trade.js';
 export { promotions, rowsOf, spriteOf, unitActions, unitStats } from './units.js';
 export { validateContent } from './validate.js';
 export { legalCommands, playerView } from './view.js';

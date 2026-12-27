@@ -14,6 +14,7 @@ export const REASONS = {
   not_sold_here: 'It is not on sale here.',
   bag_full: 'You carry too many kinds of things.',
   not_at_site: 'A squad has to stand at a place of yours that offers this.',
+  not_in_temple: 'Its squad has to stand in the temple.',
   no_base: 'Your base is in enemy hands.',
   too_many_deployed: 'Ten squads are on the map already.',
   too_many_squads: 'You have as many squads as you can.',

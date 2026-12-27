@@ -210,6 +210,11 @@ export function visit(content, game, squad) {
   applyEffects(content, game, siteDef(content, game.map.id, siteId).onVisit, { squadId: squad.id });
 }
 
+/** What a squad that has just taken a place hears there as a visitor, unless it is gone by now, or has had something to decide. */
+export function welcome(content, game, { visit: siteId, squadId, asked }) {
+  if (!asked && game.map?.status === 'running' && game.map.deployed[squadId] && game.map.sites[siteId]?.owner === 'player') applyEffects(content, game, siteDef(content, game.map.id, siteId).onVisit, { squadId });
+}
+
 export function revealSite(content, game, siteId) {
   const site = game.map.sites[siteId];
   if (site.found) return;
@@ -288,13 +293,19 @@ export function spawnNext(content, game) {
   return map.deployed[`${next.id}_${map.waves[next.id]}`];
 }
 
+/** A squad is no longer there, so no battle with it can be waiting either. */
+function offTheField({ map }, squadId) {
+  delete map.deployed[squadId];
+  if (map.meeting && [map.meeting.left, map.meeting.right].includes(squadId)) map.meeting = null;
+}
+
 /** Takes a squad that is not the player's off the map, with its units. */
 export function removeSquad(content, game, squadId, reason) {
   const { map } = game;
   const squad = map.squads[squadId];
   const { side } = map.deployed[squadId];
   const seen = isVisible(content, game, squadId);
-  delete map.deployed[squadId];
+  offTheField(game, squadId);
   delete map.squads[squadId];
   for (const { unitId } of squad.members) delete map.units[unitId];
   for (const own of playerSquads(game)) if (own.pursuing === squadId) stopPursuit(game, own, 'gone');
@@ -307,7 +318,7 @@ export function removeSquad(content, game, squadId, reason) {
 export function loseSquad(game, squadId) {
   const squad = game.squads[squadId];
   if (!squad || squad.leaderId === game.leaderId) return;
-  if (game.map) delete game.map.deployed[squadId];
+  if (game.map) offTheField(game, squadId);
   delete game.squads[squadId];
   for (const { unitId } of squad.members) delete game.units[unitId];
   emit(game, { type: 'squadLost', squadId, side: 'player', name: squad.name, reason: 'surrendered' });
@@ -323,7 +334,7 @@ export function killSquad(content, game, squadId, reason) {
     game.stats.losses++;
     emit(game, { type: 'unitDied', unitId: unit.id });
   }
-  if (game.map) delete game.map.deployed[squadId];
+  if (game.map) offTheField(game, squadId);
   emit(game, { type: 'squadLost', squadId, side: 'player', name: squad.name, reason });
   if (game.map && game.units[game.leaderId].dead) finishMap(content, game, 'leader_fallen');
 }
@@ -363,7 +374,7 @@ export function freeSite(content, game, siteId, squadId) {
   const first = !site.freed;
   Object.assign(site, { owner: 'player', freed: true });
   const squad = map.deployed[squadId];
-  if (squad?.siteId === siteId) squad.visited = siteId; // Taking a place is no visit to it.
+  if (squad?.siteId === siteId) squad.visited = siteId;
   emit(game, { type: 'siteFreed', siteId, squadId, first });
   const { amount, parts } = freeingEffect(content, game, squadId, siteId);
   changeReputation(content, game, amount, { cause: 'site_freed', siteId, parts });
@@ -378,6 +389,8 @@ export function freeSite(content, game, siteId, squadId) {
     gave.push(siteId);
     applyEffects(content, game, def.onFree, { squadId });
   }
+  // Then it is like any visit, but only once everything is said, for that may change what a visitor hears.
+  if (def.onVisit?.length > 0) game.dialogueQueue.push({ visit: siteId, squadId });
   sitesChanged(content, game);
 }
 
@@ -460,7 +473,7 @@ export function leaveField(content, game, squad, reason) {
 
 /** Takes a player's squad off the map and says why. */
 export function recall(content, game, squadId, reason) {
-  delete game.map.deployed[squadId];
+  offTheField(game, squadId);
   emit(game, { type: 'recalled', squadId, reason });
 }
 

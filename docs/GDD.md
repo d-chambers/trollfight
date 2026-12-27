@@ -34,7 +34,7 @@ The sword leader's rear cut hits one target. The beast leader's rear lightning s
 - The leader's squad starts on the base for nothing. Up to ten squads; each pays its cost at deployment and every noon.
 - **Chosen:** sight 7 tiles; the loser is driven back 3 tiles, both 1 after a draw; squads fight again as soon as they touch, after a breath of 12 minutes; healing 4 an hour in towns, 8 in temples and at the base; a temple gives +1 alignment every 12 hours; hidden and buried things turn up within 1.2 tiles.
 - A squad without its leader walks home and takes no orders.
-- Lost: the main leader falls, or the base is gone and no squad is on the map. Winning heals and revives everybody on leaving.
+- Lost: the main leader falls, or the base is gone and no squad is on the map. Winning heals and revives everybody on leaving, for nothing, as two sources on the original confirm.
 - A map that was won can be visited again, without enemies, and left at any time. Each noon there costs 1 reputation.
 
 ## 5. Enemies
@@ -49,7 +49,7 @@ Greywatch has no walking encounters. Bait Bell can call a level-8 Dragon, Wyrm o
 - Freeing a town: `(squad's alignment - morale - |affinity - favour|) / 20`. Losing a place: -5. Each noon past the deadline: -1. Winning: `deadline - noons + match / 20`, from -5 to 5.
 - Kills: experience by level gap to the whole squad; charisma `(gap + 2) x 2` and alignment `gap + step` to the killer. Running away costs everybody 1 charisma. Kills by cards give experience to the main leader only.
 - `game.changes` keeps the last 60 changes with cause and parts.
-- 30,000 gold at the start (seen in play of the original). **Chosen:** revival in a temple costs three times the unit's cost; hired units are two levels below their leader and cost their deployment price.
+- 30,000 gold at the start (seen in play of the original). A temple brings back only the fallen of squads that stand in it. **Chosen:** revival costs three times the unit's cost; hired units are two levels below their leader and cost their deployment price.
 - Destroying an entire enemy squad rolls a 10% chance for ordinary spoils, including a boss squad. Killing only its leader is insufficient.
 
 Easy, Normal and Hard: enemy level -1, 0, +2; income 125, 100, 80 percent; lost reputation half, full, full.

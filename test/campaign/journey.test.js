@@ -66,7 +66,7 @@ class Journey {
     this.do({ type: 'startMap', mapId });
     this.talk();
     const { map } = game, places = def.sites.filter(({ type, owner }) => map.revisit || type !== 'base' || owner === 'player');
-    map.nextSpawn = Infinity;
+    map.nextSpawn = 1e9;
     for (let i = 0; i < times; i++) for (const site of places) { this.known(reputation, alignment); this.at(site); }
     if (!map.revisit) {
       const boss = Object.values(map.deployed).find(({ side }) => side === 'enemy');
@@ -137,7 +137,7 @@ test('the eighteenth comes to a bad name and a hard heart, and takes the sword',
 
 test('without the sword the gates stay shut', () => {
   const journey = new Journey('m');
-  for (const id of first(24)) { journey.game.items.dawnbringer = 0; journey.round(id); }
+  for (const id of first(24)) { delete journey.game.items.dawnbringer; journey.round(id); }
   assert.deepEqual(['skyholm', 'cloudmoor', 'stormrest', 'underhall'].filter((id) => journey.game.mapsOpen.includes(id)), []);
 });
 
@@ -145,7 +145,7 @@ test('each of the thirteen endings can be reached', () => {
   const both = ['tristam', 'rosalind_hask'], good = { reputation: 80, alignment: 75 }, fair = { reputation: 30, alignment: 30 }, bad = { reputation: 5, alignment: 5 };
   const reached = (journey, { sentAway = [], ...plan }, { without = [], charisma } = {}) => {
     const end = copy(journey);
-    for (const itemId of without) end.game.items[itemId] = 0;
+    for (const itemId of without) delete end.game.items[itemId];
     if (charisma) end.game.units[end.game.leaderId].stats.cha = charisma;
     for (const who of sentAway) end.sendAway(who);
     end.round('stage25', { times: 1, ...plan });

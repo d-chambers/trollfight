@@ -209,6 +209,10 @@ function command(session, informed, rush, isHolding) {
   const isSaving = informed && !rush && view.gold < 2 * purse && map.noons < map.deadline && map.nextNoon.income > map.nextNoon.upkeep;
   // Walls that keep everybody from the boss are blown up, if there is something to do it with.
   if (view.items.miners_powder && boss && !out.some(({ id }) => sim.check(content, session.game, { type: 'move', squadId: id, to: { x: boss.x, y: boss.y } }).ok)) session.issue({ type: 'useItem', itemId: 'miners_powder' });
+  // Towns think less of an army whose hard men open the gates: the squads they like best do that.
+  const thanks = ({ id }, site) => sim.freeingEffect(content, session.game, id, site.id).amount;
+  const free = out.filter(({ on }) => !on.leaderless);
+  const isWelcome = (squad, site) => !informed || thanks(squad, site) >= Math.max(...free.map((other) => thanks(other, site))) - 1;
   const taken = new Set();
   // The leader stays at the base while others can do the work, and comes along when few are left, or at the end.
   const mainHome = base && out.some(({ leaderId, on }) => leaderId === view.leaderId && on.siteId === base.id);
@@ -222,6 +226,9 @@ function command(session, informed, rush, isHolding) {
     const health = Math.min(healthOf(view, squad), isMain ? main.hp / main.stats.hp : 1);
     const inPlace = own.some(({ id }) => id === on.siteId);
     const go = (to) => near(on, to) > 0.4 && session.issue({ type: 'move', squadId: squad.id, to: { x: to.x, y: to.y } });
+    // The fallen wake only in a temple.
+    const temple = view.gold > 20000 && standing(view, squad) < squad.members.length && own.filter(({ type }) => type === 'temple').sort((a, b) => near(a, on) - near(b, on)).find((site) => near(site, on) <= 0.4 || sim.check(content, session.game, { type: 'move', squadId: squad.id, to: { x: site.x, y: site.y } }).ok);
+    if (temple && !guards.includes(squad)) { go(temple); continue; }
     if (health < 0.45 || (inPlace && on.state === 'idle' && healthOf(view, squad, true) < 0.85)) {
       if (!inPlace && own.length > 0) go(own.reduce((best, site) => (near(site, on) < near(best, on) ? site : best)));
       continue;
@@ -234,9 +241,9 @@ function command(session, informed, rush, isHolding) {
     if (on.state === 'moving' && !on.pursuing) { taken.add(`${on.path.at(-1).x} ${on.path.at(-1).y}`); continue; }
     if (isMain && !isNeeded) { if (base && on.siteId !== base.id) go(base); continue; }
     const canGo = ({ x, y }) => sim.check(content, session.game, { type: 'move', squadId: squad.id, to: { x, y } }).ok;
-    const place = wanted.filter(({ x, y }) => !taken.has(`${x} ${y}`)).sort((a, b) => near(a, on) - near(b, on)).find(canGo);
+    const place = wanted.filter((site) => !taken.has(`${site.x} ${site.y}`) && isWelcome(squad, site)).sort((a, b) => near(a, on) - near(b, on)).find(canGo);
     // Nobody goes for the boss with wounds.
-    const target = place ?? (health >= 0.8 && !isSaving ? boss : own.find(({ type }) => type !== 'base') ?? base);
+    const target = place ?? (healthOf(view, squad, true) >= 0.8 && standing(view, squad) > 2 && !isSaving ? boss : own.find(({ type }) => type !== 'base') ?? base);
     if (target) { taken.add(`${target.x} ${target.y}`); go(target); }
   }
 }
@@ -371,7 +378,9 @@ const SUPPLIES = { herb_poultice: 6, strong_poultice: 6, field_kit: 4, phoenix_a
 /** A game that stands before a map with the army that is usual at that point: a level less than the boss, more squads later on. */
 export function suited(mapId, options) {
   const { game } = begin({ answers: ['a', 'b', 'c', 'a', 'c', 'b'], ...options });
-  const boss = content.maps[mapId].enemies.find((enemy) => enemy.boss);
+  // Where one follows another, the last is the one to be ready for.
+  let boss = content.maps[mapId].enemies.find((enemy) => enemy.boss);
+  while (boss.next) boss = boss.next;
   const { character, level: given } = boss.members.find(({ leader }) => leader);
   const level = Math.max(1, (given ?? content.characters[character].level) - 1);
   for (const unit of Object.values(game.units)) while (unit.level < level) levelUp(content, game, unit);
@@ -462,6 +471,7 @@ export function campaign({ seed, difficulty = 'normal', leaderType, tries = 8, u
     }
     const mapId = order.find((id) => game.mapsOpen.includes(id) && !game.mapsWon.includes(id) && !stuck.has(id));
     if (!mapId || mapId === until) return session;
+    earn(session, rng);
     const camp = JSON.stringify(game);
     let went;
     for (let attempt = 1; ; attempt++) {
@@ -482,6 +492,23 @@ export function campaign({ seed, difficulty = 'normal', leaderType, tries = 8, u
     session.issue({ type: 'leaveMap' });
     while (clickThrough(session, rng));
   }
+}
+
+/** With an empty purse one spends some noons on a won stage with the leader's squad alone: each costs a point of reputation. */
+function earn(session, rng) {
+  const { game } = session;
+  const purse = 2 * Object.values(game.squads).reduce((sum, squad) => sum + costOf(content, game, squad), 0);
+  if (game.gold >= purse || game.mapsWon.length === 0) return;
+  const size = (id) => content.maps[id].sites.reduce((sum, { population = 0, morale = 0 }) => sum + population * (morale + 60), 0);
+  const mapId = [...game.mapsWon].sort((a, b) => size(b) - size(a))[0];
+  if (!session.issue({ type: 'startMap', mapId }).ok) return;
+  while (game.map?.status === 'running' && game.gold < purse && game.map.noons < 5) {
+    if (sim.activity(game) === 'battle') fight(session);
+    if (!clickThrough(session, rng)) session.step();
+    session.takeEvents();
+  }
+  while (clickThrough(session, rng));
+  session.issue({ type: 'leaveMap' });
 }
 
 /** Another way at each attempt, as people do. */

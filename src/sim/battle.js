@@ -408,7 +408,7 @@ export function isCardUseless(content, battle, side, cardId) {
     case 'dismiss': case 'swap': return battle.input[other(side)].boss;
     case 'death': return !common.some((id) => isDoomed(battle, id));
     case 'cure': return !friends.some((id) => fighters[id].statuses.some((status) => status !== 'kissed'));
-    case 'sun': return ![...common, ...friends].some((id) => sunHarms(content, battle, id));
+    case 'sun': return !common.some((id) => sunHarms(content, battle, id));
     case 'ward': return battle.ward[side];
     case 'scatter': return foes.length < 2 || !foes.includes(battle.input[other(side)].leaderId);
     default: return false;

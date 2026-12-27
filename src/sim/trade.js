@@ -6,7 +6,7 @@ import { callWild, jumpToHour } from './march.js';
 import { breakWalls, dig, enemyDef, halt, homeBase, isVisible, noteSite, recall, removeSquad, revealSite, siteCentre, siteDef, squadAt, stopPursuit, visit } from './mapstate.js';
 import { speedAt } from './path.js';
 import { formSquad, freeCell, moveOf } from './squads.js';
-import { changeCharacter, changeGold, changeItem, hasRoomFor, livingOf, playerSquads, sellPrice, squadHolding } from './state.js';
+import { changeCharacter, changeGold, changeItem, hasRoomFor, livingOf, membersOf, playerSquads, sellPrice, squadHolding } from './state.js';
 import { addStat, canLead, changeBy, changeClass, costOfUnit, enlist, healUnit, isArmyFull, levelUp, revive } from './units.js';
 
 const isTraderHere = (game) => Boolean(game.map) && game.map.traderUntil > game.map.tick;
@@ -82,11 +82,16 @@ export function planHire(content, game, { squadId, classId }) {
 
 export const reviveCost = (content, unit) => costOfUnit(content, unit) * content.rules.reviveFactor;
 
+/** The dead must be brought to the temple: only squads that stand in it get theirs back. */
+export const fallenAt = (game, siteId) => playerSquads(game).filter((on) => on.siteId === siteId && on.state === 'idle')
+  .flatMap(({ id }) => membersOf(game, game.squads[id])).filter(({ dead }) => dead);
+
 export function planRevive(content, game, { unitId, siteId }) {
   const unit = game.units[unitId];
   if (!unit) return 'not_found';
   if (!unit.dead) return 'unit_alive';
   if (!squadAt(game, siteId) || siteDef(content, game.map.id, siteId).type !== 'temple') return 'not_at_site';
+  if (!fallenAt(game, siteId).includes(unit)) return 'not_in_temple';
   const price = reviveCost(content, unit);
   if (game.gold < price) return 'not_enough_gold';
   return () => {

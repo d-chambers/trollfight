@@ -121,7 +121,7 @@ function tell(game, events, names) {
       case 'pursuitEnded': say(`${names.squad(event.squadId)} gives up the chase: ${event.reason === 'gone' ? 'its quarry is gone or out of sight' : 'there is no way there'}.`); break;
       case 'recalled': say(`${names.squad(event.squadId)} is off the map${{ no_leader: ': it had lost its leader', no_base: ': there is no base', item: '', ordered: ', back at the base' }[event.reason]}.`); break;
       case 'leaderless': say(`${event.side === 'player' ? '' : 'Enemy '}${names.squad(event.squadId)} has lost its leader. It walks home and takes no orders.`); break;
-      case 'squadLost': say(`${event.side === 'player' ? '' : event.side === 'enemy' ? 'Enemy ' : 'Wild '}${event.name} (${event.squadId}) ${{ wiped_out: 'is wiped out', went_home: 'has gone home', joined: 'has joined us', boss_fallen: 'is beaten: its leader has fallen', left: 'has left', fell: 'has fallen into the open sky', surrendered: 'has surrendered, and is gone for good', killed: 'is killed to the last' }[event.reason]}.`); break;
+      case 'squadLost': say(`${event.side === 'player' ? '' : event.side === 'enemy' ? 'Enemy ' : ''}${event.name} (${event.squadId}) ${{ wiped_out: 'is wiped out', went_home: 'has gone home', joined: 'has joined us', boss_fallen: 'is beaten: its leader has fallen', left: 'has left', fell: 'has fallen into the open sky', surrendered: 'has surrendered, and is gone for good', killed: 'is killed to the last' }[event.reason]}.`); break;
       case 'siteFreed': say(`${siteName(game, event.siteId)} is ours, taken by ${names.squad(event.squadId)}${event.first ? `. "${content.maps[game.map.id].sites.find(({ id }) => id === event.siteId).text}"` : ' again.'}`); break;
       case 'siteLost': say(`!! ${siteName(game, event.siteId)} is lost to the enemy.`); break;
       case 'siteFound': say(`A hidden place is found: ${siteName(game, event.siteId)} (${event.siteId}).`); break;
@@ -580,6 +580,20 @@ function examplesOf(type, limit = 3) {
 }
 
 /** What a refusal's few words leave open: how much is missing, who could instead, where to go. */
+/** For each squad on the map, what keeps it from hiring. */
+function whyNoHire(view) {
+  const { game } = now;
+  return view.squads.filter(({ on }) => on).map((squad) => {
+    const [offer] = sim.hiringOffers(content, game, squad.id);
+    const { reason } = offer ? sim.check(content, game, { type: 'hire', squadId: squad.id, classId: offer.classId }) : {};
+    const words = offer ? sim.REASONS[reason] ?? 'It can.' : content.maps[game.map.id].noHire ? sim.REASONS.no_hire_here
+      : view.map.sites.find(({ id }) => id === squad.on.siteId)?.type === 'town' && squad.on.state === 'idle' ? 'Its leader can hire nobody.' : 'It has to stand in a town of ours.';
+    return `  ${squad.name} (${squad.id}): ${words}`;
+  });
+}
+
+const aClass = (classId) => `${/^[AEIOU]/.test(classOf(classId)) ? 'an' : 'a'} ${classOf(classId)}`;
+
 function refusalDetail(command, reason, view) {
   const { game } = now;
   const unit = view.units.find(({ id }) => id === command.unitId);
@@ -596,16 +610,17 @@ function refusalDetail(command, reason, view) {
       return promotionText(option, unit);
     }
     case 'needs_leader': return squad ? `Living members who can lead ${squad.name}: ${squad.members.map(({ unitId }) => view.units.find(({ id }) => id === unitId)).filter(({ dead, now: stats }) => !dead && stats.canLead).map(({ id, name }) => `${name} ${id}`).join(', ') || 'none'}.` : 'Its leader can only leave last, or after another leader is named.';
-    case 'cannot_lead': return !unit ? null : command.type === 'promote' ? `${unit.name} leads a squad, and the class ${classOf(command.classId)} cannot. Name another leader first.` : `${unit.name} is a ${classOf(unit.class)}. \`look army\` says who can lead.`;
+    case 'cannot_lead': return !unit ? null : command.type === 'promote' ? `${unit.name} leads a squad, and the class ${classOf(command.classId)} cannot. Name another leader first.` : `${unit.name} is ${aClass(unit.class)}. \`look army\` says who can lead.`;
     case 'cannot_hire': {
       const leader = view.units.find(({ id }) => id === squad.leaderId);
-      return `${leader.name} leads ${squad.name} as a ${classOf(leader.class)} and can hire ${sim.hiringOffers(content, game, squad.id).map(({ classId, price }) => `${classId} (${price} gold)`).join(', ') || 'nobody'}.`;
+      return `${leader.name} leads ${squad.name} as ${aClass(leader.class)} and can hire ${sim.hiringOffers(content, game, squad.id).map(({ classId, price }) => `${classId} (${price} gold)`).join(', ') || 'nobody'}.`;
     }
     case 'not_at_site':
       if (command.type === 'hire' && squad?.on?.state === 'idle' && view.map.sites.some(({ id, type, owner }) => id === squad.on.siteId && type === 'town' && owner === 'player')) return 'It does stand in a town of yours, but its leader\'s class hires nobody.';
       return { recall: 'Recall works on your own base.', hire: 'The squad has to stand still in a town of yours.', revive: 'A squad has to stand in a temple of yours.' }[command.type] ?? 'Places with a shop show their goods in `look <place>` while a squad stands there.';
-    case 'no_effect': return command.type === 'playCard' ? 'Healing needs wounds and curing an ailment. Sleep, charm, death and the sun do nothing to named people, and a boss cannot be sent away.' : null;
-    case 'not_found': return command.type === 'promote' && unit ? `${unit.name} is a ${classOf(unit.class)} and cannot become that. \`look ${unit.id}\` lists what is open.` : null;
+    case 'no_effect': if (command.type === 'dialogueNext') return 'They wait for an answer.';
+      return command.type === 'playCard' ? 'Healing needs wounds and curing an ailment. Sleep, charm, death and the sun do nothing to named people, and a boss cannot be sent away.' : null;
+    case 'not_found': return command.type === 'promote' && unit ? `${unit.name} is ${aClass(unit.class)} and cannot become that. \`look ${unit.id}\` lists what is open.` : null;
     default: return null;
   }
 }
@@ -685,9 +700,14 @@ function battleLines(view) {
   const { battle, cards } = view;
   const names = now.names;
   const cell = (side, row, col) => {
-    const id = battle.fighters.find((one) => one.side === side && one.row === row && !one.away && (one.col === col || (content.classes[one.class].size === 'L' && one.col === col - 1)));
+    const here = battle.fighters.filter((one) => one.side === side && one.row === row && !one.away);
+    const isLarge = (one) => content.classes[one.class].size === 'L';
+    // A small one fits between two large ones, which then stand at the edges.
+    const isBetween = here.some((one) => one.col === 1 && !isLarge(one)) && here.some((one) => isLarge(one));
+    const spot = (one) => (isBetween && isLarge(one) && one.col === 1 ? 2 : one.col);
+    const id = here.find((one) => spot(one) === col) ?? here.find((one) => isLarge(one) && !isBetween && one.col === col - 1);
     if (!id) return '-';
-    if (id.col !== col) return `(${id.id} too)`;
+    if (spot(id) !== col) return `(${id.id} too)`;
     const { action } = sim.rowsOf(content, id)[row];
     const state = id.dead ? 'DEAD' : `${id.maxHp === 0 ? 'undead' : `${id.hp}/${id.maxHp}`} ${content.actions[action].name} x${id.actionsLeft}${id.statuses.length ? ` [${id.statuses.join(', ')}]` : ''}`;
     return `${id.name} ${id.id}${id.leader ? '*' : ''} L${id.level} ${state}`;
@@ -847,7 +867,7 @@ function armyLines(view, { short = false } = {}) {
 }
 
 const statList = (stats, keys = Object.keys(stats)) => keys.map((key) => `${key} ${stats[key]}`).join(', ');
-const actionText = ({ action, count }) => `${content.actions[action].name} x${count} (${content.actions[action].elements.join('/')}${content.actions[action].all ? ', all enemies' : ''}${['blow', 'halve', 'petrify'].includes(content.actions[action].type) ? ', front row first' : ''})`;
+const actionText = ({ action, count }) => `${content.actions[action].name} x${count} (${content.actions[action].elements.join('/')}${content.actions[action].all ? (content.actions[action].type === 'heal' ? ', all of our own' : ', all enemies') : ''}${['blow', 'halve', 'petrify'].includes(content.actions[action].type) ? ', front row first' : ''})`;
 
 const DETAILS = {
   squad(view, id) {
@@ -1062,6 +1082,7 @@ function thingOf(view, kind, id) {
 function doCan(play, words) {
   const view = sim.playerView(content, play.game);
   const describe = (command) => {
+    if (command.type === 'dialogueChoose') return `"${view.dialogue.choices.find(({ id }) => id === command.choiceId).text}"`;
     const found = ['move', 'pursue'].includes(command.type) ? sim.check(content, play.game, command) : null;
     const { squadId, unitId, classId, itemId, cardId } = command;
     const notes = [
@@ -1081,7 +1102,7 @@ function doCan(play, words) {
     let examples = legal(type, limit + 40).filter(useful);
     // A second word narrows it down: `can move s6`.
     if (words[1]) examples = legal(type, 2000).filter(useful).filter((command) => ` ${orderText(command, view)} `.includes(` ${words[1]} `));
-    if (examples.length === 0) return answer([`${word} (${text}) is not possible now${words[1] ? ` with ${words[1]}` : ''}. Now ${ACTIVITY[view.activity]}.`, `How it is written: ${usage(word)}`], { type, orders: [] });
+    if (examples.length === 0) return answer([`${word} (${text}) is not possible now${words[1] ? ` with ${words[1]}` : ''}. Now ${ACTIVITY[view.activity]}.`, `How it is written: ${usage(word)}`, ...(type === 'hire' ? whyNoHire(view) : [])], { type, orders: [] });
     const shown = examples.slice(0, limit);
     return answer([`${usage(word)}: ${text}`, ...shown.map((command) => `  ${call(`do ${orderText(command, view)}`)}   # ${describe(command)}`),
       ...(examples.length > limit ? [`More: ${call(`can ${word} --more`)}, or narrow it: ${call(`can ${word} <id>`)}`] : []),
@@ -1183,7 +1204,7 @@ function doWait(play, [what = 'event']) {
     }
   }
   const view = sim.playerView(content, game);
-  const lines = [play.told.length ? 'What happened:' : 'Nothing happened.', ...play.told.map((line) => `  ${line}`)];
+  const lines = [play.told.length ? 'What happened:' : view.activity === 'dialogue' ? 'Somebody speaks:' : 'Nothing happened.', ...play.told.map((line) => `  ${line}`)];
   if (view.activity === 'march') {
     lines.push('', statusLine(view), ...view.squads.filter(({ on }) => on).map((squad) => `  ${squadLine(view, squad)}`));
     const foes = view.map.others.filter(({ side }) => side === 'enemy');
