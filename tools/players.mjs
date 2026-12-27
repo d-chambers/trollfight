@@ -174,6 +174,9 @@ const healthOf = (view, squad, living = false) => {
   return standing.reduce((sum, { hp }) => sum + hp, 0) / Math.max(1, (living ? standing : units).reduce((sum, { stats }) => sum + stats.hp, 0));
 };
 
+/** Levels of all who still stand, and how whole they are. */
+const strengthOf = (view, squad) => squad.members.reduce((sum, { unitId }) => { const { level, dead } = view.units.find(({ id }) => id === unitId); return sum + (dead ? 0 : level + 1); }, 0) * healthOf(view, squad);
+
 const standing = (view, squad) => squad.members.filter(({ unitId }) => !view.units.find(({ id }) => id === unitId).dead).length;
 
 function command(session, informed, rush, isHolding) {
@@ -216,8 +219,12 @@ function command(session, informed, rush, isHolding) {
   const taken = new Set();
   // The leader stays at the base while others can do the work, and comes along when few are left, or at the end.
   const mainHome = base && out.some(({ leaderId, on }) => leaderId === view.leaderId && on.siteId === base.id);
-  const guards = out.filter(({ leaderId, on }) => leaderId !== view.leaderId && !on.leaderless).slice(0, out.length > 4 && foes.some((foe) => !foe.boss) ? 2 : 1);
-  const isNeeded = wanted.length === 0 || out.length < 4 || map.noons >= map.deadline - 1;
+  const others = out.filter(({ leaderId, on }) => leaderId !== view.leaderId && !on.leaderless);
+  // A bold march is for the four strongest that fly; all others keep the base.
+  const might = (squad) => (squad.info.move.endsWith('sky') ? 1000 : 0) + strengthOf(view, squad);
+  const bold = [...others].sort((a, b) => might(b) - might(a)).slice(0, 4);
+  const guards = rush && out.length > 4 ? others.filter((squad) => !bold.includes(squad)) : others.slice(0, out.length > 4 && foes.some((foe) => !foe.boss) ? 2 : 1);
+  const isNeeded = (wanted.length === 0 && !rush) || out.length < 4 || map.noons >= map.deadline - 1;
   for (const squad of out) {
     const { on } = squad;
     if (on.leaderless || on.state === 'pushed') continue;
@@ -226,6 +233,12 @@ function command(session, informed, rush, isHolding) {
     const health = Math.min(healthOf(view, squad), isMain ? main.hp / main.stats.hp : 1);
     const inPlace = own.some(({ id }) => id === on.siteId);
     const go = (to) => near(on, to) > 0.4 && session.issue({ type: 'move', squadId: squad.id, to: { x: to.x, y: to.y } });
+    if (rush && boss && !guards.includes(squad) && !isMain && health > 0.3) {
+      // Straight on, and at him again after every push. The last of his kind may only show himself later.
+      if (on.pursuing) session.issue({ type: 'stop', squadId: squad.id });
+      if (on.state !== 'moving') go(boss);
+      continue;
+    }
     // The fallen wake only in a temple.
     const temple = view.gold > 20000 && standing(view, squad) < squad.members.length && own.filter(({ type }) => type === 'temple').sort((a, b) => near(a, on) - near(b, on)).find((site) => near(site, on) <= 0.4 || sim.check(content, session.game, { type: 'move', squadId: squad.id, to: { x: site.x, y: site.y } }).ok);
     if (temple && !guards.includes(squad)) { go(temple); continue; }
@@ -255,7 +268,7 @@ function command(session, informed, rush, isHolding) {
 function guardHome(session, view, base) {
   const { map } = view;
   const foes = map.others.filter(({ side, boss }) => side === 'enemy' && !boss).sort((a, b) => near(a, base) - near(b, base));
-  const strength = (squad) => squad.members.reduce((sum, { unitId }) => { const { level, dead } = view.units.find(({ id }) => id === unitId); return sum + (dead ? 0 : level + 1); }, 0) * healthOf(view, squad);
+  const strength = (squad) => strengthOf(view, squad);
   const dread = (foe) => (foe.members ? foe.members.reduce((sum, { level, dead }) => sum + (dead ? 0 : level + 1), 0) : (foe.leader.level + 1) * 3.5) * 0.9;
   const main = view.units.find(({ id }) => id === view.leaderId);
   const out = view.squads.filter(({ on }) => on);
