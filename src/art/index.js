@@ -4,12 +4,13 @@ import { Bitmap } from './raster.js';
 import { pack } from './palette.js';
 import { FONTS, lineWidth, wrap, renderLine } from './font.js';
 import * as lib from './library.js';
+import { warnOnce } from './warn.js';
 import { blit } from '../core/draw.js';
 
 export { TILE, makeCamera, project, unproject, clampCamera } from './land.js';
-export { fieldSpot, isLarge, lightAt } from './library.js';
+export { chartPlace, fieldSpot, isLarge, lightAt } from './library.js';
 
-const cache = new Map(), warned = new Set();
+const cache = new Map();
 const newCanvas = (w, h) => { if (typeof document === 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function toFrame({ bmp, ax = 0, ay = 0, ...rest }) {
   const image = newCanvas(bmp.w, bmp.h), data = new ImageData(bmp.w, bmp.h);
@@ -28,7 +29,7 @@ function fetch(kind, id, key, make, size) {
   const k = `${kind}:${id}:${key}`; let frame = cache.get(k);
   if (frame) return frame;
   const made = make();
-  if (!made && !warned.has(`${kind}:${id}`)) { warned.add(`${kind}:${id}`); console.warn(`art: unknown ${kind} "${id}"`); }
+  if (!made) warnOnce(kind, id);
   frame = made ? toFrame(made) : cache.get(`?${size}`) || toFrame(placeholder(...size));
   if (!made) cache.set(`?${size}`, frame);
   cache.set(k, frame);
@@ -64,6 +65,7 @@ function ask(key, job) {
 }
 /** Has large pictures painted in the background: `fields` [[terrain, time]], `maps` [map], `backgrounds` [id]. Resolves when they are there. */
 export function prepare({ fields = [], maps = [], backgrounds = [] } = {}) {
+  backgrounds.forEach(checkBackground);
   return Promise.all([...fields.map(([id, time = 'day']) => ask(`field:${id}:${time}`, () => ({ field: [id, time] }))), ...maps.map((map) => ask(landKey(map), () => ({ land: landJob(map) }))), ...backgrounds.map((id) => ask(`picture:${id}`, () => ({ background: id })))]).then(() => undefined);
 }
 const picture = (key, make) => (pictures.has(key) ? keep(key, pictures.get(key)) : keep(key, toFrame(make())));
@@ -83,19 +85,37 @@ export const timeOf = (hour) => { const h = ((hour % 24) + 24) % 24; return h >=
 
 export function getSprite(id, o = {}) {
   if (id?.startsWith?.('fx_')) return fetch('effect', id, o.frame, () => lib.renderEffect(id, o.frame), [72, 80, 36, 42]);
-  const side = o.side ?? o.palette ?? 'player', anim = o.anim ?? 'idle', facing = o.facing === 'back' || (o.facing === undefined && side === 'player' && o.palette === undefined) ? 'back' : 'front';
-  const shown = lib.spriteFrame(anim, o.frame); return fetch('sprite', id, `${side}:${anim}:${shown}:${facing}`, () => lib.renderSprite(id, { side, anim, frame: o.frame, facing }), [60, 70, 30, 66]);
+  const side = o.side ?? 'player', anim = o.anim ?? 'idle', facing = o.facing ?? (side === 'player' ? 'back' : 'front'), shown = lib.spriteFrame(anim, o.frame), key = `${side}:${anim}:${shown}:${facing}`;
+  const plain = fetch('sprite', id, key, () => lib.renderSprite(id, { side, anim, frame: o.frame, facing }), [60, 70, 30, 66]), light = lib.fighterLight(o.time);
+  if (!light) return plain;
+  const k = `lit:${id}:${key}:${o.time}`; if (!cache.has(k)) cache.set(k, tinted(plain, light)); return cache.get(k);
 }
+/** A picture in coloured light. Pixel by pixel, because blending would turn the half clear shadow light. */
+function tinted(frame, light) {
+  const image = newCanvas(frame.sw, frame.sh), g = image.getContext('2d');
+  g.drawImage(frame.image, frame.sx, frame.sy, frame.sw, frame.sh, 0, 0, frame.sw, frame.sh);
+  const picture = g.getImageData(0, 0, frame.sw, frame.sh), { data } = picture;
+  for (let i = 0; i < data.length; i++) if (i % 4 < 3) data[i] *= light[i % 4] / 255;
+  g.putImageData(picture, 0, 0);
+  return { ...frame, image, sx: 0, sy: 0 };
+}
+/** Where the head of a standing figure is, seen from the front: { x, y } from its feet. */
+export const headOf = (id) => lib.headOf(id);
 export const getAnim = (id, anim) => lib.animOf(id, anim);
 /** The figure that shows a unit: characters have one of their own, everybody else that of the class. */
-export const lookOf = (unit) => lib.lookFor(unit);
-export function getPortrait(id, { side, palette, mood = 'neutral' } = {}) { const s = side ?? palette ?? 'player'; return fetch('portrait', id, `${s}:${mood}`, () => lib.renderPortrait(id, { side: s, mood }), [64, 64, 0, 0]); }
+export function lookOf(unit) {
+  const look = lib.lookFor(unit), who = unit?.character; if (who && who !== 'leader' && look !== who) warnOnce('figure', who, `the class "${look}"`); return look;
+}
+export function getPortrait(id, { side = 'player', mood = 'neutral' } = {}) { if (!lib.hasPortrait(id)) warnOnce('portrait', id, 'the figure'); return fetch('portrait', id, `${side}:${mood}`, () => lib.renderPortrait(id, { side, mood }), [64, 64, 0, 0]); }
 export function getIcon(id, { side = 'player', kind } = {}) { return fetch('icon', id, `${side}:${kind || ''}`, () => lib.renderCard(id) || lib.renderIcon(id, { side, kind }), [16, 16, 0, 0]); }
 /** A card painting, 48 by 80; `card_back` is the back. `priestess` and `devil` are also classes, so cards have this function. */
 export const getCard = (id) => fetch('card', id, '', () => lib.renderCard(id), [48, 80, 0, 0]);
+/** The coin of a stage on the chart (`getBackground('chart')`), for its `chartPlace`: `open` or `won`, `lit` when chosen. */
+export const getPin = (state, { lit = false } = {}) => fetch('pin', state, lit, () => lib.renderPin(state, { lit }), [36, 36, 18, 18]);
 export const getLogo = () => fetch('logo', 'logo', '', () => lib.renderLogo(), [380, 154, 190, 0]);
 /** `title`, `title_empty`, `camp`, or a terrain id with an optional time: `forest_night`. Anything else is the empty title scene. */
-export const getBackground = (id) => picture(`picture:${id}`, () => lib.renderBackground(id));
+const checkBackground = (id) => { if (!lib.hasBackground(id)) warnOnce('background', id, 'the empty title'); };
+export const getBackground = (id) => { checkBackground(id); return picture(`picture:${id}`, () => lib.renderBackground(id)); };
 
 const text = new Map();
 function lineImage(font, line, color, shade, detail) {

@@ -3,7 +3,7 @@
 import { DETAIL as D } from '../core/draw.js';
 import { Bitmap, hash2 } from './raster.js';
 import { RAMPS, pack } from './palette.js';
-import { ground, model, actor, ridge, raven, glowAt, wave, lay } from './scene.js';
+import { ground, model, actor, ridge, raven, badge, glowAt, wave, lay } from './scene.js';
 import { renderStanding } from './standing.js';
 
 /** Smooth noise over the plane, 0 to 1. */
@@ -80,10 +80,6 @@ export function renderLogo() {
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (at(x, y)) for (let j = 1; j <= 5; j++) b.set(x, y + j, side[j < 3 ? 1 : 0]);
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) { const f = at(x, y); if (!f) continue; const u = f / 100, lit = !at(x, y - 1) || !at(x - 1, y) || !at(x, y - 2), low = !at(x, y + 1) || !at(x + 1, y) || !at(x, y + 2); let l = u < 0.48 ? 4.2 - u * 1.4 : 1.3 + (u - 0.48) * 4; l += ((x + y) & 1) * 0.5 - 0.25; b.px[y * b.w + x] = S[lit ? 5 : low ? 0 : Math.max(1, Math.min(4, Math.round(l)))]; }
   // A raven over the word, wings open, with a thin crown. It is the badge of the game.
-  model(b, w / 2, 20, (s) => {
-    for (const d of [-1, 1]) for (let i = 0; i < 9; i++) s.part('raven', { bias: -0.08 + (i % 2) * 0.05 }).limb([d * (4 + i * 1.2), 2.4 - i * 0.1, -i], 2.3, [d * (52 - i * 4.4), 9 - i * 3.2, -i], 0.8, { flat: 0.5 });
-    s.part('raven').loft([{ y: 6, rx: 3, z: 3 }, { y: 0, rx: 5.4, z: 3 }, { y: -8, rx: 4, z: 3 }, { y: -16, rx: 6, z: 1, rz: 2 }], { seg: 14 }); s.part('raven').ball(0, 8.6, 5, 4); s.part('charcoal').loft([{ y: 9.6, x: 3, z: 6, rx: 1.8 }, { y: 7.4, x: 6, z: 6, rx: 1.4 }, { y: 5.6, x: 9, z: 6, rx: 0.1 }], { seg: 8 }); s.part('fire', { glow: 0.99, line: false }).ball(1.6, 9.4, 9, 0.8);
-    s.part('gold', { metal: true }).loft([{ y: 13.6, z: 5, rx: 3.6 }, { y: 11.4, z: 5, rx: 3.2 }], { seg: 14 }); for (const x of [-3, 0, 3]) s.part('gold', { metal: true }).limb([x, 13, 7], 0.8, [x * 1.3, 17 + (x ? 0 : 1.6), 7], 0.3);
-  });
+  model(b, w / 2, 20, badge);
   return { bmp: b, ax: w / 2, ay: 0 };
 }

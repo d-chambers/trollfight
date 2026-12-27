@@ -8,7 +8,6 @@ const NEIGHBOURS = [
 
 /** @type {WeakMap<object, Object>} */
 const cache = new WeakMap();
-const SNOWY = ['snow', 'snow_forest', 'snow_hill', 'snow_peak'];
 
 /**
  * Terrain and speeds of a running map, by tile. `map` is `game.map`, or `{id}` for one untouched.
@@ -26,7 +25,7 @@ function gridOf(content, map) {
   for (let y = 0; y < def.height; y++) {
     for (let x = 0; x < def.width; x++) {
       let terrain = byChar[def.terrain[y][x]];
-      if (def.overlay[y][x] === '#') terrain = content.terrain[SNOWY.includes(terrain.id) ? 'snow_road' : 'road'];
+      if (def.overlay[y][x] === '#') terrain = content.terrain[terrain.snowy ? 'snow_road' : 'road'];
       else if (terrain.id === 'wall' && map.wallsBroken) terrain = content.terrain.waste;
       ground.push(terrain);
     }

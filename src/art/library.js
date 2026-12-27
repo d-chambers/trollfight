@@ -1,18 +1,20 @@
 // Every picture as plain pixels, without a canvas: index.js, the worker, the tools and the tests all draw from here.
 import { DETAIL as D } from '../core/draw.js';
 import { Bitmap } from './raster.js';
+import { PITCH } from './solid.js';
 import { RAMPS } from './palette.js';
-import { drawFigure, boxOf, lookId, isLarge, UNIT_IDS, LOOKS } from './figures.js';
-import { ANIMS, keyOf } from './rig.js';
-import { GROUND, renderLand } from './land.js';
+import { drawFigure, boxOf, lookId, isLarge, BATTLE, UNIT_IDS, LOOKS } from './figures.js';
+import { ANIMS, keyOf, MAN, WOMAN } from './rig.js';
+import { renderLand } from './land.js';
 import { shadow, STANDING_IDS } from './standing.js';
 import { renderField, FIELD_IDS, TIMES } from './fields.js';
-import { PORTRAIT_IDS } from './portraits.js';
+import { MOODS, OWN_PORTRAITS } from './portraits.js';
 import { ICON_IDS } from './icons.js';
 import { CARD_IDS } from './cards.js';
 import { EFFECT_IDS, FX } from './effects.js';
 import { renderTitle } from './title.js';
 import { ground, lay, tone } from './scene.js';
+import { renderChart } from './chart.js';
 
 export { isLarge, renderLand, renderField, FIELD_IDS };
 export { renderStanding, planStanding, stepScale } from './standing.js';
@@ -22,6 +24,7 @@ export { renderPortrait } from './portraits.js';
 export { renderIcon, iconFor } from './icons.js';
 export { renderCard } from './cards.js';
 export { renderEffect } from './effects.js';
+export { chartPlace, renderPin } from './chart.js';
 export { renderTitle, renderLogo } from './title.js';
 
 /** A stage sent as plain data, back to the form `renderLand` takes. The rows reach two tiles past each edge. */
@@ -57,7 +60,20 @@ export function lookFor(unit) {
   const { character, class: cls, female } = unit || {}, own = character && lookId(character); if (own && character !== 'leader') return character;
   const woman = `${cls}_f`; return female && LOOKS[woman] ? woman : cls ?? 'fighter';
 }
-/** A plain square of a terrain's colours. */
+
+/** Whether a face was made for `id`. Without one, `renderPortrait` shows the figure close to. */
+export const hasPortrait = (id) => OWN_PORTRAITS.has(id);
+
+/** Where the head is in a standing figure seen from the front, in logical pixels from the feet: for a beast by its id, or its `kin`. */
+const HEADS = { dragon: [21, -56], beast: [18, -30], water: [1, -25], griffin: [12, -56], cockatrice: [8, -52], wyrm: [9, -59], wyvern: [9, -59] };
+export function headOf(id) {
+  const look = LOOKS[lookId(id)] ?? LOOKS.fighter;
+  if (look.draw) { const [x, y] = HEADS[lookId(id)] ?? HEADS[look.kin] ?? HEADS.dragon; return { x, y }; }
+  const body = { ...(look.female ? WOMAN : MAN), ...look.build };
+  return { x: 0, y: -(body.hip + body.torso + body.neck + 3.4 + (look.floats ?? 0)) * (look.scale ?? BATTLE) * Math.cos(PITCH) };
+}
+/** The light on a fighter: a third as strong as on the ground (`GRADE` in fields.js), so that they belong there and still read well. */
+export const fighterLight = (time) => ({ dusk: [255, 241, 233], night: [207, 214, 233] })[time] ?? null;
 /** The camp by night: tents and a fire on open ground. */
 function renderCamp() {
   const { bmp } = renderField('plain', 'night'), put = (id, x, y) => { const { bmp: b, ax, ay } = renderSprite(id, { side: 'player', facing: x > 320 ? 'front' : 'back' }), o = new Bitmap(b.w, b.h, D); for (let i = 0; i < b.px.length; i++) if (b.px[i] >>> 24 === 255) o.px[i] = b.px[i]; lay(bmp, o, Math.round((x - ax) * D), Math.round((y - ay) * D)); };
@@ -66,8 +82,12 @@ function renderCamp() {
   for (let y = -46; y < 8; y++) for (let x = -22; x < 22; x++) { const t = (8 - y) / 54, r = 19 * (1 - t) ** 0.8 * (0.8 + 0.2 * Math.sin(t * 9)), d = Math.abs(x + Math.sin(t * 6) * 3) / r; if (d < 1) bmp.set(cx + x, cy + y, tone('fire', 5 - d * 2.6 - t * 1.2, x + 40, y + 60, 0.5)); }
   return { bmp, ax: 0, ay: 0 };
 }
+const BACKGROUNDS = ['title', 'title_empty', 'camp', 'chart'];
+const fieldName = (id) => { const [, ground, time = 'day'] = String(id).match(/^(.+?)(?:_(day|dusk|night))?$/) ?? []; return FIELD_IDS.includes(ground) ? [ground, time] : null; };
+/** Whether a scene can be played before `id`. Anything else shows the empty title scene. */
+export const hasBackground = (id) => BACKGROUNDS.includes(id) || fieldName(id) !== null;
 export function renderBackground(id) {
-  if (id === 'title') return renderTitle(); if (id === 'camp') return renderCamp();
-  const m = String(id).match(/^(.+?)(?:_(day|dusk|night))?$/); return GROUND[m?.[1]] ? renderField(m[1], m[2] || 'day') : renderTitle({ company: false });
+  if (id === 'title') return renderTitle(); if (id === 'camp') return renderCamp(); if (id === 'chart') return renderChart();
+  const field = fieldName(id); return field ? renderField(...field) : renderTitle({ company: false });
 }
-export const catalogue = () => ({ units: UNIT_IDS, portraits: PORTRAIT_IDS, standing: STANDING_IDS, fields: FIELD_IDS, times: TIMES, icons: ICON_IDS, cards: CARD_IDS, effects: EFFECT_IDS, ramps: Object.keys(RAMPS) });
+export const catalogue = () => ({ units: UNIT_IDS, portraits: [...OWN_PORTRAITS], moods: Object.keys(MOODS), backgrounds: BACKGROUNDS, standing: STANDING_IDS, fields: FIELD_IDS, times: TIMES, icons: ICON_IDS, cards: CARD_IDS, effects: EFFECT_IDS, ramps: Object.keys(RAMPS) });

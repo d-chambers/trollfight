@@ -1,8 +1,9 @@
 // The twenty-two cards, 48 by 80 logical pixels, and their back. Every picture is a scene from this world, composed for this
 // game: ravens, mist and moonlight run through all of them.
-import { DETAIL as D } from '../core/draw.js';
 import { hash2 } from './raster.js';
-import { ground, model, actor, ridge, raven, glowAt, tone, wave } from './scene.js';
+import { ground, model, actor, ridge, raven, badge, glowAt, tone, wave } from './scene.js';
+import * as w from './wardrobe.js';
+import { skull } from './people.js';
 
 export const CARD = { w: 48, h: 80 };
 const { sin, cos, PI, hypot, abs, max, min } = Math, TAU = PI * 2;
@@ -16,10 +17,24 @@ const vista = (sky, y0, land, { seed = 1, tall = 10, stars = false, light = null
   return [sky[0], sky[1] + (sky[2] - sky[1]) * (y / y0) + g * 1.6 + (wave(x * 0.6 + y * 3, seed + 3, 9) - 0.5) * 0.5];
 });
 const N = { line: false };
-const flame = (s, x, y, k, z = 0) => { for (const [r, h, l] of [[1.5, 3.6, 0.55], [1, 2.4, 0.78], [0.5, 1.3, 0.99]]) s.part('fire', { glow: l, soft: true, line: false }).loft([{ y: y + h * k, x, z: z + 1 - r, rx: 0.02 }, { y: y + h * k * 0.4, x, z: z + 1 - r, rx: r * k * 0.8 }, { y, x, z: z + 1 - r, rx: r * k }, { y: y - r * k * 0.7, x, z: z + 1 - r, rx: 0.02 }], { seg: 8 }); };
+/** Three layers of a flame, the hottest in front. */
+const flame = (s, x, y, k, z = 0) => { for (const [r, h, l, front] of [[1.5, 3.6, 0.45, 0], [1, 2.4, 0.72, 2], [0.5, 1.3, 0.99, 4]]) s.part('fire', { glow: l, soft: true, line: false }).loft([{ y: y + h * k, x, z: z + front, rx: 0.02 }, { y: y + h * k * 0.4, x, z: z + front, rx: r * k * 0.8 }, { y, x, z: z + front, rx: r * k }, { y: y - r * k * 0.7, x, z: z + front, rx: 0.02 }], { seg: 8 }); };
 const ringOf = (s, r, n, fn) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU; fn(sin(a) * r, cos(a) * r, a, i); } };
 const circle = (r, w, n = 36) => Array.from({ length: n + 1 }, (_, i) => [sin((i / n) * TAU) * r, cos((i / n) * TAU) * r, 0, w]);
 
+/** Death: bones in a ragged black robe, the blade of the scythe turned away from the hood. */
+const REAPER = {
+  style: 'staff', skin: 'bone',
+  dress(f) {
+    w.robe(f, 'charcoal', { flare: 3.6, belt: 'umber' });
+    w.arms(f, 'charcoal', { sleeve: 2.8 });
+    w.cape(f, 'charcoal', { len: 26, rag: 3.6 });
+    skull(f);
+    w.hood(f, 'charcoal', { deep: 0.6, point: 1.2 });
+    w.staff(f, { len: 19, back: 15, ramp: 'umber' });
+    w.inHand(f, 'R', (s) => s.part('steel', { metal: true }).tube([[0, 18.6, 0, 1.3], [4, 21, 0, 1.6, 0.5], [9, 20.6, 0, 1.5, 0.5], [13, 17.6, 0, 1, 0.5], [15.4, 13, 0, 0.1]], { seg: 7 }), [-1, 0, 0]);
+  },
+};
 const CARDS = {
   // A player crosses the gorge on a rope and looks at the raven, not at his feet.
   fool() { const b = vista(['azure', 1, 4], 80, ['azure', 4], { seed: 3, light: [36, 14, 5, 2.4], far: ['cobalt', 2], tall: 26 }); model(b, 24, 58, (s) => { s.part('leather', N).tube([[-26, 5, 0, 0.45], [-8, 0.4, 0, 0.45], [6, 0.2, 0, 0.45], [26, 7, 0, 0.45]], { seg: 6 }); }); actor(b, 'puppeteer', 21, 58, 0.98, { anim: 'walk', key: 1, yaw: 1.1, pitch: 0.05 }); return raven(b, 40, 50, 0.8, 0.9); },
@@ -33,22 +48,40 @@ const CARDS = {
   emperor() { const b = base((x, y) => ['wine', (y < 60 ? 1.1 + glowAt(x, y, 24, 20, 8, 3) * 1.8 : 2.4 - (Math.floor((y - 60) / 5) % 2) * 0.8) + (y < 60 && abs(((x + 2) % 11) - 5) < 0.6 ? -0.9 : 0)]); model(b, 24, 80, (s) => { for (const d of [-1, 1]) s.part('stone').loft([{ y: 80, x: d * 21, rx: 6 }, { y: 70, x: d * 21, rx: 3.4 }, { y: 14, x: d * 21, rx: 3.8 }, { y: 10, x: d * 21, rx: 6 }, { y: 0, x: d * 21, rx: 6 }], { seg: 14, folds: 7, deep: 0.05 }); }); actor(b, 'titan', 24, 73, 1.22, { yaw: 0.12, pitch: 0.1, side: 'enemy' }); return b; },
   // Three windows of light and an old man asleep on his staff.
   hierophant() { const b = base((x, y) => { const c = abs(x - 24), w = min(abs(c), abs(c - 14)), win = w < 4.4 && y > 9 + w * w * 0.5 + (c > 7 ? 7 : 0) && y < 40; if (win) return ['light', 4.7 - (y - 9) * 0.03 + (abs(w) < 0.5 || abs(y - 25) < 0.5 ? -3 : 0)]; const beam = max(0, 1 - abs(x - 24 + (y - 40) * 0.24) / 15); return ['teal', 0.8 + (y > 40 ? beam * 2 : 0) + (y > 66 ? 0.8 : 0)]; }); actor(b, 'osmer', 25, 74, 1.24, { yaw: -0.3, pitch: 0.14, side: 'neutral' }); return b; },
-  // Two banners, one knot.
-  lovers() { const b = vista(['coral', 1, 4.4], 60, ['moor', 2], { seed: 11, light: [24, 46, 11, 1.8], far: ['wine', 2], tall: 8 }); actor(b, 'swordsman', 14, 68, 1.04, { yaw: 1.25, pitch: 0.1, side: 'enemy' }); actor(b, 'amazon', 34, 68, 1.04, { yaw: -1.2, pitch: 0.1 }); model(b, 24, 68, (s) => { s.part('crimson').tube([[-8, 16, 14, 0.8], [-3, 12.6, 14, 1], [0, 15, 14, 1.5], [3, 12.6, 14, 1], [8, 16, 14, 0.8]], { seg: 7 }).tube([[0, 14, 14, 0.9], [-2, 8, 14, 1], [-1, 3, 14, 0.3]], { seg: 6 }).tube([[0, 14, 14, 0.9], [2.6, 8.6, 14, 1], [2, 4.4, 14, 0.3]], { seg: 6 }); }); return b; },
-  // One great wheel, seen from the ditch.
-  chariot() { const b = vista(['ember', 1, 4], 66, ['earth', 2], { seed: 13, light: [8, 40, 8, 3, 'fire'], tall: 6, far: ['umber', 1] }); actor(b, 'black_knight', 31, 38, 0.82, { yaw: -0.7, pitch: -0.2, anim: 'attack', key: 2, side: 'enemy' }); model(b, 25, 51, (s) => { s.rot('y', 0.5); s.part('iron', { metal: true }).tube(circle(20, 2.3), { seg: 8 }); s.part('wood').tube(circle(17, 1.5), { seg: 8 }); ringOf(s, 1, 8, (x, y) => s.part('wood').limb([x * 3, y * 3, 0], 1.2, [x * 17, y * 17, 0], 1)); ringOf(s, 1, 12, (x, y) => s.part('steel', { metal: true }).limb([x * 21, y * 21, 0], 1.3, [x * 25, y * 25, 0], 0.1)); s.part('bronze', { metal: true }).ball(0, 0, 1.5, 4.4).ball(0, 0, 4.6, 2.2); }); return b; },
+  // Two banners, two people, no swords.
+  lovers() { const b = vista(['coral', 1, 4.4], 60, ['moor', 2], { seed: 11, light: [24, 26, 9, 1.8], far: ['wine', 2], tall: 8 }), joined = { R: [-2, -4.6, 9.4], L: [2, -4.6, 9.4] }; for (const [x, side] of [[3, 'crimson'], [45, 'azure']]) model(b, x, 72, (s) => { const d = x < 24 ? 1 : -1; s.part('wood').limb([0, 0, 0], 0.6, [0, 64, 0], 0.6); s.part(side).mesh([0, 1, 2].map((r) => Array.from({ length: 6 }, (_, i) => [d * i * 2.5, 63 - r * 5 + sin(i) * 0.8 - i * 0.5, sin(i * 1.2) * 1.6])), { open: true }); }); actor(b, 'swordsman', 13, 69, 1.16, { yaw: 1.3, pitch: 0.1, side: 'enemy', bare: true, own: joined }); actor(b, 'princess', 35, 69, 1.16, { yaw: -1.3, pitch: 0.1, bare: true, own: joined }); return b; },
+  // The black knight drives, seen from the ditch. What draws the car is out of the picture already.
+  chariot() {
+    const b = vista(['ember', 1, 4], 66, ['earth', 2], { seed: 13, light: [11, 24, 7, 3, 'fire'], tall: 6, far: ['umber', 1] }), metal = { metal: true };
+    actor(b, 'black_knight', 29, 53, 1.06, { yaw: -0.7, pitch: 0, side: 'enemy', own: { R: [-5, -4, 8], L: [5, -4, 8], w: [-0.1, 1, 0.1] } });
+    model(b, 24, 60, (s) => {
+      s.part('umber').limb([-8, 1, 4], 1.4, [-30, 5, 8], 1.1);
+      s.part('crimson').plate([[-13, -2], [15, -2], [17, 12], [6, 9], [-6, 13], [-15, 21], [-18, 20], [-16, 8]], { thick: 3, z: 8 });
+      s.part('gold', metal).tube([[17, 12.6, 10, 1.1], [6, 9.6, 10, 1.1], [-6, 13.6, 10, 1.1], [-15, 21.4, 10, 1.1], [-19, 20, 10, 1.3]], { seg: 6 });
+      s.part('gold', metal).limb([-14, -2, 11], 1.1, [16, -2, 11], 1.1).ball(-7, 6, 11, 2.2);
+      s.stroke([[-2, 21, 12], [-14, 24, 12], [-28, 15, 12]], 'leather', 4, { over: 9, wide: 2 });
+    });
+    model(b, 28, 63, (s) => {
+      s.rot('y', 0.35).move(0, 0, 16);
+      s.part('iron', metal).tube(circle(12, 1.6), { seg: 8 });
+      s.part('wood').tube(circle(10, 0.9), { seg: 8 });
+      ringOf(s, 1, 8, (x, y) => s.part('wood').limb([x * 2, y * 2, 0], 0.9, [x * 10, y * 10, 0], 0.8));
+      s.part('bronze', metal).ball(0, 0, 1.5, 2.8);
+    });
+    return b;
+  },
   // The wrestler and the boulder: neither will be moved.
   strength() { const b = vista(['ochre', 4.4, 3], 62, ['sand', 3], { seed: 15, tall: 14, far: ['rock', 3] }); model(b, 24, 80, (s) => { const r = []; for (let i = 0; i <= 7; i++) { const a = (i / 7) * PI; r.push({ y: 58 + cos(a) * 15 * (0.9 + hash2(i, 1, 3) * 0.2), rx: max(0.1, sin(a) * 21 * (0.9 + hash2(i, 2, 3) * 0.2)) }); } s.part('rock').loft(r, { seg: 9, flat: true }); }); actor(b, 'brawler', 24, 72, 1.12, { yaw: 0.1, pitch: 0.05, own: { R: [-7.4, 11, 1], L: [7.4, 11, 1], drop: 1.5 } }); return b; },
   // A lamp on the last ledge, and the storm looking for it.
-  hermit() { const b = vista(['slate', 0.6, 2.6], 72, ['snow', 4], { seed: 17, light: [15, 46, 2, 6], tall: 30, far: ['slate', 2] }); model(b, 40, 0, (s) => { let p = [0, 2, 0]; for (let i = 0; i < 7; i++) { const q = [p[0] - 3 + (i % 2 ? 6 : -4), p[1] - 6, 0]; s.part('storm', { glow: 0.97, soft: true, line: false }).limb(p, 0.9 - i * 0.08, q, 0.7 - i * 0.08); p = q; } }); actor(b, 'sorcerer', 27, 75, 1.2, { yaw: -0.8, pitch: 0.1, side: 'neutral' }); model(b, 13, 48, (s) => { s.part('bronze', { metal: true }).loft([{ y: 4, rx: 0.4 }, { y: 2.6, rx: 2.4 }], { seg: 8 }); s.part('light', { glow: 0.99, line: false }).ball(0, 0, 0, 2.1, 2.6, 2.1); s.part('bronze', { metal: true }).loft([{ y: -2.4, rx: 2.4 }, { y: -3.6, rx: 2 }], { seg: 8 }); }); return b; },
+  hermit() { const b = vista(['slate', 0.6, 2.6], 72, ['snow', 4], { seed: 17, light: [15, 46, 2, 6], tall: 30, far: ['slate', 2] }); model(b, 40, 0, (s) => { let p = [-35, 2, 0]; for (let i = 0; i < 7; i++) { const q = [p[0] + 1 + (i % 2 ? 5 : -4), p[1] - 6, 0]; s.part('storm', { glow: 0.97, soft: true, line: false }).limb(p, 0.9 - i * 0.08, q, 0.7 - i * 0.08); p = q; } }); actor(b, 'sorcerer', 27, 75, 1.2, { yaw: -0.8, pitch: 0.1, side: 'neutral' }); model(b, 13, 48, (s) => { s.part('bronze', { metal: true }).loft([{ y: 4, rx: 0.4 }, { y: 2.6, rx: 2.4 }], { seg: 8 }); s.part('light', { glow: 0.99, line: false }).ball(0, 0, 0, 2.1, 2.6, 2.1); s.part('bronze', { metal: true }).loft([{ y: -2.4, rx: 2.4 }, { y: -3.6, rx: 2 }], { seg: 8 }); }); return b; },
   // The raven turns it. Nobody asked the raven.
   fortune() { const b = base((x, y) => ['teal', 0.8 + glowAt(x, y, 24, 40, 10, 3) * 2 + (((Math.atan2(y - 40, x - 24) / TAU * 16 + 32) % 2) < 1 ? 0.6 : 0)]); model(b, 24, 43, (s) => { const hue = ['crimson', 'gold', 'azure', 'white', 'violet', 'gold', 'forest', 'white']; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, c = ((i + 1) / 8) * TAU; s.part(hue[i]).fan([[0, 0, 0], [sin(a) * 17, cos(a) * 17, 0], [sin((a + c) / 2) * 17.6, cos((a + c) / 2) * 17.6, 0], [sin(c) * 17, cos(c) * 17, 0]]); } s.part('gold', { metal: true }).tube(circle(18, 1.8), { seg: 8 }); ringOf(s, 18, 8, (x, y) => s.part('gold', { metal: true }).ball(x, y, 1.6, 1.8)); s.part('gold', { metal: true }).ball(0, 0, 2, 4); s.part('ink', { bias: 0.15 }).ball(0, 0, 5.6, 1.6); s.part('wood').limb([-9, -36, -4], 1.7, [0, 0, -4], 1.4).limb([9, -36, -4], 1.7, [0, 0, -4], 1.4); }); return raven(b, 24, 20, 1.5, 0.9, 'charcoal'); },
   // Scales of ice; the spear is upright and so is she.
   justice() { const b = vista(['frost', 1, 4], 66, ['snow', 4], { seed: 21, tall: 18, far: ['cobalt', 3] }); model(b, 24, 80, (s) => { s.part('frost').limb([-19, 60, 0], 1.1, [19, 66, 0], 1.1).ball(0, 63, 1, 2.6); for (const [x, y] of [[-19, 60], [19, 66]]) { for (const d of [-5, 0, 5]) s.stroke([[x, y, 0], [x + d, y - 15, 2]], 'steel', 4, { over: 1 }); s.part('frost').loft([{ y: y - 15, x, rx: 6.4 }, { y: y - 18.6, x, rx: 3 }, { y: y - 19, x, rx: 0.1 }], { seg: 16 }); } s.part('snow').ball(-19, 46, 0, 3.6); s.part('gold', { metal: true }).ball(19, 52, 0, 2.6); }); actor(b, 'valkyrie', 24, 74, 1.3, { yaw: 0.05, pitch: 0.12 }); return b; },
   // The bell-ringer let go of everything but the rope.
   hanged_man() { const b = base((x, y) => ['olive', 1 + glowAt(x, y, 24, 52, 7, 4) * 1.8 + (abs(((y + Math.floor(x / 8) * 3) % 9) - 4) < 0.5 || x % 8 < 0.5 ? -0.8 : 0)]); model(b, 24, 0, (s) => { s.part('bronze', { metal: true }).loft([{ y: 4, rx: 6 }, { y: -6, rx: 9 }, { y: -12, rx: 14 }, { y: -15, rx: 16 }], { seg: 26 }); s.part('ink', { bias: 0.12 }).ball(0, -15, 0, 14, 1.6, 6); s.part('bronze', { metal: true }).ball(0, -17, 4, 3); s.part('cream').limb([0, -18, 2], 0.7, [0, -30, 2], 0.7); }); actor(b, 'fighter', 24, 29, 1.06, { yaw: 0.2, pitch: 0, turn: PI, side: 'neutral', own: { R: [-8, 6, 2], L: [8, 6, 2], stride: 0.2 } }); return b; },
-  // The reaper has put on a farmer's hat of bone and works a field of lamps.
-  death() { const b = vista(['crimson', 0.6, 3], 58, ['umber', 1], { seed: 25, light: [36, 17, 8, 1.6, 'scarlet'], tall: 8, far: ['charcoal', 1] }); model(b, 24, 80, (s) => { for (let i = 0; i < 9; i++) { const x = (hash2(i, 1, 9) - 0.5) * 44, y = 3 + hash2(i, 2, 9) * 17; s.part('stone').loft([{ y: y + 5, x, rx: 1.4, rz: 0.6 }, { y: y + 3, x, rx: 2, rz: 0.8 }, { y: y - 1, x, rx: 2.2, rz: 1 }], { seg: 10 }); } }); actor(b, 'devil', 22, 74, 1.02, { yaw: 0.5, pitch: 0.1, side: 'enemy' }); raven(b, 10, 16, 0.8, 1); return raven(b, 20, 10, 0.6, 0.5); },
+  // The reaper works a field of stones, and the ravens wait.
+  death() { const b = vista(['crimson', 0.6, 3], 58, ['umber', 1], { seed: 25, light: [36, 17, 8, 1.6, 'scarlet'], tall: 8, far: ['charcoal', 1] }); model(b, 24, 80, (s) => { for (let i = 0; i < 9; i++) { const x = (hash2(i, 1, 9) - 0.5) * 44, y = 3 + hash2(i, 2, 9) * 17; s.part('stone').loft([{ y: y + 5, x, rx: 1.4, rz: 0.6 }, { y: y + 3, x, rx: 2, rz: 0.8 }, { y: y - 1, x, rx: 2.2, rz: 1 }], { seg: 10 }); } }); actor(b, REAPER, 27, 75, 1.24, { yaw: -0.35, pitch: 0.1, side: 'neutral', own: { R: [-7.4, -5, 5], w: [-0.12, 1, 0.05] } }); raven(b, 9, 18, 0.8, 1); return raven(b, 42, 44, 0.6, 0.5); },
   // She pours the evening into the morning.
   temperance() { const b = base((x, y) => { const m = x + (wave(y, 4, 13) - 0.5) * 6; if (y > 62) return ['water', 2.4 + sin(y * 2.4 + sin(x * 0.5) * 1.4) * 0.9]; return m < 24 ? ['violet', 1 + y * 0.03 + (star(x, y, 8) ? 4 : 0)] : ['coral', 2.4 + y * 0.032]; }); actor(b, 'angel', 24, 62, 1.02, { yaw: 0, pitch: 0.1, own: { R: [-8, -1, 6], L: [8, -5, 6], w: [0, 1, 0] } }); model(b, 24, 62, (s) => { s.part('gold', { metal: true }).loft([{ y: 25, x: -9, z: 12, rx: 3.4 }, { y: 21.4, x: -9, z: 12, rx: 1 }], { seg: 12 }).loft([{ y: 19, x: 9, z: 12, rx: 3.4 }, { y: 15.4, x: 9, z: 12, rx: 1 }], { seg: 12 }); s.part('frost', { glow: 0.9, line: false }).tube([[-6, 24.6, 13, 0.5], [0, 26, 13, 0.7], [5, 23, 13, 0.7], [8, 18, 13, 0.8]], { seg: 6 }); }); return b; },
   // His hands are empty; the strings go to somebody smaller.
@@ -73,6 +106,11 @@ function frameIt(b) {
   return b;
 }
 export function renderCard(id) {
-  if (id === 'card_back') { const b = base((x, y) => { const u = abs(((x + y) % 8) - 4) + abs(((x - y + 80) % 8) - 4); return ['cobalt', u < 2 ? 2.6 : 1.2]; }); model(b, 24, 40, (s) => { s.part('gold', { metal: true }).tube(circle(15, 1.1), { seg: 6 }); s.part('ink', { ...N, bias: 0.06 }).ball(0, 0, -3, 14, 14, 1, 28); }); raven(b, 23, 42, 2.1, 1, 'silver'); return { bmp: frameIt(b), ax: 0, ay: 0 }; }
+  if (id === 'card_back') { // the badge on a moon
+    const b = base((x, y) => { const u = abs(((x + y) % 8) - 4) + abs(((x - y + 80) % 8) - 4); return ['cobalt', u < 2 ? 2.6 : 1.2]; });
+    model(b, 24, 40, (s) => { s.part('gold', { metal: true }).tube(circle(17, 1.1), { seg: 6 }); s.part('cream', { ...N, min: 4 }).ball(0, 0, -3, 16.4, 16.4, 1, 32); });
+    model(b, 24, 40, (s) => badge(s, { span: 25, up: 20, wide: 3.6, tail: 2.6, bias: -0.14 }), { scale: 0.56 });
+    return { bmp: frameIt(b), ax: 0, ay: 0 };
+  }
   if (!CARDS[id]) return null; return { bmp: frameIt(CARDS[id]()), ax: 0, ay: 0 };
 }
