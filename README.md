@@ -8,7 +8,7 @@ A real-time strategy RPG that follows the rules of *Ogre Battle: The March of th
 
 It is plain JavaScript and Canvas. There is nothing to build, and the game itself has no dependencies.
 
-**Part 1 of 4 is ready:** the opening questions, the first stage, and a full trial battle with an army, a shop and hiring.
+The whole campaign is playable: 25 stages, five optional lands, 18 people who may join you, and 13 endings, on Easy, Normal or Hard. A trial battle with a ready army is on the title screen.
 
 ## Play
 
@@ -18,7 +18,7 @@ You need a computer with a mouse, and Node.js.
 npm start
 ```
 
-Then open http://localhost:8080.
+Then open http://localhost:8080. The published game is at https://derchambers.com/trollfight/.
 
 - Click a squad, then a place to go. A right click orders a march too.
 - Space stops and starts the clock. You can give orders while it is stopped.
@@ -33,6 +33,7 @@ npm install                      # Playwright, for the browser tests only
 npx playwright install chromium
 npm test                         # rules, data, art and storage
 npm run test:browser             # plays the real game in a browser
+BROWSER=firefox npm run test:browser      # the same in Firefox
 GAME_URL=https://derchambers.com/trollfight/ npm run test:browser   # the same, on the published game
 node tools/bot.mjs trial 12 normal   # a bot plays twelve battles and prints how they went
 npm run play -- .scratch/my.json new   # the game in words, for AI players; see docs/PLAYING.md
