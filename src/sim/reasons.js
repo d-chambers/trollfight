@@ -7,6 +7,7 @@ export const REASONS = {
   not_yours: 'That squad is not under your command.',
   map_locked: 'That map is not open.',
   not_won: 'The stage is not over.',
+  leader_fallen: 'Your main leader has fallen, and the campaign is over.',
   no_effect: 'It would change nothing.',
   not_enough_gold: 'There is not enough gold.',
   not_enough_items: 'You do not have it.',

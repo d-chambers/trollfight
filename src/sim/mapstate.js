@@ -3,9 +3,9 @@
 import { chance, pick } from '../core/rng.js';
 import { drawCard } from './cards.js';
 import { distance, findPath, travelTime } from './path.js';
-import { applyEffects } from './script.js';
+import { applyEffects, endingPoints, test } from './script.js';
 import { alignmentOf, moveOf, squadInfo } from './squads.js';
-import { changeItem, changeReputation, clamp, difficultyOf, emit, nextUnitId, playerSquads, squadHolding, squadOf, unitOf } from './state.js';
+import { changeItem, changeReputation, characterUnit, clamp, difficultyOf, emit, membersOf, nextUnitId, playerSquads, squadHolding, squadOf, unitOf } from './state.js';
 import { makeUnit, revive } from './units.js';
 
 export const siteDef = (content, mapId, siteId) => content.maps[mapId].sites.find((site) => site.id === siteId);
@@ -17,11 +17,35 @@ export function siteCentre(content, mapId, siteId) {
 
 const baseOf = (content, map, side) => content.maps[map.id].sites.find((site) => site.type === 'base' && site.owner === side);
 
+/** What people at a place say now. */
+export function siteText(content, game, siteId) {
+  const { text, textAfter } = siteDef(content, game.map.id, siteId);
+  return game.mapsWon.includes(game.map.id) ? textAfter ?? text : text;
+}
+
 // ---------------------------------------------------------------- start and end
+
+const placesOf = (game, mapId) => (game.places[mapId] ??= { gave: [], sites: null });
+
+export function openMap(game, mapId) {
+  if (game.mapsOpen.includes(mapId)) return;
+  game.mapsOpen.push(mapId);
+  emit(game, { type: 'mapOpened', mapId });
+}
+
+/** What a place is like as the player arrives on its map. After a victory it is as he left it; a gate is nobody's. */
+function siteAtStart(site, revisit, left) {
+  if (revisit && left?.[site.id]) return { ...left[site.id] };
+  const isGate = site.type === 'gate';
+  const isHis = !isGate && (revisit || site.owner === 'player');
+  return { owner: isGate ? 'neutral' : isHis ? 'player' : site.owner, found: isHis || !(site.hidden || isGate), freed: isHis };
+}
 
 export function startMap(content, game, mapId) {
   const def = content.maps[mapId];
   const revisit = game.mapsWon.includes(mapId);
+  const { sites: left } = placesOf(game, mapId);
+  game.stats.days++; // The day of arrival counts, even for a short visit.
   game.map = {
     id: mapId,
     tick: 0,
@@ -32,9 +56,7 @@ export function startMap(content, game, mapId) {
     wallsBroken: false,
     world: false,
     traderUntil: 0,
-    sites: Object.fromEntries(def.sites.map((site) => [site.id, {
-      owner: revisit ? 'player' : site.owner, found: revisit || !site.hidden, freed: revisit || site.owner === 'player',
-    }])),
+    sites: Object.fromEntries(def.sites.map((site) => [site.id, siteAtStart(site, revisit, left)])),
     dug: [],
     units: {},
     squads: {},
@@ -46,6 +68,7 @@ export function startMap(content, game, mapId) {
     events: {},
     battle: null,
     contact: null,
+    meeting: null,
   };
   emit(game, { type: 'mapStarted', mapId });
   if (!revisit) {
@@ -61,7 +84,7 @@ export function finishMap(content, game, reason) {
   const { map } = game;
   if (map.status !== 'running') return;
   const def = content.maps[map.id];
-  Object.assign(map, { status: reason === 'boss_fallen' ? 'won' : 'lost', reason, battle: null, contact: null });
+  Object.assign(map, { status: reason === 'boss_fallen' ? 'won' : 'lost', reason, battle: null, contact: null, meeting: null });
   if (map.status === 'lost') {
     Object.assign(game, { dialogue: null, dialogueQueue: [] });
     emit(game, { type: 'mapLost', mapId: map.id, reason });
@@ -69,11 +92,27 @@ export function finishMap(content, game, reason) {
   }
   const { score, parts } = victoryScore(content, game);
   changeReputation(content, game, score, { cause: 'map_won', parts });
-  if (!game.mapsWon.includes(map.id)) game.mapsWon.push(map.id);
-  for (const id of def.unlocks) if (!game.mapsOpen.includes(id)) game.mapsOpen.push(id);
+  game.mapsWon.push(map.id);
+  for (const flag of game.passing.splice(0)) delete game.flags[flag];
   emit(game, { type: 'mapWon', mapId: map.id });
+  for (const id of def.unlocks) openMap(game, id);
   applyEffects(content, game, def.onWin);
   if (def.outro) game.dialogueQueue.push({ sceneId: def.outro, squadId: null });
+  if (content.endings.maps.includes(map.id)) endGame(content, game);
+}
+
+/** The first ending whose conditions hold, and who has a scene in it. */
+function endGame(content, game) {
+  const { list, partings } = content.endings;
+  const { id, card, kind, text, told = [] } = list.find(({ when }) => test(content, game, when));
+  const companion = text.some((words) => words.includes('{companion}')) ? ['garrick_stroud', 'aldous_fenn'].find((character) => characterUnit(game, character)) : undefined;
+  const there = Object.values(game.units).filter(({ dead, character }) => !dead && character).map(({ character }) => character);
+  game.ended = {
+    id, card, kind, points: endingPoints(content, game), reputation: game.reputation, days: game.stats.days,
+    partings: kind === 'good' ? there.filter((character) => partings[character] && character !== companion && !told.includes(character)) : [],
+    companion: companion ?? null,
+  };
+  emit(game, { type: 'ended', ended: structuredClone(game.ended) });
 }
 
 /** Reputation for winning now: days in hand, and how the freed towns like the main leader. */
@@ -88,16 +127,33 @@ export function victoryScore(content, game) {
   };
 }
 
-/** From a finished map to camp. Everybody is healed, and the fallen are back. */
+/** From a map to camp: after a victory or a visit, or when the base has fallen, to try again. Everybody is healed, and the fallen are back. */
 export function leaveMap(content, game) {
-  const { id, revisit } = game.map;
+  const { id, revisit, sites } = game.map;
   const def = content.maps[id];
+  const isWon = game.mapsWon.includes(id);
+  if (isWon) {
+    for (const site of def.sites) if (site.type === 'base') Object.assign(sites[site.id], { owner: 'player', freed: true });
+    placesOf(game, id).sites = sites;
+  }
   game.map = null;
   for (const unit of Object.values(game.units)) {
     revive(game, unit);
     unit.hp = unit.stats.hp;
   }
-  if (def.camp && !revisit) game.dialogueQueue.push({ sceneId: def.camp, squadId: null });
+  if (def.camp && isWon && !revisit) game.dialogueQueue.push({ sceneId: def.camp, squadId: null });
+}
+
+/** The ending as the player reads it, or null while the game goes on. */
+export function endingView(content, game) {
+  if (!game.ended) return null;
+  const { title, text } = content.endings.list.find(({ id }) => id === game.ended.id);
+  const companion = characterUnit(game, game.ended.companion)?.name;
+  return {
+    ...structuredClone(game.ended), title,
+    text: text.filter((words) => companion || !words.includes('{companion}')).map((words) => words.replaceAll('{leader}', game.leaderName).replaceAll('{companion}', companion)),
+    partings: game.ended.partings.map((characterId) => ({ characterId, text: content.endings.partings[characterId].replaceAll('{leader}', game.leaderName) })),
+  };
 }
 
 // ---------------------------------------------------------------- squads on the map
@@ -105,10 +161,11 @@ export function leaveMap(content, game) {
 export function place(content, game, squadId, side, point, enemyId) {
   const squad = {
     id: squadId, side, ...(enemyId && { enemyId, home: { ...point } }), x: point.x, y: point.y, path: [], state: 'idle',
-    facing: side === 'player' ? 'right' : 'left', readyTick: 0, siteId: null, leaderless: false, pursuing: null,
+    facing: side === 'player' ? 'right' : 'left', readyTick: 0, siteId: null, visited: null, leaderless: false, pursuing: null,
   };
   game.map.deployed[squadId] = squad;
   noteSite(content, game, squad);
+  squad.visited = squad.siteId; // Setting out from a place is no visit to it.
   if (isVisible(content, game, squadId)) emit(game, { type: 'deployed', squadId, side, x: point.x, y: point.y });
 }
 
@@ -121,8 +178,28 @@ export function noteSite(content, game, squad) {
   if (squad.side === 'player') {
     for (const site of sites) if (!map.sites[site.id].found && near(site, searchRadius)) revealSite(content, game, site.id);
     for (const spot of buried) if (!map.dug.includes(spot.id) && near(spot, searchRadius)) dig(content, game, spot, squad.id);
+    for (const site of sites) if (site.type === 'gate' && near(site, searchRadius)) tryGate(game, site);
   }
-  squad.siteId = sites.find((site) => map.sites[site.id].found && near(site, captureRadius))?.id ?? null;
+  const siteId = sites.find((site) => map.sites[site.id].found && near(site, captureRadius))?.id ?? null;
+  if (siteId !== squad.siteId) Object.assign(squad, { siteId, visited: null });
+}
+
+/** The sword that opens the Raven Gates. It must be carried, not worn. */
+const GATE_KEY = 'dawnbringer';
+
+function tryGate(game, { id, opens }) {
+  if (!game.items[GATE_KEY] || game.mapsOpen.includes(opens)) return;
+  emit(game, { type: 'gateOpened', siteId: id, mapId: opens });
+  openMap(game, opens);
+}
+
+/** A player's squad has come to rest. If the place was his already, this is a visit: people talk, and things may happen. */
+export function visit(content, game, squad) {
+  const { siteId } = squad;
+  if (!siteId || squad.side !== 'player' || squad.leaderless || squad.visited === siteId || game.map.sites[siteId].owner !== 'player') return;
+  squad.visited = siteId;
+  emit(game, { type: 'visited', siteId, squadId: squad.id });
+  applyEffects(content, game, siteDef(content, game.map.id, siteId).onVisit, { squadId: squad.id });
 }
 
 export function revealSite(content, game, siteId) {
@@ -155,7 +232,12 @@ export function isVisible(content, game, squadId) {
 
 // ---------------------------------------------------------------- enemies
 
-export const enemyDef = (content, game, squad) => content.maps[game.map.id].enemies.find((def) => def.id === squad.enemyId);
+/** Every enemy squad of a map, those who take a boss's place included. */
+export const enemyDefs = (content, mapId) => content.maps[mapId].enemies.flatMap(function chain(def) {
+  return def.next ? [def, ...chain({ ...def.next, boss: true })] : [def];
+});
+
+export const enemyDef = (content, game, squad) => enemyDefs(content, game.map.id).find((def) => def.id === squad.enemyId);
 
 export const isBoss = (content, game, squad) => Boolean(squad.enemyId && enemyDef(content, game, squad).boss);
 
@@ -171,7 +253,7 @@ export function raise(content, game, id, { name, tactic, members }, levels) {
   map.squads[id] = { id, name, tactic, leaderId: line.find(({ leads }) => leads).unitId, members: line.map(({ leads, ...member }) => member) };
 }
 
-function spawnSquad(content, game, def) {
+export function spawnSquad(content, game, def) {
   const { map } = game;
   const wave = (map.waves[def.id] ?? 0) + 1;
   map.waves[def.id] = wave;
@@ -180,13 +262,17 @@ function spawnSquad(content, game, def) {
   place(content, game, id, 'enemy', siteCentre(content, map.id, baseOf(content, map, 'enemy').id), def.id);
 }
 
+/** An enemy squad that may come this often comes for ever. */
+const ENDLESS = 255;
+const comesAgain = (map, { id, times }) => times >= ENDLESS || (map.waves[id] ?? 0) < times;
+
 /** Sends out the next enemy squad, if its hour has come and there are not too many about. The ones that have come least go first. */
 export function spawnNext(content, game) {
   const { map } = game;
   const def = content.maps[map.id];
   if (map.revisit || map.bossFallen || map.tick < map.nextSpawn) return null;
   const out = Object.values(map.deployed).filter((squad) => squad.side === 'enemy' && !isBoss(content, game, squad)).length;
-  const waiting = def.enemies.filter((enemy) => !enemy.boss && (map.waves[enemy.id] ?? 0) < enemy.times);
+  const waiting = def.enemies.filter((enemy) => !enemy.boss && comesAgain(map, enemy));
   if (out >= def.enemyLimit || waiting.length === 0) return null;
   const next = waiting.reduce((best, enemy) => ((map.waves[enemy.id] ?? 0) < (map.waves[best.id] ?? 0) ? enemy : best));
   spawnSquad(content, game, next);
@@ -207,6 +293,33 @@ export function removeSquad(content, game, squadId, reason) {
   if (seen) emit(game, { type: 'squadLost', squadId, side, name: squad.name, reason });
 }
 
+// ---------------------------------------------------------------- squads the player loses
+
+/** A squad goes over to the enemy, with everybody in it and what they wear. The main leader never does. */
+export function loseSquad(game, squadId) {
+  const squad = game.squads[squadId];
+  if (!squad || squad.leaderId === game.leaderId) return;
+  if (game.map) delete game.map.deployed[squadId];
+  delete game.squads[squadId];
+  for (const { unitId } of squad.members) delete game.units[unitId];
+  emit(game, { type: 'squadLost', squadId, side: 'player', name: squad.name, reason: 'surrendered' });
+}
+
+/** Everybody in a squad falls. They can be brought back like others. @param {'fell'|'killed'} reason */
+export function killSquad(content, game, squadId, reason) {
+  const squad = game.squads[squadId];
+  if (!squad) return;
+  for (const unit of membersOf(game, squad)) {
+    if (unit.dead) continue;
+    Object.assign(unit, { dead: true, hp: 0 });
+    game.stats.losses++;
+    emit(game, { type: 'unitDied', unitId: unit.id });
+  }
+  if (game.map) delete game.map.deployed[squadId];
+  emit(game, { type: 'squadLost', squadId, side: 'player', name: squad.name, reason });
+  if (game.map && game.units[game.leaderId].dead) finishMap(content, game, 'leader_fallen');
+}
+
 // ---------------------------------------------------------------- places
 
 /** 100 less the gap between the main leader's affinity and the town's favour. */
@@ -215,7 +328,7 @@ const matchOf = (content, game, site) => 100 - Math.abs(content.classes[game.uni
 /** Gold a town or base pays at noon. */
 export function siteIncome(content, game, siteId) {
   const site = siteDef(content, game.map.id, siteId);
-  if (site.type === 'temple') return 0;
+  if (!site.population) return 0;
   const usual = (site.population * (matchOf(content, game, site) + site.morale) * (game.reputation + 150)) / 40000;
   return Math.floor((usual * difficultyOf(content, game).income) / 100);
 }
@@ -241,6 +354,8 @@ export function freeSite(content, game, siteId, squadId) {
   const def = siteDef(content, map.id, siteId);
   const first = !site.freed;
   Object.assign(site, { owner: 'player', freed: true });
+  const squad = map.deployed[squadId];
+  if (squad?.siteId === siteId) squad.visited = siteId; // Taking a place is no visit to it.
   emit(game, { type: 'siteFreed', siteId, squadId, first });
   const { amount, parts } = freeingEffect(content, game, squadId, siteId);
   changeReputation(content, game, amount, { cause: 'site_freed', siteId, parts });
@@ -248,6 +363,11 @@ export function freeSite(content, game, siteId, squadId) {
     game.stats.freed++;
     drawCard(content, game, squadId);
     if (def.type === 'temple') templeFind(content, game, siteId, squadId);
+  }
+  // What a place has to give it gives once, even if the stage is lost and begun again.
+  const { gave } = placesOf(game, map.id);
+  if (!gave.includes(siteId)) {
+    gave.push(siteId);
     applyEffects(content, game, def.onFree, { squadId });
   }
   sitesChanged(content, game);
@@ -314,7 +434,9 @@ export function stopPursuit(game, squad, reason) {
 export function sendHome(content, game, squad) {
   if (squad.state === 'pushed') return; // It sets off when it stops sliding.
   const base = baseOf(content, game.map, squad.side);
-  if (game.map.sites[base.id].owner === squad.side && walkTo(content, game, squad, siteCentre(content, game.map.id, base.id), true)) return;
+  const home = siteCentre(content, game.map.id, base.id);
+  // Over closed ground only where there is no other way.
+  if (game.map.sites[base.id].owner === squad.side && (walkTo(content, game, squad, home) || walkTo(content, game, squad, home, true))) return;
   leaveField(content, game, squad, 'no_base');
 }
 
@@ -333,6 +455,10 @@ export function recall(content, game, squadId, reason) {
 /** Hours a squad needs to a point along the quickest way, or Infinity. */
 export const hoursTo = (content, game, squad, point) =>
   travelTime(content, game.map, moveOf(content, game, squadOf(game, squad.id)), squad, point) / content.rules.map.pace;
+
+export const breakWalls = (game) => { game.map.wallsBroken = true; };
+
+export const randomGear = (content, game) => changeItem(content, game, pick(game.rng, equipment(content)), 1);
 
 /** Wild creatures: one stands where it was met. */
 export function meetWild(content, game, wild, squad) {

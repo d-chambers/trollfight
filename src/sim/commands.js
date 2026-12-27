@@ -4,7 +4,7 @@
 import { changeTactic, isCardUseless, persuade, playCard, retreatFrom } from './battle.js';
 import { persuasionNow, reportBattle } from './contact.js';
 import { planChoose, planNext } from './dialogue.js';
-import { halt, homeBase, isVisible, leaveMap, place, recall, setOff, siteCentre, startMap, stopPursuit } from './mapstate.js';
+import { halt, homeBase, isVisible, leaveMap, place, recall, setOff, siteCentre, startMap, stopPursuit, visit } from './mapstate.js';
 import { finishBattle } from './march.js';
 import { planAnswer } from './newgame.js';
 import { findPath } from './path.js';
@@ -20,7 +20,7 @@ const plain = (run) => (content, game) => () => run(content, game);
 /** Type to where it is legal and how it is planned. */
 export const COMMANDS = {
   startMap: { where: ['camp'], plan: planStartMap },
-  leaveMap: { where: ['march', 'victory'], plan: (content, game) => (game.map.status === 'won' || game.map.revisit ? () => leaveMap(content, game) : 'not_won') },
+  leaveMap: { where: ['march', 'victory', 'defeat'], plan: planLeaveMap },
   deploy: { where: ['march'], plan: planDeploy },
   move: { where: ['march'], plan: planMove },
   pursue: { where: ['march'], plan: planPursue },
@@ -57,6 +57,13 @@ function planStartMap(content, game, { mapId }) {
   if (!content.maps[mapId]) return 'not_found';
   if (!game.mapsOpen.includes(mapId)) return 'map_locked';
   return () => startMap(content, game, mapId);
+}
+
+/** A stage that is won can be left, and one whose base has fallen, to try it again. Nothing goes on without the main leader. */
+function planLeaveMap(content, game) {
+  const { status, reason, revisit } = game.map;
+  if (reason === 'leader_fallen') return 'leader_fallen';
+  return status !== 'running' || revisit ? () => leaveMap(content, game) : 'not_won';
 }
 
 /** A player's squad on the map that can take orders, or the reason there is none. */
@@ -131,6 +138,7 @@ function planStop(content, game, { squadId }) {
   return () => {
     if (squad.pursuing) stopPursuit(game, squad);
     halt(squad);
+    visit(content, game, squad);
   };
 }
 
@@ -244,6 +252,7 @@ function planPromote(content, game, { unitId, classId }) {
 export function activity(game) {
   if (game.dialogue) return 'dialogue';
   if (game.leaderType === null) return 'questionnaire';
+  if (game.ended) return 'ended';
   if (game.map?.battle) return 'battle';
   if (game.map) return { running: 'march', won: 'victory', lost: 'defeat' }[game.map.status];
   return 'camp';

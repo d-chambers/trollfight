@@ -9,6 +9,7 @@ import { characters } from './characters.js';
 import { leaders } from './leaders.js';
 import { squads } from './squads.js';
 import { maps } from './maps/index.js';
+import { endings } from './endings.js';
 import { story } from './story/index.js';
 
-export const content = { rules, classes, actions, items, cards, terrain, characters, leaders, squads, maps, story };
+export const content = { rules, classes, actions, items, cards, terrain, characters, leaders, squads, maps, story, endings };

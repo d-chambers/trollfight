@@ -2,24 +2,30 @@
 
 import { createRng, randomInt, shuffled } from '../core/rng.js';
 import { formSquad } from './squads.js';
-import { emit } from './state.js';
-import { addStat, enlist } from './units.js';
+import { characterUnit, emit } from './state.js';
+import { addStat, enlist, isArmyFull } from './units.js';
+
+/** The map with an army of its own, if the leader's name asks for it. */
+const readyMap = (content, name) => Object.values(content.maps).find(({ army }) => army && army.password === name.trim().toUpperCase());
 
 /** @param {import('../core/types.js').NewGameOptions} options @returns {import('../core/types.js').GameState} */
-export function newGame(content, { seed, leaderName, sex = 'm', difficulty = 'normal', answers, mode = 'campaign', leaderType = 'sword' }) {
+export function newGame(content, { seed, leaderName, sex = 'm', difficulty = 'normal', answers, mode: asked = 'campaign', leaderType = 'sword' }) {
   const { rules } = content;
+  const ready = asked === 'campaign' ? readyMap(content, leaderName) : undefined;
+  const mode = ready ? 'bonus' : asked;
   const rng = createRng(seed);
   const drawn = shuffled(rng, Object.keys(content.cards));
   /** @type {import('../core/types.js').GameState} */
   const game = {
-    seed, rng, steps: 0, nextId: 1, mode, difficulty, leaderName, sex,
+    seed, rng, steps: 0, nextId: 1, mode, difficulty, leaderName: ready?.army.leaderName ?? leaderName, sex,
     questions: mode === 'trial' ? [] : drawn.slice(0, rules.questionCount),
     answers: [],
     lastCard: drawn[rules.questionCount],
     leaderType: null, typeOrder: [], leaderId: null,
-    gold: rules.startGold, reputation: rules.startReputation, lossCarry: 0,
+    gold: ready?.army.gold ?? rules.startGold, reputation: rules.startReputation, lossCarry: 0,
     units: {}, squads: {}, items: {}, cards: [], flags: {},
-    mapsWon: [], mapsOpen: [mode === 'trial' ? rules.trialMap : rules.firstMap],
+    mapsWon: [], mapsOpen: [mode === 'trial' ? rules.trialMap : ready?.id ?? rules.firstMap],
+    places: {}, passing: [], ended: null,
     map: null, dialogue: null, dialogueQueue: [],
     stats: { battles: 0, won: 0, kills: 0, losses: 0, freed: 0, days: 0 },
     changes: [], events: [],
@@ -69,19 +75,29 @@ export function planAnswer(content, game, { answerId }) {
     game.answers.push(answerId);
     if (game.answers.length < game.questions.length) return;
     finishQuestions(content, game);
-    game.dialogueQueue.push({ sceneId: content.rules.departureScene, squadId: null });
+    if (game.mode === 'campaign') game.dialogueQueue.push({ sceneId: content.rules.departureScene, squadId: null });
   };
 }
 
 function finishQuestions(content, game) {
   const { scores, order } = readAnswers(content, game.questions, game.answers);
-  becomeLeader(content, game, order, scores);
+  const { army } = content.maps[game.mapsOpen[0]];
+  becomeLeader(content, game, order, scores, army?.own[order[0]]);
+  if (army) joinReadyArmy(content, game, army);
 }
 
-function becomeLeader(content, game, order, scores) {
+/** Like the squads of the campaign, but strong, there from the start, and those of the second and third type picked at random. */
+function joinReadyArmy(content, game, { squads, reserve }) {
+  game.typeOrder.slice(0, 3).forEach((typeId, place) => {
+    for (const template of shuffled(game.rng, squads[typeId]).slice(0, 3 - place)) joinSquad(content, game, template);
+  });
+  for (const who of reserve) enlist(content, game, who);
+}
+
+function becomeLeader(content, game, order, scores, own = content.squads[content.leaders[order[0]].own]) {
   const [typeId] = order;
   Object.assign(game, { leaderType: typeId, typeOrder: order });
-  joinSquad(content, game, content.squads[content.leaders[typeId].own]);
+  joinSquad(content, game, own);
   const leader = game.units[game.leaderId];
   for (const [stat, limit] of Object.entries(content.cards[game.lastCard].bonus)) {
     addStat(content, leader, stat, randomInt(game.rng, Math.min(0, limit), Math.max(0, limit)));
@@ -91,8 +107,14 @@ function becomeLeader(content, game, order, scores) {
   emit(game, { type: 'leaderChosen', leaderType: typeId, scores, lastCard: game.lastCard });
 }
 
-/** Makes a squad and its units. The class `leader` is the player's own character. */
+/**
+ * Makes a squad and its units. The class `leader` is the player's own character. Nobody joins twice: if the one who leads it is in the
+ * army already, or there is no room, the squad stays away. With as many squads as there can be, its members go to the reserve.
+ */
 export function joinSquad(content, game, template) {
+  const { character: head } = template.members.find(({ leader }) => leader);
+  if (head && characterUnit(game, head)) return;
+  if (isArmyFull(content, game, template.members.length)) return emit(game, { type: 'armyFull', name: template.name });
   const members = template.members.map(({ class: classId, character, level, row, col }) => {
     const isMain = character === 'leader';
     const unit = enlist(content, game, { class: isMain ? content.leaders[game.leaderType].class : classId, character, level });
@@ -102,6 +124,7 @@ export function joinSquad(content, game, template) {
     }
     return { unitId: unit.id, row, col };
   });
+  if (Object.keys(game.squads).length >= content.rules.maxSquads) return;
   const leaderId = members[template.members.findIndex(({ leader }) => leader)].unitId;
   const squadId = formSquad(game, template.name, template.tactic, members, leaderId);
   emit(game, { type: 'squadJoined', squadId });

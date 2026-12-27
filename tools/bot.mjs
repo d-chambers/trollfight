@@ -1,6 +1,14 @@
 // Plays maps to the end and prints how it went: `tools/limited.sh node tools/bot.mjs [stage01|trial] [games] [difficulty]`.
 import { createRng } from '../src/core/rng.js';
-import { begin, playMap } from './players.mjs';
+import { begin, content, playMap, sim } from './players.mjs';
+
+if (process.argv[2] === 'check') {
+  // `node tools/bot.mjs check stage03`: what is wrong with one stage and its scenes. Stages nobody has written yet are not counted.
+  const [, , , id = ''] = process.argv;
+  const problems = sim.validateContent(content).filter((problem) => problem.includes(id) && !/unknown maps '(stage\d\d|skyholm|cloudmoor|stormrest|underhall|wyrmrock)'/.test(problem));
+  console.log(problems.join('\n') || `${id || 'everything'}: nothing wrong`);
+  process.exit(problems.length > 0 ? 1 : 0);
+}
 
 const [mapId = 'trial', games = '20', difficulty = 'normal'] = process.argv.slice(2);
 const types = ['sword', 'dark', 'ice', 'beast'];

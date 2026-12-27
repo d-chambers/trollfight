@@ -1,5 +1,6 @@
 // Checks a loaded game, so that a damaged save is refused instead of crashing later.
 
+import { enemyDefs } from './mapstate.js';
 import { inTheWay, isCell, MAX_SLOTS } from './squads.js';
 import { STATS, TACTICS } from './units.js';
 
@@ -29,7 +30,7 @@ function problemsIn(content, game) {
   number('gold', game.gold, 0);
   number('reputation', game.reputation, 0, 100);
   if (typeof game.leaderName !== 'string') say('leaderName is missing');
-  for (const key of ['events', 'dialogueQueue', 'answers', 'cards', 'questions', 'changes', 'typeOrder']) if (!Array.isArray(game[key])) say(`${key} is not a list`);
+  for (const key of ['events', 'dialogueQueue', 'answers', 'cards', 'questions', 'changes', 'typeOrder', 'passing']) if (!Array.isArray(game[key])) say(`${key} is not a list`);
   if (game.leaderType !== null) {
     if (!content.leaders[game.leaderType]) say(`unknown leader type '${game.leaderType}'`);
     if (!game.units[game.leaderId]) say('the leader is missing');
@@ -48,7 +49,16 @@ function problemsIn(content, game) {
   for (const { sceneId } of game.dialogueQueue) if (!scenes[sceneId]) say(`unknown scene '${sceneId}'`);
   for (const key of ['battles', 'won', 'kills', 'losses', 'freed', 'days']) number(`stats.${key}`, game.stats[key], 0);
   if (game.map !== null) checkMap(content, game, say, number);
+  for (const [id, { gave, sites }] of Object.entries(game.places)) checkPlaces(content, id, gave, sites, say);
+  if (game.ended !== null && !content.endings.list.some(({ id }) => id === game.ended.id)) say(`unknown ending '${game.ended.id}'`);
   return problems;
+}
+
+function checkPlaces(content, mapId, gave, sites, say) {
+  const def = content.maps[mapId];
+  if (!def) return say(`unknown map '${mapId}'`);
+  for (const id of [...gave, ...Object.keys(sites ?? {})]) if (!def.sites.some((site) => site.id === id)) say(`unknown site '${id}'`);
+  for (const [id, { owner }] of Object.entries(sites ?? {})) if (!SIDES.includes(owner)) say(`site '${id}' has no owner`);
 }
 
 /** JSON turns NaN and Infinity into null, so numbers are also checked where they are expected. */
@@ -118,8 +128,10 @@ function checkMap(content, game, say, number) {
     number(`${id}.y`, squad.y, 0, def.height);
     number(`${id}.readyTick`, squad.readyTick, 0);
     if (!Array.isArray(squad.path)) say(`${id} has no path`);
-    if (squad.enemyId !== undefined && !def.enemies.some((enemy) => enemy.id === squad.enemyId)) say(`${id} is unknown enemy '${squad.enemyId}'`);
+    if (squad.enemyId !== undefined && !enemyDefs(content, map.id).some((enemy) => enemy.id === squad.enemyId)) say(`${id} is unknown enemy '${squad.enemyId}'`);
     if (squad.siteId !== null && !map.sites[squad.siteId]) say(`${id} stands on unknown site '${squad.siteId}'`);
   }
+  for (const id of Object.keys(map.sites)) if (!def.sites.some((site) => site.id === id)) say(`unknown site '${id}'`);
+  if (map.meeting && !(map.deployed[map.meeting.left] && map.deployed[map.meeting.right])) say('a meeting without its squads');
   if (map.battle && !(map.deployed[map.contact?.left] && map.deployed[map.contact?.right])) say('there is a battle without its squads');
 }

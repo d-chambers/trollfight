@@ -2,9 +2,9 @@
 
 import { chance, randomInt } from '../core/rng.js';
 import { decide } from './ai.js';
-import { areOpposed, concludeBattle, meet, startBattle } from './contact.js';
-import { finishMap, freeSite, halt, homeBase, isVisible, leaveField, loseSite, meetWild, noteSite, sendHome, siteCentre, siteDef, siteIncome, spawnNext, stopPursuit, walkTo } from './mapstate.js';
-import { distance, speedAt, terrainAt } from './path.js';
+import { areOpposed, concludeBattle, meet, settleMeeting, startBattle } from './contact.js';
+import { enemyDef, finishMap, freeSite, halt, homeBase, isVisible, killSquad, leaveField, loseSite, meetWild, noteSite, removeSquad, sendHome, siteCentre, siteDef, siteIncome, spawnNext, stopPursuit, visit, walkTo } from './mapstate.js';
+import { distance, isFalling, speedAt, terrainAt } from './path.js';
 import { applyEffects, test } from './script.js';
 import { costOf, moveOf } from './squads.js';
 import { changeCharacter, changeGold, changeReputation, clockOf, emit, hoursNow, livingOf, membersOf, playerSquads, squadOf, unitOf } from './state.js';
@@ -22,6 +22,7 @@ export function tickMap(content, game) {
   if (map.tick % Math.round(ticksPerHour / 6) === 0 && lookForWild(content, game)) return;
   // A squad may leave the map while another one moves.
   for (const squad of Object.values(map.deployed)) {
+    if (map.status !== 'running') return;
     if ((squad.path.length > 0 || squad.leaderless || squad.pursuing) && map.deployed[squad.id]) advance(content, game, squad);
   }
   if (map.tick % CHECK_EVERY !== 0) return;
@@ -34,8 +35,24 @@ export function tickMap(content, game) {
 
 /** Starts a battle if one is due. Waits while a scene is about to play, so that words come before blows. */
 function engage(content, game) {
-  if (game.map.status !== 'running' || game.dialogue || game.dialogueQueue.length > 0) return;
+  if (game.map.status !== 'running' || isTalking(game)) return;
   if (meet(content, game)) checkEvents(content, game);
+}
+
+const isTalking = (game) => Boolean(game.dialogue) || game.dialogueQueue.length > 0;
+
+/** Goes on with what has waited for a talk to end: a battle about to begin, or a victory. False when there was nothing. */
+export function resume(content, game) {
+  const { map } = game;
+  if (map?.status !== 'running' || isTalking(game)) return false;
+  if (map.meeting) {
+    settleMeeting(content, game);
+    if (map.battle) checkEvents(content, game);
+    return true;
+  }
+  if (!map.bossFallen || map.revisit) return false;
+  finishMap(content, game, 'boss_fallen');
+  return true;
 }
 
 /** Settles a finished battle, then fights the next one if two more squads are already in reach. */
@@ -157,9 +174,19 @@ function advance(content, game, squad) {
     halt(squad);
     if (squad.pursuing) return; // It looks again for its quarry on the next tick.
   }
+  if (pushed && isFalling(content, game.map, moveOf(content, game, squadOf(game, squad.id)), squad)) return fall(content, game, squad);
   if (squad.leaderless) return pushed ? sendHome(content, game, squad) : arriveHome(content, game, squad);
   if (!pushed && isVisible(content, game, squad.id)) emit(game, { type: 'arrived', squadId: squad.id, siteId: squad.siteId });
+  if (!pushed) visit(content, game, squad);
   decide(content, game, squad);
+}
+
+/** Over the edge of an island in the sky: the squad counts as wiped out. */
+function fall(content, game, squad) {
+  if (squad.side === 'player') return killSquad(content, game, squad.id, 'fell');
+  const { onBeaten } = enemyDef(content, game, squad);
+  removeSquad(content, game, squad.id, 'fell');
+  if (!squad.leaderless) applyEffects(content, game, onBeaten);
 }
 
 function arriveHome(content, game, squad) {
@@ -220,8 +247,9 @@ function move(content, game, squad) {
 function takeSites(content, game) {
   const { map } = game;
   for (const squad of Object.values(map.deployed)) {
+    if (map.status !== 'running') return;
     if (!map.deployed[squad.id] || !squad.siteId || squad.side === 'neutral' || squad.state === 'pushed' || squad.leaderless) continue;
-    if (map.sites[squad.siteId].owner === squad.side) continue;
+    if (map.sites[squad.siteId].owner === squad.side || siteDef(content, map.id, squad.siteId).type === 'gate') continue;
     const centre = siteCentre(content, map.id, squad.siteId);
     const held = Object.values(map.deployed).some((other) => areOpposed(squad, other) && other.side !== 'neutral' && other.state !== 'pushed'
       && distance(other, centre) <= content.rules.map.contactRadius);
@@ -244,6 +272,6 @@ export function checkEvents(content, game) {
       if (now && !before) applyEffects(content, game, event.effects);
     }
   }
-  if (map.bossFallen && !map.revisit) return finishMap(content, game, 'boss_fallen');
+  if (map.status !== 'running' || map.bossFallen) return; // `resume` ends the stage, once everybody has had their say.
   if (!homeBase(content, game)) finishMap(content, game, 'base_lost');
 }

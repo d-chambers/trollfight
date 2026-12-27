@@ -385,12 +385,13 @@ test('17: Stonebow is hidden until searched, with one short hint outside discove
   assert.ok(examples(game, 'move').some(({ to }) => to.x === 34.5 && to.y === 16.5));
 });
 
-test('13: two large creatures stand side by side in one row, but a small one cannot squeeze in', () => {
+test('13: two large creatures stand side by side in one row, with a small one between them', () => {
   const beast = (row, col) => ({ size: 2, row, col });
   const man = (row, col) => ({ size: 1, row, col });
   assert.equal(inTheWay(beast(0, 0), beast(0, 1)), false);
   assert.equal(inTheWay(beast(0, 1), beast(0, 1)), true);
-  assert.deepEqual([0, 1, 2].map((col) => inTheWay(beast(0, 0), man(0, col))), [true, true, false]);
+  assert.deepEqual([0, 1, 2].map((col) => inTheWay(beast(0, 0), man(0, col))), [true, false, false]);
+  assert.deepEqual([0, 1, 2].map((col) => inTheWay(man(0, col), beast(0, 1))), [false, false, true]);
   assert.equal(inTheWay(beast(0, 0), man(1, 0)), false);
 });
 

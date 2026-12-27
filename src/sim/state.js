@@ -81,6 +81,26 @@ export function changeItem(content, game, itemId, count) {
   return true;
 }
 
+/** How many of an item the army has, worn ones counted. */
+export const countOf = (game, itemId) => (game.items[itemId] ?? 0) + Object.values(game.units).filter(({ equip }) => equip === itemId).length;
+
+/** Takes an item away: from the stock, and what is missing there from whoever wears it. */
+export function takeItem(game, itemId, count) {
+  const stock = Math.min(count, game.items[itemId] ?? 0);
+  if (stock === game.items[itemId]) delete game.items[itemId];
+  else if (stock > 0) game.items[itemId] -= stock;
+  const wearers = Object.values(game.units).filter(({ equip }) => equip === itemId).slice(0, count - stock);
+  for (const unit of wearers) unit.equip = null;
+  const taken = stock + wearers.length;
+  if (taken > 0) emit(game, { type: 'taken', itemId, count: taken });
+}
+
+export const sellPrice = (content, itemId) => Math.floor(content.items[itemId].price / 2);
+
+/** Gold, and what everything in the stock and on the army would sell for. */
+export const assetsOf = (content, game) => Object.entries(game.items).reduce((sum, [id, count]) => sum + sellPrice(content, id) * count, game.gold)
+  + Object.values(game.units).reduce((sum, { equip }) => sum + (equip ? sellPrice(content, equip) : 0), 0);
+
 /** Hours since midnight before day 1. */
 export const hoursNow = (content, game) => content.maps[game.map.id].startHour + game.map.tick / content.rules.ticksPerHour;
 

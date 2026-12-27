@@ -185,11 +185,13 @@ export function fuzz(seed, steps = 2500) {
   for (let i = 0; i < steps; i++) {
     const now = sim.activity(live);
     if (now === 'defeat') {
-      if (sim.legalCommands(content, live).length > 0) throw new Error('there is something to do after a defeat');
-      break;
+      const { reason } = live.map;
+      if (sim.legalCommands(content, live).length !== (reason === 'leader_fallen' ? 0 : 1)) throw new Error(`the wrong things can be done after a defeat: ${reason}`);
+      if (reason === 'leader_fallen') break;
     }
     if (now !== 'march' && now !== 'battle' || randomInt(rng, 0, 30) === 0) {
       const legal = sim.legalCommands(content, live, 40);
+      if (now === 'ended') break;
       if (legal.length === 0 && now !== 'march') throw new Error(`dead end in ${now}`);
       for (const { type, examples } of legal) for (const example of examples) if (!sim.check(content, live, example).ok) throw new Error(`${type} example refused`);
       if (legal.length > 0) {

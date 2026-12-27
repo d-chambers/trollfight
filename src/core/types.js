@@ -16,7 +16,7 @@
 /** @typedef {'stun'|'sleep'|'charm'|'petrify'|'kissed'} Status all end with the battle */
 /** @typedef {'easy'|'normal'|'hard'} Difficulty */
 /** @typedef {'m'|'f'} Sex of the leader; changes the pictures and some endings, never a number */
-/** @typedef {'dialogue'|'questionnaire'|'battle'|'march'|'victory'|'defeat'|'ending'|'camp'} Activity */
+/** @typedef {'dialogue'|'questionnaire'|'battle'|'march'|'victory'|'defeat'|'camp'|'ended'} Activity */
 /** @typedef {{x: number, y: number}} Point tile units, centre of tile (3,5) is {3.5, 5.5} */
 /** @typedef {{s: number}} Rng state of a seeded generator, see src/core/rng.js */
 /** @typedef {Object<string, boolean|number|string>} Flags */
@@ -39,6 +39,7 @@
  * @property {Object<Id, SquadTemplate>} squads      starting squads
  * @property {Object<Id, MapDef>} maps
  * @property {Story} story
+ * @property {Endings} endings
  */
 
 /**
@@ -89,7 +90,7 @@
  * @property {Id} id                    also the icon id
  * @property {string} name
  * @property {string} text
- * @property {'equipment'|'consumable'} type
+ * @property {'equipment'|'consumable'|'story'} type  story: for events and endings, cannot be used
  * @property {number} price             sold for half
  * @property {string} [kind]            equipment: sword spear axe staff bow necklace ring armour helmet glove shield bag
  * @property {Element} [element]        equipment that arms: its element goes into the wearer's blows
@@ -184,6 +185,7 @@
  * @property {number} enemyLimit        enemy squads on the map at once, the boss not counted
  * @property {number} spawnHours        between two enemy squads leaving their base
  * @property {boolean} [noHire]
+ * @property {ReadyArmy} [army]         only for the game of its own: this map is then not part of the campaign
  * @property {SiteDef[]} sites
  * @property {{id: Id, x: number, y: number, item?: Id}[]} buried  without an item: a random piece of equipment
  * @property {{class: Id, level: number, terrain: Id}[]} wild      terrain null: only when called
@@ -201,11 +203,14 @@
  * @typedef {Object} SiteDef
  * @property {Id} id
  * @property {string} name
- * @property {'base'|'town'|'temple'} type
+ * @property {'base'|'town'|'temple'|'gate'} type  gate: a Raven Gate, a hidden ring of stones that nobody owns
  * @property {number} x                 tile column, integer; squads stand at its centre
  * @property {number} y
- * @property {Side} owner               at the start
+ * @property {Side} owner               at the start; not for gates
  * @property {string} text              what people say when it is freed
+ * @property {string} [textAfter]       what they say on a visit after the stage is won; ask `siteText` for the right one
+ * @property {Id} [opens]               gates: the map it leads to, open for good once a squad finds it with the sword in the stock
+ * @property {boolean} [needsFlight]    only fliers can get there, for it stands in walls or on an island in the sky
  * @property {number} [population]      not for temples
  * @property {number} [morale]
  * @property {number} [favour]
@@ -213,7 +218,8 @@
  * @property {boolean} [hidden]         not shown until a squad passes over it
  * @property {boolean} [walled]         for the picture
  * @property {Id} [look]                the picture, instead of the one for its type: a name from `STANDING_IDS` in src/art/standing.js
- * @property {Effect[]} [onFree]        the first time
+ * @property {Effect[]} [onFree]        once in a game, when the player first frees it, during the stage or on a later visit
+ * @property {Effect[]} [onVisit]       each time a squad of the player's arrives at the place when it is his already
  */
 
 /**
@@ -222,9 +228,12 @@
  * @property {string} name
  * @property {MemberDef[]} members
  * @property {Tactic} tactic
- * @property {number} times             how often it comes in all
+ * @property {number} times             how often it comes in all; 255 is without end
  * @property {'hold'|'capture'|'hunt'} order  hold: stays. capture: goes for the player's nearest place. hunt: goes for the main leader
  * @property {boolean} [boss]           its fall wins the map; stands on the enemy base
+ * @property {Effect[]} [onMeet]        each time a squad of the player's touches it, before the first blow
+ * @property {Effect[]} [onBeaten]      when its leader falls; for a boss, before the stage is won
+ * @property {EnemySquadDef} [next]     for a boss: who takes his place at once. The stage is won only after the last. Also a boss, whatever it says
  */
 
 /** @typedef {{id: Id, when: Condition, effects: Effect[], once: boolean}} MapEvent once false: fires each time the condition turns true */
@@ -233,18 +242,30 @@
  * @typedef {{type: 'always'} | {type: 'all', of: Condition[]} | {type: 'any', of: Condition[]} | {type: 'not', of: Condition}
  *   | {type: 'flag', flag: string, is?: boolean|number|string} | {type: 'reputation', min?: number, max?: number}
  *   | {type: 'leaderAlignment', min?: number, max?: number} | {type: 'gold', min: number}
- *   | {type: 'hasCharacter', characterId: Id} | {type: 'hasItem', itemId: Id} | {type: 'mapWon', mapId: Id}
+ *   | {type: 'hasCharacter', characterId: Id} | {type: 'hasItem', itemId: Id, stock?: true} | {type: 'mapWon', mapId: Id}
  *   | {type: 'time', day?: number, hour?: number} | {type: 'siteOwner', siteId: Id, side: Side}
  *   | {type: 'siteFound', siteId: Id} | {type: 'squadNear', siteId: Id, radius: number}
- *   | {type: 'inBattle', enemyId?: Id} | {type: 'bossFallen'}} Condition enemyId: EnemySquadDef id
+ *   | {type: 'inBattle', enemyId?: Id} | {type: 'bossFallen'} | {type: 'inSquad', characterId: Id} | {type: 'night'}
+   | {type: 'sex', is: Sex} | {type: 'cleared'} | {type: 'assets', min?: number, max?: number}
+   | {type: 'leaderCharisma', min?: number, max?: number} | {type: 'endingPoints', min?: number, max?: number}
+   | {type: 'armyFull'}} Condition
+ * enemyId: EnemySquadDef id. hasCharacter: in the army, fallen or not. hasItem: in the stock or worn; with `stock: true` only in the stock.
+ * inSquad: the squad that caused this holds that character, alive; `leader` for the player's own. cleared: this map was won before, or just now.
+ * assets: gold and what everything would sell for. endingPoints: see `Endings`. armyFull: no room for one more unit.
  */
 
 /**
- * @typedef {{type: 'flag', flag: string, value: boolean|number|string} | {type: 'reputation', amount: number}
+ * @typedef {{type: 'flag', flag: string, value: boolean|number|string, until?: 'mapWon'} | {type: 'reputation', amount: number}
  *   | {type: 'gold', amount: number} | {type: 'item', itemId: Id, count: number} | {type: 'card', cardId?: Id}
  *   | {type: 'recruit', characterId: Id} | {type: 'squadJoins', squad: SquadTemplate} | {type: 'startingSquads'}
- *   | {type: 'dialogue', sceneId: Id} | {type: 'revealSite', siteId: Id} | {type: 'message', text: string}} Effect
+ *   | {type: 'dialogue', sceneId: Id} | {type: 'revealSite', siteId: Id} | {type: 'message', text: string}
+   | {type: 'when', if: Condition, then: Effect[], else?: Effect[]} | {type: 'takeItem', itemId: Id, count?: number}
+   | {type: 'leaderAlignment', amount: number} | {type: 'openMap', mapId: Id} | {type: 'squadSurrenders'} | {type: 'squadDies'}
+   | {type: 'breakWalls'} | {type: 'loseAllGold'} | {type: 'randomGear'}} Effect
  * card without an id: a random one. startingSquads: the squads and reserves the opening questions gave.
+ * flag until mapWon: the flag is forgotten when the next new stage is won. takeItem: from the stock, else from whoever wears it.
+ * when: decided at the moment it is reached. squadSurrenders, squadDies: the squad that caused this. Its members leave the army
+ * for good, or fall. The main leader's squad never surrenders. squadJoins, recruit: nobody joins twice, or when the army is full.
  */
 
 // ---------------------------------------------------------------- story
@@ -255,6 +276,38 @@
 /** @typedef {{speaker: Id|null, text: string, mood?: string}} DialogueLine speaker: a character id, `leader`, or null for narration; `{leader}` is replaced */
 /** @typedef {{id: string, text: string, when?: Condition, effects?: Effect[], next?: string}} DialogueChoice */
 /** @typedef {{card: Id, text: string, answers: {id: string, text: string, points: Object<Id, number>}[]}} Question three answers; points for each LeaderTypeDef */
+
+// ---------------------------------------------------------------- endings
+
+/**
+ * @typedef {Object} Endings
+ * @property {Id[]} maps                winning one of these ends the game
+ * @property {Id[]} points              each of these in the army counts one point, beside reputation and the leader's alignment
+ * @property {EndingDef[]} list         tested from the top; the last one takes whatever is left
+ * @property {Object<Id, string>} partings  the short scene of each recruit in the good endings
+ */
+
+/**
+ * @typedef {Object} EndingDef
+ * @property {Id} id
+ * @property {Id} card
+ * @property {'good'|'middling'|'bad'} kind  blue sky, sunset, blood red
+ * @property {string} title
+ * @property {Condition} when
+ * @property {Id[]} [told]              recruits whose fate is in the text already, so they get no scene of their own
+ * @property {string[]} text            paragraphs; `{leader}` and `{companion}` are replaced by names
+ */
+
+/**
+ * The army of a game of its own (MapDef.army). It is asked for by giving the leader the name `password`.
+ * @typedef {Object} ReadyArmy
+ * @property {string} password
+ * @property {string} leaderName        what the leader is called then
+ * @property {number} gold
+ * @property {Object<Id, SquadTemplate>} own          the leader's own squad, by leader type
+ * @property {Object<Id, SquadTemplate[]>} squads     three by leader type: all of the highest type join, two of the second, one of the third
+ * @property {{class: Id, level: number}[]} reserve
+ */
 
 // ---------------------------------------------------------------- game state (this is what gets saved)
 
@@ -275,7 +328,7 @@
  * @property {Rng} rng
  * @property {number} steps             effective steps so far; replay timestamp
  * @property {number} nextId
- * @property {'campaign'|'trial'} mode
+ * @property {'campaign'|'trial'|'bonus'} mode  bonus: the map with an army of its own, and nothing else
  * @property {Difficulty} difficulty
  * @property {string} leaderName
  * @property {Sex} sex
@@ -295,12 +348,28 @@
  * @property {Flags} flags
  * @property {Id[]} mapsWon
  * @property {Id[]} mapsOpen            can be started from camp; won ones can be visited again
+ * @property {Object<Id, {gave: Id[], sites: Object<Id, {owner: Side, found: boolean, freed: boolean}>|null}>} places
+ *   what maps remember between visits: which places have given what `onFree` holds, and since the victory whose each is
+ * @property {string[]} passing         flags to be forgotten when the next new stage is won
+ * @property {Ended|null} ended         set when the last battle of the game is won
  * @property {MapState|null} map
  * @property {DialogueState|null} dialogue
  * @property {{sceneId: Id, squadId: Id|null}[]} dialogueQueue
  * @property {{battles: number, won: number, kills: number, losses: number, freed: number, days: number}} stats
  * @property {Change[]} changes         the latest changes, oldest first, at most `rules.maxChanges`
  * @property {GameEvent[]} events       not yet drained
+ */
+
+/**
+ * @typedef {Object} Ended
+ * @property {Id} id                    EndingDef id
+ * @property {Id} card
+ * @property {'good'|'middling'|'bad'} kind
+ * @property {number} points
+ * @property {number} reputation
+ * @property {number} days              spent on all stages, visits included
+ * @property {Id[]} partings            recruits who have a scene of their own, in the order they joined
+ * @property {Id|null} companion        who travels with the leader, if the ending has somebody do so: Garrick Stroud, else Aldous Fenn
  */
 
 /** @typedef {{sceneId: Id, nodeId: string, line: number, background: Id|null, music: Id|null, squadId: Id|null}} DialogueState line equal to lines.length means choosing */
@@ -355,6 +424,7 @@
  * @property {'running'|'won'|'lost'} status
  * @property {'boss_fallen'|'leader_fallen'|'base_lost'|null} reason
  * @property {boolean} revisit          a map won before: no enemies, leave when you like
+ * @property {{left: Id, right: Id}|null} meeting  two squads about to fight, once the talk between them is over
  * @property {boolean} wallsBroken
  * @property {boolean} world            the World was drawn: later cards touch every deployed squad
  * @property {number} traderUntil       tick until which the travelling trader is here
@@ -384,6 +454,7 @@
  * @property {'left'|'right'} facing
  * @property {number} readyTick         no battle before this tick
  * @property {Id|null} siteId           site it stands on
+ * @property {Id|null} visited          the site it stands on, if its arrival there has been noticed
  * @property {boolean} leaderless       walks home by itself and takes no orders
  * @property {Id|null} pursuing
  */
@@ -500,7 +571,9 @@
  *   | {type: 'pursuitEnded', squadId: Id, targetId: Id, reason: 'gone'|'unreachable'}
  *   | {type: 'recalled', squadId: Id, reason: 'ordered'|'no_leader'|'no_base'|'item'}
  *   | {type: 'leaderless', squadId: Id, side: Side}
- *   | {type: 'squadLost', squadId: Id, side: Side, name: string, reason: 'wiped_out'|'went_home'|'joined'|'boss_fallen'|'left'}
+ *   | {type: 'squadLost', squadId: Id, side: Side, name: string, reason: 'wiped_out'|'went_home'|'joined'|'boss_fallen'|'left'|'fell'|'surrendered'|'killed'}
+ *   | {type: 'visited', siteId: Id, squadId: Id} | {type: 'gateOpened', siteId: Id, mapId: Id} | {type: 'mapOpened', mapId: Id}
+ *   | {type: 'armyFull', name: string} | {type: 'taken', itemId: Id, count: number} | {type: 'ended', ended: Ended}
  *   | {type: 'siteFreed', siteId: Id, squadId: Id, first: boolean}
  *   | {type: 'siteLost', siteId: Id, squadId: Id}
  *   | {type: 'siteFound', siteId: Id} | {type: 'dug', buriedId: Id, itemId: Id, squadId: Id|null}

@@ -4,7 +4,7 @@ import { dataOf } from './battle.js';
 import { activity, check, COMMANDS } from './commands.js';
 import { persuasionNow } from './contact.js';
 import { dialogueView } from './dialogue.js';
-import { isBoss, isVisible, siteIncome } from './mapstate.js';
+import { endingView, isBoss, isVisible, siteIncome, siteText } from './mapstate.js';
 import { upkeep } from './march.js';
 import { questionView } from './newgame.js';
 import { squadInfo } from './squads.js';
@@ -30,6 +30,8 @@ export function playerView(content, game) {
     cards: game.cards,
     mapsOpen: game.mapsOpen,
     mapsWon: game.mapsWon,
+    days: game.stats.days,
+    ended: endingView(content, game),
     changes: game.changes,
     question: now === 'questionnaire' ? questionView(content, game) : null,
     dialogue: dialogueView(content, game),
@@ -45,9 +47,10 @@ function mapView(content, game) {
     id: map.id, name: def.name, status: map.status, reason: map.reason, revisit: map.revisit,
     clock: clockOf(content, game), noons: map.noons, deadline: def.deadline, nextNoon: upkeep(content, game),
     traderUntil: map.traderUntil, wallsBroken: map.wallsBroken, world: map.world,
-    sites: def.sites.filter(({ id }) => map.sites[id].found).map(({ id, name, type, x, y, population, morale, favour }) => ({
+    sites: def.sites.filter(({ id }) => map.sites[id].found).map(({ id, name, type, x, y, population, morale, favour, opens, needsFlight = false }) => ({
       id, name, type, x: x + 0.5, y: y + 0.5, owner: map.sites[id].owner, freed: map.sites[id].freed,
-      ...(type !== 'temple' && { population, morale, favour, income: siteIncome(content, game, id) }),
+      text: siteText(content, game, id), needsFlight, ...(type === 'gate' && { opens: game.mapsOpen.includes(opens) ? opens : null }),
+      ...(population !== undefined && { population, morale, favour, income: siteIncome(content, game, id) }),
       goods: goodsAt(content, game, id),
     })),
     found: def.buried.filter(({ id }) => map.dug.includes(id)).map(({ id, x, y }) => ({ id, x: x + 0.5, y: y + 0.5 })),

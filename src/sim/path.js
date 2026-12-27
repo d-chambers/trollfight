@@ -44,8 +44,12 @@ function speedsOf(grid, move, stuck = 0) {
 
 const inside = (grid, x, y) => x >= 0 && y >= 0 && x < grid.width && y < grid.height;
 
+/** True over the open sky for whoever cannot fly there. */
+export const isFalling = (content, map, move, point) => terrainAt(content, map, point)?.id === 'sky' && speedAt(content, map, move, point) === 0;
+
 /**
- * Points straight away from `away`, stopping before `range` tiles where the ground cannot be entered.
+ * Points straight away from `away`, stopping before `range` tiles where the ground cannot be entered, or just over the edge of an
+ * island in the sky.
  * @returns {{x: number, y: number}[]} empty when there is no room at all
  */
 export function pushPath(content, map, move, from, away, range) {
@@ -57,6 +61,7 @@ export function pushPath(content, map, move, from, away, range) {
   let end = null;
   for (let gone = 0.25; gone <= range + 1e-9; gone += 0.25) {
     const next = { x: from.x + dx * gone, y: from.y + dy * gone };
+    if (isFalling(content, map, move, next)) return [next];
     if (speedAt(content, map, move, next) === 0) break;
     end = next;
   }
@@ -66,7 +71,9 @@ export function pushPath(content, map, move, from, away, range) {
 /** The terrain under a point. */
 export function terrainAt(content, map, point) {
   const grid = gridOf(content, map);
-  return grid.ground[Math.floor(point.y) * grid.width + Math.floor(point.x)];
+  const x = Math.floor(point.x);
+  const y = Math.floor(point.y);
+  return inside(grid, x, y) ? grid.ground[y * grid.width + x] : undefined;
 }
 
 /** The terrain number at a point; 0 when impassable or off the map. */
@@ -198,12 +205,13 @@ export function findPath(content, map, move, from, to, anywhere = false) {
   return { path, cost: pathCost(content, map, move, from, path) };
 }
 
-/** Time between the tiles of two points, crossing forbidden ground slowly. Cheap: each `to` is searched from once. */
+/** Time between the tiles of two points, or Infinity. A squad on forbidden ground crosses it slowly. Cheap: each `to` is searched from once. */
 export function travelTime(content, map, move, from, to) {
   const grid = gridOf(content, map);
   const tileOf = ({ x, y }) => Math.floor(y) * grid.width + Math.floor(x);
-  const key = `${move} ${tileOf(to)}`;
-  grid.fields[key] ??= search(grid, speedsOf(grid, move, content.rules.map.stuckSpeed), Math.floor(to.x), Math.floor(to.y), null).best;
+  const stuck = speedAt(content, map, move, from) === 0 ? content.rules.map.stuckSpeed : 0;
+  const key = `${move}${stuck} ${tileOf(to)}`;
+  grid.fields[key] ??= search(grid, speedsOf(grid, move, stuck), Math.floor(to.x), Math.floor(to.y), null).best;
   return grid.fields[key][tileOf(from)];
 }
 

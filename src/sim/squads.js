@@ -8,9 +8,17 @@ export const MAX_SLOTS = 5;
 const SIZE = { S: 1, L: 2 };
 export const sizeOf = (content, unit) => SIZE[content.classes[unit.class].size];
 
-/** Whether two units, `{size, row, col}`, are in each other's way. Two large ones fit side by side in a row, closing up over its middle. */
-export const inTheWay = (a, b) => a.row === b.row
-  && (a.size === 2 && b.size === 2 ? a.col === b.col : a.col < b.col + b.size && b.col < a.col + a.size);
+const overlap = (a, b) => a.row === b.row && a.col < b.col + b.size && b.col < a.col + a.size;
+
+/**
+ * Whether two units, `{size, row, col}`, are in each other's way. A large one moves over to its edge of the row, left for col 0 and
+ * right for col 1, so that two of them fit in one row, and a small one in the middle between them.
+ */
+export function inTheWay(a, b) {
+  if (a.row !== b.row || a.size === b.size) return a.row === b.row && a.col === b.col;
+  const small = a.size === 1 ? a : b;
+  return small.col !== 1 && overlap(a, b);
+}
 
 export function isCell(size, row, col) {
   return Number.isInteger(row) && Number.isInteger(col) && row >= 0 && row <= 1 && col >= 0 && col <= 3 - size;
@@ -79,9 +87,12 @@ export function freeCell(content, game, squad, classId) {
   if (slotsOf(content, game, squad) + size > MAX_SLOTS) return null;
   const placed = squad.members.map(({ unitId, row, col }) => ({ size: sizeOf(content, unitOf(game, unitId)), row, col }));
   const rows = def.rows[1].count > def.rows[0].count ? [1, 0] : [0, 1];
-  for (const row of rows) {
-    for (const col of size === 2 ? [0, 1] : [1, 0, 2]) {
-      if (!placed.some((other) => inTheWay(other, { size, row, col }))) return { row, col };
+  // Where nobody has to move over, if there is such a place.
+  for (const isTaken of [overlap, inTheWay]) {
+    for (const row of rows) {
+      for (const col of size === 2 ? [0, 1] : [1, 0, 2]) {
+        if (!placed.some((other) => isTaken(other, { size, row, col }))) return { row, col };
+      }
     }
   }
   return null;

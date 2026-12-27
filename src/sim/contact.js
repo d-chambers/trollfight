@@ -3,8 +3,9 @@
 import { chance, deriveSeed, pick } from '../core/rng.js';
 import { decide } from './ai.js';
 import { createBattle, dataOf } from './battle.js';
-import { finishMap, freeSite, halt, isBoss, recall, removeSquad, sendHome, stopPursuit, walkTo } from './mapstate.js';
-import { distance, pushPath, terrainAt } from './path.js';
+import { enemyDef, finishMap, freeSite, halt, isBoss, killSquad, recall, removeSquad, sendHome, spawnSquad, stopPursuit, walkTo } from './mapstate.js';
+import { distance, isFalling, pushPath, terrainAt } from './path.js';
+import { applyEffects } from './script.js';
 import { freeCell, moveOf } from './squads.js';
 import { changeCharacter, changeItem, clamp, clockOf, emit, livingOf, squadOf, unitOf } from './state.js';
 import { battleUnit, changeClass, enlist, gainExp, statsAt } from './units.js';
@@ -19,7 +20,7 @@ export const areOpposed = (a, b) => (a.side === 'player') !== (b.side === 'playe
 
 const isReady = (game, squad) => squad.state !== 'pushed' && squad.readyTick <= game.map.tick;
 
-/** Starts a battle between the two nearest opposed squads that touch. True when one began. */
+/** Brings the two nearest opposed squads that touch together. True when a battle began. */
 export function meet(content, game) {
   const { map } = game;
   const squads = Object.values(map.deployed).filter((squad) => isReady(game, squad));
@@ -32,8 +33,25 @@ export function meet(content, game) {
       if (gap <= content.rules.map.contactRadius && (!pair || gap < pair.gap)) pair = { own, foe, gap };
     }
   }
-  if (pair) startBattle(content, game, pair.own, pair.foe);
-  return pair !== null;
+  if (pair) encounter(content, game, pair.own, pair.foe);
+  return map.battle !== null;
+}
+
+/** Some have something to say, or to offer, before the first blow. The battle waits until the talk is over. */
+function encounter(content, game, own, foe) {
+  const { map } = game;
+  map.meeting = { left: own.id, right: foe.id };
+  if (foe.side === 'enemy') applyEffects(content, game, enemyDef(content, game, foe).onMeet, { squadId: own.id });
+  if (map.meeting && game.dialogueQueue.length === 0) settleMeeting(content, game);
+}
+
+/** The battle begins, unless one of the two is no longer there. */
+export function settleMeeting(content, game) {
+  const { map } = game;
+  const own = map.deployed[map.meeting.left];
+  const foe = map.deployed[map.meeting.right];
+  map.meeting = null;
+  if (own && foe) startBattle(content, game, own, foe);
 }
 
 export function startBattle(content, game, own, foe) {
@@ -116,7 +134,7 @@ export function concludeBattle(content, game) {
   if (game.units[game.leaderId].dead) return finishMap(content, game, 'leader_fallen');
   if (foe.side === 'neutral') settleWild(content, game, own, foe, result);
   else settleFoe(content, game, own, foe, battle);
-  if (map.status !== 'running') return;
+  if (map.status !== 'running' || !map.deployed[own.id]) return;
   own.readyTick = map.tick + content.rules.map.recoverHours * content.rules.ticksPerHour;
   settleOwn(content, game, own);
 }
@@ -149,18 +167,22 @@ function settleFoe(content, game, own, foe, battle) {
     const itemId = pick(game.rng, content.rules.spoils);
     if (changeItem(content, game, itemId, 1)) emit(game, { type: 'spoils', itemId });
   }
-  if (battle.input.right.boss && result.dead.includes(squad.leaderId)) {
+  const def = enemyDef(content, game, foe);
+  const hasFallen = result.dead.includes(squad.leaderId);
+  if (def.boss && hasFallen) {
     const { siteId } = foe;
     removeSquad(content, game, foe.id, 'boss_fallen');
+    applyEffects(content, game, def.onBeaten, { squadId: own.id });
+    if (map.status !== 'running') return;
+    if (def.next) return void spawnSquad(content, game, { ...def.next, boss: true });
     map.bossFallen = true;
     // His base falls to whoever beat him.
     if (siteId && map.sites[siteId].owner === 'enemy' && livingOf(game, game.squads[own.id]).length > 0) freeSite(content, game, siteId, own.id);
     return;
   }
-  if (wiped) {
-    removeSquad(content, game, foe.id, 'wiped_out');
-    return;
-  }
+  if (wiped || isLostInSky(content, game, foe)) removeSquad(content, game, foe.id, wiped ? 'wiped_out' : 'fell');
+  if (hasFallen) applyEffects(content, game, def.onBeaten, { squadId: own.id });
+  if (!map.deployed[foe.id] || map.status !== 'running') return;
   if (unitOf(game, squad.leaderId).dead && !foe.leaderless) {
     foe.leaderless = true;
     emit(game, { type: 'leaderless', squadId: foe.id, side: 'enemy' });
@@ -168,6 +190,9 @@ function settleFoe(content, game, own, foe, battle) {
   if (foe.leaderless) sendHome(content, game, foe);
   else decide(content, game, foe);
 }
+
+/** True for a squad whose flier has fallen over the open sky, unless it is being driven back over land. */
+const isLostInSky = (content, game, on) => on.state !== 'pushed' && isFalling(content, game.map, moveOf(content, game, squadOf(game, on.id)), on);
 
 /** A squad of the player's after a battle: gone, going home, or free to go on the way it was going. */
 function settleOwn(content, game, own) {
@@ -177,6 +202,7 @@ function settleOwn(content, game, own) {
     emit(game, { type: 'squadLost', squadId: own.id, side: 'player', name: squad.name, reason: 'wiped_out' });
     return;
   }
+  if (isLostInSky(content, game, own)) return killSquad(content, game, own.id, 'fell');
   if (game.units[squad.leaderId].dead) {
     if (!own.leaderless) emit(game, { type: 'leaderless', squadId: own.id, side: 'player' });
     own.leaderless = true;

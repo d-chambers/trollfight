@@ -1,7 +1,7 @@
 // Checks content for broken references and impossible maps. Returns a list of problems, empty when all is well.
 
-import { siteCentre } from './mapstate.js';
-import { findPath, speedAt } from './path.js';
+import { enemyDefs, siteCentre } from './mapstate.js';
+import { distance, findPath, speedAt } from './path.js';
 import { inTheWay, isCell, MAX_SLOTS } from './squads.js';
 import { ELEMENTS, GROWING, MOVES, STATS, TACTICS } from './units.js';
 
@@ -9,7 +9,10 @@ const ID = /^[a-z][a-z0-9_]*$/;
 const TABLES = ['classes', 'actions', 'items', 'cards', 'terrain', 'characters', 'leaders', 'squads', 'maps'];
 const ACTION_TYPES = ['blow', 'special', 'magic', 'drain', 'strike', 'halve', 'petrify', 'stun', 'charm', 'heal', 'kiss', 'none'];
 const TARGETS = ['unit', 'squad', 'site', 'enemy', 'none'];
+const SITE_TYPES = ['base', 'town', 'temple', 'gate'];
 const SIZE = { S: 1, L: 2 };
+/** Places nearer to each other than this many tiles would be drawn over each other. */
+const APART = 2;
 
 /** @param {import('../core/types.js').Content} content @returns {string[]} */
 export function validateContent(content) {
@@ -18,33 +21,50 @@ export function validateContent(content) {
   const need = (where, table, id) => { if (!content[table]?.[id]) say(where, `unknown ${table} '${id}'`); };
   const words = (where, ...texts) => { for (const text of texts) if (typeof text !== 'string' || text.trim() === '') say(where, 'words are missing'); };
   const number = (where, value, min = -Infinity, max = Infinity) => { if (!Number.isFinite(value) || value < min || value > max) say(where, `${value} is not a number from ${min} to ${max}`); };
-  const effects = (where, list = []) => { for (const effect of list) checkEffect(where, effect); };
+  /** Flags by name, with the first place that reads or sets them. */
+  const read = new Map();
+  const written = new Set();
+  const range = (where, { type, min, max }) => { if (min === undefined && max === undefined) say(where, `'${type}' needs a min or a max`); else number(where, (max ?? Infinity) >= (min ?? -Infinity) ? 0 : NaN); };
+  const effects = (where, list = [], map) => { for (const effect of list) checkEffect(where, effect, map); };
   const scene = (where, id) => { if (!content.story.scenes[id]) say(where, `unknown scene '${id}'`); };
 
   function checkCondition(where, when, map) {
     const site = (id) => { if (map && !map.sites.some((entry) => entry.id === id)) say(where, `unknown site '${id}'`); };
     switch (when?.type) {
-      case 'always': case 'flag': case 'reputation': case 'leaderAlignment': case 'gold': case 'time': case 'bossFallen': break;
+      case 'always': case 'time': case 'bossFallen': case 'night': case 'cleared': case 'armyFull': break;
+      case 'flag': if (!read.has(when.flag)) read.set(when.flag, where); if (!ID.test(when.flag)) say(where, `'${when.flag}' is no name for a flag`); break;
+      case 'reputation': case 'leaderAlignment': case 'leaderCharisma': case 'assets': case 'endingPoints': range(where, when); break;
+      case 'gold': number(where, when.min); break;
+      case 'sex': if (!['m', 'f'].includes(when.is)) say(where, "'sex' is m or f"); break;
       case 'all': case 'any': for (const part of when.of) checkCondition(where, part, map); break;
       case 'not': checkCondition(where, when.of, map); break;
-      case 'hasCharacter': need(where, 'characters', when.characterId); break;
+      case 'hasCharacter': case 'inSquad': need(where, 'characters', when.characterId); break;
       case 'hasItem': need(where, 'items', when.itemId); break;
       case 'mapWon': need(where, 'maps', when.mapId); break;
       case 'siteOwner': case 'siteFound': case 'squadNear': site(when.siteId); break;
-      case 'inBattle': if (when.enemyId && map && !map.enemies.some(({ id }) => id === when.enemyId)) say(where, `unknown enemy '${when.enemyId}'`); break;
+      case 'inBattle': if (when.enemyId && map && !enemyDefs(content, map.id).some(({ id }) => id === when.enemyId)) say(where, `unknown enemy '${when.enemyId}'`); break;
       default: say(where, `unknown condition '${when?.type}'`);
     }
   }
-  function checkEffect(where, effect) {
+  function checkEffect(where, effect, map) {
     switch (effect.type) {
-      case 'flag': case 'startingSquads': break;
-      case 'reputation': case 'gold': number(where, effect.amount); break;
+      case 'startingSquads': case 'squadSurrenders': case 'squadDies': case 'breakWalls': case 'loseAllGold': case 'randomGear': break;
+      case 'flag':
+        written.add(effect.flag);
+        if (!ID.test(effect.flag)) say(where, `'${effect.flag}' is no name for a flag`);
+        if (!['boolean', 'number', 'string'].includes(typeof effect.value)) say(where, `flag '${effect.flag}' needs a value`);
+        if (![undefined, 'mapWon'].includes(effect.until)) say(where, `flag '${effect.flag}' cannot last until '${effect.until}'`);
+        break;
+      case 'when': checkCondition(where, effect.if, map); if (!effect.then) say(where, "'when' needs a then"); effects(where, effect.then, map); effects(where, effect.else, map); break;
+      case 'takeItem': need(where, 'items', effect.itemId); number(where, effect.count ?? 1, 1); break;
+      case 'openMap': need(where, 'maps', effect.mapId); break;
+      case 'reputation': case 'gold': case 'leaderAlignment': number(where, effect.amount); break;
       case 'item': need(where, 'items', effect.itemId); number(where, effect.count, 1); break;
       case 'card': if (effect.cardId) need(where, 'cards', effect.cardId); break;
       case 'recruit': if (!content.characters[effect.characterId]?.class) say(where, `'${effect.characterId}' cannot be recruited`); break;
       case 'squadJoins': checkSquad(where, effect.squad); break;
       case 'dialogue': scene(where, effect.sceneId); break;
-      case 'revealSite': break;
+      case 'revealSite': if (map && !map.sites.some(({ id }) => id === effect.siteId)) say(where, `unknown site '${effect.siteId}'`); break;
       case 'message': words(where, effect.text); break;
       default: say(where, `unknown effect '${effect.type}'`);
     }
@@ -52,18 +72,19 @@ export function validateContent(content) {
   function checkSquad(where, { name, tactic, members }) {
     words(where, name);
     if (!TACTICS.includes(tactic)) say(where, `unknown tactic '${tactic}'`);
-    if (members.filter(({ leader }) => leader).length !== 1) say(where, 'needs one leader');
+    if (!members.some(({ leader }) => leader)) return say(where, 'needs a leader');
+    if (members.filter(({ leader }) => leader).length !== 1) say(where, 'has more than one leader');
     const placed = [];
     for (const member of members) {
       const isMain = member.class === 'leader';
       const def = isMain ? { size: 'S', canLead: true } : content.classes[member.class ?? content.characters[member.character]?.class];
       if (!def) { say(where, `unknown member '${member.class ?? member.character}'`); continue; }
-      if (member.leader && !def.canLead) say(where, `'${member.class}' cannot lead`);
+      if (member.leader && !def.canLead) say(where, `'${member.class ?? member.character}' cannot lead`);
       if (!isMain && !member.character) number(`${where} level`, member.level, 1, content.rules.maxLevel);
       const size = SIZE[def.size];
-      if (!isCell(size, member.row, member.col)) say(where, 'a member stands outside the grid');
+      if (!isCell(size, member.row, member.col)) say(where, `'${member.class ?? member.character}' stands outside the grid, in row ${member.row}, col ${member.col}`);
       const place = { size, row: member.row, col: member.col };
-      if (placed.some((other) => inTheWay(other, place))) say(where, 'two members stand in one cell');
+      if (placed.some((other) => inTheWay(other, place))) say(where, `'${member.class ?? member.character}' stands in somebody's way in row ${member.row}, col ${member.col}`);
       placed.push(place);
     }
     if (placed.reduce((sum, { size }) => sum + size, 0) > MAX_SLOTS) say(where, 'is too big');
@@ -103,7 +124,10 @@ export function validateContent(content) {
     if (def.type === 'equipment') {
       if (def.element && !ELEMENTS.includes(def.element)) say(at, 'has a wrong element');
       if (!def.stats && !def.resist) say(at, 'does nothing');
-    } else if (!TARGETS.includes(def.target) || !def.use) say(at, 'cannot be used');
+    } else if (def.type === 'story') {
+      if (def.use) say(at, 'a story item cannot be used');
+    } else if (def.type !== 'consumable') say(at, `unknown type '${def.type}'`);
+    else if (!TARGETS.includes(def.target) || !def.use) say(at, 'cannot be used');
     if (def.use?.type === 'change' && !Object.values(content.classes).some(({ needs }) => needs?.item === def.id)) say(at, 'changes nobody');
     for (const { class: id } of def.use?.of ?? []) need(at, 'classes', id);
     if (def.use?.small) need(at, 'classes', def.use.small);
@@ -150,6 +174,7 @@ export function validateContent(content) {
       if (node.choices && (node.lines.length === 0 || node.choices.every(({ when }) => when))) say(at, `node '${id}' can leave the player without a choice`);
       effects(at, node.effects);
       for (const choice of node.choices ?? []) { words(at, choice.text); effects(at, choice.effects); if (choice.when) checkCondition(at, choice.when); if (choice.next) reached.add(choice.next); }
+      if (!node.choices && !node.next && node.branches && !node.branches.some(({ when }) => when.type === 'always')) say(at, `node '${id}' may go nowhere: give it a next, or an ending node`);
       for (const { when, next } of node.branches ?? []) { checkCondition(at, when); reached.add(next); }
       if (node.next) reached.add(node.next);
       if (node.lines.length === 0 && [node.next, ...(node.branches ?? []).map(({ next }) => next)].some((next) => def.nodes[next]?.lines.length === 0)) say(at, `node '${id}' leads from silence to silence`);
@@ -158,6 +183,21 @@ export function validateContent(content) {
   }
 
   for (const map of Object.values(content.maps)) checkMap(map);
+
+  const { endings } = content;
+  for (const id of endings.points) need('endings.points', 'items', id);
+  for (const { id, card, kind, title, text, when, told = [] } of endings.list) {
+    const at = `endings.${id}`;
+    need(at, 'cards', card);
+    words(at, title, ...text);
+    if (!['good', 'middling', 'bad'].includes(kind)) say(at, `unknown kind '${kind}'`);
+    checkCondition(at, when);
+    for (const characterId of told) need(at, 'characters', characterId);
+  }
+  if (endings.list.at(-1).when.type !== 'always') say('endings', 'the last one must take whatever is left');
+  for (const [id, text] of Object.entries(endings.partings)) { need('endings.partings', 'characters', id); words(`endings.partings.${id}`, text); }
+
+  for (const [flag, where] of read) if (!written.has(flag)) say(where, `flag '${flag}' is asked for, but nothing ever sets it`);
   return problems;
 
   function checkMap(map) {
@@ -168,38 +208,72 @@ export function validateContent(content) {
     }
     if (map.terrain.some((row) => [...row].some((char) => !chars.has(char)))) return say(at, 'terrain has an unknown letter');
     if (map.overlay.some((row) => /[^.#]/.test(row))) say(at, 'overlay has an unknown letter');
-    const ids = [...map.sites, ...map.buried, ...map.enemies, ...map.events].map(({ id }) => id);
-    if (new Set(ids).size !== ids.length) say(at, 'an id is used twice');
+    const enemies = enemyDefs(content, map.id);
+    const ids = [...map.sites, ...map.buried, ...enemies, ...map.events].map(({ id }) => id);
+    for (const id of new Set(ids.filter((one, index) => ids.indexOf(one) !== index))) say(at, `the id '${id}' is used twice`);
+    for (const key of ['startHour', 'deadline', 'enemyLimit', 'spawnHours']) number(`${at}.${key}`, map[key], 0);
     const isInside = ({ x, y }) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < map.width && y < map.height;
     const bases = Object.fromEntries(['player', 'enemy'].map((side) => [side, map.sites.filter(({ type, owner }) => type === 'base' && owner === side)]));
     if (bases.player.length !== 1 || bases.enemy.length !== 1) return say(at, 'each side needs one base');
+    if (!isInside(bases.player[0]) || !isInside(bases.enemy[0])) return say(at, 'a base is off the map');
+    const home = siteCentre(content, map.id, bases.player[0].id);
+    const canGo = (move, id) => Boolean(findPath(content, { id: map.id }, move, home, siteCentre(content, map.id, id)));
     if (map.enemies.filter(({ boss }) => boss).length !== 1) say(at, 'needs one boss');
     for (const site of map.sites) {
       const where = `${at}.${site.id}`;
-      words(where, site.name, site.text);
+      words(where, site.name, site.text, ...(site.textAfter === undefined ? [] : [site.textAfter]));
+      if (!SITE_TYPES.includes(site.type)) say(where, `unknown type '${site.type}'`);
       if (!isInside(site)) { say(where, 'is off the map'); continue; }
-      if (site.type !== 'temple') for (const key of ['population', 'morale', 'favour']) number(`${where}.${key}`, site[key], 0, key === 'population' ? 50000 : 100);
+      if (['base', 'town'].includes(site.type)) for (const key of ['population', 'morale', 'favour']) number(`${where}.${key}`, site[key], 0, key === 'population' ? 100000 : 100);
+      if (site.type === 'gate') need(`${where}.opens`, 'maps', site.opens);
+      else if (!['player', 'enemy', 'neutral'].includes(site.owner)) say(where, `unknown owner '${site.owner}'`);
       if (site.look !== undefined && !ID.test(site.look)) say(where, 'look is not an id');
-      for (const id of site.shop ?? []) need(where, 'items', id);
-      effects(where, site.onFree);
-      // Everybody on foot must be able to go everywhere.
-      if (!findPath(content, { id: map.id }, 'plains', siteCentre(content, map.id, bases.player[0].id), siteCentre(content, map.id, site.id))) say(where, 'cannot be reached on foot');
+      for (const id of site.shop ?? []) need(`${where}.shop`, 'items', id);
+      effects(`${where}.onFree`, site.onFree, map);
+      effects(`${where}.onVisit`, site.onVisit, map);
+      for (const other of map.sites) if (other.id < site.id && distance(site, other) < APART) say(where, `stands on top of '${other.id}'`);
+      const onFoot = canGo('plains', site.id);
+      if (!onFoot && !site.needsFlight) say(where, 'cannot be reached on foot: open a way, or say needsFlight: true');
+      if (onFoot && site.needsFlight) say(where, 'says needsFlight, but can be reached on foot');
+      if (!onFoot && !canGo('low_sky', site.id)) say(where, 'cannot be reached at all');
     }
     for (const spot of map.buried) {
       if (!isInside(spot)) say(`${at}.${spot.id}`, 'is off the map');
-      else if (speedAt(content, { id: map.id }, 'plains', { x: spot.x + 0.5, y: spot.y + 0.5 }) === 0) say(`${at}.${spot.id}`, 'lies where nobody can walk');
+      else if (speedAt(content, { id: map.id }, 'low_sky', { x: spot.x + 0.5, y: spot.y + 0.5 }) <= 1) say(`${at}.${spot.id}`, 'lies inside a wall');
       if (spot.item) need(`${at}.${spot.id}`, 'items', spot.item);
     }
-    for (const { class: id, terrain, level } of map.wild) { need(at, 'classes', id); if (terrain !== null) need(at, 'terrain', terrain); number(at, level, 1); }
-    for (const enemy of map.enemies) {
+    for (const { class: id, terrain, level } of map.wild) {
+      need(`${at}.wild`, 'classes', id);
+      number(`${at}.wild.${id}`, level, 1);
+      if (terrain === null) continue;
+      need(`${at}.wild.${id}`, 'terrain', terrain);
+      if (content.terrain[terrain] && !map.terrain.some((row) => row.includes(content.terrain[terrain].char))) say(`${at}.wild.${id}`, `lives on ${terrain}, of which the map has none`);
+    }
+    for (const enemy of enemies) {
       checkSquad(`${at}.${enemy.id}`, enemy);
       number(`${at}.${enemy.id}.times`, enemy.times, 1);
       if (!['hold', 'capture', 'hunt'].includes(enemy.order)) say(`${at}.${enemy.id}`, `unknown order '${enemy.order}'`);
+      if (enemy.next && !enemy.boss) say(`${at}.${enemy.id}`, 'only a boss can have somebody take his place');
+      effects(`${at}.${enemy.id}.onMeet`, enemy.onMeet, map);
+      effects(`${at}.${enemy.id}.onBeaten`, enemy.onBeaten, map);
     }
-    for (const event of map.events) { checkCondition(`${at}.${event.id}`, event.when, map); effects(`${at}.${event.id}`, event.effects); }
+    for (const event of map.events) { checkCondition(`${at}.${event.id}`, event.when, map); effects(`${at}.${event.id}`, event.effects, map); }
     for (const goal of map.goals) { words(at, goal.text); checkCondition(at, goal.when, map); }
-    effects(at, map.onWin);
+    effects(`${at}.onWin`, map.onWin, map);
+    if (map.army) checkArmy(`${at}.army`, map.army);
     for (const id of [map.intro, map.outro, map.camp].filter(Boolean)) scene(at, id);
     for (const id of map.unlocks) need(at, 'maps', id);
+  }
+
+  function checkArmy(at, { password, leaderName, gold, own, squads, reserve }) {
+    words(at, password, leaderName);
+    if (password !== password.trim().toUpperCase()) say(at, 'its password must be in capitals');
+    number(`${at}.gold`, gold, 0);
+    for (const type of Object.keys(content.leaders)) {
+      if (!own[type] || squads[type]?.length !== 3) { say(at, `needs an own squad and three others for '${type}'`); continue; }
+      checkSquad(`${at}.own.${type}`, own[type]);
+      for (const squad of squads[type]) checkSquad(`${at}.squads.${squad.id}`, squad);
+    }
+    for (const { class: id, level } of reserve) { need(`${at}.reserve`, 'classes', id); number(`${at}.reserve.${id}`, level, 1); }
   }
 }

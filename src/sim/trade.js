@@ -3,15 +3,13 @@
 import { pick, randomInt } from '../core/rng.js';
 import { gainCard, randomCard } from './cards.js';
 import { callWild, jumpToHour } from './march.js';
-import { dig, enemyDef, halt, homeBase, isVisible, noteSite, recall, removeSquad, revealSite, siteCentre, siteDef, squadAt, stopPursuit } from './mapstate.js';
+import { breakWalls, dig, enemyDef, halt, homeBase, isVisible, noteSite, recall, removeSquad, revealSite, siteCentre, siteDef, squadAt, stopPursuit, visit } from './mapstate.js';
 import { speedAt } from './path.js';
 import { formSquad, freeCell, moveOf } from './squads.js';
-import { changeCharacter, changeGold, changeItem, hasRoomFor, livingOf, playerSquads, squadHolding } from './state.js';
+import { changeCharacter, changeGold, changeItem, hasRoomFor, livingOf, playerSquads, sellPrice, squadHolding } from './state.js';
 import { addStat, changeBy, changeClass, costOfUnit, enlist, healUnit, isArmyFull, levelUp, revive } from './units.js';
 
 const isTraderHere = (game) => Boolean(game.map) && game.map.traderUntil > game.map.tick;
-
-export const sellPrice = (content, itemId) => Math.floor(content.items[itemId].price / 2);
 
 /** What is on sale at a place of the player's, or from the travelling trader without a `siteId`. Null when nobody is trading. */
 export function goodsAt(content, game, siteId) {
@@ -182,7 +180,7 @@ const USES = {
     const left = Object.keys(game.map.sites).filter((id) => !game.map.sites[id].found);
     if (left.length > 0) revealSite(content, game, pick(game.rng, left));
   },
-  breakWalls: (content, game) => (game.map.wallsBroken ? 'no_effect' : () => { game.map.wallsBroken = true; }),
+  breakWalls: (content, game) => (game.map.wallsBroken ? 'no_effect' : () => breakWalls(game)),
   callWild: (content, game, use, { on }) => {
     const { wild } = content.maps[game.map.id];
     if (wild.length === 0) return 'no_effect';
@@ -194,6 +192,7 @@ const USES = {
     if (!target || target.side !== 'enemy' || !isVisible(content, game, targetId)) return 'not_found';
     if (enemyDef(content, game, target).boss) return 'wrong_target';
     const squad = game.map.squads[targetId];
+    if (squad.members.some(({ unitId }) => content.characters[game.map.units[unitId].character]?.unique)) return 'wrong_target';
     if (isArmyFull(content, game, squad.members.length)) return 'army_full';
     if (Object.keys(game.squads).length >= content.rules.maxSquads) return 'too_many_squads';
     return () => winOver(content, game, squad);
@@ -229,6 +228,7 @@ function land(content, game, squad, { x, y }) {
   Object.assign(squad, { x, y });
   noteSite(content, game, squad);
   if (squad.leaderless) recall(content, game, squad.id, 'no_leader');
+  else visit(content, game, squad);
 }
 
 function winOver(content, game, squad) {

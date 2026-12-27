@@ -27,7 +27,7 @@ function enterNode(content, game, nodeId) {
 function goOn(content, game) {
   const { choices, branches = [], next } = nodeOf(content, game.dialogue);
   if (choices) return;
-  leaveNode(content, game, branches.find(({ when }) => test(content, game, when))?.next ?? next);
+  leaveNode(content, game, branches.find(({ when }) => test(content, game, when, game.dialogue))?.next ?? next);
 }
 
 function leaveNode(content, game, nodeId) {
@@ -40,7 +40,7 @@ function leaveNode(content, game, nodeId) {
 const isChoosing = (content, { dialogue }) => dialogue.line >= nodeOf(content, dialogue).lines.length;
 
 const choicesOf = (content, game) => (isChoosing(content, game)
-  ? nodeOf(content, game.dialogue).choices.filter(({ when }) => !when || test(content, game, when)) : []);
+  ? nodeOf(content, game.dialogue).choices.filter(({ when }) => !when || test(content, game, when, game.dialogue)) : []);
 
 export function planNext(content, game) {
   if (isChoosing(content, game)) return 'no_effect';
