@@ -172,7 +172,7 @@ export const stage07 = {
   enemies: [
     { id: 'casimir', name: 'General Dray', tactic: 'best', times: 1, order: 'hold', boss: true,
       onMeet: [when({ type: 'inSquad', characterId: 'garrick_stroud' }, [first('stage07_met_garrick', 'stage07_casimir_and_garrick')], [
-        when({ type: 'inSquad', characterId: 'leader' }, [first('stage07_met', 'stage07_casimir_meets')], [talk('stage07_casimir_offers')])])],
+        when({ type: 'inSquad', characterId: 'leader' }, [first('stage07_met', 'stage07_casimir_meets')], [when(flag('stage07_offered'), [talk('stage07_casimir_offers_again')], [mark('stage07_offered'), talk('stage07_casimir_offers')])])])],
       members: [at('red_dragon', 9, 0, 0), at('red_dragon', 9, 0, 1), { character: 'casimir_dray', level: 11, row: 1, col: 1, leader: true }] },
     { id: 'riders', name: 'Citadel Riders', tactic: 'best', times: 5, order: 'capture', members: [at('griffin', 7, 0, 0), at('griffin', 7, 0, 1), at('knight', 8, 1, 1, true)] },
     { id: 'wing', name: 'Dray\'s Wing', tactic: 'weak', times: 5, order: 'capture', members: [at('griffin', 7, 0, 0), at('swordsman', 8, 1, 0, true), at('griffin', 7, 1, 1)] },

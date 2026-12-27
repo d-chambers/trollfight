@@ -30,6 +30,12 @@ export const scenes = [
     ['fight', 'Hold on to your swords.', [], [['ysolde', 'No? They always were stubborn in the west. Close the doors.']]],
     ['yield', 'Lay down your swords.', [{ type: 'squadSurrenders' }, { type: 'reputation', amount: -2 }], [[null, 'The swords go down, one after another. Nobody who went in at that door has been seen since.']]],
   ], { music: 'boss' }),
+  ask('stage24_offer_again', [
+    ['ysolde', 'Somebody has left the door open again. Are you tired, too?'],
+  ], [
+    ['fight', 'Hold on to your swords.', [], [['ysolde', 'As you like. I have all evening.']]],
+    ['yield', 'Lay down your swords.', [{ type: 'squadSurrenders' }, { type: 'reputation', amount: -2 }], [[null, 'She nods, and somebody in black comes to collect the swords. The door closes very softly.']]],
+  ], { music: 'boss' }),
   talk('stage24_won', [
     ['ysolde', 'It is snowing. I had forgotten that it was so quiet. Is the harvest in?'],
     [null, 'Somebody tells her that it is. She nods, and is a queen for a moment, and then she is only an old woman on the floor.'],

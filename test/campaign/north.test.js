@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { endings } from '../../src/data/endings.js';
 import { partings, tales } from '../../src/data/story/endings.js';
+import { applyEffects } from '../../src/sim/script.js';
 import { content, mainSquad, sim } from '../sim/helpers.js';
 
 const STAGES = ['stage18', 'stage19', 'stage20', 'stage21', 'stage22', 'stage23', 'stage24', 'stage25', 'stormrest', 'wyrmrock'];
@@ -190,8 +191,21 @@ test('beneath the temple one boss follows another', () => {
 
 test('the Empress and the mage take the swords of whoever lays them down', () => {
   for (const [mapId, sceneId, amount] of [['stage24', 'stage24_offer', -2], ['stage25', 'stage25_malvern_asks', -5]]) {
-    const { choices } = Object.values(content.story.scenes[sceneId].nodes).find((node) => node.choices);
-    assert.deepEqual(choices.find(({ id }) => id === 'yield').effects, [{ type: 'squadSurrenders' }, { type: 'reputation', amount }], mapId);
+    for (const id of [sceneId, `${sceneId}_again`]) {
+      const { choices } = Object.values(content.story.scenes[id].nodes).find((node) => node.choices);
+      assert.deepEqual(choices.find((choice) => choice.id === 'yield').effects, [{ type: 'squadSurrenders' }, { type: 'reputation', amount }], mapId);
+    }
+  }
+});
+
+test('an offer is made at length once, and in one line after that', () => {
+  const bosses = (enemies) => enemies.filter(({ boss }) => boss).flatMap((one) => { const all = []; for (; one; one = one.next) all.push(one); return all; });
+  for (const [mapId, sceneId] of [['stage07', 'stage07_casimir_offers'], ['stage24', 'stage24_offer'], ['stage25', 'stage25_malvern_asks']]) {
+    const game = sim.createGame(content, { seed: 3, leaderName: 'Wren', answers: ['a', 'b', 'c', 'a', 'b', 'c'] });
+    const { onMeet } = bosses(content.maps[mapId].enemies).find((one) => JSON.stringify(one.onMeet).includes(`"${sceneId}"`));
+    game.dialogueQueue = [];
+    for (let i = 0; i < 3; i++) applyEffects(content, game, onMeet, { squadId: null });
+    assert.deepEqual(game.dialogueQueue.map((one) => one.sceneId), [sceneId, `${sceneId}_again`, `${sceneId}_again`]);
   }
 });
 

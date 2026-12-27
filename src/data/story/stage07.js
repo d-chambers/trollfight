@@ -59,6 +59,13 @@ export const scenes = [
       ['casimir_dray', 'You have chosen to live. I hope it was worth it to you. Take them down, and give them something hot.']] },
     { id: 'no', text: 'No.', lines: [['casimir_dray', 'Then your captain is a lucky one. On your guard.']] },
   ], { music: 'boss' }),
+  ask('stage07_casimir_offers_again', [
+    ['casimir_dray', 'More of you, and still not {leader}. My word stands. Will you put down your swords?'],
+  ], [
+    { id: 'yes', text: 'We lay down our arms.', effects: [{ type: 'reputation', amount: -5 }, { type: 'squadSurrenders' }], lines: [
+      ['casimir_dray', 'Good. That is one squad that I need not bury.']] },
+    { id: 'no', text: 'No.', lines: [['casimir_dray', 'No. Well, I had to ask.']] },
+  ], { music: 'boss' }),
   talk('stage07_casimir_and_garrick', [
     ['garrick_stroud', 'That door behind you, general. I stood there.'],
     ['casimir_dray', 'Stroud. The man who killed his own king. I had not thought that you would come back to look at it.'],

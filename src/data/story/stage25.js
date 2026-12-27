@@ -56,6 +56,13 @@ export const scenes = [
     ['yield', 'No. We will carry the lamp.', [{ type: 'squadSurrenders' }, { type: 'reputation', amount: -5 }], [[null, 'They go down the stairs behind him, with the lamp. For a while the light can be seen on the wall, getting smaller.']]],
   ], { music: 'boss' }),
 
+  ask('stage25_malvern_asks_again', [
+    ['malvern', 'There is still a lamp to carry. Well?'],
+  ], [
+    ['fight', 'No lamp.', [], [['malvern', 'Then we shall do it in the dark.']]],
+    ['yield', 'Give us the lamp.', [{ type: 'squadSurrenders' }, { type: 'reputation', amount: -5 }], [[null, 'He hands it over without a word. They go down, and nobody calls after them.']]],
+  ], { music: 'boss' }),
+
   talk('stage25_baalgrim', [
     ['malvern', 'The thirteenth seal. There. It turns quite easily. All these years, and it was never even stiff.'],
     [null, 'The stairs go on, and then there are no stairs. Something the size of a hill lifts up three heads. One of them burns, one of them is ice, and the one in the middle looks at you.'],

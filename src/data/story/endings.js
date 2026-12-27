@@ -84,8 +84,8 @@ export const tales = {
     '"In case he is in a hurry," the king says, "when he comes back."',
   ],
   moon: [
-    'The prince of Averne came out of hiding and was made king. He was a quiet young man. He looked round the hall for {leader}, whom he had never met.',
-    'They had told him that he would know her at once. He went from one face to the next, down the whole length of the hall.',
+    'The prince of Averne came home and was made king. He was a quiet young man. He looked round the hall for {leader}, and nobody could tell him where to look.',
+    'They had told him that she would be there. He went from one face to the next, down the whole length of the hall.',
     'She had stood at the back during the oath, near the door. She had listened to every word of it, and nodded.',
     'Then a cloak was gone from its hook, and a horse from the stables. The moon was nearly full, and the road was white with it.',
     'At the second milestone there was a small fire, and {companion} was sitting beside it, watching a pot.',
@@ -108,7 +108,7 @@ export const tales = {
     'The peace held. It was that kind of peace. It has to be held.',
   ],
   hanged_man: [
-    'The Empire was gone. The prince of Averne came out of hiding and thanked {leader} in fine words. The two of them had never met.',
+    'The Empire was gone. The prince of Averne came home to be king, and thanked {leader} in fine words. He said them from the far end of a long table.',
     'He was crowned on a grey day. In the streets the people shouted a name, and it was not always his.',
     'His counsellors spoke to him about it. Nobody proposed anything. They only said how sad it was, in history, when a land had two swords.',
     '{leader} was given a room in the palace, with a good fire and a view of the garden.',

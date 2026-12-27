@@ -12,7 +12,7 @@ const SEALS = content.endings.points.filter((itemId) => itemId.startsWith('seal_
 
 /** What we say where the first answer is not the one we want. */
 const ANSWERS = {
-  stage06_morwen_pleads: ['yes', 'yes'], stage07_casimir_offers: ['no'], stage07_moon_rose: ['no'], stage10_vesna_beaten: ['spare', 'join'], stage10_penhallow: ['no'],
+  stage06_morwen_pleads: ['yes', 'yes'], stage07_casimir_offers: ['no'], stage07_casimir_offers_again: ['no'], stage07_moon_rose: ['no'], stage10_vesna_beaten: ['spare', 'join'], stage10_penhallow: ['no'],
   stage11_moon_rose: ['no'], cloudmoor_moon_rose: ['no'], stage14_thief: ['no'], stage18_request: ['refuse'], stage18_star_sale: ['more', 'more', 'keep'],
   stage03_damson: ['none'], stage09_medlar: ['none'], stage22_thief: ['refuse'], skyholm_seals: ['no'], underhall_thief: ['no'], stormrest_tobit: ['keep'], stormrest_robed: ['refuse'],
 };
@@ -39,6 +39,8 @@ class Journey {
   do(command) {
     const done = sim.issue(content, this.game, command);
     assert.ok(done.ok, `${JSON.stringify(command)}: ${done.reason}`);
+    // Anybody may save at any moment.
+    if (this.game.map?.status !== 'running' || Object.keys(this.game.map.deployed).length > 0) assert.deepEqual(sim.validateGame(content, this.game), [], JSON.stringify(command));
   }
 
   /** What people say of the commander, and what he is like. Good and bad deeds move both during a real game. */
