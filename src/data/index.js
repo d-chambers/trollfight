@@ -8,8 +8,7 @@ import { terrain } from './terrain.js';
 import { characters } from './characters.js';
 import { leaders } from './leaders.js';
 import { squads } from './squads.js';
-import { stage01 } from './maps/stage01.js';
-import { trial } from './maps/trial.js';
+import { maps } from './maps/index.js';
 import { story } from './story/index.js';
 
-export const content = { rules, classes, actions, items, cards, terrain, characters, leaders, squads, maps: { stage01, trial }, story };
+export const content = { rules, classes, actions, items, cards, terrain, characters, leaders, squads, maps, story };
