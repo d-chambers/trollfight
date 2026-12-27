@@ -1008,152 +1008,204 @@ const sinew = (s, pts, ramp, { seg = 14, n = 5 } = {}) => {
     }
 };
 /**
- * The god below comes up in three parts, each a fighter of its own: the trunk in the back row, and two heads on long necks over the
- * ends of the front row. The necks run back to the trunk, so that the three close into one. `NECK` is where the trunk stands,
- * seen from a head, in model units at that head's scale: see `fieldSpot` in fields.js.
+ * The god below comes up in three parts, each a fighter of its own: the trunk in the back row, and two heads on serpent necks over
+ * the ends of the front row. The necks grow out of the shoulders of the trunk, so that the three close into one. `NECK` is where the
+ * trunk stands, seen from a head, in model units at that head's scale: see `fieldSpot` in fields.js.
  */
-const GOD = 2.1;
+const GOD = 2.1,
+  TRUNK = 2.02;
 const NECK = { side: 74 / GOD, back: 84 / GOD };
-const neckOf = (s, p, d) => {
-  // d is 1 for the head to the god's left.
-  const low = p.fall * 14 + Math.max(0, p.neck) * 5,
-    // The right one swings out, or it would lie on the trunk behind it.
-    out = d < 0 ? 10 : 0,
-    hd = [p.sway * 1.4 - d * 3 * p.fall - out, 33 - low + p.breath + out * 0.2, 3 + p.neck * 5],
-    at = (t, y, r) => [-d * NECK.side * t + p.sway * (1 - t), y, -NECK.back * t, r];
-  // Where it leaves the trunk: a knot of flesh, with roots over the ground.
-  const knot = at(0.8, 9, 0);
-  s.part('blood', { bias: -0.05 }).ball(knot[0], knot[1], knot[2], 10.5, 11, 10.5, 16);
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * TAU, L = 13 + (i % 3) * 3;
-    s.part('blood', { bias: -0.08 }).tube([[knot[0] + sin(a) * 7, 8, knot[2] + cos(a) * 7, 4.4], [knot[0] + sin(a) * L * 0.8, 3, knot[2] + cos(a) * L * 0.8, 3], [knot[0] + sin(a + 0.2) * L * 1.2, 0.8, knot[2] + cos(a + 0.2) * L * 1.2, 0.3]], { seg: 8 });
+/** Points along a smooth curve through `pts` [x, y, z, r], `n` to each piece. */
+const curve = (pts, n) => {
+  const o = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [a, b, c, d] = [pts[Math.max(0, i - 1)], pts[i], pts[i + 1], pts[Math.min(pts.length - 1, i + 2)]];
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      o.push(b.map((v, q) => 0.5 * (2 * v + (c[q] - a[q]) * t + (2 * a[q] - 5 * v + 4 * c[q] - d[q]) * t * t + (3 * v - a[q] - 3 * c[q] + d[q]) * t ** 3)));
+    }
   }
-  const path = [at(0.86, 9, 9), at(0.62, 13 - p.fall * 5, 8.4), at(0.42 - out * 0.008, 24 - low * 0.8, 7.4), at(0.2 - out * 0.018, 34 - low, 6.4), [hd[0], hd[1] + 2, hd[2] - 5, 5.4], [hd[0], hd[1], hd[2] - 1, 4.4]];
-  sinew(s, path, 'blood', { seg: 16, n: 6 });
-  // Plates of black horn down the back of the neck.
-  for (let i = 0; i < path.length - 1; i++) for (const t of [0.2, 0.7]) {
-    const q = V.lerp(path[i], path[i + 1], t), R = path[i][3] + (path[i + 1][3] - path[i][3]) * t;
-    s.part('onyx', { bias: 0.06 }).limb([q[0], q[1] + R * 0.7, q[2] - R * 0.4], R * 0.42, [q[0] - d * 2, q[1] + R * 1.7, q[2] - R * 1.5], 0.1, { flat: 0.6, seg: 7 });
-  }
-  wrap(s, path, 2.8, 3.3, { face: [1, 0, 0], grow: 0.8 });
-  s.push().move(...hd).rot('x', 0.16 + p.neck * 0.12 + p.fall * 0.5).rot('z', d * 0.3 * p.fall).rot('y', -d * 0.16);
+  return [...o, pts.at(-1)];
 };
-const godHead = (draw) => ({ kin: 'god', role: 'boss', huge: true, scale: GOD, room: 'blood', close: [2.2, 30, 96], draw });
-/** Eyes sunk in stone or bone, with a light in them. */
+/** Smoke as black as the god itself, torn below: [x, y, z, size] places, and the heights between which it thins out. */
+const gloom = (s, p, puffs, fade) => {
+  puffs.forEach(([x, y, z, r], i) => {
+    const drift = p.sway * (i % 3) * 0.7;
+    s.part('ink', { soft: true, line: false, bias: (i % 3) * 0.07 - 0.1, fade }).ball(x + drift, y + p.breath * (i % 2), z, r * 1.25, r * 0.62, r, 12);
+  });
+};
+const neckOf = (s, p, d) => {
+  // d is 1 for the head to the god's left. It strikes with the neck, and falls with it.
+  const low = p.fall * 22,
+    hit = Math.max(0, p.neck),
+    // The right one swings out, or it would lie on the trunk behind it.
+    out = d < 0 ? 12 : 0,
+    hd = [p.sway * 1.6 - out, 35 + out * 0.4 - low - hit * 6 + p.breath, 4 + p.neck * 6];
+  const from = [-d * NECK.side + (d * (d > 0 ? 32 : 24) * TRUNK) / GOD, 41 - p.fall * 12, -NECK.back],
+    path = curve(
+      [
+        [...from, 6],
+        [from[0] + d * 8, 47 - low * 0.8, from[2] + 4, 5.6],
+        [from[0] * 0.62 + d * 11 - out * 0.7, 47 - low, from[2] * 0.66, 4.8],
+        [from[0] * 0.4 + d * 6 - out, 33 - low * 0.9, from[2] * 0.38, 4.3],
+        [from[0] * 0.16 - out, 29 - low * 0.8 + p.sway, from[2] * 0.2, 3.9],
+        [hd[0] - d * 0.6, hd[1] - 2.6, hd[2] - 6.4, 3.7],
+        [hd[0], hd[1], hd[2] - 1, 3.4],
+      ],
+      6,
+    );
+  // The hide below, and over it plates like a snake's, each lying on the next.
+  s.part('ink', { bias: 0.12 }).tube(path, { seg: 12 });
+  for (let i = 0; i + 1 < path.length; i++) {
+    const a = path[i],
+      b = path[i + 1],
+      T = V.norm(V.sub(b.slice(0, 3), a.slice(0, 3))),
+      side = V.norm(V.cross(T, [0, 1, 0])),
+      up = V.cross(side, T),
+      R = a[3],
+      place = (q, r, lift = 0) => [0, 1, 2].map((k) => a[k] + T[k] * lift + (side[k] * sin(q) + up[k] * cos(q)) * r);
+    for (const e of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const q = e * (0.52 + k * 0.72) + (i % 2) * e * 0.3;
+      s.part(k === 2 ? 'slate' : (i + k) % 3 ? 'onyx' : 'charcoal', { bias: (i % 2) * 0.05 - 0.02 - k * 0.04 }).fan([place(q - 0.42, R * 1.02, -0.2), place(q, R * 1.24, -1.6), place(q + 0.42, R * 1.02, -0.2), place(q + 0.3, R * 1.04, 1.7), place(q - 0.3, R * 1.04, 1.7)]);
+    }
+    // The spine shows: a knuckle of bone to every plate, and a thorn on every second one.
+    s.part('bone', { bias: -0.1 }).ball(...place(0, R * 1.05, 0.6), R * 0.3, R * 0.26, R * 0.34, 7);
+    if (i % 2) s.part('bone', { bias: -0.04 }).tube([[...place(0, R), R * 0.3], [...place(0, R * 1.7, -0.8), R * 0.2], [...place(0, R * 2.3, -2.6), 0.08]], { seg: 6 });
+  }
+  // A collar of broken plates where it leaves the shoulder; it closes the end when the trunk has fallen.
+  const T0 = V.norm(V.sub(path[2].slice(0, 3), path[0].slice(0, 3))),
+    ring = (t, R) => [...V.add(from, V.mul(T0, t)), R];
+  s.part('ink', { bias: 0.02 }).tube([ring(-6, 0.2), ring(-4.6, 4.4), ring(0, 6)], { seg: 12 });
+  for (const [t, R, k] of [[-1.5, 6.8, 0], [1.6, 6.5, 0.05]]) s.part('onyx', { bias: k }).tube([ring(t - 2.4, R * 0.92), ring(t, R * 1.08), ring(t + 0.8, R * 0.9)], { seg: 9 });
+  s.push().move(...hd).rot('x', 0.12 + p.neck * 0.16 + p.fall * 0.5).rot('z', d * 0.4 * p.fall).rot('y', -d * 0.22);
+};
+const godHead = (draw) => ({ kin: 'god', role: 'boss', huge: true, scale: GOD, room: 'shadow', close: [2.2, 30, 96], draw });
+/** A long skull with a jaw that opens; `ramp` its hide, `tooth` its teeth. Returns how far the jaw hangs. */
+const serpentSkull = (s, p, ramp, tooth, { bias = 0 } = {}) => {
+  const open = 0.16 + Math.max(0, p.jaw) * 0.62;
+  s.part(ramp, { bias }).loft([{ y: 5.4, z: -1, rx: 2.2, rz: 3 }, { y: 4, z: -1, rx: 5.2, rz: 5.4 }, { y: 0.4, z: -1, rx: 6, rz: 6 }, { y: -2.6, z: -1, rx: 4.4, rz: 5 }], { seg: 18 });
+  s.part(ramp, { bias: bias + 0.04 }).tube([[0, 2.4, 2, 5.2, 3.6], [0, 1.6, 8, 3.9, 2.7], [0, 0.9, 13.6, 3, 2.2], [0, 0.4, 16.4, 1.8, 1.4], [0, 0.2, 17.2, 0.2, 0.2]], { seg: 14, face: [0, 1, 0] });
+  for (const d of [-1, 1]) {
+    s.part(ramp, { bias: bias + 0.08 }).limb([d * 4.6, 3.6, 0.6], 1.6, [d * 2.2, 3.5, 7.6], 1);
+    s.part('ink', { line: false }).ball(d * 1.2, 1.8, 16, 0.6, 0.5, 0.6, 6);
+  }
+  // The gape, then the lower jaw on its hinge.
+  s.part('ink', { line: false }).tube([[0, -1.4, 2, 4, 1.6], [0, -1.6, 9, 3, 1.4], [0, -1.2, 14.6, 2, 0.9]], { seg: 8, face: [0, 1, 0] });
+  s.push().move(0, -1.6, 0).rot('x', open);
+  s.part(ramp, { bias: bias - 0.05 }).tube([[0, -1.6, -1, 4.6, 2], [0, -1.6, 5, 3.6, 1.6], [0, -1.2, 11, 2.7, 1.3], [0, -0.8, 14.6, 0.3, 0.3]], { seg: 12, face: [0, 1, 0] });
+  for (let i = 0; i < 6; i++) for (const d of [-1, 1]) s.part(tooth, { bias: 0.1, line: false }).limb([d * (3.1 - i * 0.32), -0.6, 4 + i * 1.8], 0.7, [d * (3.3 - i * 0.32), 2.2 + (i === 4 ? 1.6 : 0), 4.6 + i * 1.8], 0.08, { seg: 5 });
+  s.pop();
+  for (let i = 0; i < 6; i++) for (const d of [-1, 1]) s.part(tooth, { bias: 0.14, line: false }).limb([d * (3.5 - i * 0.34), -0.2, 5 + i * 2], 0.8, [d * (3.6 - i * 0.34), -3 - (i === 4 ? 2 : 0), 5.4 + i * 2], 0.08, { seg: 5 });
+  return open;
+};
+/** To the right, a horned beast that burns from within. */
+const godRight = godHead((s, p) => {
+  neckOf(s, p, -1);
+  // A mane of low fire, which the horns stand in.
+  for (let i = 0; i < 9; i++) {
+    const a = -1.9 + (i / 8) * 3.8,
+      L = 8 + (i % 3) * 3 + p.breath * 2;
+    s.part('fire', { glow: i % 2 ? 0.44 : 0.6, line: false, soft: true }).tube([[sin(a) * 4, 1 + cos(a) * 4, -3, 2.3], [sin(a) * 7, 2 + cos(a) * 7.4, -6, 1.9], [sin(a) * 9 + p.sway, 3 + cos(a) * (6 + L * 0.6), -8 - (i % 2) * 2, 0.1]], { seg: 7 });
+  }
+  serpentSkull(s, p, 'onyx', 'bone');
+  for (const d of [-1, 1]) {
+    s.part('bone', { bias: -0.06 }).tube([[d * 4.4, 4.6, -1, 2.7], [d * 9.4, 8, -4, 2.5], [d * 13.6, 6, -4.6, 2.1], [d * 15.4, 0.6, -1, 1.6], [d * 13.4, -3.4, 4, 1], [d * 11, -2, 8, 0.1]], { seg: 9 });
+    for (let i = 0; i < 6; i++) s.stroke([[d * (6 + i * 1.7), 9.4 - Math.abs(i - 2) * 0.6, -2 - i * 0.4], [d * (5.8 + i * 1.5), 5 - Math.abs(i - 2) * 0.5, -0.6 - i * 0.2]], 'bone', 1, { over: 2 });
+    s.part('bone', { bias: -0.04 }).tube([[d * 3, 5, 2, 1.4], [d * 4.4, 9.4, 1, 1.1], [d * 3.8, 14, 3, 0.1]], { seg: 7 });
+    s.part('onyx', { bias: 0.08 }).limb([d * 5, -2, 0], 1.3, [d * 9, -5, -3], 0.1);
+  }
+  s.part('bone').limb([0, 3, 12], 1.1, [0, 7.6, 14], 0.08);
+  // Cracks in the hide, with the fire behind them.
+  for (const d of [-1, 1]) for (const path of [[[d * 1, 5, 4], [d * 2, 3.8, 8], [d * 1.4, 3.4, 12]], [[d * 5.4, 2, 1], [d * 4.6, 0.6, 5], [d * 3.6, 0.6, 9]]]) { s.stroke(path, 'fire', 2, { over: 1.4, wide: 2 }); s.stroke(path, 'fire', 4, { over: 1.5 }); }
+  if (p.eyes) for (const d of [-1, 1]) s.stamp([d * 4.2, 2.6, 5.2], ['.kkkkk.', 'kgyyyyk', 'kkgyygk', '..kkkk.'], { k: ['ink', 0], g: ['fire', 3], y: ['fire', 5] }, { dx: -3, dy: -2, over: 1.6 });
+  s.part('fire', { glow: 0.62, line: false }).ball(0, -1.8, 7, 2, 0.8, 4);
+  if (p.blow) breathe(s, [0, -2, 15], [0, -0.42, 1], 'fire', 1.5);
+  s.pop();
+});
+/** To the left, a pale one without eyes: ice has closed over the place where they were. */
+const godLeft = godHead((s, p) => {
+  neckOf(s, p, 1);
+  serpentSkull(s, p, 'marble', 'frost', { bias: -0.08 });
+  s.part('frost', { bias: -0.1 }).loft([{ y: 6.6, z: 1, rx: 2, rz: 2.6 }, { y: 4.6, z: 3, rx: 4.9, rz: 6 }, { y: 2.6, z: 4, rx: 5.4, rz: 6 }], { seg: 7, flat: true });
+  // A crown of icicles, swept back, and a beard of them under the jaw.
+  for (let i = 0; i < 9; i++) {
+    const a = -1.7 + (i / 8) * 3.4,
+      L = 9 + (i % 2 ? 0 : 5) - Math.abs(i - 4) * 0.5;
+    s.part('frost', { bias: i % 2 ? -0.1 : 0 }).limb([sin(a) * 4.6, 1 + cos(a) * 3.6, -2], 1.7, [sin(a) * (5 + L * 0.7), 2 + cos(a) * (4 + L * 0.6), -4 - L * 0.7], 0.1, { seg: 5 });
+  }
+  const jaw = Math.max(0, p.jaw) * 5;
+  for (const [x, z, L] of [[-3, 3, 7], [3, 3, 6], [-1.6, 6.6, 8], [1.8, 7, 6], [0, 10, 5]]) s.part('frost', { bias: -0.04 }).limb([x, -4 - jaw * z * 0.08, z], 1.1, [x * 1.1, -4 - L - jaw * z * 0.08, z - 1], 0.08, { seg: 5 });
+  for (const d of [-1, 1]) {
+    s.stroke([[d * 5, 0.6, 2], [d * 4, -0.4, 6], [d * 3.4, 0, 10]], 'slate', 1, { over: 1.4 });
+    s.stroke([[d * 1, 4.6, 7], [d * 2, 3.4, 10], [d * 1.4, 2.6, 13]], 'slate', 1, { over: 1.4 });
+  }
+  if (p.blow) breathe(s, [0, -2, 15], [0, -0.42, 1], 'frost', 1.5);
+  s.pop();
+});
+/** Eyes sunk in bone, with a light in them. */
 const burning = (s, p, x, y, z, ramp, shut = 2) => {
   if (!s.faces([0, 0, 1], 0.05)) return;
   for (const d of [-1, 1]) s.stamp([d * x, y, z], p.eyes ? ['kkkkkkk', 'kkggggk', 'kgyyygk', '.kggyg.', '..kkk..'] : ['.......', 'kkkkkkk', '.kkkkk.'], { k: ['ink', 0], g: [ramp, 3], y: [ramp, 5] }, { dx: -3, dy: -2, over: shut });
 };
-/** To the right, an old king of stone with the horns of a ram. */
-const godRight = godHead((s, p) => {
-  neckOf(s, p, -1);
-  s.part('stone').ball(0, 2, -1, 7, 7.4, 7).ball(0, -1.6, 2.4, 5.4, 5, 5);
-  // Brow, nose and cheeks are cut like a statue's.
-  s.part('stone', { bias: 0.08 }).limb([-4.6, 2.6, 5], 1.5, [0, 1.6, 7.2], 1.6).limb([4.6, 2.6, 5], 1.5, [0, 1.6, 7.2], 1.6).tube([[0, 2, 7, 1.2], [0, -0.6, 8.6, 1.5], [0, -2, 7.4, 1.5]], { seg: 6 });
-  for (const d of [-1, 1]) {
-    s.part('stone', { bias: 0.04 }).ball(d * 3.9, -1.4, 4.6, 1.9, 1.5, 1.7);
-    s.part('bone').tube([[d * 4.6, 6, -1, 3], [d * 9.4, 8, -4, 2.9], [d * 13, 3.6, -5.4, 2.6], [d * 12.6, -2, -2.6, 2.1], [d * 9.6, -3.4, 1.6, 1.5], [d * 8.4, -0.4, 4.4, 0.2]], { seg: 10 });
-    for (let i = 0; i < 5; i++) s.stroke([[d * (6 + i * 1.7), 11 - i * 0.5, -2 - i * 0.6], [d * (6.4 + i * 1.6), 5.4 - i * 0.7, -0.6 - i * 0.4]], 'bone', 1, { over: 2 });
-  }
-  const open = Math.max(p.jaw, 0) * 4;
-  s.part('blood', { line: false }).ball(0, -4.6 - open * 0.3, 5, 2.8, 0.8 + open * 0.4, 1.6);
-  s.push().move(0, -open, 0).part('stone', { bias: 0.02 });
-  for (const [x, y, L] of [[0, -6, 12], [-2.6, -5.4, 10], [2.6, -5.4, 10], [-4.8, -3.6, 8], [4.8, -3.6, 8]]) s.tube([[x, y + 1, 4.6, 2.1], [x * 1.1, y - L * 0.45, 5, 1.9], [x * 0.8, y - L * 0.8, 4.6, 1.2], [x * 0.6, y - L, 3.6, 0.1]], { seg: 7 });
-  s.pop();
-  s.part('gold', { metal: true }).loft([{ y: 6.6, z: -1, rx: 6.6, rz: 6.6 }, { y: 4.6, z: -1, rx: 7.4, rz: 7.3 }], { seg: 24 });
-  burning(s, p, 2.5, 0.6, 6.6, 'fire');
-  if (p.blow) breathe(s, [0, -4, 8], [0, -0.3, 1], 'fire', 1.1);
-  s.pop();
-});
-/** To the left, the mask of a woman, who weeps. */
-const godLeft = godHead((s, p) => {
-  neckOf(s, p, 1);
-  const open = Math.max(p.jaw, 0) * 2.6;
-  s.part('onyx').ball(0, 2, -2.4, 7.4, 7.6, 7);
-  // Long hair that is also hands.
-  for (let i = 0; i < 9; i++) {
-    const a = 1.1 + (i / 8) * 4.1, sw = p.sway * 0.8;
-    s.part('onyx', { bias: i % 2 ? 0.08 : 0 }).tube([[sin(a) * 5, 5, cos(a) * 5 - 2, 2.3], [sin(a) * 8, -2, cos(a) * 7 - 2.4, 2], [sin(a) * 8.6 + sw, -10, cos(a) * 7.4 - 2, 1.5], [sin(a) * 10.4 - sw, -15 - (i % 3) * 2, cos(a) * 9 - 1, 0.1]], { seg: 7 });
-  }
-  s.part('marble', { bias: 0.1 }).loft([{ y: 7, z: 1.6, rx: 1 }, { y: 5.4, z: 1.6, rx: 4, rz: 3.6 }, { y: 1.6, z: 1.2, rx: 5.2, rz: 5.4 }, { y: -2, z: 1.4, rx: 4.6, rz: 5 }, { y: -5.4 - open, z: 1.6, rx: 2.6, rz: 3.6 }, { y: -6.8 - open, z: 2.2, rx: 0.4 }], { seg: 20 });
-  s.part('marble', { bias: 0.16, line: false }).limb([0, 1.4, 6.6], 0.7, [0, -1.2, 7.4], 1);
-  s.part('ink', { line: false }).ball(0, -3.6 - open * 0.4, 5.8, 1.5, 0.7 + open * 0.4, 0.8);
-  if (s.faces([0, 0, 1], 0.05)) {
-    for (const d of [-1, 1]) {
-      s.stamp([d * 2.4, 0.8, 6], p.eyes ? ['..kkkk..', '.kkkkkk.', 'kkkggkkk', 'kkkggkkk', '.kkkkkk.'] : ['........', '.kkkkkk.', 'k......k'], { k: ['ink', 0], g: ['frost', 5] }, { dx: -4, dy: -2, over: 2 });
-      for (const x of [2, 2.9]) s.stroke([[d * x, 0, 6.2], [d * (x + 0.1), -3, 6], [d * x * 0.9, -6 - open, 4.6]], 'frost', 2, { over: 2 });
-    }
-    // The mask is cracked from brow to jaw.
-    s.stroke([[1.4, 6, 4.4], [0.6, 4, 6], [1.6, 2.8, 6.2]], 'ink', 1, { over: 1.6 });
-  }
-  for (const [x, h] of [[0, 9], [-3, 7], [3, 7], [-5.6, 4.6], [5.6, 4.6]]) s.part('bone').limb([x, 6 - Math.abs(x) * 0.3, -0.4], 1.1, [x * 1.5, 6 + h, -2.4], 0.1);
-  if (p.blow) breathe(s, [0, -4, 7], [0, -0.3, 1], 'frost', 1.1);
-  s.pop();
-});
-/** The trunk: ribs, stumps of arms, and over them a crowned face with an eye set upright in its brow. */
+/** The trunk: ribs with a fire behind them, two great arms, and a crowned face with an eye set upright in its brow. */
 const godBody = {
   ...godHead((s, p) => {
-    const b = p.breath * 0.5,
-      sink = p.fall * 16;
-    s.move(0, -sink, 0).rot('x', p.rear * 0.4 + p.fall * 0.3);
-    // It has no feet. The flesh spreads out where it breaks through the floor.
-    for (let i = 0; i < 11; i++) {
-      const a = (i / 11) * TAU, L = 21 + (i % 3) * 4;
-      s.part('blood', { bias: -0.06 }).tube([[sin(a) * 9, 9, cos(a) * 9, 6], [sin(a) * L * 0.72, 3.4 + sink * 0.6, cos(a) * L * 0.72, 4.2], [sin(a + 0.14) * L, 1 + sink, cos(a + 0.14) * L, 0.4]], { seg: 9 });
-    }
-    s.part('onyx').loft([{ y: 58 + b, rx: 3, z: -1 }, { y: 53 + b, rx: 17, rz: 11, z: -1 }, { y: 44 + b, rx: 20, rz: 14 }, { y: 32, rx: 15, rz: 12.4 }, { y: 20, rx: 14, rz: 12 }, { y: 8, rx: 19, rz: 16 }, { y: 0, rx: 23, rz: 19 }], { seg: 26, folds: 9, deep: 0.05 });
-    s.part('blood').loft([{ y: 50 + b, rx: 12, rz: 12.6, z: 2 }, { y: 40, rx: 13, rz: 13.6, z: 1.6 }, { y: 24, rx: 9, rz: 12.6, z: 1.4 }, { y: 9, rx: 12, rz: 16, z: 1.4 }], { from: -1.15, to: 1.15, seg: 16, folds: 11, deep: 0.05 });
+    const b = p.breath * 0.5;
+    s.move(0, -11 - p.fall * 14, 0).rot('x', p.rear * 0.4 + p.fall * 0.3);
+    // Below the ribs there is nothing to be seen but smoke.
+    const mist = [];
+    for (let i = 0; i < 22; i++) { const a = i * 2.4, R = 14 + (i / 22) * 20; mist.push([sin(a) * R, 17 - (i / 22) * 4 + (i % 4) + p.fall * 12, cos(a) * R * 0.8, 8.6 - (i / 22) * 5]); }
+    gloom(s, p, mist, [16, 3]);
+    s.part('ink', { soft: true, line: false, fade: [16, 1] }).loft([{ y: 26, rx: 15, rz: 12 }, { y: 16, rx: 26, rz: 21 }, { y: 4, rx: 38, rz: 32 }], { seg: 40, folds: 9, deep: 0.16, turn: p.sway });
+    s.part('ink', { bias: 0.1 }).loft([{ y: 57 + b, rx: 5, z: -3 }, { y: 53 + b, rx: 19, rz: 12, z: -2 }, { y: 45 + b, rx: 22, rz: 14.6 }, { y: 32, rx: 16, rz: 12.4 }, { y: 20, rx: 17, rz: 14 }], { seg: 26, folds: 9, deep: 0.05 });
+    s.part('shadow', { bias: -0.1 }).loft([{ y: 50 + b, rx: 13, rz: 12.6, z: 2 }, { y: 40, rx: 14, rz: 13.6, z: 1.6 }, { y: 24, rx: 10, rz: 12.6, z: 1.4 }, { y: 14, rx: 12, rz: 14, z: 1.4 }], { from: -1.15, to: 1.15, seg: 16, folds: 11, deep: 0.05 });
+    // Something burns in there, and the ribs stand black and white before it.
+    s.part('fire', { glow: 0.42 + p.breath * 0.14, line: false }).ball(0, 34, 12.4, 7, 9, 3, 16);
+    s.part('fire', { glow: 0.76 + p.breath * 0.2, line: false }).ball(0, 34, 13.6, 3.6, 5.4, 2.6, 12);
     for (let i = 0; i < 6; i++) for (const d of [-1, 1]) {
-      const y = 47 - i * 4.6 + b, R = 14.6 - i * 0.9;
-      s.part('bone', { bias: -0.04 }).tube([[d * 1.6, y - 2.4, 16.4 - i * 0.3, 1.2], [d * R * 0.62, y - 1, 15 - i * 0.4, 1.3], [d * R * 1.12, y + 1.6, 8, 1.4], [d * R * 1.28, y + 3, 1, 0.6]], { seg: 7 });
+      const y = 48 - i * 4.4 + b, R = 16 - i * 0.9;
+      s.part('bone', { bias: -0.12 }).tube([[d * 1.6, y - 2.4, 17 - i * 0.3, 1.3], [d * R * 0.62, y - 1, 15.4 - i * 0.4, 1.4], [d * R * 1.12, y + 1.6, 8.4, 1.5], [d * R * 1.26, y + 3, 1, 0.6]], { seg: 7 });
     }
-    s.part('bone', { bias: 0.02 }).tube([[0, 47 + b, 16.6, 1.7], [0, 34, 16, 1.6], [0, 22, 14.4, 0.6]], { seg: 7 });
-    // A heart that can be seen beating.
-    s.part('fire', { glow: 0.62 + p.breath * 0.3, line: false }).ball(0, 15, 14.6, 3, 4, 2.6);
-    // Six arms, of which only the upper two still end in hands.
+    s.part('bone', { bias: -0.08 }).tube([[0, 48 + b, 17, 1.9], [0, 36, 16.4, 1.7], [0, 24, 15, 0.5]], { seg: 7 });
     for (const d of [-1, 1]) {
-      const up = p.flap * 6 - p.fall * 12, reach = Math.max(0, p.neck) * 9;
-      const sh = [d * 18, 48 + b, 0], el = [d * 29, 41 + up, 5 + reach * 0.4], hn = [d * 27, 26 + up * 1.6, 18 + reach];
-      s.part('onyx', { bias: 0.04 }).ball(...sh, 7, 6.4, 7);
-      for (const [x, y, z, L] of [[3, 5, -2, 9], [6, 3, -1, 8], [0, 6, -4, 8]]) s.part('bone').limb(V.add(sh, [d * x, y * 0.6, z]), 1.8, V.add(sh, [d * (x + 3), y + L, z - 3]), 0.1);
-      s.part('blood').limb(sh, 5, el, 3.8);
-      s.part('onyx', { bias: 0.05 }).limb(el, 4, hn, 3);
-      for (const [a, b, R] of [[sh, el, 4.6], [el, hn, 3.7]]) for (let k = 0; k < 5; k++) { const q = k * 1.26; s.stroke([V.add(a, [sin(q) * R, 0, cos(q) * R]), V.add(V.lerp(a, b, 0.5), [sin(q + 0.5) * R, 0, cos(q + 0.5) * R]), V.add(b, [sin(q + 0.8) * R * 0.8, 0, cos(q + 0.8) * R * 0.8])], k % 2 ? 'blood' : 'ink', k % 2 ? 4 : 1, { over: 1.6 }); }
-      s.part('blood').ball(...hn, 3.4);
-      for (const c of [-2.4, -0.8, 0.8, 2.4]) s.part('bone').limb(V.add(hn, [c, -1, 1]), 1.1, V.add(hn, [c * 1.8, -6, 5]), 0.1);
-      for (const [y, L] of [[36, 9], [27, 7]]) {
-        const a = [d * 14, y, 3], e = [d * (14 + L), y - 4, 7 + p.sway];
-        s.part('blood').limb(a, 3.8, e, 2.6);
-        s.part('bone').limb(e, 1.5, V.add(e, [d * 2.4, -1.4, 1.6]), 0.9);
-      }
+      const up = p.flap * 6 + p.fall * 6, reach = Math.max(0, p.neck) * 9;
+      const sh = [d * 21, 48 + b, -1], el = [d * 35, 39 + up, 1 + reach * 0.4], hn = [d * 36, 25 + up * 1.6, 13 + reach];
+      // The shoulder is a heap of plates, out of which the serpents grow.
+      for (const [y, r, k] of [[4, 6, 0.06], [0.4, 8, 0.02], [-3.4, 8.6, -0.03]]) s.part('onyx', { bias: k }).loft([{ y: sh[1] + y + 5.6, x: sh[0], z: sh[2], rx: 0.1 }, { y: sh[1] + y + 4.6, x: sh[0], z: sh[2], rx: r * 0.5 }, { y: sh[1] + y + 1.6, x: sh[0], z: sh[2], rx: r }, { y: sh[1] + y - 1.6, x: sh[0], z: sh[2], rx: r + 1 }], { seg: 12, folds: 6, deep: 0.08 });
+      for (const [x, y, z, L] of [[7, 0, 3, 8], [8, -3, -4, 9]]) s.part('bone', { bias: -0.08 }).limb(V.add(sh, [d * x, y, z]), 1.7, V.add(sh, [d * (x + 6), y + L, z - 2]), 0.1);
+      s.part('ink', { bias: 0.14 }).limb(sh, 5.4, el, 4);
+      s.part('onyx', { bias: 0.02 }).limb(el, 4.4, hn, 3.2);
+      for (let k = 0; k < 4; k++) { const q = V.lerp(el, hn, 0.1 + k * 0.24); s.part(k % 2 ? 'charcoal' : 'onyx', { bias: 0.05 }).fan([V.add(q, [d * 1, 4.4, 2]), V.add(q, [d * 5, 1, 1]), V.add(q, [d * 3.6, -3.4, 2.6]), V.add(q, [-d * 1, -1.6, 4.4])]); }
+      s.part('ink', { bias: 0.16 }).ball(...hn, 3.8);
+      for (const c of [-3, -1, 1, 3]) s.part('bone', { bias: -0.04 }).tube([[...V.add(hn, [c, -1, 1]), 1.3], [...V.add(hn, [c * 1.7, -4, 6]), 1], [...V.add(hn, [c * 1.8, -9, 7]), 0.1]], { seg: 6 });
     }
     // The face. The neck is drawn in, so that it glowers out from between the shoulders.
-    s.push().move(p.sway * 0.6, 60 + b - Math.max(0, p.neck) * 4 - p.fall * 5, 8 + Math.max(0, p.neck) * 4).rot('x', 0.2 + p.neck * 0.08 + p.fall * 0.4);
-    s.part('blood').limb([0, -9, -6], 8, [0, -2, -2], 7);
-    s.part('bone', { bias: 0.04 }).ball(0, 3, -1, 8.6, 8.4, 8.4).ball(0, -2.4, 3, 6.4, 4.4, 5.4);
-    s.part('blood').ball(0, -1, 3.4, 5.4, 3, 5.6);
+    s.push().move(p.sway * 0.6 - 4, 64 + b - Math.max(0, p.neck) * 4 - p.fall * 5, 8 + Math.max(0, p.neck) * 4).rot('x', 0.2 + p.neck * 0.08 + p.fall * 0.4);
+    s.part('ink', { bias: 0.12 }).limb([0, -14, -7], 10, [0, -2, -2], 7.4);
+    s.part('bone', { bias: -0.05 }).ball(0, 3, -1, 8.6, 8.4, 8.4).ball(0, -2.4, 3, 6.4, 4.4, 5.4);
+    s.part('ink').ball(0, -1, 3.4, 5.4, 3, 5.6);
     for (const d of [-1, 1]) {
-      s.part('bone', { bias: 0.06 }).limb([d * 6, 2.4, 5.4], 1.8, [d * 1.4, 0.8, 8], 1.6).ball(d * 5.4, -2, 5.4, 2, 1.7, 2);
-      s.part('onyx', { bias: 0.08 }).tube([[d * 6, 7, -2, 3.4], [d * 13, 10, -4, 3.2], [d * 18.6, 17, -4, 2.5], [d * 18, 25, -5, 1.6], [d * 14.6, 33, -7, 0.1]], { seg: 11 });
+      s.part('bone', { bias: 0 }).limb([d * 6, 2.4, 5.4], 1.8, [d * 1.4, 0.8, 8], 1.6).ball(d * 5.4, -2, 5.4, 2, 1.7, 2);
+      // Horns that spread like a bull's, wider than its shoulders.
+      s.part('onyx', { bias: 0.06 }).tube([[d * 6, 7, -2, 3.6], [d * 14, 9, -5, 3.4], [d * 22, 10, -5, 2.8], [d * 28, 15, -3, 1.9], [d * 28.6, 23, -1, 0.1]], { seg: 11 });
+      for (let i = 0; i < 6; i++) s.stroke([[d * (10 + i * 2.6), 12.4 + i * 0.2, -3.6], [d * (9.4 + i * 2.6), 6.4 + i * 0.3, -2]], 'ink', 0, { over: 2.4 });
       s.part('onyx', { bias: 0.04 }).tube([[d * 7.4, 3, -1, 2.4], [d * 13, 1, 1, 2], [d * 15, -4, 5, 1.4], [d * 12.6, -8.6, 8.6, 0.1]], { seg: 9 });
     }
     const jaw = 1 + Math.max(0, p.jaw) * 5;
     s.part('ink', { line: false }).ball(0, -4.6 - jaw * 0.5, 5.4, 4.6, 1 + jaw * 0.6, 3);
-    s.part('bone', { bias: -0.02 }).tube([[-5.4, -4 - jaw * 0.6, 2, 1.8], [-3.6, -7 - jaw, 6.4, 1.9], [0, -8 - jaw, 8, 2.1], [3.6, -7 - jaw, 6.4, 1.9], [5.4, -4 - jaw * 0.6, 2, 1.8]], { seg: 8, face: [0, 1, 0] });
+    s.part('bone', { bias: -0.08 }).tube([[-5.4, -4 - jaw * 0.6, 2, 1.8], [-3.6, -7 - jaw, 6.4, 1.9], [0, -8 - jaw, 8, 2.1], [3.6, -7 - jaw, 6.4, 1.9], [5.4, -4 - jaw * 0.6, 2, 1.8]], { seg: 8, face: [0, 1, 0] });
     for (const x of [-3.8, -2.3, -0.8, 0.8, 2.3, 3.8]) {
       const z = 8.6 - Math.abs(x) * 0.5;
-      s.part('bone', { line: false, bias: 0.12 }).limb([x, -3.2, z], 0.8, [x, -5.8, z], 0.15).limb([x + 0.6, -6.4 - jaw, z], 0.7, [x + 0.6, -4.2 - jaw, z], 0.15);
+      s.part('bone', { line: false, bias: 0.06 }).limb([x, -3.2, z], 0.8, [x, -5.8, z], 0.15).limb([x + 0.6, -6.4 - jaw, z], 0.7, [x + 0.6, -4.2 - jaw, z], 0.15);
     }
-    s.part('gold', { metal: true }).loft([{ y: 10, z: -1, rx: 7.4, rz: 7.4 }, { y: 7.6, z: -1, rx: 8.8, rz: 8.6 }], { seg: 24 });
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; s.part('gold', { metal: true }).limb([sin(a) * 7.6, 9.6, cos(a) * 7.4 - 1], 1.2, [sin(a) * 9, 15 + (i % 2 ? 0 : 4), cos(a) * 8.6 - 1], 0.1); }
+    s.part('gold', { metal: true, bias: -0.08 }).loft([{ y: 10, z: -1, rx: 7.4, rz: 7.4 }, { y: 7.6, z: -1, rx: 8.8, rz: 8.6 }], { seg: 24 });
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; s.part('gold', { metal: true, bias: -0.08 }).limb([sin(a) * 7.6, 9.6, cos(a) * 7.4 - 1], 1.2, [sin(a) * 9, 14 + (i % 2 ? 0 : 3.4), cos(a) * 8.6 - 1], 0.1); }
     burning(s, p, 3.2, 1.2, 7.8, 'fire', 3);
     if (s.faces([0, 0, 1], 0.05)) s.stamp([0, 5.4, 7.6], p.eyes ? ['....k....', '...kkk...', '..kgggk..', '..kgygk..', '.kgyyygk.', '.kgykygk.', 'kggykyggk', 'kggykyggk', '.kgykygk.', '.kgyyygk.', '..kgygk..', '..kgggk..', '...kkk...', '....k....'] : Array(12).fill('....k....'), { k: ['ink', 0], g: ['fire', 2], y: ['light', 4] }, { dx: -4, dy: -7, over: 3 });
-    if (p.blow) breathe(s, [0, -6, 9], [0, -0.3, 1], 'shadow', 1.5);
+    if (p.blow) breathe(s, [0, -6, 9], [0, -0.3, 1], 'shadow', 1.8);
     s.pop();
-    // Whose god: strips of cloth tied on by those who prayed to it.
-    for (const d of [-1, 1]) s.part('team', { bias: 0.08 }).mesh([0, 1, 2, 3].map((i) => [[d * (17.4 + i * 0.4), 45 - i * 7, 11 + i * 0.8 - p.sway * i * 0.4], [d * (13.4 + i * 0.4), 44 - i * 7, 14 + i * 0.8 - p.sway * i * 0.4]]), { open: true });
   }),
-  scale: 1.72,
+  scale: TRUNK,
   close: [1.5, 32, 128],
 };
 
