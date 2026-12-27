@@ -72,114 +72,247 @@ const PICTURES = {
 
   // ---- Places
   town: {
-    size: [58, 46],
+    size: [66, 50],
+    foot: 16,
     shadow: PLACE,
     draw(s) {
-      house(s, -13, -8, [10, 7, 8], 'cream', 'ember', 1);
-      house(s, 1, -10, [9, 7, 8], 'cream', 'umber', 2);
-      house(s, 14, -5, [9, 6.4, 8], 'cream', 'ember', 4);
-      tower(s, 'marble', [4, 0, 0], 3.2, 17, { cap: 'slate' });
-      house(s, -12, 5, [10, 6.4, 8], 'cream', 'umber', 3);
-      house(s, 13, 8, [10, 6.4, 8], 'cream', 'ember', 6);
-      house(s, 0, 11, [8, 5.6, 7], 'cream', 'umber', 5);
-      pane(s, [4, 12, 3.4], 2);
-      banner(s, 4, 23, 0, 9, 0.9);
+      const roofs = ['tile', 'thatch', 'shingle'];
+      for (const [x, z, w, i] of [[-19, -9, 8, 1], [-9, -13, 9, 2], [3, -14, 8, 3], [14, -11, 9, 4], [23, -4, 7, 5], [-23, 1, 7, 6], [-12, -2, 9, 8], [12, -1, 9, 9], [-15, 9, 9, 10], [22, 7, 8, 11], [9, 11, 9, 12], [-4, 13, 8, 13]]) house(s, x, z, [w, 5.4 + pick(i, 3) * 1.6, w * 0.8], 'daub', roofs[Math.floor(pick(i, 9) * 3)], i);
+      box(s, 'hewn', [0, 0, 2], [7, 9, 10], { bias: 0.1 });
+      roof(s, 'shingle', [0, 9, 2], [7, 6, 10]);
+      tower(s, 'hewn', [0, 0, -3], 3, 19, { cap: 'shingle', high: 11 });
+      pane(s, [0, 5, 7.2], 2);
+      banner(s, 5, 14, 2, 12, 1.2);
+    },
+  },
+  village: { // a green with a pond's worth of thatch round it
+    size: [58, 38],
+    foot: 14,
+    shadow: PLACE,
+    draw(s) {
+      for (const [x, z, w, i] of [[-17, -6, 9, 21], [-5, -11, 9, 22], [9, -10, 8, 23], [18, -2, 9, 24], [-16, 6, 9, 26], [13, 9, 9, 28]]) house(s, x, z, [w, 4.6, w * 0.8], 'daub', i === 23 ? 'shingle' : 'thatch', i);
+      leafy(s, 'leaf', 1, 0, 4.6, 8, 4, -0.16);
+      for (let i = 0; i < 6; i++) s.part('umber').limb([-6 + i * 2.6, 0, 12], 0.4, [-6 + i * 2.6, 2.6, 12], 0.4);
+      banner(s, 6, 0, 2, 13, 1.1);
+    },
+  },
+  hilltown: { // steps of houses up a knoll, with a tower on top
+    size: [62, 60],
+    foot: 16,
+    shadow: PLACE,
+    draw(s) {
+      s.part('hewn', { bias: -0.02 }).loft([{ y: 13, z: -5, rx: 11, rz: 8 }, { y: 7, z: -2, rx: 18, rz: 13 }, { y: 0, rx: 27, rz: 18 }], { seg: 13, folds: 5, deep: 0.08, flat: true });
+      for (const [x, y, z, w, i] of [[-7, 12, -8, 7, 31], [8, 12, -7, 7, 32], [-15, 6, -4, 8, 33], [15, 6, -3, 8, 34], [-7, 6, 4, 8, 36], [5, 6, 5, 8, 37], [-20, 0, 8, 8, 38], [-8, 0, 14, 9, 39], [6, 0, 15, 8, 41], [19, 0, 9, 8, 42]]) s.at(() => { s.move(0, y, 0); house(s, x, z, [w, 5.6, w * 0.8], 'hewn', i % 3 ? 'shingle' : 'tile', i); });
+      tower(s, 'hewn', [0, 12, -8], 3.8, 17);
+      pane(s, [0, 23, -4], 2);
+      banner(s, 0, 31, -8, 11, 1.2);
+    },
+  },
+  borough: { // a long street of tall red gables, and a hall with a belfry
+    size: [74, 52],
+    foot: 16,
+    shadow: PLACE,
+    draw(s) {
+      for (let i = 0; i < 7; i++) house(s, -27 + i * 9, -11 + (i % 2), [8, 7 + pick(i, 8) * 3, 8], 'daub', 'tile', i * 2 + 51);
+      box(s, 'daub', [2, 0, -1], [17, 10, 8], { bias: 0.08 });
+      roof(s, 'shingle', [2, 10, -1], [17, 6, 8]);
+      box(s, 'daub', [2, 14, -1], [4.6, 7, 4.6], { bias: 0.1 });
+      s.part('shingle').loft([{ y: 30, x: 2, z: -1, rx: 0.1 }, { y: 21, x: 2, z: -1, rx: 4.2 }], { seg: 4 });
+      for (const x of [-4, 2, 8]) pane(s, [x, 5, 3.2], 2);
+      for (let i = 0; i < 6; i++) if (i !== 3) house(s, -24 + i * 9.6, 11 - (i % 2) * 2, [8, 5.6 + pick(i, 9) * 1.6, 7], 'daub', i === 1 ? 'thatch' : 'tile', i * 2 + 70);
+      for (const [x, ramp] of [[-14, 'crimson'], [-9, 'cream'], [18, 'crimson']]) { box(s, 'umber', [x, 0, 3], [4, 3, 3]); roof(s, ramp, [x, 3, 3], [4, 2, 3.4]); }
+      banner(s, 12, 12, -1, 13, 1.3);
     },
   },
   city: {
-    size: [84, 62],
-    foot: 17,
+    size: [96, 72],
+    foot: 20,
     shadow: PLACE,
     drop: 4,
     draw(s) {
-      s.part('stone', { bias: 0.2 }).loft([{ y: 9, rx: 30, rz: 23 }, { y: 0, rx: 31, rz: 24 }], { seg: 12, flat: true });
-      if (s.zoom >= 1) for (const y of [2.6, 5.4]) s.stroke(Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - 0.5) * PI; return [sin(a) * 31, y, cos(a) * 24]; }), 'stone', 2, { over: 0.8 });
-      s.part('earth', { line: false }).loft([{ y: 6, rx: 0.1 }, { y: 6, rx: 29, rz: 22 }], { seg: 12 });
-      for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.5; tower(s, 'stone', [sin(a) * 30, 0, cos(a) * 23], 3.4, 13); }
-      s.at(() => {
-        s.move(0, 6, 0);
-        for (const [x, z, i] of [[-14, -6, 1], [0, -11, 2], [13, -6, 4], [-9, 5, 3], [11, 6, 6], [1, 9, 5]]) house(s, x, z, [9, 6, 7], 'cream', i % 2 ? 'ember' : 'slate', i);
-      });
-      gateway(s, [2, 0, 24.2], 2.6, 6.6);
-      tower(s, 'marble', [1, 0, -1], 4, 24, { cap: 'slate' });
-      pane(s, [1, 19, 4.4], 2);
-      banner(s, 1, 32, 0, 11);
+      const wall = [[-36, 4], [-28, 20], [-8, 26], [12, 26], [31, 18], [37, 2], [28, -16], [6, -23], [-18, -21], [-33, -11]];
+      const stretch = ([ax, az], [bx, bz]) => {
+        const n = Math.max(2, Math.round(Math.hypot(bx - ax, bz - az) / 4));
+        s.part('hewn', { bias: 0.1 }).mesh([[9, 0], [0, 0.6]].map(([y, out]) => [[ax * (1 + out / 40), y, az * (1 + out / 40)], [bx * (1 + out / 40), y, bz * (1 + out / 40)]]), { open: true });
+        for (let i = 1; i < n; i += 1) box(s, 'hewn', [ax + ((bx - ax) * i) / n, 9, az + ((bz - az) * i) / n], [2, 1.9, 1.6], { line: false, bias: 0.16 });
+      };
+      s.part('earth', { line: false, bias: -0.1 }).fan(wall.map(([x, z]) => [x, 0.4, z]));
+      for (let i = 5; i < 9; i++) stretch(wall[i], wall[i + 1]);
+      for (const i of [6, 7, 8]) tower(s, 'hewn', [wall[i][0], 0, wall[i][1]], 3.4, 13);
+      const roofs = ['tile', 'tile', 'shingle', 'thatch'];
+      let n = 0;
+      for (let z = -15; z <= 17; z += 7.4) for (let x = -29; x <= 30; x += 8.4) {
+        const X = x + (pick(++n, 1) - 0.5) * 3 + ((n & 1) * 2), Z = z + (pick(n, 2) - 0.5) * 3;
+        if ((X / 31) ** 2 + (Z / 19) ** 2 < 1 && Math.hypot(X - 3, Z + 3) > 11) house(s, X, Z, [7.4, 5.6 + pick(n, 5) * 3, 6.4], 'daub', roofs[Math.floor(pick(n, 6) * 4)], n);
+      }
+      box(s, 'hewn', [3, 0, -2], [12, 15, 17], { bias: 0.1 });
+      roof(s, 'shingle', [3, 15, -2], [12, 9, 17]);
+      for (const x of [-4, 10]) tower(s, 'hewn', [x, 0, 6], 2.8, 23, { cap: 'shingle', high: 12 });
+      pane(s, [3, 11, 6.8], 2);
+      stretch(wall[9], wall[0]);
+      for (let i = 0; i < 5; i++) stretch(wall[i], wall[i + 1]);
+      for (const i of [9, 0, 1, 4, 5]) tower(s, 'hewn', [wall[i][0], 0, wall[i][1]], 3.8, 14, i === 1 || i === 4 ? { cap: 'shingle' } : {});
+      for (const x of [-4, 8]) tower(s, 'hewn', [x, 0, 27], 3.6, 16);
+      gateway(s, [2, 0, 28], 3, 8.4, { ring: 'hewn' });
+      banner(s, 3, 23, -2, 15, 1.5);
     },
   },
   hidden: {
-    size: [50, 34],
+    size: [58, 38],
+    foot: 14,
     shadow: PLACE,
     draw(s) {
-      house(s, -10, -3, [9, 5.6, 7], 'umber', 'moor', 1);
-      house(s, 7, 1, [10, 5.6, 8], 'umber', 'moor', 2);
-      leafy(s, 'leaf', 16, -5, 6, 11, 4);
-      leafy(s, 'forest', -18, 2, 5.6, 9, 6);
-      banner(s, -1, 0, 6, 12, 0.8);
+      pine(s, 'forest', -22, -7, 5.4, 20, 4);
+      pine(s, 'leaf', 20, -9, 5.8, 23, 6);
+      house(s, -10, -6, [9, 4.6, 7], 'umber', 'thatch', 1);
+      house(s, 4, -8, [8, 4.4, 7], 'umber', 'thatch', 3);
+      house(s, 12, 2, [10, 4.8, 8], 'umber', 'thatch', 2);
+      house(s, -5, 6, [9, 4.6, 7], 'umber', 'moor', 4);
+      leafy(s, 'leaf', 23, 5, 5, 7.6, 4, -0.1);
+      leafy(s, 'forest', -20, 6, 5.4, 7.4, 6, -0.1);
+      banner(s, 3, 0, 4, 12, 0.8);
     },
   },
   temple: {
-    size: [54, 52],
-    foot: 17,
+    size: [62, 58],
+    foot: 18,
     shadow: PLACE,
     drop: 4,
     draw(s) {
-      for (let i = 0; i < 3; i++) s.part('marble', { bias: -0.05 * i }).loft([{ y: 6 - i * 2, rx: 0.1 }, { y: 6 - i * 2, rx: 14 + i * 3, rz: 12 + i * 3 }, { y: 4 - i * 2, rx: 14 + i * 3, rz: 12 + i * 3 }], { seg: 8, flat: true });
-      s.part('slate').loft([{ y: 20, rx: 6.4 }, { y: 6, rx: 6.4 }], { seg: 12 });
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.4; s.part('marble', { bias: 0.08 }).limb([sin(a) * 11, 6.6, cos(a) * 10], 1.2, [sin(a) * 11, 19, cos(a) * 10], 1.05); }
-      s.part('marble', { bias: 0.05 }).loft([{ y: 23, rx: 12.4, rz: 11.4 }, { y: 19.6, rx: 13.4, rz: 12.4 }], { seg: 24 });
-      s.part('teal', { metal: true }).loft([{ y: 33, rx: 0.2 }, { y: 31.6, rx: 4.6 }, { y: 28, rx: 9 }, { y: 23, rx: 12, rz: 11 }], { seg: 20 });
-      s.part('gold', { metal: true }).tube(Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * 4.6 + 0.85; return [sin(a) * 3.1, 37.6 - cos(a) * 3.1, 0, 0.75 * sin((i / 10) * PI) + 0.2]; }), { seg: 6 });
+      for (let i = 0; i < 3; i++) box(s, 'hewn', [0, 4 - i * 2, 0], [32 + i * 5, 2, 26 + i * 5], { bias: 0.08 });
+      s.at(() => {
+        s.move(0, 6, 0);
+        box(s, 'gloom', [0, 0, -2], [21, 14, 17], { bias: 0.1 });
+        for (const x of [-12.4, -7.4, -2.5, 2.5, 7.4, 12.4]) for (const z of x < -12 || x > 12 ? [-9, -3, 3, 9] : [9.4]) s.part('hewn', { bias: 0.22 }).limb([x, 0, z], 1.25, [x, 14, z], 1.05);
+        box(s, 'hewn', [0, 14, 0], [29, 2.6, 23], { bias: 0.2 });
+        // The gable looks at the road; a drum with a lead dome rises behind it.
+        s.part('shingle').fan([[-15.4, 16.6, 12], [0, 24, 12], [0, 24, -12], [-15.4, 16.6, -12]]).fan([[15.4, 16.6, -12], [0, 24, -12], [0, 24, 12], [15.4, 16.6, 12]]);
+        s.part('hewn', { bias: 0.16 }).fan([[-14.6, 16.6, 12.4], [14.6, 16.6, 12.4], [0, 23.4, 12.4]]);
+        s.part('hewn', { bias: 0.1 }).loft([{ y: 28, z: -4, rx: 6.6 }, { y: 18, z: -4, rx: 6.8 }], { seg: 14 });
+        s.part('shingle', { bias: 0.06 }).loft([{ y: 37, z: -4, rx: 0.3 }, { y: 35.6, z: -4, rx: 3 }, { y: 32, z: -4, rx: 6.4 }, { y: 28, z: -4, rx: 7.6 }], { seg: 16 });
+        s.part('bronze', { metal: true }).ball(0, 39, -4, 1.5).limb([0, 38, -4], 0.5, [0, 44, -4], 0.3);
+        for (const x of [-5, 0, 5]) pane(s, [x, 7, 7], x ? 1 : 2);
+        banner(s, 17, -6, 12, 17, 1.1);
+      });
     },
   },
   keep: {
-    size: [84, 74],
-    foot: 17,
+    size: [104, 104],
+    foot: 21,
     shadow: PLACE,
-    drop: 4,
+    drop: 5,
     draw(s) {
-      s.part('rock').loft([{ y: 6, rx: 26, rz: 21 }, { y: 0, rx: 33, rz: 27 }], { seg: 14, folds: 5, deep: 0.05, flat: true });
-      s.part('grass', { line: false }).loft([{ y: 6, rx: 0.1 }, { y: 6, rx: 26, rz: 21 }], { seg: 14 });
+      // Black stone on a crag: a ring of walls, and a hold whose towers climb to one side.
+      s.part('gloom', { bias: 0.04 }).loft([{ y: 9, rx: 33, rz: 24 }, { y: 5, rx: 36, rz: 27 }, { y: 0, rx: 42, rz: 31 }], { seg: 17, folds: 7, deep: 0.08, flat: true });
+      s.part('earth', { line: false, bias: -0.16 }).loft([{ y: 9, rx: 0.1 }, { y: 9, rx: 33, rz: 24 }], { seg: 17 });
       s.at(() => {
-        s.move(0, 6, 0);
-        stonework(s, [0, 0, -13], [36, 11, 3], { bias: 0.12 });
-        for (const x of [-18, 18]) box(s, 'stone', [x, 0, 0], [3, 11, 26], { bias: 0.1 });
-        stonework(s, [0, 0, 0], [17, 22, 14]);
-        for (const z of [6.3, -6.3]) teeth(s, [-7.6, -3.8, 0, 3.8, 7.6], [22, z], [2.1, 2.4, 1.8]);
-        tower(s, 'stone', [-7, 0, -4], 4.4, 29, { cap: 'slate' });
-        stonework(s, [0, 0, 13], [36, 10, 3]);
-        teeth(s, [-15.6, -11.7, -7.8, -3.9, 3.9, 7.8, 11.7, 15.6], [10, 13], [2, 2, 3]);
-        for (const [x, z] of [[-18, -13], [18, -13], [-18, 13], [18, 13]]) tower(s, 'stone', [x, 0, z], 4, 15);
-        gateway(s, [0, 0, 14.8], 2.8, 7.4);
-        for (const [x, y, z] of [[-3, 16, 7.2], [4, 16, 7.2], [-7, 24, 0.8]]) pane(s, [x, y, z], 2);
-        banner(s, 5, 22, 0, 13, 1.25);
+        s.move(0, 9, 0);
+        const spire = (x, z, r, h, high) => { tower(s, 'gloom', [x, 0, z], r, h, { cap: 'raven', high }); for (let i = 0; i < 2; i++) pane(s, [x, h * (0.52 + i * 0.28), z + r], 1); };
+        box(s, 'gloom', [0, 0, -18], [50, 12, 3], { bias: 0.12 });
+        for (const x of [-26, 26]) box(s, 'gloom', [x, 0, -1], [3, 12, 34], { bias: 0.12 });
+        for (const x of [-26, 26]) tower(s, 'gloom', [x, 0, -18], 4.6, 18);
+        spire(13, -10, 5, 34, 17);
+        spire(-12, -9, 5.4, 43, 21);
+        stonework(s, [0, 0, -3], [27, 25, 16], { ramp: 'gloom', bias: 0.2 });
+        teeth(s, [-11.6, -7, -2.4, 2.4, 7, 11.6], [25, 4.4], [2.6, 3, 2], 'gloom');
+        spire(1, -6, 6.4, 53, 27);
+        spire(-15, 5, 3.8, 27, 15);
+        spire(15, 5, 3.8, 23, 13);
+        for (const x of [-6, 0, 6]) pane(s, [x, 16, 5.6], 2);
+        stonework(s, [0, 0, 16], [50, 12, 3.4], { ramp: 'gloom', bias: 0.2 });
+        teeth(s, [-22, -17.6, -13.2, 13.2, 17.6, 22], [12, 16], [2.6, 2.4, 3.4], 'gloom');
+        for (const x of [-26, 26]) tower(s, 'gloom', [x, 0, 16], 5, 19);
+        for (const x of [-7, 7]) tower(s, 'gloom', [x, 0, 18], 4, 19);
+        gateway(s, [0, 0, 19.4], 3.4, 10, { ring: 'hewn' });
+        for (const x of [-26, 26]) banner(s, x, 20, 16, 13, 1.4);
+        banner(s, 1, 80, -6, 14, 1.8);
       });
     },
   },
   camp: {
-    size: [70, 46],
+    size: [78, 50],
+    foot: 15,
+    shadow: PLACE,
+    draw(s) {
+      for (let i = 2; i < 27; i++) {
+        const a = (i / 28) * TAU, x = sin(a) * 30, z = cos(a) * 20, h = 6.6 + pick(i, 1) * 1.8;
+        s.part('umber').limb([x, 0, z], 1.4, [x, h, z], 1.2);
+        s.limb([x, h, z], 1.2, [x + 0.3, h + 2.2, z], 0.1);
+      }
+      for (const [x, z, R, h, ramp] of [[-17, -5, 6, 9.6, 'daub'], [-4, -10, 5.6, 9, 'daub'], [17, -6, 6.2, 10, 'daub'], [-13, 7, 5.6, 8.8, 'daub'], [5, 1, 9, 17, 'team']]) {
+        s.part(ramp, { bias: -0.04 }).loft([{ y: h, x, z, rx: 0.3 }, { y: h * 0.42, x, z, rx: R * 0.66 }, { y: 0, x, z, rx: R }], { seg: 20, folds: 7, deep: 0.08, flat: true });
+        s.stamp([x, 1.6, z + R * 0.75], ['.k.', '.k.', 'kkk', 'kkk'], { k: ['ink', 1] }, { over: 4 });
+      }
+      s.part('wood').limb([15, 0.8, 9], 0.9, [20, 0.8, 10], 0.9);
+      s.part('fire', { glow: 0.8 }).ball(17.5, 2.2, 9.4, 1.5, 2.2, 1.5);
+      pane(s, [17.5, 2, 9.6], 2);
+      pane(s, [5, 3, 9.6], 1);
+      banner(s, 5, 16, 1, 14, 1.6);
+    },
+  },
+  tent: {
+    size: [30, 26],
+    draw(s) {
+      s.part('daub', { bias: -0.04 }).loft([{ y: 17, rx: 0.4 }, { y: 7, rx: 8 }, { y: 0, rx: 12 }], { seg: 20, folds: 7, deep: 0.08, flat: true });
+      s.stamp([0, 2, 9.4], ['.k.', '.k.', 'kkk', 'kkk', 'kkk'], { k: ['ink', 1] }, { over: 4 });
+      banner(s, 0, 16, 0, 7, 0.9);
+    },
+  },
+  stones: { // an old ring; the uprights lean
+    size: [58, 34],
+    foot: 16,
+    shadow: PLACE,
+    draw(s) {
+      s.part('moor', { line: false, bias: -0.24 }).loft([{ y: 0.3, rx: 0.1 }, { y: 0.3, rx: 15, rz: 11 }], { seg: 18 });
+      const at = (i) => { const a = (i / 9) * TAU + 0.2; return [sin(a) * 20, cos(a) * 14]; };
+      for (const i of [5, 4, 6, 3, 7, 2, 8, 1, 0]) {
+        const [x, z] = at(i), h = i === 2 ? 5 : 13 + pick(i, 4) * 4;
+        s.at(() => { s.move(x, 0, z).rot('z', (pick(i, 5) - 0.5) * 0.24).rot('y', x * 0.04); box(s, 'hewn', [0, 0, 0], [5 - pick(i, 6), h, 3.4], { bias: 0.08 }); if (s.zoom >= 1) s.stamp([0, h * 0.62, 2], ['k.k', '.k.', '.k.'], { k: ['hewn', 1] }, { over: 1 }); });
+      }
+      const [ax, az] = at(4), [bx, bz] = at(5);
+      box(s, 'hewn', [(ax + bx) / 2, 14.6, (az + bz) / 2], [Math.abs(ax - bx) + 6, 3, 4], { bias: 0.12 });
+      box(s, 'gloom', [0, 0, 0], [8, 2.6, 5], { bias: 0.1 });
+      pane(s, [0, 2.6, 2.7], 2);
+    },
+  },
+  tower: { // a lone watchtower
+    size: [34, 48],
+    shadow: PLACE,
+    draw(s) {
+      rocks(s, 7, 10, 4, 'hewn');
+      tower(s, 'hewn', [0, 0, 0], 5, 27, { cap: 'shingle', high: 11 });
+      gateway(s, [0, 0, 5], 1.7, 5.4, { ring: 'hewn' });
+      for (const y of [11, 20]) pane(s, [0, y, 5.2], 1);
+      banner(s, 0, 38, 0, 9, 1.1);
+    },
+  },
+  harbour: {
+    size: [70, 48],
     foot: 13,
     shadow: PLACE,
     draw(s) {
-      for (let i = 2; i < 21; i++) {
-        const a = (i / 22) * TAU, x = sin(a) * 25, z = cos(a) * 18;
-        s.part('wood').limb([x, 0, z], 1.4, [x, 7.4, z], 1.1);
-        s.limb([x, 7.6, z], 1.1, [x, 9.4, z], 0.1);
-      }
-      for (const [x, z, R, h, ramp] of [[-11, -5, 6.6, 11, 'cream'], [12, -4, 6.6, 11, 'cream'], [0, 2, 9, 16, 'team']]) {
-        s.part(ramp).loft([{ y: h, x, z, rx: 0.3 }, { y: h * 0.45, x, z, rx: R * 0.7 }, { y: 0, x, z, rx: R }], { seg: 24, folds: 8, deep: 0.07 });
-        s.stamp([x, 1.6, z + R * 0.75], ['.k.', '.k.', 'kkk', 'kkk'], { k: ['ink', 1] }, { over: 4 });
-      }
-      s.part('fire', { glow: 0.8 }).ball(11, 1.6, 9, 1.4, 1.8, 1.4);
-      banner(s, 0, 15, 2, 12, 1.2);
+      for (const [x, z, i] of [[-20, -8, 1], [-9, -10, 2], [3, -9, 3], [15, -8, 4], [-14, 0, 5]]) house(s, x, z, [9, 5.6, 7], 'daub', i % 2 ? 'tile' : 'shingle', i);
+      tower(s, 'hewn', [25, 0, -3], 3.4, 22, { cap: 'tile', high: 7 });
+      pane(s, [25, 20, 0.6], 2);
+      for (const x of [-6, 9]) { box(s, 'umber', [x, 0, 9], [4, 1.6, 20], { bias: 0.1 }); for (const z of [2, 9, 17]) s.part('umber').limb([x - 2, -1, z], 0.7, [x - 2, 3.4, z], 0.7); }
+      s.part('wood').loft([{ y: 3.6, x: 18, z: 12, rx: 7.4, rz: 2.8 }, { y: 0, x: 18, z: 12, rx: 5.4, rz: 1.7 }], { seg: 12 });
+      s.part('umber').limb([18, 3, 12], 0.6, [18, 19, 12], 0.4);
+      s.part('daub', { bias: 0.1 }).fan([[13, 16, 12.4], [23, 16, 12.4], [24, 7, 12.8], [12, 7, 12.8]]);
+      banner(s, -14, 10, 0, 10, 1);
     },
   },
   ruin: {
-    size: [34, 28],
+    size: [54, 40],
+    foot: 15,
     shadow: PLACE,
     draw(s) {
-      box(s, 'marble', [0, 0, 0], [22, 1.6, 14]);
-      for (const [x, z, h] of [[-8, -4, 14], [0, -5, 9], [8, -4, 12], [-8, 4, 6], [8, 4, 3]]) s.part('marble').limb([x, 1.6, z], 1.4, [x, h, z], 1.3);
-      s.part('marble').limb([-1, 2.4, 3], 1.3, [5, 2.4, 5], 1.3);
+      rocks(s, 12, 18, 3, 'hewn');
+      box(s, 'hewn', [0, 0, 0], [30, 1.6, 20]);
+      // A gable that still stands, with its window, and stumps of the nave.
+      s.part('hewn', { bias: 0.14 }).fan([[-12, 1, -8], [-5, 1, -8], [-5, 12, -8], [0, 16, -8], [0, 24, -8], [-6, 19, -8], [-10, 13, -8]]).fan([[12, 1, -8], [5, 1, -8], [5, 12, -8], [0, 16, -8], [0, 24, -8], [4, 19, -8], [7, 18, -8], [11, 9, -8]]);
+      for (const [x, z, h] of [[-13, -1, 9], [-13, 7, 4], [13, 0, 13], [13, 7, 6]]) box(s, 'hewn', [x, 1, z], [3, h, 3], { bias: 0.1 });
+      s.part('hewn').limb([-3, 2.6, 5], 1.5, [5, 2.6, 7], 1.5);
+      for (const [x, y] of [[-9, 9], [9, 6], [-13, 4]]) s.part('leaf', { bias: -0.1 }).ball(x, y, -6.6, 2.4, 1.8, 1.4, 6);
     },
   },
   chest: {
@@ -195,21 +328,31 @@ const PICTURES = {
   },
 
   // ---- Walls, a tile at a time
-  wallx: { size: [22, 22], draw: (s) => { stonework(s, [0, 0, 0], [17, 10, 5]); teeth(s, [-6, 0, 6], [10, 1.4], [3, 2.4, 2]); } },
-  wally: { size: [16, 32], draw: (s) => { stonework(s, [0, 0, 0], [5, 10, 17]); for (const z of [-6, 0, 6]) box(s, 'stone', [0, 10, z], [5, 2.2, 3], { line: false, bias: 0.16 }); } },
-  walltower: { size: [22, 32], draw: (s) => tower(s, 'stone', [0, 0, 0], 5.4, 15) },
+  wallx: { size: [22, 24], draw: (s) => { stonework(s, [0, 0, 0], [17.4, 12, 6], { ramp: 'hewn', bias: 0.18 }); teeth(s, [-6.4, -2.1, 2.1, 6.4], [12, 1.6], [2.5, 2.4, 2.4], 'hewn'); } },
+  wally: { size: [16, 34], draw: (s) => { stonework(s, [0, 0, 0], [6, 12, 17.4], { ramp: 'hewn', bias: 0.18 }); for (const z of [-6.4, -2.1, 2.1, 6.4]) for (const x of [-2, 2]) box(s, 'hewn', [x, 12, z], [1.6, 2.2, 2.4], { line: false, bias: 0.16 }); } },
+  walltower: { size: [24, 36], draw: (s) => tower(s, 'hewn', [0, 0, 0], 5.6, 18) },
   gate: {
     size: [36, 34],
     shadow: PLACE,
     draw(s) {
-      stonework(s, [0, 0, 0], [18, 13, 6]);
-      for (const x of [-10, 10]) tower(s, 'stone', [x, 0, 1], 4, 17);
+      stonework(s, [0, 0, 0], [18, 13, 6], { ramp: 'hewn' });
+      for (const x of [-10, 10]) tower(s, 'hewn', [x, 0, 1], 4, 17);
       gateway(s, [0, 0, 3.4], 3, 8.4);
       banner(s, 0, 13, 0, 9, 0.8);
     },
   },
 };
 export const STANDING_IDS = Object.keys(PICTURES);
+const TOWNS = ['town', 'village', 'borough', 'hilltown'], WATER = new Set(['shallows', 'deep']), HEIGHTS = new Set(['hill', 'cliff', 'snow_hill', 'snow_peak', 'volcano']);
+/** The picture of an open town, always the same for one place: by the sea a harbour, in the hills a hill town, else by its id. */
+export function townOf({ id, x, y, population = 9999 }, idAt) {
+  let wet = 0, steep = 0;
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const ground = idAt(Math.floor(x) + i, Math.floor(y) + j); if (WATER.has(ground)) wet++; if (HEIGHTS.has(ground)) steep++; }
+  if (wet > 5) return 'harbour';
+  if (steep > 5) return 'hilltown';
+  if (population < 4000) return 'village';
+  return TOWNS[[...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TOWNS.length];
+}
 const SITE = { base: 'keep', enemybase: 'keep', castle: 'keep', village: 'town', trading_town: 'town', walled_town: 'city', shrine: 'temple', treasure: 'chest', landfall: 'camp' };
 export const standingId = (id) => (PICTURES[id] ? id : SITE[id] || null);
 /** Sizes grow in steps, so that a few drawings serve the whole depth of the view. */
@@ -223,11 +366,21 @@ export function renderStanding(id, { side = 'neutral', scale = 1.5, lit = false 
   draw(s);
   const bmp = s.resolve({ outline: !soft });
   if (lit) return { bmp: glows(bmp, s), ax, ay, scale: k };
+  weather(bmp);
   if (soft) settle(bmp, PACKED[MAT[soft]][1]);
   if (cast) shadow(bmp, ax + w * 0.1 * k, ay + drop * k, w * cast[0] * k, w * cast[1] * k);
   return { bmp, ax, ay, scale: k };
 }
 
+/** Stains and worn places, so that no wall or roof is one flat colour. */
+function weather({ w, h, px }) {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = px[y * w + x];
+    if (c >>> 24 !== 255) continue;
+    const v = hash2(x >> 1, y >> 1, 3) * 0.6 + hash2(x >> 2, y >> 3, 4) * 0.4, k = v < 0.3 ? 0.8 : v > 0.74 ? 1.12 : 0.97;
+    if (k !== 1) px[y * w + x] = (0xff000000 | (Math.min(255, ((c >> 16) & 255) * k) << 16) | (Math.min(255, ((c >> 8) & 255) * k) << 8) | Math.min(255, (c & 255) * k)) >>> 0;
+  }
+}
 /** Lets a hill grow out of the ground: a dark line over its back only, and a ragged foot. */
 function settle(bmp, line) {
   const { w, h, px } = bmp, old = px.slice(), filled = (x, y) => x >= 0 && y >= 0 && x < w && y < h && old[y * w + x] !== 0;
@@ -260,39 +413,14 @@ function glows(bmp, s) {
   return out;
 }
 
-/**
- * Trees, mountains and the like for a whole map, off roads and sites: [{ id, x, y }] in map pixels, far to near. What grows
- * where is the `plants` of each terrain.
- */
-export function planStanding({ width, height, idAt, busy = () => false, seed = 1 }) {
-  const out = [], taken = new Set(), chance = (x, y, k) => hash2(x, y, seed * 13 + k);
-  const at = (x, y) => { const id = idAt(x, y); return id && terrainId(id); };
-  const add = (id, x, y, sway = 5) => out.push({ id, x: x * 16 + 8 + (chance(x, y, 0) - 0.5) * sway, y: y * 16 + 9 + (chance(x, y, 1) - 0.5) * sway });
-  /** Takes a square of four tiles of one ground, if it is free. */
-  const claim = (x, y, ground) => {
-    const four = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]];
-    if (four.some(([i, j]) => at(i, j) !== ground || busy(i, j) || taken.has(`${i},${j}`))) return false;
-    for (const [i, j] of four) taken.add(`${i},${j}`);
-    return true;
-  };
+/** What stands on a map by itself, off its places: the walls, tile by tile. [{ id, x, y }] in map pixels, far to near. */
+export function planStanding({ width, height, idAt }) {
+  const out = [], at = (x, y) => { const id = idAt(x, y); return id && terrainId(id); };
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const ground = at(x, y), v = chance(x, y, 7), { plants } = TERRAINS[ground] ?? {};
-    if (!plants) continue;
-    const { wall, large, grove, scattered = [] } = plants;
-    if (wall) {
-      const across = at(x - 1, y) === ground || at(x + 1, y) === ground, along = at(x, y - 1) === ground || at(x, y + 1) === ground;
-      add(across && along ? wall.corner : along ? wall.along : wall.across, x, y, 0);
-      continue;
-    }
-    if (busy(x, y) || taken.has(`${x},${y}`)) continue;
-    if (large) {
-      if (large.whole && at(x + 2, y) === ground && claim(x, y, ground)) out.push({ id: large.whole, x: x * 16 + 16, y: y * 16 + large.y });
-      else if (claim(x, y, ground)) out.push({ id: large.ids[v > large.split ? 0 : 1], x: x * 16 + 16 + (v - 0.5) * large.sway, y: y * 16 + large.y });
-      else if (v > (large.bare ?? -1)) add(large.small, x, y);
-    }
-    if (grove) for (const [dx, dy, k] of [[-0.25, -0.24, 1], [0.27, 0.2, 5]]) out.push({ id: grove[Math.floor(chance(x, y, k + 20) * grove.length)], x: (x + 0.5 + dx) * 16 + (chance(x, y, k) - 0.5) * 6, y: (y + 0.5 + dy) * 16 + (chance(x, y, k + 2) - 0.5) * 5 });
-    const lone = scattered.find(([, from, to]) => v > from && v < to);
-    if (lone) add(lone[0], x, y);
+    const ground = at(x, y), wall = TERRAINS[ground]?.plants?.wall;
+    if (!wall) continue;
+    const across = at(x - 1, y) === ground || at(x + 1, y) === ground, along = at(x, y - 1) === ground || at(x, y + 1) === ground;
+    out.push({ id: across && along ? wall.corner : along ? wall.along : wall.across, x: x * 16 + 8, y: y * 16 + 9 });
   }
-  return out.sort((a, b) => a.y - b.y);
+  return out;
 }

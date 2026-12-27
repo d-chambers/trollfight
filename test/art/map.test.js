@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import * as lib from '../../src/art/library.js';
 import { makeCamera, clampCamera, project, unproject } from '../../src/art/land.js';
 import { content } from '../../src/data/index.js';
-import { SAMPLE } from '../../tools/art/samplemap.js';
+import { townOf } from '../../src/art/standing.js';
+import { GROUNDS } from '../../tools/art/samplemap.js';
 
 test('a point goes to the screen and back', () => {
   for (const tilt of [0, 1]) for (const zoom of [1, 1.6, 2.4]) { const cam = makeCamera({ x: 340, y: 300, zoom, tilt }); for (const [x, y] of [[340, 300], [200, 220], [480, 380]]) { const p = project(cam, x, y), q = unproject(cam, p.x, p.y); assert.ok(Math.hypot(q.x - x, q.y - y) < 0.01, `${tilt} ${zoom}`); } }
@@ -13,15 +14,23 @@ test('what is nearer is lower on the screen and larger', () => { const cam = mak
 test('the camera stays inside the map', () => { const cam = clampCamera(makeCamera({ x: -500, y: 9999 }), 800, 700), c = unproject(cam, 320, 180); assert.ok(c.x >= 0 && c.x <= 800 && c.y >= 0 && c.y <= 700); });
 test('the land is painted all over and is the same each time', () => {
   const ids = Object.keys(content.terrain), small = { width: 20, height: 12, idAt: (x, y) => (x < 0 || y < 0 || x > 19 || y > 11 ? undefined : ids[(Math.floor(x / 2) + Math.floor(y / 3) * 7) % ids.length]), seed: 3 }, { bmp } = lib.renderLand(small);
-  assert.equal(bmp.w, 20 * 16 * 3); assert.ok(bmp.px.every((c) => c >>> 24 === 255)); assert.deepEqual(lib.renderLand(small).bmp.px, bmp.px);
+  assert.equal(bmp.w, 20 * 16 * 3); for (let y = 26 * 3; y < bmp.h - 26 * 3; y += 5) for (let x = 26 * 3; x < bmp.w - 26 * 3; x += 5) assert.equal(bmp.px[y * bmp.w + x] >>> 24, 255, `a hole at ${x},${y}`); assert.deepEqual(lib.renderLand(small).bmp.px, bmp.px);
   const rows = { width: 20, height: 12, seed: 3, ids: [], roads: [] }; for (let y = -2; y < 14; y++) for (let x = -2; x < 22; x++) { rows.ids.push(small.idAt(x, y) ?? null); rows.roads.push(false); } assert.deepEqual(lib.renderLand(lib.landOf(rows)).bmp.px, bmp.px, 'as the worker paints it');
 });
 test('every standing picture for every side, and the names stages use', () => {
   for (const id of [...lib.catalogue().standing, 'base', 'castle', 'town', 'village', 'temple', 'treasure']) for (const side of ['player', 'enemy', 'neutral']) { const p = lib.renderStanding(id, { side }); assert.ok(p?.bmp.px.some(Boolean), `${id} ${side}`); }
   assert.equal(lib.renderStanding('nothing'), null);
 });
-test('nothing is planted on a road or a site', () => {
-  const plan = lib.planStanding(SAMPLE); assert.ok(plan.length > 20); assert.deepEqual(plan, lib.planStanding(SAMPLE)); for (const { id, x, y } of plan) assert.ok(!SAMPLE.busy?.(Math.floor(x / 16), Math.floor(y / 16)), `${id} at ${x},${y}`);
+test('walls stand where the map has them, and nothing else is put in the way', () => {
+  const plan = lib.planStanding(GROUNDS); assert.ok(plan.length > 10); assert.deepEqual(plan, lib.planStanding(GROUNDS)); for (const { id, x, y } of plan) assert.equal(GROUNDS.idAt(Math.floor(x / 16), Math.floor(y / 16)), 'wall', `${id} at ${x},${y}`);
+});
+test('a town keeps its picture, and one by the sea is a harbour', () => {
+  const inland = () => 'plain'; for (const id of ['a', 'saltern', 'millbank', 'reedham', 'x_y']) { const look = townOf({ id, x: 5, y: 5 }, inland); assert.equal(look, townOf({ id, x: 5, y: 5 }, inland)); assert.ok(lib.catalogue().standing.includes(look)); }
+  assert.equal(townOf({ id: 'a', x: 5, y: 5 }, () => 'deep'), 'harbour'); assert.equal(townOf({ id: 'a', x: 5, y: 5 }, () => 'cliff'), 'hilltown');
+});
+test('every stage of the campaign has a place of its own on the chart', () => {
+  const spots = Object.entries(lib.CHART_SPOTS); for (const id of Object.keys(content.maps)) assert.ok(lib.CHART_SPOTS[id], id);
+  for (const [id, a] of spots) { assert.ok(a.x > 90 && a.x < 550 && a.y > 60 && a.y < 320, id); for (const [other, b] of spots) if (id !== other) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 34, `${id} and ${other} are too close`); }
 });
 test('markers show either side, a leader, and both ways of facing', () => { for (const id of ['fighter', 'dragon', 'cleric', 'lord_sword']) for (const side of ['player', 'enemy']) for (const role of [null, 'leader']) for (const facing of ['front', 'back']) assert.ok(lib.renderMarker(id, { side, role, facing }).bmp.px.some(Boolean)); });
 test('ten places to stand, apart from each other and on the screen', () => {

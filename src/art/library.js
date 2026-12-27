@@ -6,7 +6,7 @@ import { RAMPS } from './palette.js';
 import { drawFigure, boxOf, lookId, isLarge, BATTLE, UNIT_IDS, LOOKS } from './figures.js';
 import { ANIMS, keyOf, MAN, WOMAN } from './rig.js';
 import { renderLand } from './land.js';
-import { shadow, STANDING_IDS } from './standing.js';
+import { renderStanding, shadow, STANDING_IDS } from './standing.js';
 import { renderField, FIELD_IDS, TIMES } from './fields.js';
 import { MOODS, OWN_PORTRAITS } from './portraits.js';
 import { ICON_IDS } from './icons.js';
@@ -15,6 +15,7 @@ import { EFFECT_IDS, FX } from './effects.js';
 import { renderTitle } from './title.js';
 import { ground, lay, tone } from './scene.js';
 import { renderChart } from './chart.js';
+import { renderView, settle, VIEW_IDS } from './views.js';
 
 export { isLarge, renderLand, renderField, FIELD_IDS };
 export { renderStanding, planStanding, stepScale } from './standing.js';
@@ -24,12 +25,12 @@ export { renderPortrait } from './portraits.js';
 export { renderIcon, iconFor } from './icons.js';
 export { renderCard } from './cards.js';
 export { renderEffect } from './effects.js';
-export { chartPlace, renderPin } from './chart.js';
+export { CHART_SPOTS, chartPlace, renderPin } from './chart.js';
 export { renderTitle, renderLogo } from './title.js';
 
 /** A stage sent as plain data, back to the form `renderLand` takes. The rows reach two tiles past each edge. */
-export const landOf = ({ width, height, seed, ids, roads }) => { const at = (list) => (x, y) => (x < -2 || y < -2 || x >= width + 2 || y >= height + 2 ? undefined : list[(y + 2) * (width + 4) + x + 2] ?? undefined); return { width, height, seed, idAt: at(ids), road: at(roads) }; };
-const SKY = [[0, '6474b8'], [5, '6c7cc0'], [6.5, 'd9a58c'], [8, 'fff3e0'], [9, 'ffffff'], [16, 'ffffff'], [18, 'ffc08a'], [19.5, 'a87ca8'], [21, '6878bc'], [24, '6474b8']];
+export const landOf = ({ width, height, seed, ids, roads, busy = roads }) => { const at = (list) => (x, y) => (x < -2 || y < -2 || x >= width + 2 || y >= height + 2 ? undefined : list[(y + 2) * (width + 4) + x + 2] ?? undefined); return { width, height, seed, idAt: at(ids), road: at(roads), busy: at(busy) }; };
+const SKY = [[0, '5a64a8'], [4.6, '5e66a8'], [6, 'b98a86'], [7.5, 'efd9bc'], [9, 'ffffff'], [15.5, 'ffffff'], [17, 'ffe2b0'], [18.4, 'eeae7e'], [19.4, 'a8809c'], [21, '5f66aa'], [24, '5a64a8']];
 /** The light of an hour, to lay over the finished map with globalCompositeOperation 'multiply'. */
 export function lightAt(hour) {
   const h = ((hour % 24) + 24) % 24; let i = 1; while (SKY[i][0] < h) i++;
@@ -55,9 +56,9 @@ export function spriteFrame(anim, frame) {
   return keyOf(a, frame === undefined ? (a === 'dead' ? n - 1 : 0) : ANIMS[a].loop ? ((frame % n) + n) % n : Math.max(0, Math.min(n - 1, frame)));
 }
 export const animOf = (id, anim = 'idle') => { if (String(id).startsWith('fx_')) return FX; const { frames, fps, loop } = ANIMS[anim] || ANIMS.idle; return { frames, fps, loop }; };
-/** The figure of a unit: the character's own if there is one, the woman's drawing of a class that has two, else the class. */
+/** The figure of a unit: the character's own in this class if there is one (somebody who changes by night), else the character's own, the woman's drawing of a class that has two, else the class. */
 export function lookFor(unit) {
-  const { character, class: cls, female } = unit || {}, own = character && lookId(character); if (own && character !== 'leader') return character;
+  const { character, class: cls, female } = unit || {}, own = character && lookId(character), changed = `${character}_${cls}`; if (character && LOOKS[changed]) return changed; if (own && character !== 'leader') return character;
   const woman = `${cls}_f`; return female && LOOKS[woman] ? woman : cls ?? 'fighter';
 }
 
@@ -65,7 +66,7 @@ export function lookFor(unit) {
 export const hasPortrait = (id) => OWN_PORTRAITS.has(id);
 
 /** Where the head is in a standing figure seen from the front, in logical pixels from the feet: for a beast by its id, or its `kin`. */
-const HEADS = { dragon: [21, -56], beast: [18, -30], water: [1, -25], griffin: [12, -56], cockatrice: [8, -52], wyrm: [9, -59], wyvern: [9, -59] };
+const HEADS = { dragon: [21, -56], beast: [18, -30], water: [1, -25], griffin: [12, -56], cockatrice: [8, -52], wyrm: [9, -59], wyvern: [9, -59], dark_god: [8, -92], dark_god_right: [-10, -56], dark_god_left: [6, -56], baalgrim: [8, -92], baalgrim_right: [-10, -56], baalgrim_left: [6, -56] };
 export function headOf(id) {
   const look = LOOKS[lookId(id)] ?? LOOKS.fighter;
   if (look.draw) { const [x, y] = HEADS[lookId(id)] ?? HEADS[look.kin] ?? HEADS.dragon; return { x, y }; }
@@ -78,16 +79,18 @@ export const fighterLight = (time) => ({ dusk: [255, 241, 233], night: [207, 214
 function renderCamp() {
   const { bmp } = renderField('plain', 'night'), put = (id, x, y) => { const { bmp: b, ax, ay } = renderSprite(id, { side: 'player', facing: x > 320 ? 'front' : 'back' }), o = new Bitmap(b.w, b.h, D); for (let i = 0; i < b.px.length; i++) if (b.px[i] >>> 24 === 255) o.px[i] = b.px[i]; lay(bmp, o, Math.round((x - ax) * D), Math.round((y - ay) * D)); };
   const cx = 320 * D, cy = 216 * D; for (let y = cy - 160; y < cy + 170; y++) for (let x = cx - 330; x < cx + 330; x++) { const d = Math.hypot((x - cx) / 330, (y - cy) / 165); if (d > 1) continue; const c = bmp.px[y * bmp.w + x], k = (1 - d) ** 1.4 * 1.5; bmp.px[y * bmp.w + x] = (0xff000000 | (Math.min(255, ((c >> 16) & 255) * (1 + k * 0.2)) << 16) | (Math.min(255, ((c >> 8) & 255) * (1 + k * 1.1) + k * 14) << 8) | Math.min(255, (c & 255) * (1 + k * 2.2) + k * 34)) >>> 0; }
+  for (const [x, y, k] of [[196, 128, 2.6], [446, 176, 2.6]]) { const t = renderStanding('tent', { side: 'player', scale: k }); lay(bmp, t.bmp.map((c) => (c >>> 24 === 255 ? (0xff000000 | ((((c >> 16) & 255) * 0.62) << 16) | ((((c >> 8) & 255) * 0.54) << 8) | ((c & 255) * 0.56)) >>> 0 : 0)), Math.round((x - t.ax) * D), Math.round((y - t.ay) * D)); }
   put('wizard', 244, 196); put('knight', 402, 192); put('fighter', 274, 262); put('cleric', 372, 268);
   for (let y = -46; y < 8; y++) for (let x = -22; x < 22; x++) { const t = (8 - y) / 54, r = 19 * (1 - t) ** 0.8 * (0.8 + 0.2 * Math.sin(t * 9)), d = Math.abs(x + Math.sin(t * 6) * 3) / r; if (d < 1) bmp.set(cx + x, cy + y, tone('fire', 5 - d * 2.6 - t * 1.2, x + 40, y + 60, 0.5)); }
   return { bmp, ax: 0, ay: 0 };
 }
-const BACKGROUNDS = ['title', 'title_empty', 'camp', 'chart'];
+const BACKGROUNDS = ['title', 'title_empty', 'camp', 'chart', ...VIEW_IDS];
 const fieldName = (id) => { const [, ground, time = 'day'] = String(id).match(/^(.+?)(?:_(day|dusk|night))?$/) ?? []; return FIELD_IDS.includes(ground) ? [ground, time] : null; };
 /** Whether a scene can be played before `id`. Anything else shows the empty title scene. */
 export const hasBackground = (id) => BACKGROUNDS.includes(id) || fieldName(id) !== null;
 export function renderBackground(id) {
-  if (id === 'title') return renderTitle(); if (id === 'camp') return renderCamp(); if (id === 'chart') return renderChart();
-  const field = fieldName(id); return field ? renderField(...field) : renderTitle({ company: false });
+  if (VIEW_IDS.includes(id)) return renderView(id); if (id === 'title') return quiet(renderTitle()); if (id === 'camp') return renderCamp(); if (id === 'chart') return renderChart();
+  const field = fieldName(id); return field ? renderField(...field) : quiet(renderTitle({ company: false }));
 }
+const quiet = (made) => { settle(made.bmp); return made; };
 export const catalogue = () => ({ units: UNIT_IDS, portraits: [...OWN_PORTRAITS], moods: Object.keys(MOODS), backgrounds: BACKGROUNDS, standing: STANDING_IDS, fields: FIELD_IDS, times: TIMES, icons: ICON_IDS, cards: CARD_IDS, effects: EFFECT_IDS, ramps: Object.keys(RAMPS) });

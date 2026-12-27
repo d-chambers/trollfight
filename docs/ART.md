@@ -9,6 +9,7 @@ Everything is made by `src/art/` and reached through `src/art/index.js`. No imag
 - 640x360 logical pixels, two image pixels to each (`DETAIL`). Dark ink outline, six colour steps per material, light from the upper left, shadow to the lower right.
 - People are four heads tall, seen from a little above, front or back. They are modelled once as simple solids and turned, so front and back always agree.
 - Ours: blue, cream and gold, forked square banner, round marker base. Theirs: crimson, slate and steel, long pennant, pointed base. Shape tells the sides apart as well as colour.
+- The land is darker, browner and quieter than what walks on it. It has ramps of its own (`L` in `palette.js`, eight steps each), one light from the upper left, and no outlines.
 - The badge is a crowned raven. Ravens, mist and moonlight run through the cards and the title.
 
 ## Interface
@@ -20,10 +21,10 @@ All positions and sizes are logical pixels. A **frame** is `{ image, sx, sy, sw,
 | `initArt()` | promise; starts the painter | | |
 | `prepare({ maps, fields, backgrounds })` | promise; paints large pictures in a worker | | |
 | `getLand(map)` | the painted ground, for `drawLand` | 48 image px a tile | |
-| `getStandingPlan(map)` | `[{ id, x, y }]` in map pixels, back to front | | |
+| `getStandingPlan(map)` | the walls of a map, `[{ id, x, y }]` in map pixels, back to front; woods and heights are part of the painted ground | | |
 | `getStanding(id, { side, scale, lit })` | a picture standing on the map | varies | its foot |
 | `getMarker(id, { side, role, facing, frame })` | a squad on the map; `frame` 0 to 3 | 60x62 | 28, 50 |
-| `getField(terrain, time)` | a battle ground; `day`, `dusk`, `night` | 640x360 | 0, 0 |
+| `getField(terrain, time)` | a battle ground; `day`, `dusk`, `night`. Besides the terrains: `hall`, `sanctum` (a temple floor) and `court` | 640x360 | 0, 0 |
 | `timeOf(hour)` | the `time` for an hour | | |
 | `fieldSpot(side, row, col, large)` | `{ x, y }` where a unit stands | | |
 | `getSprite(id, { side, anim, frame, facing, time })` | a fighter; with `time` `dusk` or `night`, in a third of that light | trimmed | between the feet |
@@ -34,7 +35,8 @@ All positions and sizes are logical pixels. A **frame** is `{ image, sx, sy, sw,
 | `getPortrait(id, { side, mood })` | a face | 64x64 | 0, 0 |
 | `getCard(id)` | a card painting; `card_back` | 48x80 | 0, 0 |
 | `getIcon(id, { side, kind })` | an icon | 16x16 | 0, 0 |
-| `getBackground(id)` | `title`, `title_empty`, `camp`, or a terrain with an optional time, as `forest_night` | 640x360 | 0, 0 |
+| `getBackground(id)` | `title`, `title_empty`, `camp`, `chart`, `sky_blue`, `sky_sunset`, `sky_blood`, `throne_room`, `temple_inside`, `harbour`, `road`, or a ground with an optional time, as `forest_night` | 640x360 | 0, 0 |
+| `CHART_SPOTS[mapId]`, `chartPlace(id)` | where a stage lies on the chart: `{ x, y }`, `[x, y]` | | |
 | `getLogo()` | the lettering | 380x154 | 190, 0 |
 | `lightAt(hour)` | a colour to multiply over the map | | |
 | `drawText`, `measureText` | text; fonts as in `src/art/font.js` | | |
@@ -61,7 +63,8 @@ ctx.globalCompositeOperation = 'source-over'; // then, at night, the same sites 
 - `makeCamera({ x, y, zoom, tilt, w, h })`: `x, y` is the map pixel at the middle of the view; `tilt` 0 is flat, 1 fully tilted. A camera is plain data and may be animated.
 - `project(cam, mapX, mapY, height = 0)` gives `{ x, y, scale }`; `unproject(cam, screenX, screenY)` gives the map pixel under the mouse. They are exact inverses at height 0.
 - `drawLand` sets its own transform, so wrap it in `save` and `restore`.
-- Site pictures: `town city temple hidden keep camp walltower wally wallx gate ruin chest`, and the names `base castle village treasure`.
+- Site pictures: `town village borough hilltown harbour city temple hidden keep camp stones tower ruin gate chest tent`, `walltower wally wallx`, and the names `base castle treasure`. `townOf(site, idAt)` in `standing.js` picks the picture of an open town: a harbour by the sea, a hill town in the hills, else by its id.
+- The picture of the land thins out into mist at the edge of the map. Its frame has `glows`, `[x, y, radius]` in map pixels: fires to light at night.
 
 ### A battle
 
@@ -87,7 +90,7 @@ Content is data in `src/data/`, and its shapes are in `src/core/types.js`. A pic
 | Named character | `characters.js`: `class`, `level`, `stats`; without `class` they only talk | `PEOPLE` and `WHO`, under the character's id; `role: 'boss'` in the figure of a commander | in talk they wear enemy colours until they join; `side: 'player'` or `'neutral'` changes that |
 | Beast | `classes.js`, with `size: 'L'` if it is large | `BEASTS` in `beasts.js`; a variant is one line, such as `hound({ ramp, belly, mane, breath, room })` | its portrait is a close-up of the figure: `room` is the colour behind it and must be given, `close` is `[scale, x, y]`. If its head is not where that of its `kin` is, small cells need a line in `HEADS` in `library.js` |
 | Item | `items.js` | the group in `icons.js` that fits, such as `WEAPONS`; shapes are in `shapes.js` | an item that changes a class is named in that class's `needs.item` |
-| Terrain | `terrain.js`, with a `char` no other terrain has | one record in `TERRAINS` in `terrains.js`: only `ramp`, `h` and `rough` are needed; its other fields, such as `plants` and `field`, are described at the top of that file | `snowy: true` in `terrain.js` turns roads on it snowy |
+| Terrain | `terrain.js`, with a `char` no other terrain has | one record in `TERRAINS` in `terrains.js`, with `map` and `field`, which are described at the top of that file | `snowy: true` in `terrain.js` turns roads on it snowy |
 | Thing on the map | a site's `look: 'ruin'` shows any name of `STANDING_IDS` instead of the picture for its type | `PICTURES` in `standing.js`: `[width, height, draw]` | |
 | Action or effect | `actions.js`: `fx`, `sfx`, `anim` | `effects.js` for a new `fx_…` | |
 | Tune, sound | `music` of a map or scene, `sfx` of an action | | "Adding a tune" in `docs/AUDIO.md` |
@@ -100,7 +103,7 @@ Colours are the ramps in `palette.js`; `team`, `team2` and `trim` change with th
 1. Copy `src/data/maps/stage01.js` to a new file, change `id`, and add it to the imports and to `maps` in `src/data/index.js`.
 2. Draw `terrain` with the letters from `terrain.js`, and `overlay` with `#` for roads; both are `height` rows of `width` letters. It needs one base for each side, one enemy with `boss: true`, and every place must be reachable on foot.
 3. Write its scenes in `src/data/story/scenes.js` and name them in `intro`, `outro` and `camp`; leave a field out if there is no scene. `background` is `title`, `title_empty`, `camp`, or a terrain with an optional time: `forest_night`. `mood` is `neutral`, `grim`, `alarmed`, `pale` or `glad`.
-4. Add its id to `unlocks` of the stage before it, and its place to `PLACE` in `src/scenes/chart.js`. Without a place it lies in the middle of the chart.
+4. Add its id to `unlocks` of the stage before it, and its place to `CHART_SPOTS` in `src/art/chart.js`, 34 or more from every other. Without a place it gets a spare one.
 
 ### Checking
 
@@ -119,8 +122,8 @@ In the running game a missing picture does not stop anything: something else is 
 
 ## Files
 
-`solid.js` is the modeller; `rig.js` poses people; `wardrobe.js` dresses them; `people.js` and `beasts.js` hold the cast; `figures.js` puts them together. `face.js` carves faces for `portraits.js`. `terrains.js` says how each ground looks; `land.js`, `standing.js` and `markers.js` make the map, `fields.js` the battle grounds, `cards.js`, `icons.js`, `effects.js` and `title.js` the rest. `library.js` returns plain pixels and needs no canvas; the worker, tools and tests use it.
+`solid.js` is the modeller; `rig.js` poses people; `wardrobe.js` dresses them; `people.js` and `beasts.js` hold the cast; `figures.js` puts them together. `face.js` carves faces for `portraits.js`. `terrains.js` says how each ground looks; `land.js`, `standing.js` and `markers.js` make the map, `strew.js` the small trees and stones stamped into the land, `fields.js` the battle grounds, `chart.js` the chart, `views.js` the pictures behind scenes and endings, `cards.js`, `icons.js`, `effects.js` and `title.js` the rest. `library.js` returns plain pixels and needs no canvas; the worker, tools and tests use it.
 
 ## Looking at it
 
-Sheets go to `.scratch/art/`: `node tools/art/figs.mjs out knight,dragon 2 anims`, `faces.mjs`, `cards.mjs`, `icons.mjs icons|effects`, `mapscene.mjs`, `battlescene.mjs`, `logo.mjs` (also writes `docs/logo.png`). `tools/limited.sh node tools/art/browser.mjs` draws a map, a battle and portraits through the real interface and times a frame.
+Sheets go to `.scratch/art/`: `node tools/art/figs.mjs out knight,dragon 2 anims`, `faces.mjs`, `cards.mjs`, `icons.mjs icons|effects`, `mapscene.mjs out stage04 12,18,23 0,1.6` (any stage, by hours and zooms; `sample` and `grounds` are made-up lands), `battlescene.mjs`, `logo.mjs` (also writes `docs/logo.png`). `tools/limited.sh node tools/art/browser.mjs` draws a map, a battle and portraits through the real interface and times a frame.

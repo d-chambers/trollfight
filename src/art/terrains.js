@@ -1,182 +1,193 @@
 // How each kind of terrain looks, on the map and in a battle. To add one, add its record here: nothing else in the art
 // names a terrain. The key is the terrain's id in src/data/terrain.js.
-// Only ramp, h and rough are needed; the rest is for what sets the ground apart.
+// Only `map` and `field` are needed.
 //
-//   ramp      [colour ramp, darkest step, brightest step]
-//   h, rough  how high it lies for the light on the map, and how much it ripples
-//   wet       1 shallow, 2 deep: the coast runs around it
+//   wet       1 shallow, 2 deep: the coast runs around it;  sky: open air instead
 //   snowy     under snow: its shores have no sand, and its edge in battle is slate
 //   road      drawn as a way over the ground around it;  built: covers the ground around it (a town, a wall)
 //   names     other ids for the same ground
-//   land      touches on the map:   (q, C) => a colour, or undefined to leave it
-//   plants    what stands on the map: `large` needs four tiles, `grove` fills them, `scattered` lists [picture, from, to] of
-//             a chance in 0..1, `wall` names the pictures of a wall
-//   field     the battle ground: `base` another ramp under a road, `edge` the ramp of the cliff below, `slabs` the size of
-//             its paving, `way` a road down the middle, `bright` the lightest step of water, `touch` as `land`,
-//             `near` what stands around the fighters, `far` what is seen beyond the edge
+//   map       how it is painted on the map: `ramps` of the land (palette.js), the second and third in patches; `tone`, the
+//             step of flat ground; `relief` peaks, crater, downs or dunes; `shine`, how strongly the light picks that out;
+//             `grove` leaf or whitefir; `pools`, `cracks`, `reef`; `strew` [stamp of strew.js, ramp, share, crowd, second
+//             ramp]: how much lies about, and from 0 to 1 how much it keeps together
+//   plants    `wall` names the pictures of a wall, which stand on the map
+//   field     the battle ground: `ramps` and `tone` as above, `relief` how much it heaves, `distance` a name in `FAR` of
+//             fields.js, `edge` the ramp of the cliff below, `slabs` the size of its paving, `weeds` between them, `way` a
+//             road down the middle, `strew` [stamp, ramp, share], `touch` what is painted over it, `near` what stands around the fighters, `far` a place
+//             seen beyond the edge
 //
-// C holds the packed colours of every ramp, C.leaf[3]. For `land`, q has g1 (broad noise), g2 (fine), fr (specks), slope and
-// grain(x, y). For `touch`: b1 (broad), f1 (streaks), f2 (specks), t (the step so far), slope, u and v on the ground, sx and
-// z on the screen, big(x, y) and fine(x, y).
+// For `touch`, the second argument holds the ramps of the land by name, C.turf[4]; the first has b1 (broad noise), f1
+// (streaks), f2 (specks), t (the step so far), slope, u and v on the ground, sx and z on the screen, big(x, y), fine(x, y).
 //
 // `near` is [prop, u, v, { turn, size }]: props of props.js are drawn at the size of the fighters, pictures of standing.js
 // at the scale `size`. u runs the way the enemy faces, v to their left; the fighters need the middle, within 170 and 100.
 // `far` is [picture, x, y, size] in screen places: only what the edge does not hide is seen, through haze.
+import { RAMPS, pack } from './palette.js';
 import { hash2 } from './raster.js';
 import { warnOnce } from './warn.js';
 
-const step = (t, low = 1, high = 5) => { const v = Math.round(t); return v < low ? low : v > high ? high : v; };
+
+const step = (t, low = 0, high = 7) => { const v = Math.round(t); return v < low ? low : v > high ? high : v; };
 /** Faces the fighters from the far edge; without a turn, things face down the field from behind the enemy. */
 const IN = { turn: -Math.PI / 2 };
-
-/** Grass with patches of a deeper green and pale blades. */
-const meadow = ({ b1, f1, f2, t }, C) => (f2 > 0.86 && f1 > 0.4 ? C.grass[5] : b1 > 0.55 && f1 > 0.48 ? C.leaf[step(t, 1, 4)] : undefined);
-const mud = ({ b1, sx, z, fine }, C) => (b1 > 0.52 ? C.teal[step(1.6 + (fine(sx * 0.4, z * 0.8) - 0.3) * 4, 1, 4)] : undefined);
-const bareRock = ({ slope }, C) => (slope < -1 ? C.rock[3] : undefined);
-const HILLS = [['hill0', 470, 112, 5], ['hill1', 590, 176, 4.6]], SNOWHILLS = [['snowhill0', 470, 112, 5], ['snowhill1', 590, 176, 4.6]];
-const PEAKS = [['mount1', 428, 92, 3], ['mount0', 520, 146, 3.4], ['mount1', 622, 186, 3.2]], SNOWPEAKS = [['snowmount1', 428, 92, 3], ['snowmount0', 520, 146, 3.4], ['snowmount1', 622, 186, 3.2]];
+const CLOTH = RAMPS.blood.map((c) => pack(c));
+const carpet = (u, v, f1, b1) => CLOTH[step(1.7 + (f1 - 0.5) * 1.5 + (b1 - 0.5) + (Math.abs(((u + 1000) % 36) - 18) + Math.abs(v) < 13 ? 1 : 0), 1, 3)];
+// The touches of the battle grounds: what makes each more than its colours. Each gives a colour, or nothing.
+/** Fallen leaves and roots in the half light. */
+const litter = ({ f1, f2, t, b1 }, C) => (f2 > 0.7 && f1 > 0.46 ? C.straw[step(t - 0.2, 1, 4)] : b1 > 0.6 ? C.ash[step(t - 0.6, 1, 4)] : undefined);
+const outcrops = ({ slope, t, f1 }, C) => (slope < -0.75 - f1 * 0.5 ? C.crag[step(t + 1.4, 1, 6)] : undefined);
+/** Black water, with a pale rim where it meets the mud. */
+function pools({ b1, sx, z, big, fine, t }, C) { const w = b1 * 0.6 + big(sx * 1.2 + 30, z * 1.3) * 0.4; return w > 0.535 ? C.murk[step(2.6 + (fine(sx * 0.3, z * 1.1) - 0.5) * 4, 1, 6)] : w > 0.525 ? C.murk[5] : w > 0.505 ? C.bog[step(t - 1.4, 1)] : undefined; }
+function cracked({ sx, z, big, t }, C) { const c = Math.abs(big(sx * 1.5 + 80, z * 1.6) - 0.5); return c < 0.007 ? C.ash[1] : c < 0.013 ? C.ash[step(t + 1)] : undefined; }
+/** Wind in the sand. */
+const ripples = ({ sx, z, t, big }, C) => { const w = Math.sin(z * 0.42 + sx * 0.1 + big(sx * 0.8, z * 0.8) * 30); return w > 0.7 ? C.dune[step(t + 0.9)] : w < -0.8 ? C.dune[step(t - 0.9)] : undefined; };
+const bareRock = ({ slope, f1, t }, C) => (slope < -0.7 - f1 * 0.7 ? C.scree[step(t - 0.6, 1, 6)] : undefined);
+function ledges({ u, v, f1, f2, b1, big, t }, C) {
+  const level = big(u * 0.62 + 60, v * 0.4 + 200) * 9 + (f1 - 0.5) * 0.2, ledge = Math.floor(level), up = level - ledge;
+  if (up < 0.07) return C.scree[1];
+  if (up < 0.15) return f2 > 0.6 && b1 > 0.48 ? C.moss[f1 > 0.5 ? 5 : 3] : C.scree[2];
+  return C[hash2(ledge, 4, 7) > 0.6 ? 'scree' : 'crag'][step(t + 0.4 - (1 - up) * 1.1 + (up > 0.93 ? 1.4 : 0), 1, 7)];
+}
+function embers({ sx, z, big, b1 }, C) { const c = Math.abs(big(sx * 0.8, z * 0.8) - 0.5) + (b1 > 0.5 ? 0 : 0.006); return c < 0.004 ? C.lava[6] : c < 0.008 ? C.lava[4] : c < 0.014 ? C.lava[2] : c < 0.022 ? C.cinder[1] : undefined; }
+const skerries = ({ b1, f1, f2, t }, C) => (b1 > 0.58 ? C.crag[step(2.4 + (f1 - 0.35) * 5 + (f2 - 0.5), 1, 6)] : b1 > 0.565 ? C.lagoon[6] : undefined);
+/** A floor of cloud with gaps, and the country far below in them. */
+function clouds({ sx, z, big, f2 }, C) { const at = (x, y) => big(x * 0.9, y * 1.1) * 0.65 + big(x * 2.1 + 90, y * 2.3) * 0.35, c = at(sx, z), up = at(sx - 4, z - 5); return c < 0.43 ? C.below[step(2.6 + (big(sx * 2 + 200, z * 2.4) - 0.5) * 7, 0, 5)] : C.cloud[step(3.4 + (c - 0.43) * 9 + (c - up) * 26 + (f2 - 0.5), 1, 7)]; }
 
 export const TERRAINS = {
   // ---- Green land
   plain: {
     names: ['farm'],
-    ramp: ['grass', 2.1, 4.2], h: 0.34, rough: 0.5,
-    land: ({ g1, fr }, C) => (g1 > 0.6 && fr > 0.55 ? C.leaf[3] : undefined),
-    plants: { scattered: [['tree0', 0.965, 1]] },
-    field: { touch: meadow, near: [['tree0', -150, 200, { size: 3.75 }], ['tree1', -30, 210, { size: 4 }], ['tree0', -330, 60, { size: 3.75 }], ['gorse', -250, 190], ['rocks', 250, -165, { size: 1.7 }]], far: HILLS },
+    map: { ramps: ['turf', 'straw', 'moss'], tone: 4.1, strew: [['leaf', 'needle', 0.012, 1], ['bush', 'needle', 0.05, 0.9], ['tuft', 'straw', 0.12, 0.6]] },
+    field: { ramps: ['turf', 'straw', 'moss'], tone: 4, relief: 0.35, strew: [['tuft', 'straw', 0.5], ['tuft', 'moss', 0.3]], near: [['tree1', -175, 196, { size: 3.6 }], ['gorse', -80, 194], ['tree0', -350, 40, { size: 3.6 }], ['gorse', -300, 120], ['rocks', 262, -150, { size: 1.7 }], ['gorse', 180, 196, { size: 0.8 }]], far: [['town', 508, 104, 0.75]] },
   },
   forest: {
-    ramp: ['leaf', 1, 3], h: 0.42, rough: 0.5,
-    plants: { grove: ['tree0', 'tree1', 'tree2', 'tree3'] },
+    map: { ramps: ['needle'], tone: 2.4, grove: 'leaf' },
     field: {
-      touch: (q, C) => (q.f1 > 0.7 ? C.moor[step(q.t, 1, 4)] : meadow(q, { ...C, grass: C.leaf })),
+      ramps: ['moss', 'bog', 'needle'], tone: 3, relief: 0.4, distance: 'wood', touch: litter,
       near: [
-        ['tree1', -300, 150, { size: 4.5 }], ['tree2', -215, 200, { size: 4.5 }], ['tree0', -120, 205, { size: 4.25 }], ['tree3', -30, 213, { size: 4.5 }], ['tree1', 60, 215, { size: 4.25 }],
-        ['tree2', -360, 40, { size: 4.5 }], ['tree0', -350, -60, { size: 4.25 }], ['tree3', -290, -170, { size: 4.25 }], ['tree1', 330, -185, { size: 4 }], ['stump', -230, 120],
+        ['tree2', -330, 150, { size: 5 }], ['tree1', -252, 188, { size: 4.8 }], ['tree3', -168, 200, { size: 5 }], ['tree2', -92, 206, { size: 4.6 }], ['tree0', -8, 208, { size: 4.8 }], ['tree3', 76, 210, { size: 4.6 }], ['tree2', 156, 214, { size: 4.4 }], ['tree1', 236, 214, { size: 4.6 }],
+        ['tree3', -372, 40, { size: 5 }], ['tree1', -368, -70, { size: 4.6 }], ['tree2', -300, -176, { size: 4.4 }], ['tree0', 332, -182, { size: 4.2 }], ['stump', -226, 128],
       ],
-      far: [['tree1', 560, 172, 2.2], ['tree2', 596, 186, 2.4], ['tree3', 630, 196, 2.2]],
     },
   },
   hill: {
-    ramp: ['grass', 2, 4.6], h: 0.62, rough: 0.9,
-    land: ({ slope, fr }, C) => (slope < -0.9 && fr > 0.5 ? C.rock[2] : undefined),
-    plants: { large: { ids: ['hill0', 'hill1'], split: 0.5, y: 20, sway: 0, small: 'hill1', bare: 0.4 } },
-    field: { touch: meadow, near: [['tree1', -190, 205, { size: 4 }], ['boulders', -70, 205], ['fence', 30, 220, IN], ['fence', 118, 220, IN], ['gorse', -300, 130], ['boulders', -340, 20], ['gorse', 262, -166]], far: HILLS },
+    map: { ramps: ['straw', 'turf', 'turf'], tone: 3.5, relief: 'downs', shine: 1.5, strew: [['stones', 'crag', 0.05, 0.5], ['bush', 'needle', 0.09, 0.7]] },
+    field: { ramps: ['straw', 'turf'], tone: 3.9, relief: 1.25, distance: 'dry', touch: outcrops, strew: [['tuft', 'straw', 0.35]], near: [['boulders', -190, 196, { size: 1.25 }], ['gorse', -100, 200], ['tree1', 10, 204, { size: 3.4 }], ['boulders', 130, 202, { size: 0.9 }], ['gorse', -310, 120], ['crag', -350, 6, { size: 0.7 }], ['boulders', 266, -160]] },
   },
   swamp: {
     names: ['marsh'],
-    ramp: ['moor', 1, 3], h: 0.2, rough: 0.3,
-    noBeach: true,
-    land: ({ g1, fr, x, y, grain }, C) => (g1 > 0.52 + (fr - 0.5) * 0.06 ? C.teal[step(2 + (g1 - 0.52) * 6 + (grain(x * 0.4, y * 1.4) > 0.6 ? 1 : 0), 1, 4)] : undefined),
-    plants: { scattered: [['reeds', 0.55, 1], ['deadtree', -1, 0.06]] },
-    field: { touch: mud, near: [['deadtree', -160, 195, { size: 4.6 }], ['rushes', -60, 190], ['rushes', 40, 195], ['deadtree', -330, 50, { size: 4.5 }], ['rushes', -270, -150], ['stump', -240, 150], ['rushes', 270, -165]], far: [] },
+    map: { ramps: ['bog', 'moss'], tone: 3, pools: true, noBeach: true, strew: [['reeds', 'bog', 0.3], ['bare', 'ash', 0.03], ['bush', 'needle', 0.05]] },
+    field: { ramps: ['bog', 'moss'], tone: 3.2, relief: 0.25, distance: 'fen', touch: pools, near: [['deadtree', -190, 190, { size: 5 }], ['rushes', -100, 186], ['rushes', 10, 194], ['deadtree', 120, 200, { size: 4 }], ['deadtree', -344, 40, { size: 4.8 }], ['rushes', -270, -150], ['stump', -250, 130], ['rushes', 272, -160]] },
   },
 
   // ---- Dry land
   waste: {
     names: ['wasteland'],
-    ramp: ['moor', 2, 4], h: 0.36, rough: 0.5,
-    land: ({ g2, fr }, C) => (g2 > 0.66 ? C.rock[2 + (fr > 0.5)] : undefined),
-    plants: { scattered: [['deadtree', 0.93, 1], ['rocks', -1, 0.1]] },
-    field: { touch: ({ b1, f1 }, C) => (b1 < 0.42 && f1 > 0.5 ? C.rock[3] : undefined), near: [['deadtree', -120, 190, { size: 4.6 }], ['boulders', 10, 200], ['columns', -310, 80], ['bones', -235, 170], ['boulders', 265, -170]], far: [['mount2', 470, 112, 3], ['mount2', 600, 178, 2.6]] },
+    map: { ramps: ['ash', 'bog'], tone: 3.7, mottle: 1.3, strew: [['stones', 'ash', 0.08, 0.6], ['bare', 'ash', 0.035]] },
+    field: { ramps: ['ash', 'bog'], tone: 3.7, relief: 0.6, distance: 'dry', touch: cracked, near: [['deadtree', -150, 188, { size: 4.8 }], ['boulders', 10, 198], ['columns', -320, 70, { size: 0.9 }], ['bones', -240, 160], ['deadtree', 170, 204, { size: 3.6 }], ['boulders', 268, -160]] },
   },
   desert: {
-    ramp: ['sand', 2.6, 4.4], h: 0.34, rough: 0.35,
-    plants: { scattered: [['cactus', 0.965, 1], ['rocks', -1, 0.04], ['palm', 0.5, 0.52]] },
-    field: { touch: ({ sx, z, big }, C) => (Math.sin(z * 0.1 + big(sx, z) * 14) > 0.86 ? C.sand[3] : undefined), near: [['boulders', -150, 200], ['cactus', -40, 200, { size: 3.6 }], ['cactus', -290, 110, { size: 4 }], ['columns', -330, -20], ['bones', 255, -165]], far: [['mount2', 480, 118, 2.8]] },
+    map: { ramps: ['dune'], tone: 4.3, relief: 'dunes', shine: 1.3, mottle: 0.6, strew: [['stones', 'crag', 0.012], ['thorn', 'moss', 0.012]] },
+    field: { ramps: ['dune'], tone: 4.5, relief: 0.8, distance: 'dry', touch: ripples, near: [['boulders', -170, 194], ['cactus', -60, 196, { size: 3.4 }], ['columns', -330, 30, { size: 0.9 }], ['bones', 258, -158], ['boulders', 150, 204, { size: 0.7 }]] },
   },
 
   // ---- Under snow
   snow: {
-    names: ['ice'],
-    ramp: ['snow', 3, 5], h: 0.36, rough: 0.25, snowy: true,
-    plants: { scattered: [['snowtree1', 0.975, 1]] },
-    field: { near: [['snowtree1', -140, 200, { size: 3.75 }], ['snowtree0', -330, 60, { size: 3.75 }], ['fence', 30, 222, IN], ['fence', 118, 222, IN]], far: SNOWHILLS },
+    names: ['ice'], snowy: true,
+    map: { ramps: ['drift'], tone: 5.6, mottle: 0.8, strew: [['whitefir', 'needle', 0.01, 0.8, 'drift'], ['stones', 'scree', 0.015, 0.5]] },
+    field: { ramps: ['drift'], tone: 5.4, relief: 0.5, distance: 'snow', near: [['snowtree1', -170, 196, { size: 4 }], ['snowtree0', -344, 50, { size: 4 }], ['snowrocks', 20, 200, { size: 0.8 }], ['fence', 130, 214, IN], ['fence', 216, 214, IN]] },
   },
   snow_forest: {
-    ramp: ['snow', 2.6, 4.6], h: 0.42, rough: 0.4, snowy: true,
-    plants: { grove: ['snowtree0', 'snowtree1'] },
+    snowy: true,
+    map: { ramps: ['drift'], tone: 3.6, grove: 'whitefir' },
     field: {
+      ramps: ['drift'], tone: 4.6, relief: 0.5, distance: 'snow',
       near: [
-        ['snowtree0', -300, 150, { size: 4.25 }], ['snowtree1', -210, 200, { size: 4.5 }], ['snowtree0', -110, 205, { size: 4.25 }], ['snowtree1', -20, 211, { size: 4.5 }],
-        ['snowtree0', -360, 40, { size: 4.25 }], ['snowtree1', -330, -80, { size: 4.25 }], ['snowtree0', 330, -185, { size: 3.75 }],
+        ['snowtree0', -330, 150, { size: 5 }], ['snowtree1', -248, 190, { size: 4.8 }], ['snowtree0', -160, 200, { size: 4.6 }], ['snowtree1', -84, 206, { size: 4.8 }], ['snowtree0', 0, 208, { size: 4.6 }], ['snowtree1', 86, 212, { size: 4.6 }], ['snowtree0', 170, 214, { size: 4.4 }],
+        ['snowtree0', -372, 40, { size: 4.8 }], ['snowtree1', -344, -80, { size: 4.6 }], ['snowtree0', 332, -182, { size: 4 }],
       ],
-      far: [['snowtree1', 560, 172, 2.2], ['snowtree0', 600, 188, 2.2]],
     },
   },
   snow_hill: {
-    ramp: ['snow', 2.4, 5], h: 0.62, rough: 0.9, snowy: true,
-    plants: { large: { ids: ['snowhill0', 'snowhill1'], split: 0.5, y: 20, sway: 0, small: 'snowhill1', bare: 0.4 } },
-    field: { touch: bareRock, near: [['snowrocks', -190, 205, { size: 1.5 }], ['snowtree1', -40, 205, { size: 3.6 }], ['snowrocks', 70, 212], ['snowtree0', -335, 60, { size: 4 }], ['snowrocks', 262, -166]], far: SNOWHILLS },
+    snowy: true,
+    map: { ramps: ['drift'], tone: 4.9, relief: 'downs', shine: 1.7, strew: [['stones', 'scree', 0.06, 0.4]] },
+    field: { ramps: ['drift'], tone: 4.9, relief: 1.35, distance: 'alps', touch: bareRock, near: [['snowrocks', -200, 196, { size: 1.5 }], ['snowtree1', -60, 200, { size: 3.6 }], ['snowrocks', 90, 206], ['snowtree0', -344, 60, { size: 4 }], ['snowrocks', 266, -160]] },
   },
   snow_peak: {
-    ramp: ['snow', 1.6, 5], h: 1, rough: 1.4, snowy: true,
-    plants: { large: { ids: ['snowmount0', 'snowmount1'], split: 0.45, y: 24, sway: 6, small: 'snowmount1' } },
-    field: { touch: bareRock, near: [['icecrag', -200, 215], ['snowrocks', -70, 205], ['icecrag', -350, 50, { size: 1.15 }], ['snowrocks', 262, -166]], far: SNOWPEAKS },
+    snowy: true,
+    map: { ramps: ['drift'], tone: 5, relief: 'peaks', shine: 1.7 },
+    field: { ramps: ['drift', 'scree'], tone: 4.7, relief: 1.6, distance: 'alps', touch: bareRock, near: [['icecrag', -210, 206], ['snowrocks', -80, 200], ['crag', 60, 220, { size: 0.8 }], ['icecrag', -354, 40, { size: 1.15 }], ['snowrocks', 266, -160]] },
   },
 
   // ---- Heights
   cliff: { // bare ledges, one above the other, with grass in the cracks
     names: ['mountain', 'peak'],
-    ramp: ['rock', 1.4, 4.4], h: 0.95, rough: 1.3,
-    plants: { large: { ids: ['mount0', 'mount1'], split: 0.45, y: 24, sway: 6, small: 'mount2' } },
-    field: {
-      touch({ u, v, f1, f2, b1, big }, C) {
-        const level = big(u * 0.62 + 60, v * 0.4 + 200) * 8 + (f1 - 0.5) * 0.12, ledge = Math.floor(level), up = level - ledge, tone = hash2(ledge, 4, 7);
-        if (up < 0.05) return C.rock[1];
-        if (up < 0.14) return f2 > 0.62 && b1 > 0.48 ? C.leaf[f1 > 0.5 ? 4 : 3] : C.rock[2];
-        return C.rock[up > 0.94 ? 4 : step(3 + tone * 1.2 + (f1 - 0.5) * 1.8 - (1 - up) * 0.7, 2, 4)];
-      },
-      near: [['crag', -230, 215], ['crag', -110, 232, { size: 0.8 }], ['boulders', 10, 205], ['crag', -350, 40, { size: 1.1 }], ['crag', -345, -120, { size: 0.7 }], ['boulders', 265, -168]],
-      far: PEAKS,
-    },
+    map: { ramps: ['crag'], tone: 3.7, relief: 'peaks', shine: 1.7, strew: [['stones', 'crag', 0.03]] },
+    field: { ramps: ['crag', 'scree'], tone: 4, relief: 0.8, distance: 'peaks', touch: ledges, near: [['crag', -240, 206], ['crag', -110, 222, { size: 0.85 }], ['boulders', 20, 200], ['crag', 150, 232, { size: 0.7 }], ['crag', -354, 40, { size: 1.1 }], ['crag', -345, -120, { size: 0.7 }], ['boulders', 268, -160]] },
   },
   volcano: {
-    ramp: ['ember', 1, 4], h: 0.9, rough: 1.3,
-    plants: { large: { ids: ['mount0', 'mount1'], split: 0.45, y: 24, sway: 6, small: 'mount2', whole: 'volcano' } },
-    field: {
-      edge: 'ember',
-      touch({ sx, z, big }, C) { const crack = Math.abs(big(sx * 0.8, z * 0.8) - 0.5); return crack < 0.006 ? C.fire[4] : crack < 0.014 ? C.fire[2] : undefined; },
-      near: [['basalt', -220, 215], ['vent', -90, 195], ['basalt', 20, 225, { size: 0.7 }], ['basalt', -350, 50, { size: 1.1 }], ['cinders', -290, -130], ['cinders', 262, -166]],
-      far: [['volcano', 512, 146, 3.4], ['mount2', 620, 190, 2.4]],
-    },
+    map: { ramps: ['cinder'], tone: 3.2, relief: 'crater', cracks: true, shine: 1.5 },
+    field: { ramps: ['cinder', 'ash'], tone: 3.1, relief: 0.8, edge: 'cinder', distance: 'fire', touch: embers, near: [['basalt', -230, 206], ['vent', -100, 190], ['basalt', 40, 216, { size: 0.8 }], ['basalt', -354, 40, { size: 1.1 }], ['cinders', -290, -130], ['cinders', 266, -160]], far: [['volcano', 520, 112, 1.5]] },
   },
 
   // ---- Water and air
-  shallows: { names: ['river'], ramp: ['water', 2.6, 4], h: 0.06, rough: 0, wet: 1, field: { near: [['rushes', -130, 190], ['boulders', 10, 193], ['boulders', -320, 60]], far: HILLS } },
-  reef: {
-    ramp: ['water', 2, 3.8], h: 0.04, rough: 0.1, wet: 1,
-    land: ({ g2, fr }, C) => (g2 > 0.62 ? C.rock[2 + (fr > 0.5)] : undefined),
-    field: { edge: 'rock', touch: ({ b1, f1 }, C) => (b1 > 0.56 ? C.rock[step(2 + (f1 - 0.4) * 4, 1, 4)] : undefined), near: [['boulders', -130, 190], ['boulders', 20, 193], ['boulders', -320, 60], ['boulders', 262, -170]], far: [] },
-  },
-  deep: { names: ['water', 'sea', 'deep_sea'], ramp: ['water', 1, 2.7], h: -0.2, rough: 0, wet: 2, field: { bright: 3, near: [], far: [] } },
-  sky: { ramp: ['slate', 1, 3], h: -0.2, rough: 0, wet: 2, field: { edge: 'snow', calm: true, touch({ t, b1 }, C) { const l = t + (b1 - 0.4) * 5; return (l > 2.4 ? C.snow : C.slate)[step(l, 1, 4)]; }, near: [], far: [] } },
+  shallows: { names: ['river'], wet: 1, map: { ramps: ['lagoon'], tone: 3 }, field: { ramps: ['lagoon'], tone: 3, near: [['rushes', -160, 184], ['boulders', -20, 190], ['rushes', 110, 196], ['boulders', -330, 60]] } },
+  reef: { wet: 1, map: { ramps: ['sea'], tone: 3, reef: true, strew: [['stones', 'crag', 0.12]] }, field: { ramps: ['sea'], tone: 3.4, edge: 'crag', distance: 'sea', touch: skerries, near: [['boulders', -150, 186], ['crag', 10, 206, { size: 0.6 }], ['boulders', -330, 60], ['boulders', 266, -160]] } },
+  deep: { names: ['water', 'sea', 'deep_sea'], wet: 2, map: { ramps: ['sea'], tone: 2 }, field: { ramps: ['sea'], tone: 2.6, distance: 'sea' } },
+  sky: { wet: 2, sky: true, map: { ramps: ['cloud'], tone: 3 }, field: { ramps: ['cloud'], tone: 4, edge: 'cloud', distance: 'sky', touch: clouds } },
 
   // ---- What people have made
-  road: { names: ['bridge'], road: true, ramp: ['earth', 3, 4.6], h: 0.34, rough: 0.1, field: { base: 'grass', way: true, touch: meadow, near: [['tree0', -170, 200, { size: 3.75 }], ['signpost', -70, 160], ['rocks', 10, 195, { size: 1.8 }], ['tree1', -340, 110, { size: 3.75 }], ['fence', -20, 222, IN], ['fence', 68, 222, IN]], far: HILLS } },
-  snow_road: { road: true, ramp: ['earth', 3.4, 4.8], h: 0.34, rough: 0.1, snowy: true, field: { base: 'snow', way: true, near: [['snowtree1', -150, 200, { size: 3.75 }], ['signpost', -60, 160], ['snowtree0', -340, 90, { size: 3.75 }], ['fence', 30, 222, IN], ['fence', 118, 222, IN]], far: SNOWHILLS } },
+  road: { names: ['bridge'], road: true, map: { ramps: ['turf'], tone: 4 }, field: { ramps: ['turf', 'straw'], tone: 3.8, relief: 0.3, way: true, strew: [['tuft', 'straw', 0.45]], near: [['tree1', -190, 200, { size: 3.6 }], ['signpost', -90, 168], ['fence', 20, 210, IN], ['fence', 108, 210, IN], ['gorse', 200, 196, { size: 0.8 }], ['tree0', -350, 100, { size: 3.6 }]], far: [['town', 512, 104, 0.75]] } },
+  snow_road: { road: true, snowy: true, map: { ramps: ['drift'], tone: 5 }, field: { ramps: ['drift'], tone: 5.2, relief: 0.4, way: true, distance: 'snow', near: [['snowtree1', -180, 198, { size: 4 }], ['signpost', -80, 168], ['snowtree0', -350, 90, { size: 4 }], ['fence', 40, 212, IN], ['fence', 128, 212, IN]] } },
   town: {
-    names: ['stone'],
-    built: true, ramp: ['earth', 2.6, 4], h: 0.35, rough: 0.1,
+    names: ['stone'], built: true,
+    map: { ramps: ['straw'], tone: 4 },
     field: {
-      slabs: 30,
+      ramps: ['crag', 'ash'], tone: 4, slabs: 30, weeds: true,
       near: [
-        ['cottage', -262, 252, IN], ['stonehouse', -158, 254, IN], ['lamp', -100, 205], ['barrels', -196, 196], ['stall', -330, 120], ['well', -330, 0], ['crates', -300, -140],
-        ['parapet', -46, 238, IN], ['parapet', 54, 238, IN], ['parapet', 154, 238, IN], ['parapet', 254, 238, IN], ['cart', 262, -172],
+        ['stonehouse', -300, 236, IN], ['cottage', -184, 244, IN], ['lamp', -118, 196], ['barrels', -214, 180], ['stall', -344, 104], ['well', -340, -10], ['crates', -306, -140],
+        ['parapet', -62, 226, IN], ['parapet', 38, 226, IN], ['parapet', 138, 226, IN], ['parapet', 238, 226, IN], ['cart', 266, -164],
       ],
-      far: [['town', 520, 142, 2.2], ['town', 624, 186, 2]],
+      far: [['town', 548, 128, 1.4]],
     },
   },
   wall: {
-    built: true, ramp: ['stone', 2, 3.6], h: 0.4, rough: 0.1,
+    built: true,
+    map: { ramps: ['straw'], tone: 4 },
     plants: { wall: { across: 'wallx', along: 'wally', corner: 'walltower' } },
     field: {
-      slabs: 38,
+      ramps: ['crag', 'scree'], tone: 3.8, slabs: 38,
       near: [
-        ['turret', -300, 236], ['battlement', -190, 238, IN], ['battlement', -70, 238, IN], ['battlement', 50, 238, IN], ['battlement', 170, 238, IN], ['battlement', 290, 238, IN],
-        ['brazier', -140, 200], ['brazier', -330, 70], ['shot', -20, 205], ['barrels', -340, -40], ['shot', 262, -170],
+        ['turret', -306, 224], ['battlement', -196, 226, IN], ['battlement', -76, 226, IN], ['battlement', 44, 226, IN], ['battlement', 164, 226, IN], ['battlement', 284, 226, IN],
+        ['brazier', -150, 188], ['brazier', -336, 60], ['shot', -30, 194], ['barrels', -344, -50], ['shot', 266, -160],
       ],
-      far: [['hill0', 480, 106, 4], ['town', 596, 172, 1.6]],
+      far: [['town', 560, 132, 1.2]],
+    },
+  },
+};
+/** Grounds that no tile has: under a roof, or within walls. `wall` is the far side of the room: its stone, `cloth` hung there, `window` glass. */
+export const INSIDE = {
+  /** The great hall of an enemy's castle. */
+  hall: {
+    field: {
+      ramps: ['scree', 'crag'], tone: 3.7, slabs: 34, wall: { stone: 'scree', cloth: 'crimson', window: 'pale' },
+      touch: ({ v, u, f1, b1 }, C) => { const d = Math.abs(v); return d < 46 ? (d > 41 ? C.dune[step(3.4 + (f1 - 0.5) * 2, 1, 5)] : carpet(u, v, f1, b1)) : undefined; },
+      near: [['brazier', -300, 150], ['brazier', -100, 164], ['brazier', 110, 164], ['brazier', -336, -110], ['brazier', 250, -176]],
+    },
+  },
+  /** The floor of a temple. */
+  sanctum: {
+    field: {
+      ramps: ['ash', 'crag'], tone: 4.7, slabs: 44, wall: { stone: 'ash', window: 'amber' },
+      touch({ u, v, f1, b1 }, C) { const d = Math.hypot(u, v * 1.02); return (d > 132 && d < 141) || (d > 60 && d < 64) ? C.dust[step(2.6 + (f1 - 0.5) * 2, 1, 5)] : d < 60 && Math.abs(Math.sin(Math.atan2(v, u) * 4)) * 60 > d + 4 ? C.murk[step(4 + (b1 - 0.5) * 3, 2, 6)] : undefined; },
+      near: [['columns', -330, 60], ['brazier', -170, 162], ['brazier', 60, 162], ['brazier', 262, -170]],
+    },
+  },
+  /** The court of a castle, under the sky. */
+  court: {
+    field: {
+      ramps: ['crag', 'scree'], tone: 3.8, slabs: 28, weeds: true, distance: 'peaks',
+      near: [['turret', -310, 222], ['battlement', -196, 226, IN], ['battlement', -76, 226, IN], ['turret', 40, 232], ['battlement', 150, 226, IN], ['battlement', 270, 226, IN], ['brazier', -150, 188], ['brazier', 100, 190], ['well', -338, 20], ['crates', -300, -140], ['barrels', 266, -164]],
     },
   },
 };

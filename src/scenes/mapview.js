@@ -1,5 +1,6 @@
 // The tilted land: camera, painted ground, what stands on it, light, and the small overview. Knows places only by what it is given.
 import { clampCamera, drawLand, getLand, getMarker, getStanding, getStandingPlan, lightAt, makeCamera, prepare, project, TILE, unproject } from '../art/index.js';
+import { townOf } from '../art/standing.js';
 import { DETAIL, drawFrame } from '../core/draw.js';
 import { outline, rect } from '../ui/paint.js';
 import { C } from '../ui/theme.js';
@@ -12,6 +13,7 @@ const PAST = { left: 30, right: 140, top: 130, bottom: 30 }; // pixels to scroll
 const PANEL = { x: 516, y: 122, side: 34, above: 34 }; // that panel, and the room a place needs beside and above its foot
 
 const landOf = new WeakMap();
+const towns = new Map(); // the picture of each open town, by its id
 /** A stage as the art wants it, with walls standing or broken. */
 export function artMap(content, map) {
   const def = content.maps[map.id];
@@ -25,6 +27,7 @@ export function artMap(content, map) {
     return id === 'wall' && map.wallsBroken ? 'waste' : id;
   };
   const road = (x, y) => def.overlay[y]?.[x] === '#';
+  for (const site of def.sites) towns.set(site.id, townOf(site, idAt));
   // Nothing may grow on roads and places. A hidden place leaves a clearing: that is the hint.
   const busy = (x, y) => road(x, y) || def.sites.some((site) => Math.abs(site.x - x) <= 1 && Math.abs(site.y - y) <= 1);
   known[key] = { id: `${def.id}:${key}`, width: def.width, height: def.height, idAt, road, busy, seed: def.width * 7 + def.height };
@@ -32,7 +35,7 @@ export function artMap(content, map) {
 }
 
 /** The picture for a place, the map's own choice first: a camp is where the player lands, a keep where the enemy sits. */
-export const siteLook = (site) => site.look ?? (site.type === 'base' ? (site.owner === 'player' ? 'camp' : 'keep') : site.type === 'temple' ? 'temple' : site.walled ? 'city' : 'town');
+export const siteLook = (site) => site.look ?? (site.type === 'base' ? (site.owner === 'player' ? 'camp' : 'keep') : site.type === 'temple' ? 'temple' : site.type === 'gate' ? 'stones' : site.walled ? 'city' : towns.get(site.id) ?? 'town');
 
 export function createMapView(app) {
   const { content, session } = app;
@@ -284,9 +287,11 @@ export function createMapView(app) {
       ...found.map(({ x, y }) => ({ id: 'chest', side: 'neutral', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE })),
     ].sort((a, b) => a.y - b.y);
     const lit = [];
+    const low = lowSun(hour);
     for (const { id, side, x, y, site } of things) {
       const p = project(camera, x, y);
       if (p.x < -70 || p.x > 710 || p.y < -6 || p.y > 440) continue;
+      if (low) longShadow(p, site ? 62 : 26, low);
       const { frame, scale } = standing(id, side, p.scale);
       drawFrame(ground, frame, p.x, p.y, { scale });
       if (site) lit.push({ id, side, p });
@@ -295,17 +300,59 @@ export function createMapView(app) {
     ground.fillStyle = lightAt(hour);
     ground.fillRect(0, 0, 640, 360);
     ground.globalCompositeOperation = 'source-over';
+    if (low) { // the last gold comes in from one side
+      const gold = ground.createLinearGradient(low > 0 ? 0 : 640, 0, low > 0 ? 560 : 80, 200);
+      gold.addColorStop(0, `rgba(120,66,12,${0.42 * Math.abs(low)})`);
+      gold.addColorStop(1, 'rgba(120,66,12,0)');
+      ground.globalCompositeOperation = 'lighter';
+      ground.fillStyle = gold;
+      ground.fillRect(0, 0, 640, 360);
+      ground.globalCompositeOperation = 'source-over';
+    }
     // Far land goes pale, as through a summer haze.
     const haze = ground.createLinearGradient(0, 0, 0, 96);
-    haze.addColorStop(0, night ? 'rgba(50,64,120,0.42)' : 'rgba(176,216,220,0.42)');
-    haze.addColorStop(1, 'rgba(176,216,220,0)');
+    haze.addColorStop(0, night ? 'rgba(46,44,104,0.5)' : 'rgba(150,164,160,0.36)');
+    haze.addColorStop(1, night ? 'rgba(46,44,104,0)' : 'rgba(150,164,160,0)');
     ground.fillStyle = haze;
     ground.fillRect(0, 0, 640, 96);
     if (!night) return;
+    ground.fillStyle = 'rgba(34,30,104,0.14)'; // the violet of the night, over everything but the lights
+    ground.fillRect(0, 0, 640, 360);
+    ground.globalCompositeOperation = 'lighter';
+    for (const [x, y, r] of land.glows ?? []) {
+      const p = project(camera, x, y);
+      if (p.x < -40 || p.x > 680 || p.y < -40 || p.y > 400) continue;
+      const light = ground.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * p.scale);
+      light.addColorStop(0, 'rgba(150,54,10,0.3)');
+      light.addColorStop(1, 'rgba(150,54,10,0)');
+      ground.fillStyle = light;
+      ground.fillRect(p.x - r * p.scale, p.y - r * p.scale, r * 2 * p.scale, r * 2 * p.scale);
+    }
+    ground.globalCompositeOperation = 'source-over';
     for (const { id, side, p } of lit) {
       const { frame, scale } = standing(id, side, p.scale, true);
       drawFrame(ground, frame, p.x, p.y, { scale });
     }
+  }
+
+  /** How low the sun stands: above 0 in the evening, below 0 in the morning, 0 by day and night. */
+  function lowSun(hour) {
+    const [evening, morning] = [1 - Math.abs(hour - 18) / 1.8, 1 - Math.abs(hour - 6.6) / 1.6];
+    return evening > 0 ? evening : morning > 0 ? -morning : 0;
+  }
+  function longShadow(p, length, low) {
+    const far = length * p.scale * Math.sign(low);
+    const dark = ground.createLinearGradient(p.x, 0, p.x + far, 0);
+    dark.addColorStop(0, `rgba(24,14,34,${0.46 * Math.abs(low)})`);
+    dark.addColorStop(1, 'rgba(24,14,34,0)');
+    ground.fillStyle = dark;
+    const half = length * 0.2 * p.scale;
+    ground.beginPath();
+    ground.moveTo(p.x, p.y - half);
+    ground.lineTo(p.x + far, p.y - half * 0.2);
+    ground.lineTo(p.x + far, p.y + half * 0.9);
+    ground.lineTo(p.x, p.y + half);
+    ground.fill();
   }
 
   /** Colours each tile by how quickly it is crossed. */

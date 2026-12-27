@@ -64,6 +64,12 @@ const R = {
   snow: '2e3a5c 5a6e94 8ea2be bccad6 e2e8e6 fdfdf4',
   rock: '16161f 2f2e3a 4c4a54 706c70 999388 c6bea6',
   ember: '1a0c10 3a1a1c 5c2c26 86443a b06a50 dc9c74',
+  hewn: '14121a 2b2830 47424a 6a635f 8f8675 b9ae90',
+  daub: '1d1513 46362b 6f5a45 97805f b89f78 d6c39b',
+  tile: '1a0c0e 3a1b1a 5c2b24 80402f 9f5a3e c08360',
+  shingle: '10131c 222936 38424f 53606a 75838a a0aba8',
+  thatch: '17130e 352b1c 57472b 7b683d 9d8953 c2b079',
+  gloom: '09080f 17151f 292631 403b47 5e5862 88808a',
   leaf: '0c1a1c 18332c 284c34 3f6a3a 648a48 98ad62',
 };
 export const RAMP_NAMES = Object.keys(R);
@@ -78,6 +84,35 @@ export const pack = (h, a = 255) => {
 };
 export const PACKED = [null, ...RAMP_NAMES.map((k) => RAMPS[k].map((c) => pack(c)))];
 export const INK = pack('0d0a14');
+
+/**
+ * The painted land has ramps of its own, eight steps each: darker, browner and quieter than what stands and walks on it, so
+ * that squads and places stay easy to see. 3 to 5 is the tone of flat ground by day.
+ */
+const L = {
+  turf: '11150f 1e2517 2d361d 404926 555b2f 6c6d3b 86834b a49c63',
+  straw: '1c1810 312a18 4a4022 63572d 7c6e39 958648 ac9d5d c6b87c',
+  moss: '0e1510 192319 263321 37452a 4a5633 60693e 797e4c 959660',
+  needle: '080d0d 0f1916 17271e 213525 2e462d 3e5735 536942 6e8057',
+  crag: '120f10 231d1c 362e2a 4d433a 685b4c 867661 a5947a c8b999',
+  scree: '100f17 1b1a25 2a2933 3c3941 524c4e 6b635f 877c70 a59a87',
+  drift: '262d45 3a4562 556380 74829c 97a3b3 b7c0c7 d3d8d6 eeece1',
+  dune: '2b1e14 47321f 664a2b 866539 a3804a bc9a61 d2b47d e6cf9f',
+  bog: '0f120f 1a1f17 282d1f 393c29 4d4c33 625e3f 79734f 938c65',
+  murk: '0a1416 101f21 182d2d 23403c 33554c 4a6b5c 678472 8ea18a',
+  ash: '15100f 261e1b 392e29 4e4139 665649 7e6d5c 978671 b1a18a',
+  cinder: '0d090b 1a1113 2a1a1a 3e2624 553630 6e4a3e 896351 a78369',
+  sea: '050c15 081622 0c2231 123142 1b4454 2c5c66 4a7a7d 7a9f9a',
+  lagoon: '0c2530 143641 1f4b54 2f6266 487b79 68948d 8fafa3 bacbb9',
+  dust: '261c15 41311f 5f4c2e 7e6b47 9b885e b5a276 cbb98f ded0ab',
+  planks: '150e0b 2a1c14 433022 5f4631 7b5f42 957957 ae946f c6af8b',
+  lava: '2a0a0c 5c1412 992a16 d0521c ee8a2c fbc04e ffe48c fffad0',
+  cloud: '27304e 3b4768 566588 788aa6 9fafc0 c2ccd1 dee1dc f6f2e6',
+  below: '16243c 1f3249 2b4356 3b5663 4e6a6e 647e78 7f9484 9dab94',
+};
+export const LAND_NAMES = Object.keys(L);
+/** Each ramp of the land as packed colours, by its place in LAND_NAMES. */
+export const LAND = LAND_NAMES.map((name) => Uint32Array.from(L[name].split(' '), (c) => pack(c)));
 
 /** What each side wears. A figure names `team`, `team2` and `trim`; the side decides the ramp. */
 export const SIDES = {

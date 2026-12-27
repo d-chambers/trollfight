@@ -8,7 +8,7 @@ import { warnOnce } from './warn.js';
 import { blit } from '../core/draw.js';
 
 export { TILE, makeCamera, project, unproject, clampCamera } from './land.js';
-export { chartPlace, fieldSpot, isLarge, lightAt } from './library.js';
+export { CHART_SPOTS, chartPlace, fieldSpot, isLarge, lightAt } from './library.js';
 
 const cache = new Map();
 const newCanvas = (w, h) => { if (typeof document === 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -54,9 +54,9 @@ export function initArt() {
 }
 const landKey = (map) => `land:${map.id}`;
 /** A stage as plain data, which can be sent to the painter: terrain ids and roads as rows of tiles. */
-const landJob = ({ width, height, idAt, road = () => false, seed = 1 }) => {
-  const ids = [], roads = []; for (let y = -2; y < height + 2; y++) for (let x = -2; x < width + 2; x++) { ids.push(idAt(x, y) ?? null); roads.push(!!road(x, y)); }
-  return { width, height, seed, ids, roads };
+const landJob = ({ width, height, idAt, road = () => false, busy = road, seed = 1 }) => {
+  const ids = [], roads = [], taken = []; for (let y = -2; y < height + 2; y++) for (let x = -2; x < width + 2; x++) { ids.push(idAt(x, y) ?? null); roads.push(!!road(x, y)); taken.push(!!busy(x, y)); }
+  return { width, height, seed, ids, roads, busy: taken };
 };
 function ask(key, job) {
   if (pictures.has(key)) return Promise.resolve(); const old = asked.get(key); if (old) return old.promise;
