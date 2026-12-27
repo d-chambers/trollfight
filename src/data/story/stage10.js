@@ -19,7 +19,7 @@ export const scenes = [
     [null, 'She looks at your sword, and then at you. "Would you get it for me?"'],
   ], [
     { id: 'yes', text: 'Yes. Where is the chapel?', effects: [flag('stage10_pim_met'), flag('stage10_pim_promised'), reputation(3)], lines: [
-      ['pim', 'In the south-west. The road goes toward it and then forgets. My name is Pim. I will wait right here. I am good at that.']] },
+      ['pim', 'In the south-west. The road goes towards it and then forgets. My name is Pim. I will wait right here. I am good at that.']] },
     { id: 'no', text: 'We have a war to fight.', effects: [flag('stage10_pim_met'), reputation(-10)], lines: [
       [null, 'She nods, as if she had expected nothing else. The whole market has heard you.']] },
   ]),

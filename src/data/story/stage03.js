@@ -15,7 +15,7 @@ export const scenes = [
     ['osmer', 'Two roads lead to his hall, and they meet at Midwick. Hold the market. The far shore of the gulf is for those of us with wings.'],
   ], { music: 'camp' }),
   talk('stage03_crowman_rumour', [
-    [null, '"You want to beat Brock? Then you want the crowman," says a woman selling eels. "Kestrin, his name is. He flew for the king. Fastest thing in the sky."'],
+    [null, '"You want to beat Brock? Then you want the wind rider," says a woman selling eels. "Kestrin, his name is. He flew for the king. Fastest thing in the sky."'],
     [null, '"He and Brock were like brothers. Then Brock took the Empress\'s coin, and Kestrin has not left Crowstairs since. That is across the gulf, on the rock. He drinks with the wind."'],
   ]),
   ask('stage03_kestrin', [
@@ -54,7 +54,7 @@ export const scenes = [
   ask('stage03_kestrin_plume', [
     ['kestrin', 'I told you to... Where did you get that?'],
     ['kestrin', 'That is Halvard\'s. He would have died before he let it go. And she had it. All this time she had it, and I would not listen.'],
-    ['kestrin', 'I want to look him in the eye, and ask him myself. Will you have a crowman who should have come down off this rock years ago?'],
+    ['kestrin', 'I want to look him in the eye, and ask him myself. Will you have an old wind rider who should have come down off this rock years ago?'],
   ], [
     { id: 'yes', text: 'Yes. Come with us.', effects: [{ type: 'flag', flag: 'stage03_kestrin_joined', value: true }, { type: 'squadJoins', squad: kestrinSquad }, { type: 'reputation', amount: 3 }],
       lines: [['kestrin', 'My flight is on its way to your camp. Take me to Halvard, {leader}. Do not start without me.']] },

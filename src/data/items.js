@@ -134,7 +134,7 @@ export const items = {
   paid_in_full: { id: 'paid_in_full', name: 'Olive Branch', text: 'An ordinary enemy squad that is offered it changes sides.', type: 'consumable', price: 50000, target: 'enemy', use: { type: 'winOver' } },
   hiring_fair: { id: 'hiring_fair', name: 'Hiring Notice', text: 'A stranger joins a squad with room. A fairy comes if a larger guest cannot fit.', type: 'consumable', price: 13100, target: 'squad', use: { type: 'join', small: 'fairy', of: [{ class: 'golem', weight: 3 }, { class: 'dragon', weight: 3 }, { class: 'fairy', weight: 6 }, { class: 'demon', weight: 8 }] } },
   tiger_claw: { id: 'tiger_claw', name: 'Striped Claw', text: 'A weretiger joins a squad with a spare place.', type: 'consumable', price: 3600, target: 'squad', use: { type: 'join', of: [{ class: 'weretiger', weight: 1 }] } },
-  peddler_flag: { id: 'peddler_flag', name: 'Peddler\'s Flag', text: 'A travelling trader stops for three hours.', type: 'consumable', price: 10, target: 'none', use: { type: 'trader' } },
+  peddler_flag: { id: 'peddler_flag', name: 'Pedlar\'s Flag', text: 'A travelling trader stops for three hours.', type: 'consumable', price: 10, target: 'none', use: { type: 'trader' } },
   // ---- for the story, and for collectors: they do nothing by themselves
   kings_cup: { id: 'kings_cup', name: 'The King\'s Cup', text: 'Plain silver, and never empty of light. Kings of Averne swore by it.', type: 'story', price: 10 },
   queens_bracelet: { id: 'queens_bracelet', name: 'The Queen\'s Bracelet', text: 'Warm, as if somebody had only now taken it off.', type: 'story', price: 10 },
