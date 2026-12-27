@@ -104,6 +104,9 @@ Not found in any source we could read. We choose, test, and change them if the o
 | Reputation for each town | Set so that the three thirds match the described behaviour |
 | Losing the base | The stage is lost, which most sources say |
 | Odds of wild encounters, experience amounts, starting armies | Set by testing |
+| Day and night bonus, strength of cards and healing, odds of statuses and recruiting | Current numbers, adjusted by testing |
+| Town income, clearing bonus, starting money, price of healing items | Set by testing |
+| Which listed cost is hiring, deploying or upkeep | The first is deployment, the second daily upkeep |
 | Which elemental giant is the dark one | Fire |
 | The order in which stages open | A guided start, open choices in the middle, a fixed end |
 

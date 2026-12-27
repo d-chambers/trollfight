@@ -1,6 +1,6 @@
 # Rules reference: 1993 real-time squad strategy
 
-This is a study of how the rules of "Ogre Battle: The March of the Black Queen" (SNES and PlayStation) work, in our own words. Our game is an original one: it uses its own name, characters, factions, classes' names and looks, levels, art, story, text and music. Class labels below only identify which rule is meant; rename them. Named characters, maps, dialogue, item lore and the opening questions are left out on purpose, and the original's full stat table is summarised as bands so that we author our own numbers.
+This is a study of how the rules of "Ogre Battle: The March of the Black Queen" (SNES and PlayStation) work, in our own words. Our game is an original one: it uses its own name, characters, factions, classes' names and looks, levels, art, story, text and music. Class labels below only identify which rule is meant; rename them. Named characters, maps, dialogue, item lore and the opening questions are left out on purpose, and so is any stage-by-stage content. Numbers are recorded as plain facts in our own layout.
 
 Marks: **[C]** confirmed (two sources, or an explicit data table or source code), **[S]** single source, **[U]** uncertain, conflicting or from memory. GameFAQs, StrategyWiki, the Fandom wiki and TV Tropes refused automated reading, so nothing here was checked against their pages; a few facts came from search extracts and are marked [S] or [U].
 
@@ -78,8 +78,8 @@ A widely repeated rule says a unit led by the Princess class gives every member 
 | Faerie | base | - | - | - | slap x2 | buff ally's attack x1 | low sky 1 | S | 100+70 |
 | Pixie | Faerie | 10 | 30-70 | - | slap x2 | buff ally x1 (other source x2) | low sky 1 | S | 400+170 |
 | Sylph | Pixie | 20 | 40-60 | - | slap x2 | holy, all x1 | low sky 1 | S | 700+250 |
-| Mermaid | base | - | - | - | stab x2 | ice, one x1 | water [U] | S | 900+130 |
-| Nixie | Mermaid | 11 | 50+ | 50+ | stab x2 | ice, all x1 | water [U] | S | 1150+210 |
+| Mermaid | base | - | - | - | stab x2 | ice, one x1 | water 2 | S | 900+130 |
+| Nixie | Mermaid | 11 | 50+ | 50+ | stab x2 | ice, all x1 | water 2 | S | 1150+210 |
 | Pumpkin | item or neutral | - | - | - | halve HP x1 | halve HP x1 | forest 2 | S | 100+20 |
 | Greater Pumpkin | Pumpkin + item | - | - | - | halve HP x2 | halve HP x2 | forest 2 | S | 100+50 |
 | Skeleton | base | - | - | - | slash x2 | slash x1 | plains 3 | S | 100+20 |
@@ -105,7 +105,7 @@ A widely repeated rule says a unit led by the Princess class gives every member 
 | Black dragon line, 2 tiers | Dragon | 7 / 15 | 0-35 | - | bite x2; then acid x2 | acid x2; then dark x2 | plains 7-8 | L | 300 (typo? [U]) to 1550 |
 | Zombie dragon | black tier 2 + item | - | - | - | acid x2 | dark x2 | swamp 8 | L | 900+250 |
 
-Giants: the two elemental branches need level 8 and level 10, one with ALI 0-40 and one with ALI 50-80. The two sources disagree on which giant is the low-alignment one, so choose freely. [U]
+Giants: the good branch needs level 10 and ALI 50-80 (starts at ALI 70, terrain snow 5); the evil one needs level 8 and ALI 0-40 (starts at 27, terrain mountain 5). RPGClassics calls the good one Fire; Almar gives the evil numbers to Fire. The numbers agree, only the names are swapped. [C for numbers, U for names]
 
 Undead have zero HP: no normal attack hurts them, and any holy attack, or healing magic turned on them, destroys them outright. [C]
 
@@ -117,9 +117,106 @@ Undead have zero HP: no normal attack hurts them, and any holy attack, or healin
 
 - Stats: HP, STR (physical attack and defence), AGI (accuracy, evasion, speed), INT (magic), CHA, ALI, LUK, plus six resistances: physical, fire, ice, lightning, dark, holy. [C]
 - Each class sets its own base and per-level gain for HP, STR, AGI and INT. [C] CHA, ALI and LUK do not grow by level. [S]
-- Bands read off the table [S]. HP: most humans start near 70-90. Gain per level: casters +2 to +3, archers and healers +3 to +5, fighters +5 to +6, beasts +6 to +11, golems only +2. Undead 0.
-- STR: about 35-45 and +1 for casters, 45-60 and +2 to +3 for fighters, 50-70 and +3 to +5 for beasts. AGI: large beasts 30-45, fliers and rogues 50-63 with +3 to +5. INT: casters 45-60 and +4, beasts 30-50 and +1 to +2.
 - Because growth depends on the current class, the order and timing of promotion shapes the final character. Resistances sit mostly between 20 and 60. ALI pushes the dark and holy resistances apart: good characters shrug off holy and fear dark, evil ones the reverse. [C]
+
+### Starting values and growth
+
+`a+b` is base value plus average gain per level. Resistances run physical, fire, ice, lightning, dark, holy. CHA, ALI and LUK are starting values. Source for this whole table: [RPGClassics class pages](https://shrines.rpgclassics.com/shrines/snes/ogrebattle/classes.shtml), an explicit data table, **[S]** except that Fighter, Amazon, Giant, Mermaid, Nixie, Greater Pumpkin and the evil giant branch match [Almar](https://almarsguides.com/retro/walkthroughs/snes/games/ogrebattle/misc/lists/classes-1-a-h/) **[C]** (evil giant: except its fire and ice resistances, below).
+
+| Class | HP | STR | AGI | INT | CHA | ALI | LUK | Resist P/F/I/L/D/H |
+|---|---|---|---|---|---|---|---|---|
+| Fighter | 77+5 | 45+2 | 47+2 | 40+1 | 46 | 50 | 45 | 44/36/40/34/40/40 |
+| Knight | 76+5 | 49+3 | 52+2 | 44+1 | 55 | 62 | 50 | 47/39/43/37/34/46 |
+| Paladin | 67+6 | 56+3 | 56+2 | 45+2 | 62 | 78 | 50 | 53/41/46/40/26/54 |
+| Wild Man | 71+6 | 52+3 | 53+2 | 41+1 | 54 | 41 | 54 | 48/43/38/36/46/34 |
+| Evil One | 74+6 | 58+3 | 57+2 | 42+2 | 58 | 23 | 62 | 54/46/40/39/55/25 |
+| Samurai | 86+5 | 50+3 | 54+2 | 51+2 | 56 | 61 | 47 | 46/32/37/34/39/51 |
+| Samurai Master | 96+5 | 55+3 | 59+2 | 54+2 | 64 | 79 | 54 | 52/34/35/37/21/69 |
+| Ninja | 76+4 | 46+3 | 50+3 | 50+2 | 47 | 38 | 48 | 45/50/44/43/43/37 |
+| Ninja Master | 77+5 | 51+3 | 52+4 | 55+3 | 56 | 22 | 56 | 47/52/46/45/68/2 |
+| Wizard | 86+2 | 37+1 | 51+1 | 45+4 | 50 | 45 | 50 | 20/32/32/37/45/35 |
+| Mage | 81+2 | 38+1 | 49+1 | 45+4 | 55 | 35 | 48 | 24/34/35/38/51/29 |
+| Sorcerer | 73+3 | 39+1 | 47+1 | 55+4 | 60 | 21 | 45 | 28/36/38/39/59/21 |
+| Lich | 88+2 | 35+1 | 46+2 | 59+4 | 62 | 9 | 42 | 100/100/100/100/100/10 |
+| Doll Mage | 78+3 | 40+1 | 54+2 | 53+3 | 52 | 53 | 47 | 28/44/39/27/37/43 |
+| Doll Master | 78+3 | 38+1 | 57+2 | 57+3 | 58 | 69 | 42 | 26/47/41/29/21/59 |
+| Beast Man | 85+5 | 51+3 | 47+2 | 38+1 | 50 | 45 | 43 | 44/28/31/35/46/34 |
+| Beast Master | 79+5 | 53+4 | 49+2 | 36+1 | 56 | 33 | 46 | 48/27/35/39/55/25 |
+| Dragoner | 83+4 | 48+3 | 51+2 | 49+2 | 55 | 50 | 58 | 43/26/54/40/40/40 |
+| Dragon Master | 85+3 | 52+3 | 53+3 | 51+2 | 63 | 50 | 65 | 45/22/58/47/40/40 |
+| Werewolf (night) | 79+6 | 53+3 | 54+3 | 44+1 | 31 | 38 | 49 | 71/72/77/78/92/11 |
+| Tiger Man | 77+6 | 59+4 | 58+3 | 45+1 | 28 | 36 | 52 | 74/76/71/75/94/14 |
+| Vampire (night) | 45+4 | 42+3 | 45+2 | 61+4 | 50 | 19 | 62 | 82/78/85/48/80/10 |
+| Vampire (day coffin) | 45+4 | 42+3 | 45+2 | 61+4 | 50 | 19 | 2 | 100 in all six |
+| Amazon | 83+4 | 42+2 | 50+3 | 52+2 | 46 | 50 | 48 | 38/32/36/43/38/42 |
+| Valkyrie | 81+4 | 45+2 | 52+3 | 54+3 | 53 | 54 | 52 | 42/34/44/52/32/48 |
+| Muse | 76+4 | 48+3 | 55+3 | 56+3 | 62 | 75 | 64 | 46/38/52/60/15/65 |
+| Witch | 80+3 | 38+1 | 49+2 | 58+4 | 53 | 47 | 67 | 25/30/28/31/48/50 |
+| Cleric | 87+4 | 41+2 | 54+1 | 52+3 | 57 | 65 | 49 | 24/23/21/25/25/55 |
+| Shaman | 83+4 | 43+2 | 57+2 | 58+4 | 64 | 76 | 53 | 28/27/25/27/18/62 |
+| Monk | 74+4 | 45+2 | 61+2 | 61+4 | 68 | 87 | 56 | 32/31/29/29/10/70 |
+| Princess | 70+2 | 37+1 | 48+2 | 57+4 | 72 | 81 | 63 | 27/21/22/25/20/65 |
+| Hawk Man | 87+5 | 45+2 | 55+3 | 52+1 | 40 | 50 | 42 | 39/36/40/44/40/40 |
+| Eagle Man | 86+6 | 49+2 | 60+4 | 58+2 | 60 | 66 | 56 | 42/39/43/80/34/56 |
+| Raven Man | 95+6 | 52+2 | 62+4 | 55+2 | 55 | 31 | 48 | 40/70/46/47/69/21 |
+| Angel | 70+4 | 40+2 | 43+2 | 50+3 | 50 | 65 | 50 | 27/39/40/37/35/55 |
+| Cherub | 71+4 | 45+2 | 46+2 | 55+4 | 60 | 76 | 54 | 31/42/44/41/24/66 |
+| Seraph | 76+4 | 49+2 | 49+3 | 60+4 | 70 | 87 | 57 | 35/45/48/45/17/77 |
+| Imp | 68+5 | 45+2 | 45+2 | 48+3 | 50 | 25 | 48 | 44/37/44/38/55/35 |
+| Demon | 69+6 | 49+3 | 48+3 | 53+3 | 60 | 15 | 52 | 47/40/49/44/65/25 |
+| Devil | 70+6 | 56+3 | 51+3 | 58+4 | 70 | 5 | 55 | 53/42/52/48/86/4 |
+| Faerie | 48+3 | 38+2 | 52+4 | 49+4 | 25 | 50 | 62 | 30/20/23/28/40/50 |
+| Pixie | 56+3 | 43+2 | 57+5 | 53+4 | 37 | 55 | 65 | 32/28/25/26/40/55 |
+| Sylph | 64+4 | 40+3 | 63+5 | 47+4 | 49 | 60 | 68 | 35/36/27/22/30/60 |
+| Mermaid | 93+5 | 49+2 | 52+2 | 51+3 | 53 | 57 | 44 | 29/26/52/21/43/48 |
+| Nixie | 85+5 | 51+3 | 55+3 | 57+4 | 57 | 74 | 41 | 34/31/60/23/47/62 |
+| Pumpkin | 98+3 | 45+2 | 45+2 | 31+1 | 0 | 45 | 72 | 33/11/37/34/5/38 |
+| Greater Pumpkin | 88+4 | 50+3 | 48+3 | 37+2 | 0 | 18 | 82 | 60/37/56/64/69/22 |
+| Skeleton | 0+0 | 43+3 | 42+2 | 32+1 | 0 | 0 | 55 | immune; holy destroys |
+| Wraith | 0+0 | 51+4 | 57+3 | 50+4 | 0 | 0 | 55 | immune; holy destroys |
+| Ghost | 0+0 | 35+2 | 57+3 | 50+4 | 0 | 0 | 48 | immune; holy destroys |
+| Phantom | 0+0 | 45+2 | 62+3 | 53+4 | 0 | 0 | 50 | immune; holy destroys |
+| Giant | 89+7 | 54+3 | 40+2 | 30+2 | 33 | 50 | 44 | 48/42/37/41/40/40 |
+| Giant, good branch | 94+8 | 57+4 | 38+3 | 37+2 | 38 | 70 | 48 | 52/80/15/54/35/60 |
+| Giant, evil branch | 75+8 | 59+4 | 49+3 | 36+2 | 36 | 27 | 47 | 57/5/80/37/54/32 |
+| Titan | 85+8 | 62+4 | 45+3 | 40+3 | 47 | 75 | 41 | 54/47/39/52/15/80 |
+| Golem | 45+2 | 56+4 | 31+1 | 30+2 | 20 | 50 | 39 | 69/38/63/61/55/43 |
+| Rock Golem | 53+2 | 60+4 | 32+1 | 30+2 | 30 | 55 | 40 | 43/33/48/53/55/5 |
+| Iron Golem | 67+2 | 63+4 | 33+2 | 30+2 | 48 | 73 | 45 | 82/41/81/72/63/90 |
+| Hellhound | 87+6 | 51+3 | 59+3 | 32+3 | 17 | 44 | 51 | 46/49/40/37/58/22 |
+| Cerberus | 83+7 | 56+4 | 62+4 | 48+4 | 23 | 30 | 53 | 51/52/40/36/65/15 |
+| Gryphon | 80+7 | 50+2 | 58+4 | 37+1 | 30 | 45 | 53 | 43/33/48/53/55/5 |
+| Cockatrice | 74+6 | 54+3 | 63+4 | 42+1 | 40 | 36 | 55 | 46/37/3/57/64/26 |
+| Wyrm | 92+8 | 58+4 | 47+3 | 31+1 | 30 | 42 | 47 | 45/47/39/38/48/32 |
+| Wyvern | 89+9 | 63+4 | 51+3 | 36+1 | 37 | 30 | 49 | 43/35/3/42/50/20 |
+| Octopus | 78+9 | 51+3 | 38+2 | 47+1 | 20 | 50 | 50 | 64/54/53/20/50/50 |
+| Kraken | 86+10 | 57+4 | 47+2 | 50+1 | 20 | 57 | 50 | 67/59/58/17/43/57 |
+| Dragon | 93+8 | 60+4 | 37+2 | 42+1 | 40 | 50 | 50 | 52/50/46/47/44/44 |
+| Red tier 1 | 91+9 | 62+4 | 40+2 | 44+2 | 50 | 50 | 50 | 54/58/44/60/44/44 |
+| Red tier 2 | 87+10 | 67+4 | 43+2 | 48+3 | 53 | 50 | 53 | 59/67/25/63/48/48 |
+| Red tier 3 | 80+11 | 61+5 | 47+3 | 44+4 | 57 | 50 | 56 | 62/86/11/67/51/51 |
+| Silver tier 1 | 95+9 | 64+4 | 38+2 | 46+2 | 52 | 71 | 50 | 53/28/58/64/37/66 |
+| Silver tier 2 | 90+10 | 69+4 | 41+3 | 50+3 | 62 | 77 | 51 | 57/23/69/66/27/71 |
+| Silver tier 3 | 83+11 | 63+5 | 45+3 | 46+4 | 67 | 82 | 53 | 61/11/88/69/17/76 |
+| Black tier 1 | 97+9 | 65+4 | 36+2 | 43+2 | 48 | 29 | 50 | 55/49/51/69/64/35 |
+| Black tier 2 | 86+10 | 70+4 | 39+3 | 47+3 | 51 | 23 | 48 | 59/53/54/76/69/30 |
+| Zombie dragon | 78+11 | 64+5 | 43+4 | 53+3 | 47 | 0 | 63 | 73/79/78/86/83/15 |
+
+Doubtful cells [U]: Rock Golem holy 5, Gryphon holy 5, Pumpkin dark 5, Wyvern and Cockatrice ice 3 look like dropped digits. Rock Golem and Gryphon print the same six resistances, so one may be a copying slip. Evil giant branch: Almar gives fire 80, ice 15, the reverse of RPGClassics. Bases are not values at level 1 of an advanced class: how base and level combine is not stated.
+
+Leaders and special classes, from [Almar](https://almarsguides.com/retro/walkthroughs/snes/games/ogrebattle/misc/lists/classes-2-h-r/) **[S]**. That page does not say which leader block belongs to which type; three attacks marks A as the sword type, and the rest is a guess (B dark or ice, C lightning, D ice or dark) [U].
+
+| Class | HP | STR | AGI | INT | CHA | ALI | LUK | Resist P/F/I/L/D/H | Actions front/back |
+|---|---|---|---|---|---|---|---|---|---|
+| Leader A | 77+7 | 49+4 | 50+2 | 43+2 | 50 | 50 | 50 | 47/40/44/35/40/40 | 3/1 |
+| Leader B | 95+6 | 39+2 | 57+2 | 58+4 | 50 | 45 | 50 | 28/40/46/39/45/35 | 2/1 |
+| Leader C | 78+6 | 43+3 | 56+2 | 54+3 | 50 | 65 | 50 | 35/32/30/47/25/55 | 2/1 |
+| Leader D | 76+8 | 50+3 | 55+3 | 52+2 | 50 | 45 | 50 | 45/28/56/52/40/40 | 2/1 |
+| Elite guest swordsman | 230+6 | 177+3 | 155+2 | 148+2 | 58 | 50 | 63 | 70/56/58/62/50/50 | 3/1 |
+| Boss, warrior type | 275 | 212 | 185 | 181 | 64 | 72 | 50 | 53/41/46/40/26/54 | 5/5 |
+| Boss, sovereign type | 287 | 146 | 184 | 247 | 69 | 45 | 63 | 35/40/38/41/58/40 | 5/5 |
+
+Hire and upkeep: the `first+second` cost in the class tables above. Which number is hiring, deployment or upkeep is not stated clearly [U]. The three dragon lines in full [S]: red 1100+150, 1350+200, 1700+250; silver 1400+160, 1650+230, 2000+250; black 300+150 (probably a typo for a four-digit number), 1550+210.
 
 ## 2. Battle
 
@@ -215,9 +312,38 @@ Source: [aus101/OgreBattle code](https://github.com/aus101/OgreBattle) [C, expli
 
 - Six cards are drawn from 22; each asks one question with three answers. Every answer gives 1 to 5 points to each of four leader types. The highest total decides the type; ties go to a fixed order. The original Super Famicom release uses other values for some cards.
 - The second and third highest totals influence the starting units.
-- A seventh bonus card shifts starting stats, each by a random amount from zero up to that card's limit (up to about 8).
+- A seventh bonus card shifts starting stats, each by a random amount from zero up to that card's limit. The PlayStation version also adds 1 to STR, AGI and INT of every unit leader. [S]
 - The four types are sword (x3 in front, self-damaging back strike), ice, lightning and dark, each with a one-use back-row spell on the whole enemy unit. Types differ in base stats. [C for the types, S for details]
 - Exact starting armies per type: not found. [U]
+
+Bonus-card limits, from [the code](https://github.com/aus101/OgreBattle/blob/main/ogrebattle/tarot/pojo/TarotBonusCardStats.java) [C]. Magician, Priestess and World rows were matched by name; the others assume the usual card order with Fool next to last [U].
+
+| Card | HP | STR | AGI | INT | CHA | ALI | LUK |
+|---|---|---|---|---|---|---|---|
+| Magician | -4 | -8 | -2 | 8 | 3 | -8 | 5 |
+| Priestess | 3 | -2 | 1 | -3 | 4 | 5 | -3 |
+| Empress | 5 | 2 | 3 | 4 | 7 | 3 | 7 |
+| Emperor | 7 | 5 | 4 | 2 | 7 | 4 | 3 |
+| Hierophant | 3 | -5 | -3 | 4 | 2 | -5 | -3 |
+| Lovers | 4 | 2 | -3 | -4 | 3 | 7 | 4 |
+| Chariot | 7 | 3 | 7 | -5 | 6 | 7 | -5 |
+| Strength | 4 | 7 | 3 | -7 | 2 | 3 | -7 |
+| Hermit | -4 | -2 | -3 | 7 | 5 | 7 | 2 |
+| Fortune | -4 | -5 | 7 | -2 | 4 | 6 | -1 |
+| Justice | 2 | 2 | 3 | 4 | 2 | 7 | 1 |
+| Hanged Man | -3 | -7 | -4 | 5 | 6 | 7 | -1 |
+| Death | -5 | -3 | -4 | -1 | 2 | -7 | 7 |
+| Temperance | 1 | 1 | 1 | -1 | 1 | -1 | -1 |
+| Devil | 3 | 7 | 1 | -5 | 4 | -7 | -2 |
+| Tower | -4 | 3 | -7 | 5 | 5 | -1 | -2 |
+| Star | 2 | 4 | 7 | 1 | 2 | 3 | 7 |
+| Moon | -3 | -2 | -4 | 5 | 2 | 6 | 7 |
+| Sun | 4 | 3 | -4 | 5 | 3 | 7 | 1 |
+| Judgment | -1 | -2 | -3 | -1 | 7 | 2 | -1 |
+| Fool | -4 | -3 | -2 | -4 | 3 | -3 | -2 |
+| World | -4 | 7 | -7 | 7 | 1 | -7 | -7 |
+
+Battle numbers for cards: healing is 50 HP each for the Priestess [C]; Death takes those below half HP [S]. No source gives damage for the attack cards.
 
 ## 6. Experience and levels
 
@@ -229,7 +355,10 @@ Sources: [RPGClassics items](https://shrines.rpgclassics.com/shrines/snes/ogreba
 
 - Income: a fixed sum per freed town each noon, differing by town, plus a large bonus for finishing a stage. [S] Spending: deployment, daily upkeep, items, revival. [C]
 - Shops are in towns. Healing items restore 50 or 100 HP to one character, or 100 to a unit. Permanent boosts exist for every stat. Others: level up, revive, send a unit home, warp to a freed town, jump to noon, reveal a hidden town or treasure. [C]
-- Known prices [S]: level up 13,600; reveal a town 36,000; reveal treasure 25,000. Small healing items cost a few hundred at most. [U]
+- Prices by function [S, RPGClassics]: raise one level 13,600; reveal a hidden town 36,000; reveal a treasure 25,000; break castle walls 100. Class-change items: undead 30,000; magic staff 16,800; dragon 20,000; vampire 62,000 (match to the item inferred [U]); tiger man 3,600. Trade treasures run from 8,400 to 417,900, most between 30,000 and 200,000. Quest items are priced at a token 10.
+- Prices of healing, revival, warp and stat-boost items, and the size of the boosts: not found. [U]
+- Weapons [S, [RPGClassics](https://shrines.rpgclassics.com/shrines/snes/ogrebattle/weapons.shtml)], as price and STR bonus: sword 300-248,000, +3 to +24; axe 12,300-37,300, +11 to +18; spear 4,200-34,500, +7 to +14; claw 720-4,680, +5 to +8; bow 660-1,780, +3 to +7; staff 500-1,200, about +4; hammer 8,800, +12; glaive 13,700, +12; mace 7,100, +2; whip 2,100, +6; dagger 150, +3. Some change INT by -16 to +14. Each has one of six elements.
+- Protection [S, [RPGClassics](https://shrines.rpgclassics.com/shrines/snes/ogrebattle/armor.shtml)]: body armour 450-32,000, physical +3 to +16; shield 1,200-67,000, physical +6 to +19; accessory 720-53,000, mostly one resistance +3 to +23. Many trade a bonus for a loss of 3 to 16 elsewhere.
 - Each character carries one piece of equipment, which adds stats, resistances and sometimes an element. [U on the limit]
 - Neutral encounters: moving units randomly meet wild creatures that fit the terrain. A quick button press at the start tries to recruit them, and it can fail. [C] Odds not found. [U]
 - Killing part of a unit sends it back to refill at a friendly town. [S]
@@ -263,3 +392,28 @@ Sources: [Almar controls](https://almarsguides.com/retro/walkthroughs/snes/games
 8. Every freed town gives a card: a small boost now and a powerful single use later.
 9. One big flier or beast sets how the whole unit moves, so transport is part of unit design.
 10. A nonlinear campaign with hidden towns, conditional recruits and endings that judge conduct, not just victory.
+
+## Numbers we need but could not find
+
+Each needs a best guess, shown to the owner as such.
+
+1. Damage formula for blows and for magic, and the random spread.
+2. Hit and dodge formula, critical hits, and what Luck adds.
+3. Size of the day and night bonus, and of terrain bonuses in battle.
+4. Damage of each attack card, and strength and duration of the defence, agility and sleep effects.
+5. Healing amount of the healer classes; damage taken by the self-damaging strikes; chances of stun, charm, petrify and recruit.
+6. How base stats and level combine, including after a class change.
+7. Experience per kill, per fight and per level, and whether losers and the dead get any. (100 per level is unverified.)
+8. Real seconds per game day, and lengths of day and night.
+9. Speed of each movement type on each terrain, and knock-back distance.
+10. HP and ALI recovered per hour in towns and temples.
+11. Income per town, clearing bonus, starting money.
+12. Which cost number is hiring, deployment and upkeep; three cost cells that look like typos (Doll Master, black dragon tier 1, and the vampire's day form at 1600+250).
+13. Prices of healing, revival, warp and stat items, and the size of the stat boosts.
+14. Reputation gained or lost per town, the ALI and CHA thresholds, the cost per slow day, and the starting value.
+15. Neutral encounter odds and which creatures appear on which terrain.
+16. Enemy spawn timing, unit count and level curve.
+17. Starting army for each leader type; which leader stat block is dark, ice or lightning.
+18. Point values of the opening answers were not copied; we write our own questions and points.
+19. Army size cap (96 or 100), Ninja and Princess requirements, and level required for the item-made golems.
+20. Whether losing the base ends the stage, and whether there are 10 or 13 endings.
