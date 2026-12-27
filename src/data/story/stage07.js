@@ -14,7 +14,7 @@ export const scenes = [
     ['aldous_fenn', 'There. You can see the citadel from here. I was on the south gate, the last time. I was twenty-six.',
       'There. You can see the citadel from here. I have drawn it from memory so often that I had begun to doubt it.'],
     ['osmer', 'General Casimir Dray has it now. He is young, he is honest, and he is the best sword in the Empire. I would rather you had met a worse man.'],
-    ['osmer', 'Walls on every side, and no way through. Go over them. Or find somebody who knows about walls. And, {leader}, it is a wide country. Do not leave the ferry empty.'],
+    ['osmer', 'There is one gate in that wall now, on the east side, as far from us as it could be. Walk round to it, or go over the top. Or find somebody who knows about walls. And, {leader}, it is a wide country. Do not leave the ferry empty.'],
   ], { music: 'camp' }),
   ask('stage07_garrick', [
     ['garrick_stroud', 'Did the Empire send you? No. The boots are wrong. Garrick Stroud. I had the king\'s guard, once.'],
@@ -52,7 +52,7 @@ export const scenes = [
     ['casimir_dray', 'Today you must get past me. I shall not hold back. You would take it as an insult.'],
   ], { music: 'boss' }),
   ask('stage07_casimir_offers', [
-    ['casimir_dray', 'You are not {leader}. You are soldiers who climbed a wall because somebody told you to. Those I do not like to kill.'],
+    ['casimir_dray', 'You are not {leader}. You are soldiers who came this far because somebody told you to. Those I do not like to kill.'],
     ['casimir_dray', 'Put down your swords, and come over to us. You will be fed, and paid, and nobody will lay a hand on you. You have my word, and it is good. What do you say?'],
   ], [
     { id: 'yes', text: 'We lay down our arms.', effects: [{ type: 'reputation', amount: -5 }, { type: 'squadSurrenders' }], lines: [
