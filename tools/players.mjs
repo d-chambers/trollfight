@@ -105,6 +105,7 @@ function command(session) {
   for (const { id, goods } of map.sites) if (goods?.includes('phoenix_ash') && !view.items.phoenix_ash && view.gold > 4000) session.issue({ type: 'buy', itemId: 'phoenix_ash', count: 2, siteId: id });
   const taken = new Set();
   // The leader stays at the base while others can do the work, and comes along when few are left, or at the end.
+  const guard = out.find(({ leaderId, on }) => leaderId !== view.leaderId && !on.leaderless);
   const isNeeded = wanted.length === 0 || out.length < 4 || map.noons >= map.deadline - 1;
   for (const squad of out) {
     const { on } = squad;
@@ -118,8 +119,11 @@ function command(session) {
       if (!inPlace && own.length > 0) go(own.reduce((best, site) => (near(site, on) < near(best, on) ? site : best)));
       continue;
     }
-    const threat = foes.filter((foe) => !foe.boss && near(foe, on) < 5).sort((a, b) => near(a, on) - near(b, on))[0];
+    const isGuard = squad === guard && base;
+    const threat = foes.filter((foe) => !foe.boss && near(foe, isGuard ? base : on) < 5).sort((a, b) => near(a, on) - near(b, on))[0];
     if (threat && !(isMain && health < 0.7)) { session.issue({ type: 'pursue', squadId: squad.id, targetId: threat.id }); continue; }
+    // The base is the one place that must not fall.
+    if (isGuard) { if (on.siteId !== base.id) go(base); continue; }
     if (on.state === 'moving' && !on.pursuing) { taken.add(`${on.path.at(-1).x} ${on.path.at(-1).y}`); continue; }
     if (isMain && !isNeeded) { if (base && on.siteId !== base.id) go(base); continue; }
     const place = wanted.filter(({ x, y }) => !taken.has(`${x} ${y}`)).sort((a, b) => near(a, on) - near(b, on))[0];

@@ -10,8 +10,8 @@ import { costOf, moveOf } from './squads.js';
 import { changeCharacter, changeGold, changeReputation, clockOf, emit, hoursNow, livingOf, membersOf, playerSquads, squadOf, unitOf } from './state.js';
 import { healUnit } from './units.js';
 
-// Ticks between looks at what moves too slowly to need one every tick. A squad covers at most 0.1 tiles in CHECK_EVERY.
-const CHECK_EVERY = 5;
+// Ticks between looks at what moves too slowly to need one every tick. A squad covers about 0.2 tiles in CHECK_EVERY.
+const CHECK_EVERY = 2;
 const FOLLOW_EVERY = 20;
 
 export function tickMap(content, game) {
@@ -19,7 +19,7 @@ export function tickMap(content, game) {
   const { ticksPerHour } = content.rules;
   map.tick++;
   if (map.tick % ticksPerHour === 0) strikeHour(content, game, true);
-  if (map.tick % (ticksPerHour / 6) === 0 && lookForWild(content, game)) return;
+  if (map.tick % Math.round(ticksPerHour / 6) === 0 && lookForWild(content, game)) return;
   // A squad may leave the map while another one moves.
   for (const squad of Object.values(map.deployed)) {
     if ((squad.path.length > 0 || squad.leaderless || squad.pursuing) && map.deployed[squad.id]) advance(content, game, squad);
@@ -245,7 +245,5 @@ export function checkEvents(content, game) {
     }
   }
   if (map.bossFallen && !map.revisit) return finishMap(content, game, 'boss_fallen');
-  // Without a base, only squads on the map can win it back.
-  const canFight = playerSquads(game).some(({ id }) => livingOf(game, game.squads[id]).length > 0);
-  if (!homeBase(content, game) && !canFight) finishMap(content, game, 'base_lost');
+  if (!homeBase(content, game)) finishMap(content, game, 'base_lost');
 }

@@ -100,7 +100,7 @@ function tell(game, events, names) {
     switch (event.type) {
       case 'mapStarted': say(`${content.maps[event.mapId].name}: ${content.maps[event.mapId].briefing}`); break;
       case 'mapWon': say(`*** VICTORY at ${content.maps[event.mapId].name}.`); break;
-      case 'mapLost': say(`*** DEFEAT: ${{ leader_fallen: 'the main leader has fallen', base_lost: 'the base is lost and nobody is left to win it back' }[event.reason] ?? event.reason}.`); break;
+      case 'mapLost': say(`*** DEFEAT: ${{ leader_fallen: 'the main leader has fallen', base_lost: 'your base was taken' }[event.reason] ?? event.reason}.`); break;
       case 'dawn': say(`Dawn of day ${event.day}.`); break;
       case 'dusk': say(`Dusk. Units with low alignment fight better at night, those with high alignment worse.`); break;
       case 'noon': say(`Noon: towns pay ${event.income}, squads cost ${event.upkeep}. Gold is now ${game.gold}.`); break;
@@ -1001,7 +1001,7 @@ function startNew(file) {
   return answer([
     `A new game: ${trial ? 'the trial battle' : 'the campaign'}, ${difficulty}, seed ${seed}, kept in ${file}.`,
     'You lead squads of up to five over a map in real time. Free towns for gold, cards and a good name; beat the enemy leader on his base to win.',
-    'You lose if your main leader falls. Time only runs when you say `wait`. More: help, docs/PLAYING.md.',
+    'You lose if your main leader falls or an enemy takes your base, so leave a guard. Time only runs when you say `wait`. More: help, docs/PLAYING.md.',
     '', ...overview(view),
   ], { seed, options, view });
 }
@@ -1375,7 +1375,7 @@ const HELP = () => [
   'How the game goes:',
   '- Time stands still between calls. Give every squad its order, then `wait event`. Stop, look, decide, repeat.',
   '- Squads that touch fight by themselves in up to a few rounds. More damage wins; the loser is driven back. You choose the tactic, cards, or to run.',
-  '- Win by beating the boss on the enemy base. Lose if your main leader falls, or if the base falls with nobody left on the map.',
+  '- Win by beating the boss on the enemy base. Lose if your main leader falls, or if an enemy takes your base: leave a guard there.',
   '- Noon: towns pay you, squads on the map cost you. After the deadline each noon costs reputation.',
   '- Standing in a place of yours heals: 4 an hour in towns, 8 in temples and at the base.',
 ];

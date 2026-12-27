@@ -393,3 +393,16 @@ test('13: two large creatures stand side by side in one row, but a small one can
   assert.deepEqual([0, 1, 2].map((col) => inTheWay(beast(0, 0), man(0, col))), [true, true, false]);
   assert.equal(inTheWay(beast(0, 0), man(1, 0)), false);
 });
+
+test('wild creatures do come out, whatever the length of an hour', () => {
+  const game = onTheMarch({ seed: 1 });
+  const { id } = mainSquad(game);
+  const ends = [{ x: 12.5, y: 19.5 }, { x: 15.5, y: 21.5 }];
+  game.map.nextSpawn = Infinity;
+  Object.assign(game.map.deployed[id], ends[0]);
+  for (let i = 0; i < 480 * content.rules.ticksPerHour && sim.activity(game) === 'march'; i++) {
+    if (game.map.deployed[id].state === 'idle') issue(game, { type: 'move', squadId: id, to: ends[i % 2] });
+    sim.step(content, game);
+  }
+  assert.equal(sim.activity(game), 'battle');
+});
