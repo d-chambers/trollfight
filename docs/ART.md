@@ -87,8 +87,8 @@ Content is data in `src/data/`, and its shapes are in `src/core/types.js`. A pic
 
 | New | Data | Picture | Also |
 | --- | --- | --- | --- |
-| Class | `classes.js`; name it in the `hires` or `from` of others, or nobody meets it | `PEOPLE` in `people.js`, `WHO` in `portraits.js` | a woman's version is `<id>_f` in both |
-| Named character | `characters.js`: `class`, `level`, `stats`; without `class` they only talk | `PEOPLE` and `WHO`, under the character's id; `role: 'boss'` in the figure of a commander | in talk they wear enemy colours until they join; `side: 'player'` or `'neutral'` changes that |
+| Class | `classes.js`; name it in the `hires` or `from` of others, or nobody meets it | `PEOPLE` in `people.js`, `RANKS` in `face/ranks.js` | a woman's version is `<id>_f` in both |
+| Named character | `characters.js`: `class`, `level`, `stats`; without `class` they only talk | `PEOPLE`, and `STORY` in `face/cast.js`, under the character's id; `role: 'boss'` in the figure of a commander | in talk they wear enemy colours until they join; `side: 'player'` or `'neutral'` changes that |
 | Beast | `classes.js`, with `size: 'L'` if it is large | `BEASTS` in `beasts.js`; a variant is one line, such as `hound({ ramp, belly, mane, breath, room })` | its portrait is a close-up of the figure: `room` is the colour behind it and must be given, `close` is `[scale, x, y]`. If its head is not where that of its `kin` is, small cells need a line in `HEADS` in `library.js` |
 | Item | `items.js` | the group in `icons.js` that fits, such as `WEAPONS`; shapes are in `shapes.js` | an item that changes a class is named in that class's `needs.item` |
 | Terrain | `terrain.js`, with a `char` no other terrain has | one record in `TERRAINS` in `terrains.js`, with `map` and `field`, which are described at the top of that file | `snowy: true` in `terrain.js` turns roads on it snowy |
@@ -101,7 +101,7 @@ Colours are the ramps in `palette.js`; `team`, `team2` and `trim` change with th
 
 ### A stage
 
-1. Copy `src/data/maps/stage01.js` to a new file, change `id`, and add it to the imports and to `maps` in `src/data/index.js`.
+1. Copy `src/data/maps/stage01.js` to a new file, change `id`, and add it to `src/data/maps/index.js`.
 2. Draw `terrain` with the letters from `terrain.js`, and `overlay` with `#` for roads; both are `height` rows of `width` letters. It needs one base for each side, one enemy with `boss: true`, and every place must be reachable on foot.
 3. Write its scenes in `src/data/story/scenes.js` and name them in `intro`, `outro` and `camp`; leave a field out if there is no scene. `background` is `title`, `title_empty`, `camp`, or a terrain with an optional time: `forest_night`. `mood` is `neutral`, `grim`, `alarmed`, `pale` or `glad`.
 4. Add its id to `unlocks` of the stage before it, and its place to `CHART_SPOTS` in `src/art/chart.js`, 34 or more from every other. Without a place it gets a spare one.
@@ -123,7 +123,7 @@ In the running game a missing picture does not stop anything: something else is 
 
 ## Files
 
-`solid.js` is the modeller; `rig.js` poses people; `wardrobe.js` dresses them; `people.js` and `beasts.js` hold the cast; `figures.js` puts them together. `face.js` carves faces for `portraits.js`. `terrains.js` says how each ground looks; `land.js`, `standing.js` and `markers.js` make the map, `strew.js` the small trees and stones stamped into the land, `fields.js` the battle grounds, `chart.js` the chart, `views.js` the pictures behind scenes and endings, `cards.js`, `icons.js`, `effects.js` and `title.js` the rest. `library.js` returns plain pixels and needs no canvas; the worker, tools and tests use it.
+`solid.js` is the modeller; `rig.js` poses people; `wardrobe.js` dresses them; `people.js` and `beasts.js` hold the cast; `figures.js` puts them together. `face/` models the portraits: `cast.js` the people of the story, `ranks.js` the classes and beasts, `head.js`, `hair.js`, `wear.js` and `pieces.js` what they are made of, `relief.js` and `paint.js` how it is lit and painted; `portraits.js` hands them out and paints the close-ups. `terrains.js` says how each ground looks; `land.js`, `standing.js` and `markers.js` make the map, `strew.js` the small trees and stones stamped into the land, `fields.js` the battle grounds, `chart.js` the chart, `views.js` the pictures behind scenes and endings, `cards.js`, `icons.js`, `effects.js` and `title.js` the rest. `library.js` returns plain pixels and needs no canvas; the worker, tools and tests use it.
 
 ## Looking at it
 
