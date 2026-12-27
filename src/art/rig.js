@@ -19,7 +19,20 @@ export const keyCount = (anim) => (ANIMS[anim].keys ? Math.max(...ANIMS[anim].ke
 
 /** Four heads tall. */
 export const MAN = { hip: 17, hipW: 2.5, torso: 11, sh: 5.3, neck: 2.6, head: 1, up: 6.2, fore: 6, thigh: 8.6, shin: 8.4, bulk: 1 };
-export const WOMAN = { hip: 16.8, hipW: 2.5, torso: 10, sh: 4.4, neck: 2.5, head: 0.95, up: 5.7, fore: 5.6, thigh: 8.5, shin: 8.3, bulk: 0.82, female: true };
+export const WOMAN = {
+  hip: 16.8,
+  hipW: 2.5,
+  torso: 10,
+  sh: 4.4,
+  neck: 2.5,
+  head: 0.95,
+  up: 5.7,
+  fore: 5.6,
+  thigh: 8.5,
+  shin: 8.3,
+  bulk: 0.82,
+  female: true,
+};
 
 // R and L are the hands, w the way the weapon points, wl the same for the left hand. grip puts the left hand on the shaft.
 const STYLES = {
@@ -131,7 +144,22 @@ const STYLES = {
     ],
   },
 };
-STYLES.dual = { idle: { ...STYLES.sword.idle, L: [6.5, -7.5, 5], wl: [0.05, 0.5, 0.86] }, attack: STYLES.sword.attack.map((p, i) => ({ ...p, wl: [[0, 0.6, 0.8], [0.2, 0.4, 0.9], [0.2, 0.3, 0.95], [0.4, 0.1, 0.5], [0.5, 0.2, -0.5], [0.5, 0.2, -0.5], [0.2, 0.5, 0.8], [0.05, 0.5, 0.86]][i] })) };
+STYLES.dual = {
+  idle: { ...STYLES.sword.idle, L: [6.5, -7.5, 5], wl: [0.05, 0.5, 0.86] },
+  attack: STYLES.sword.attack.map((p, i) => ({
+    ...p,
+    wl: [
+      [0, 0.6, 0.8],
+      [0.2, 0.4, 0.9],
+      [0.2, 0.3, 0.95],
+      [0.4, 0.1, 0.5],
+      [0.5, 0.2, -0.5],
+      [0.5, 0.2, -0.5],
+      [0.2, 0.5, 0.8],
+      [0.05, 0.5, 0.86],
+    ][i],
+  })),
+};
 
 const CAST = [
   { R: [-7.6, -6, 4], L: [5, -6, 5], w: [0, 1, 0.1], lean: 0.08, drop: 1 },
@@ -141,56 +169,218 @@ const CAST = [
   { R: [-8, -4.6, 3.4], L: [5.5, -6, 5], w: [-0.03, 1, 0.08], lean: 0.04, z: 0.6 },
 ];
 
-const REST = { anim: 'idle', key: 0, x: 0, z: 0, drop: 0, lean: 0, roll: 0, twist: 0, step: 0, head: [0, 0, 0], sway: 0, fall: 0, lift: 0, eyes: 1, w: [0, 1, 0], wl: [0, 1, 0] };
+const REST = {
+  anim: 'idle',
+  key: 0,
+  x: 0,
+  z: 0,
+  drop: 0,
+  lean: 0,
+  roll: 0,
+  twist: 0,
+  step: 0,
+  head: [0, 0, 0],
+  sway: 0,
+  fall: 0,
+  lift: 0,
+  eyes: 1,
+  w: [0, 1, 0],
+  wl: [0, 1, 0],
+};
 
-/** What a figure does in one drawing. */
-export function poseFor(style, anim, key) {
-  const st = STYLES[style] || STYLES.sword, idle = st.idle, base = { ...REST, ...idle, anim, key };
+/** What a figure does in one drawing. `hold` changes how this one stands at rest: { R, L, w, wl, grip, lean, head }. */
+export function poseFor(style, anim, key, hold) {
+  const st = STYLES[style] || STYLES.sword,
+    idle = hold ? { ...st.idle, ...hold } : st.idle,
+    base = { ...REST, ...idle, anim, key };
   if (anim === 'walk') {
-    const a = (key / 6) * Math.PI * 2, s = Math.sin(a), swing = (q, k) => q && [q[0], q[1], q[2] + k * s];
-    return { ...base, stride: a, lean: 0.07, twist: s * 0.12, R: swing(idle.R, 1.4), L: swing(idle.L, -1.4), drop: 0.7 * Math.abs(Math.cos(a)), sway: 1.2 + 0.4 * s };
+    const a = (key / 6) * Math.PI * 2,
+      s = Math.sin(a),
+      swing = (q, k) => q && [q[0], q[1], q[2] + k * s];
+    return {
+      ...base,
+      stride: a,
+      lean: 0.07,
+      twist: s * 0.12,
+      R: swing(idle.R, 1.4),
+      L: swing(idle.L, -1.4),
+      drop: 0.7 * Math.abs(Math.cos(a)),
+      sway: 1.2 + 0.4 * s,
+    };
   }
-  if (anim === 'attack') { const p = st.attack[key]; return { ...base, L: null, grip: 0, ...p, w: p.w || idle.w, L: p.L || (p.grip ? null : idle.L), grip: p.grip || 0, wl: p.wl || idle.wl, cry: key > 2 && key < 6, sway: [0.2, -0.6, -1, 2, 2.6, 1.4, -0.4, 0][key] }; }
-  if (anim === 'cast') return { ...base, grip: 0, ...CAST[key], w: style === 'sword' || style === 'great' || style === 'dual' ? CAST[key].w : style === 'spear' || style === 'staff' ? CAST[key].w : idle.w, wl: idle.wl, cry: key === 2 || key === 3, sway: [0, 0.8, 2, 2.4, 0.4][key] };
-  if (anim === 'hurt') return { ...base, grip: 0, R: [[-8, -3, 1], [-7.5, -5, 2], [-6.5, -7, 4]][key], L: [[7, -1, 6], [6.5, -4, 6], [6, -6, 5]][key], w: [[-0.6, 0.5, 0.5], [-0.4, 0.6, 0.6], idle.w][key], lean: [-0.34, -0.22, -0.06][key], z: [-3, -2.4, -0.6][key], drop: [1.4, 2, 0.8][key], twist: [-0.3, -0.2, 0][key], head: [[-0.3, 0.3, 0.1], [-0.2, 0.1, 0], [0, 0, 0]][key], eyes: key < 2 ? 0 : 1, cry: key < 1, sway: [2.4, 1.2, 0][key] };
+  if (anim === 'attack') {
+    const p = st.attack[key];
+    return {
+      ...base,
+      L: null,
+      grip: 0,
+      ...p,
+      w: p.w || idle.w,
+      L: p.L || (p.grip ? null : idle.L),
+      grip: p.grip || 0,
+      wl: p.wl || idle.wl,
+      cry: key > 2 && key < 6,
+      sway: [0.2, -0.6, -1, 2, 2.6, 1.4, -0.4, 0][key],
+    };
+  }
+  if (anim === 'cast')
+    return {
+      ...base,
+      grip: 0,
+      ...CAST[key],
+      w: style === 'sword' || style === 'great' || style === 'dual' ? CAST[key].w : style === 'spear' || style === 'staff' ? CAST[key].w : idle.w,
+      wl: idle.wl,
+      cry: key === 2 || key === 3,
+      sway: [0, 0.8, 2, 2.4, 0.4][key],
+    };
+  if (anim === 'hurt')
+    return {
+      ...base,
+      grip: 0,
+      R: [
+        [-8, -3, 1],
+        [-7.5, -5, 2],
+        [-6.5, -7, 4],
+      ][key],
+      L: [
+        [7, -1, 6],
+        [6.5, -4, 6],
+        [6, -6, 5],
+      ][key],
+      w: [[-0.6, 0.5, 0.5], [-0.4, 0.6, 0.6], idle.w][key],
+      lean: [-0.34, -0.22, -0.06][key],
+      z: [-3, -2.4, -0.6][key],
+      drop: [1.4, 2, 0.8][key],
+      twist: [-0.3, -0.2, 0][key],
+      head: [
+        [-0.3, 0.3, 0.1],
+        [-0.2, 0.1, 0],
+        [0, 0, 0],
+      ][key],
+      eyes: key < 2 ? 0 : 1,
+      cry: key < 1,
+      sway: [2.4, 1.2, 0][key],
+    };
   if (anim === 'dead') {
     // The knees go, the body turns and falls on its side, and lies there with one arm out.
     return [
-      { ...base, grip: 0, R: [-6, -8, 3], L: [3, -5, 5], w: [-0.6, 0.2, 0.8], lean: 0.3, drop: 5, head: [0, 0.4, 0.1], eyes: 0, cry: true, sway: 0.4 },
+      {
+        ...base,
+        grip: 0,
+        R: [-6, -8, 3],
+        L: [3, -5, 5],
+        w: [-0.6, 0.2, 0.8],
+        lean: 0.3,
+        drop: 5,
+        head: [0, 0.4, 0.1],
+        eyes: 0,
+        cry: true,
+        sway: 0.4,
+      },
       { ...base, grip: 0, R: [-7, -7, 3], L: [4, -6, 5], w: null, drop: 7.6, lean: 0.35, fall: 0.5, head: [0.2, 0.4, 0.2], eyes: 0, sway: -0.6 },
       { ...base, grip: 0, R: [-7, -1, 4], L: [5, -5, 6], w: null, drop: 1.4, lean: 0.06, fall: 1.18, head: [0.2, 0.1, 0.2], eyes: 0, lie: 0.6 },
-      { ...base, grip: 0, R: [-6, 5, 4], L: [5, -6, 6], w: null, drop: 0.6, lean: 0.04, fall: 1.5, head: [0.3, 0.1, 0.1], eyes: 0, lie: 1 },
+      { ...base, grip: 0, R: [-6, 5, 1], L: [9, -4, -1.5], w: null, drop: 0.6, lean: 0.04, fall: 1.5, head: [0.3, 0.1, 0.1], eyes: 0, lie: 1 },
     ][key];
   }
   const b = [0, 0.35, 0.7, 0.35][key];
-  return { ...base, breath: b, drop: base.drop + b * 0.6, R: [idle.R[0], idle.R[1] - b * 0.4, idle.R[2]], L: idle.L && [idle.L[0], idle.L[1] - b * 0.4, idle.L[2]], sway: [0, 0.25, 0.4, 0.2][key] };
+  return {
+    ...base,
+    breath: b,
+    drop: base.drop + b * 0.6,
+    R: [idle.R[0], idle.R[1] - b * 0.4, idle.R[2]],
+    L: idle.L && [idle.L[0], idle.L[1] - b * 0.4, idle.L[2]],
+    sway: [0, 0.25, 0.4, 0.2][key],
+  };
 }
 
 /** Two bones from a to b, bent toward `pole`. Returns the middle joint and where the end really is. */
 function bend(a, b, l1, l2, pole) {
-  const d = V.sub(b, a), full = V.len(d), len = Math.min(full, l1 + l2 - 0.05), dir = V.norm(d), k = (l1 * l1 - l2 * l2 + len * len) / (2 * len), h = Math.sqrt(Math.max(0, l1 * l1 - k * k));
+  const d = V.sub(b, a),
+    full = V.len(d),
+    len = Math.min(full, l1 + l2 - 0.05),
+    dir = V.norm(d),
+    k = (l1 * l1 - l2 * l2 + len * len) / (2 * len),
+    h = Math.sqrt(Math.max(0, l1 * l1 - k * k));
   const side = V.norm(V.sub(pole, V.mul(dir, V.dot(pole, dir))));
   return [V.add(V.add(a, V.mul(dir, k)), V.mul(side, h)), V.add(a, V.mul(dir, len))];
 }
-const spin = (p, lean, roll, twist) => { // chest frame to world: twist about y, then roll, then lean
-  let [x, y, z] = p; let c = Math.cos(twist), s = Math.sin(twist); [x, z] = [x * c + z * s, -x * s + z * c]; c = Math.cos(roll); s = Math.sin(roll); [x, y] = [x * c - y * s, x * s + y * c]; c = Math.cos(lean); s = Math.sin(lean); return [x, y * c - z * s, y * s + z * c];
+const spin = (p, lean, roll, twist) => {
+  // chest frame to world: twist about y, then roll, then lean
+  let [x, y, z] = p;
+  let c = Math.cos(twist),
+    s = Math.sin(twist);
+  [x, z] = [x * c + z * s, -x * s + z * c];
+  c = Math.cos(roll);
+  s = Math.sin(roll);
+  [x, y] = [x * c - y * s, x * s + y * c];
+  c = Math.cos(lean);
+  s = Math.sin(lean);
+  return [x, y * c - z * s, y * s + z * c];
 };
 
 /** Joint positions for a build and a pose. */
 export function solve(b, p) {
-  const chest = (q) => V.add(neck, spin(q, p.lean, p.roll, p.twist)), dir = (q) => spin(q, p.lean * 0.5, p.roll, p.twist);
-  const hips = [p.x, b.hip - p.drop + (p.lift || 0), p.z], up = spin([0, b.torso, 0], p.lean, p.roll, 0), neck = V.add(hips, up);
-  const hipTurn = p.twist * 0.35, hc = Math.cos(hipTurn), hs = Math.sin(hipTurn), hw = b.hipW;
-  const hR = V.add(hips, [-hw * hc, -0.4, hw * hs]), hL = V.add(hips, [hw * hc, -0.4, -hw * hs]);
-  const shR = chest([-b.sh, -0.6, 0]), shL = chest([b.sh, -0.6, 0]);
-  const R = chest(p.R), wd = p.w ? V.norm(dir(p.w)) : null, L = p.grip ? V.add(R, V.mul(wd, p.grip)) : chest(p.L || [6, -8, 4]);
-  const [eR, wR] = bend(shR, R, b.up, b.fore, spin([-0.7, -0.8, -0.75], 0, 0, p.twist)), [eL, wL] = bend(shL, L, b.up, b.fore, spin([0.7, -0.8, -0.75], 0, 0, p.twist));
+  const chest = (q) => V.add(neck, spin(q, p.lean, p.roll, p.twist)),
+    dir = (q) => spin(q, p.lean * 0.5, p.roll, p.twist);
+  const hips = [p.x, b.hip - p.drop + (p.lift || 0), p.z],
+    up = spin([0, b.torso, 0], p.lean, p.roll, 0),
+    neck = V.add(hips, up);
+  const hipTurn = p.twist * 0.35,
+    hc = Math.cos(hipTurn),
+    hs = Math.sin(hipTurn),
+    hw = b.hipW;
+  const hR = V.add(hips, [-hw * hc, -0.4, hw * hs]),
+    hL = V.add(hips, [hw * hc, -0.4, -hw * hs]);
+  const shR = chest([-b.sh, -0.6, 0]),
+    shL = chest([b.sh, -0.6, 0]);
+  const R = chest(p.R),
+    wd = p.w ? V.norm(dir(p.w)) : null,
+    L = p.grip ? V.add(R, V.mul(wd, p.grip)) : chest(p.L || [6, -8, 4]);
+  const [eR, wR] = bend(shR, R, b.up, b.fore, spin([-0.7, -0.8, -0.75], 0, 0, p.twist)),
+    [eL, wL] = bend(shL, L, b.up, b.fore, spin([0.7, -0.8, -0.75], 0, 0, p.twist));
   // Feet stay where they are put; a stride moves them in turn, a step sends the left one forward.
-  let fR = [-hw - 1.3 + p.x * 0.5, p.lift || 0, -1.8 + p.z * 0.35], fL = [hw + 1.1 + p.x * 0.5, p.lift || 0, 2 + p.z * 0.7 + p.step * 3.4];
-  if (p.stride !== undefined) { const foot = (a, s) => [s * (hw + 0.2), Math.max(0, Math.cos(a)) * 2.6 * (Math.sin(a) > -0.9 ? 1 : 0), Math.sin(a) * 4.6]; fR = foot(p.stride, -1); fL = foot(p.stride + Math.PI, 1); }
-  if (p.anim === 'dead') { fR = p.lie ? [-hw - 0.6, 0, -0.5] : [-hw - 1.4, 0, -5]; fL = p.lie ? [hw + 0.6, 1.6, 2.4] : [hw + 1.4, 0, 2.4]; }
-  const ankle = (f) => [f[0], f[1] + 1.4, f[2]], ahead = [0, 0.1, 1];
-  const [kR, aR] = bend(hR, ankle(fR), b.thigh, b.shin, [-0.3, 0.1, 1]), [kL, aL] = bend(hL, ankle(fL), b.thigh, b.shin, [0.35, 0.1, 1]);
+  let fR = [-hw - 1.3 + p.x * 0.5, p.lift || 0, -1.8 + p.z * 0.35],
+    fL = [hw + 1.1 + p.x * 0.5, p.lift || 0, 2 + p.z * 0.7 + p.step * 3.4];
+  if (p.stride !== undefined) {
+    const foot = (a, s) => [s * (hw + 0.2), Math.max(0, Math.cos(a)) * 2.6 * (Math.sin(a) > -0.9 ? 1 : 0), Math.sin(a) * 4.6];
+    fR = foot(p.stride, -1);
+    fL = foot(p.stride + Math.PI, 1);
+  }
+  if (p.anim === 'dead') {
+    fR = p.lie ? [-hw - 0.6, 0, -0.5] : [-hw - 1.4, 0, -5];
+    fL = p.lie ? [hw + 0.6, 1.6, 2.4] : [hw + 1.4, 0, 2.4];
+  }
+  const ankle = (f) => [f[0], f[1] + 1.4, f[2]],
+    ahead = [0, 0.1, 1];
+  const [kR, aR] = bend(hR, ankle(fR), b.thigh, b.shin, [-0.3, 0.1, 1]),
+    [kL, aL] = bend(hL, ankle(fL), b.thigh, b.shin, [0.35, 0.1, 1]);
   const head = V.add(neck, spin([0, b.neck + 4.1 * b.head, 0.7 + 0.8 * p.lean], p.lean * 0.6, p.roll + p.head[2], p.twist * 0.5));
-  return { b, p, hips, neck, shR, shL, eR, eL, hR: wR, hL: wL, w: wd, wl: V.norm(dir(p.wl || [0, 1, 0])), hipR: hR, hipL: hL, kR, kL, fR: aR, fL: aL, head, headYaw: p.twist * 0.5 + p.head[0], headPitch: p.lean * 0.5 + p.head[1], headRoll: p.roll + p.head[2], hipTurn, ahead, chest, dir };
+  return {
+    b,
+    p,
+    hips,
+    neck,
+    shR,
+    shL,
+    eR,
+    eL,
+    hR: wR,
+    hL: wL,
+    w: wd,
+    wl: V.norm(dir(p.wl || [0, 1, 0])),
+    hipR: hR,
+    hipL: hL,
+    kR,
+    kL,
+    fR: aR,
+    fL: aL,
+    head,
+    headYaw: p.twist * 0.5 + p.head[0],
+    headPitch: p.lean * 0.5 + p.head[1],
+    headRoll: p.roll + p.head[2],
+    hipTurn,
+    ahead,
+    chest,
+    dir,
+  };
 }
