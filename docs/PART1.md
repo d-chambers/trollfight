@@ -53,3 +53,29 @@ Same 640x360 layout at double detail, sharp. As close to the original as possibl
 - Portraits for every class and for the characters. Twenty-two card paintings. Icons for items, elements, statuses and orders.
 
 Keep the public functions of `src/art/index.js` working for unknown ids, and document every change in `docs/ART.md` section "Interface", which the screens job will build on.
+
+## Playing by AI (`tools/play.mjs`)
+
+An interface for AI players and testers, in two forms that use the same commands as the real game.
+
+**Without a screen:** `node tools/play.mjs <game file> <command> ...`. The game is kept in a file, so each call is one move and an AI can think between calls. Text by default, `--json` for programs.
+
+| Command | Does |
+| --- | --- |
+| `new [--seed n] [--difficulty normal] [--map trial] [--answers ...]` | Starts a game |
+| `look [squad, town, unit or enemy]` | What a player could see now: time, money, reputation, squads, towns, visible enemies, choices waiting |
+| `can` | Every order that is legal now, with an example of each |
+| `do <order>` | Gives an order; a refusal says why in words |
+| `wait [hours or "event"]` | Runs time until then, or until something needs a decision, and tells what happened |
+| `map` | The stage in letters, with a key |
+| `why` | The latest changes to money, reputation, alignment and charisma, with reasons |
+| `save, load, undo` | Copies and steps back, for trying a choice twice |
+| `report` | Result, time, losses and a replay file that reproduces the game |
+
+It shows only what a player may know. `--all` reveals hidden things for debugging and marks the report as such.
+
+**With the real screen:** the `?test=1` hook in `ARCHITECTURE.md` section 10, plus `tools/screen.mjs`, which opens the game, lists what can be clicked with its label, clicks it, steps time and saves a picture.
+
+`docs/PLAYING.md` tells a new AI how to play with both, in one page. Never part of the published game: the hook exists only with `?test=1`.
+
+Owner: the AI interface job, `tools/play.mjs`, `tools/screen.mjs`, `test/tools/`, `docs/PLAYING.md`. It starts when the rules have landed.
