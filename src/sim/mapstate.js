@@ -139,7 +139,8 @@ export function dig(content, game, spot, squadId) {
   emit(game, { type: 'dug', buriedId: spot.id, itemId, squadId });
 }
 
-const equipment = (content) => Object.values(content.items).filter(({ type }) => type === 'equipment').map(({ id }) => id);
+/** What can turn up by chance. Rare things come only from events. */
+const equipment = (content) => Object.values(content.items).filter(({ type, rare }) => type === 'equipment' && !rare).map(({ id }) => id);
 
 /** Whether the player can see a squad: near one of his own squads or places. */
 export function isVisible(content, game, squadId) {

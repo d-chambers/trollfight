@@ -91,10 +91,11 @@
  * @property {string} text
  * @property {'equipment'|'consumable'} type
  * @property {number} price             sold for half
- * @property {string} [kind]            equipment: sword spear axe staff bow necklace ring armour helmet glove shield
+ * @property {string} [kind]            equipment: sword spear axe staff bow necklace ring armour helmet glove shield bag
  * @property {Element} [element]        equipment that arms: its element goes into the wearer's blows
  * @property {{str?: number, int?: number}} [stats]
  * @property {Partial<Resist>} [resist]
+ * @property {true} [rare]              never found by chance
  * @property {'unit'|'squad'|'site'|'enemy'|'none'} [target]  consumables: which field `useItem` needs; site: squadId and siteId; enemy: targetId
  * @property {ItemUse} [use]
  */

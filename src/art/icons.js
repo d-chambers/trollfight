@@ -76,6 +76,29 @@ export const ICONS = {
   high_sky: wing('white'), low_sky: wing('raven'), plains: (s) => { for (let i = 0; i < 7; i++) { const x = (i - 3) * 3.6; s.part('grass').limb([x, -12, 0], 1.7, [x + (hash2(i, 1, 2) - 0.5) * 9, 6 + hash2(i, 2, 2) * 6, 0], 0.3); } }, forest: tree('leaf'), mountain: peak(false), snow: peak(true), swamp: (s) => { waves(1, 'olive')(s); s.push().move(0, -2, -2); s.part('leaf').limb([-4, -8, 0], 1, [-5, 8, 0], 1).limb([4, -8, 0], 1, [5, 5, 0], 1); s.part('umber').limb([-5, 7, 0], 2.3, [-5.4, 13, 0], 2).limb([5, 4, 0], 2.3, [5.4, 10, 0], 2); s.pop(); }, shallows: waves(2, 'teal'), deep_sea: waves(3), slow: (s) => { s.part('umber').ball(2, 0, 0, 9.6, 9.6, 6, 20); s.part('cream', { line: false }).tube(Array.from({ length: 16 }, (_, i) => { const a = i * 0.7; return [2 + sin(a) * (8 - i * 0.48), cos(a) * (8 - i * 0.48), 6, 0.8]; }), { seg: 5 }); s.part('tawny').limb([-11, -9, 0], 3, [12, -10, 0], 2.4).limb([-11, -9, 0], 3, [-12, 1, 0], 2.2); },
   town: house('ember'), temple: (s) => { s.part('marble').plate([[-13, 4], [13, 4], [0, 13]], { thick: 6 }); for (const x of [-10, -3.4, 3.4, 10]) s.part('marble').limb([x, 3, 0], 1.7, [x, -10, 0], 1.7); s.part('marble').plate([[-13, -14], [13, -14], [13, -10], [-13, -10]], { thick: 8 }); }, base: (s) => { s.part('stone').loft([{ y: 6, rx: 8 }, { y: -13, rx: 10 }], { seg: 12, flat: true }); for (let i = 0; i < 5; i++) s.part('stone').limb([-8 + i * 4, 6, 4], 1.6, [-8 + i * 4, 10, 4], 1.6); s.part('ink', { line: false, bias: -0.3 }).ball(0, -8, 9, 3, 6, 2); s.push().move(4, 14, 0).size(0.5); flag('team')(s); s.pop(); }, camp: (s) => { s.push().rot('y', 0.4); s.part('cream').loft([{ y: 13, rx: 0.3 }, { y: -12, rx: 14, rz: 11 }], { seg: 6, flat: true }); s.part('ink', { line: false, bias: -0.3 }).fan([[0, 5, 6], [-4, -12, 12], [4, -12, 12]]); s.pop(); },
 };
+// The rest of the equipment: one shape for each kind, coloured by its element.
+const TINTS = { physical: 'steel', fire: 'fire', ice: 'frost', lightning: 'storm', dark: 'violet', holy: 'light' };
+const bugle = (ramp) => (s) => { s.part(ramp, M).tube([[-12, 6, 0, 1.6], [-4, 2, 0, 1.9], [4, -1, 0, 2.6], [9, -3, 0, 4.6], [12, -4, 0, 7]], { seg: 14 }); s.part('crimson').plate([[-5, 0], [3, -3], [2, -13], [-1, -10], [-4, -12]], { thick: 0.8 }); };
+const SHAPES = {
+  sword: (ramp) => sword(ramp, 'gold', 'azure'), spear: (ramp) => spear(ramp), axe: (ramp) => axe(ramp, true), staff: (ramp) => staff((s) => orb(s, ramp, 0, 13, 0, 5)), bow, bag: () => bugle('gold'),
+  necklace: (ramp) => amulet(ramp), ring: (ramp) => ring('gold', ramp), armour: (ramp) => coat(ramp, { metal: true }), helmet: (ramp) => helm(ramp, 'gold'), glove, shield: (ramp) => shield(ramp, null, 'gold'),
+};
+const TINTED = {
+  sword: { physical: 'whisper_edge needle_sword conquerors_sword crown_sword giants_bane', dark: 'long_regret moonless_blade west_wind hoarders_tooth snapped_hexblade grudgeblade tomb_sword', holy: 'harbour_light skykey river_claw shrine_sword hill_splitter', fire: 'twin_ember red_governor', ice: 'frost_sickle greenglass_sword east_wind glacier_sword', lightning: 'night_thunder south_wind oathkeeper' },
+  spear: { physical: 'bridge_glaive', ice: 'winter_lance' },
+  axe: { fire: 'north_wind', holy: 'rune_axe' },
+  staff: { physical: 'war_fan', lightning: 'storm_whip', holy: 'pilgrims_rod ripple_rod' },
+  necklace: { physical: 'elder_seal', fire: 'kiln_bell hydra_fang', ice: 'icicle_bell white_tiger_fang snow_globe', lightning: 'storm_bell storm_globe', holy: 'mistletoe_sprig archangels_feather' },
+  ring: { physical: 'word_ring', fire: 'firedrake_ring', dark: 'brand_ring fallen_star_ring', holy: 'ring_of_shelter' },
+  bag: { physical: 'war_bugle' },
+  armour: { physical: 'laced_armour earth_mail', dark: 'pitch_armour reapers_cloak', holy: 'saints_habit vow_vestment' },
+  helmet: { physical: 'silver_tiara mystic_veil overlords_crown', fire: 'ember_band', ice: 'frost_scarf', lightning: 'thunder_helm', dark: 'devil_mask', holy: 'halo_crown' },
+  shield: { physical: 'stubborn_shield giants_door', fire: 'furnace_shield', ice: 'icebound_shield' },
+};
+for (const [kind, byElement] of Object.entries(TINTED)) {
+  for (const [element, ids] of Object.entries(byElement)) for (const id of ids.split(' ')) ICONS[id] = SHAPES[kind](TINTS[element]);
+}
+ICONS.bag = bugle('gold');
 /** Other names for the same drawing. */
 const ALIAS = { armor: 'armour', accessory: 'ring', equipment: 'sword', frost: 'ice', storm: 'lightning', light: 'holy', health: 'hp', luck: 'luk', potion: 'consumable', money: 'gold', goth: 'gold', war: 'army', tarot: 'cards', site_town: 'town', settings: 'options', castle: 'base', village: 'town', poison: 'dead', bat: 'low_sky', clock: 'time', status: 'stun', fight: 'attack' };
 /** Words inside an unknown id that tell what it is. */

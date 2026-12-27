@@ -66,7 +66,7 @@ Six cards ask one question each. Every answer gives 1 to 5 points to each of the
 
 ## 9. Things
 
-One piece of equipment each. Swords, spears, axes, staves, bows, necklaces, rings and bags confer their element on blows, reckless strikes and arrows; armour, helmets, gloves and shields do not. Spells and other special attacks keep their own elements. Consumables are used with `useItem`; `target` says which field it needs. 63 kinds fit in the bag, and things sell for half. Prices and effects are the original's; so far about a third of its equipment is in, and the rest comes with later stages. The travelling trader stays three hours.
+One piece of equipment each. Swords, spears, axes, staves, bows, necklaces, rings and bags confer their element on blows, reckless strikes and arrows; armour, helmets, gloves and shields do not. Spells and other special attacks keep their own elements. Consumables are used with `useItem`; `target` says which field it needs. 63 kinds fit in the bag, and things sell for half. Prices and effects are the original's; all 100 pieces of equipment are in. Seven are `rare`: they come only from events, never from chance finds. The travelling trader stays three hours.
 
 Hiring Notice and Striped Claw require a selected squad with room, in camp or on the map, and place the recruit in its formation at the main leader's level minus two (minimum one). Hiring Notice keeps the original chances: Golem or Dragon together 30%, Fairy 30%, Demon 40%; if the large recruit cannot fit, a Fairy takes its place. Full squads refuse without consuming the item or rolling. Glass Squash grants Squash Head hiring only while its recipient is a Witch; the permission resumes on returning to that class.
 
