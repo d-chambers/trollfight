@@ -29,7 +29,7 @@ Every class of the original, with the same requirements, attacks, action counts,
 | Changed | Werewolf, Weretiger, Vampire |
 | Winged | Hawkman, Eagleman, Crowman; Angel, Cherub, Seraph; Imp, Demon, Devil; Fairy, Pixie, Sylph |
 | Sea | Mermaid, Nixie; Octopus, Kraken |
-| Undead and odd | Skeleton, Wraith, Ghost, Phantom; Lanternhead, Great Lanternhead |
+| Undead and odd | Skeleton, Wraith, Ghost, Phantom; Squash Head, Great Squash Head |
 | Large | Giant, Fire Giant, Ice Giant, Titan; Golem, Rock Golem, Iron Golem; Hellhound, Cerberus; Griffin, Cockatrice; Wyrm, Wyvern |
 | Dragons | Dragon; three red tiers, three silver tiers, two black tiers, Zombie Dragon |
 | Unique | The leader in four types, elite swords, bosses |
