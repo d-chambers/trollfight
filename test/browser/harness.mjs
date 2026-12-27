@@ -1,6 +1,9 @@
-// Opens the real game in Chromium for browser tests and playtest agents.
-import { chromium } from 'playwright';
+// Opens the real game in a browser for browser tests and playtest agents.
+import playwright from 'playwright';
 import { serve } from '../../tools/serve.js';
+
+/** `BROWSER=firefox` or `BROWSER=webkit` runs the same tests in the engine of Firefox or Safari. */
+const engine = playwright[process.env.BROWSER ?? 'chromium'];
 
 /**
  * @param {{query?: string, viewport?: {width: number, height: number}, profile?: string}} [options]
@@ -14,9 +17,9 @@ export async function openGame({ query = '', viewport = { width: 1280, height: 7
   try {
     // A context of its own, so that a test can open a second tab beside this one.
     let context;
-    if (profile) browser = context = await chromium.launchPersistentContext(profile, { viewport });
+    if (profile) browser = context = await engine.launchPersistentContext(profile, { viewport });
     else {
-      browser = await chromium.launch();
+      browser = await engine.launch();
       context = await browser.newContext({ viewport });
     }
     const page = await context.newPage();
