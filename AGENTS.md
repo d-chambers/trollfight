@@ -2,7 +2,7 @@
 
 An original real-time strategy RPG using the mechanics of the Ogre Battle family. Plain JavaScript ES modules and Canvas, no runtime dependencies, desktop with a mouse.
 
-Read `docs/VISION.md` first. It is the PM's brief and wins over other docs. `docs/ARCHITECTURE.md` owns module boundaries and data shapes.
+Read `docs/DECISIONS.md` and `docs/PART1.md` first. They win over other docs. `docs/ARCHITECTURE.md` owns module boundaries and data shapes.
 
 ## Rules
 
