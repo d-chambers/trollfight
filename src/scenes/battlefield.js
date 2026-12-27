@@ -29,7 +29,7 @@ export function createField(app, input, fighters, time = 'day') {
   const units = {};
   const spotOf = (unit) => {
     const mates = input[unit.side].units.filter(({ id }) => id !== unit.id).map(({ id, class: kind }) => ({ row: units[id]?.row ?? fighters[id].row, col: units[id]?.col ?? fighters[id].col, large: content.classes[kind].size === 'L' }));
-    return fieldSpot(unit.owner, unit.row, standsAt(unit, mates));
+    return fieldSpot(unit.owner, unit.row, standsAt(unit, mates), false, unit.large || mates.some(({ large }) => large));
   };
   for (const side of ['left', 'right']) {
     for (const unit of input[side].units) {
@@ -319,9 +319,12 @@ export function createField(app, input, fighters, time = 'day') {
         const frame = frozen && unit.anim === 'idle' ? 0 : loop ? n % frames : Math.min(frames - 1, n);
         const picture = getSprite(unit.look, { side: unit.palette, facing: unit.side === 'left' ? 'back' : 'front', anim: unit.anim, frame, time });
         const shaken = unit.struck > 0.2 ? Math.sin(unit.struck * 40) * 2 : 0;
+        // Whoever stands behind a comrade, one of them a large beast, is a little darker, so that the two stay two
+        const covered = all.some((other) => other !== unit && other.side === unit.side && (other.large || unit.large) && at(other).y > y && at(other).y - y < 70 && Math.abs(at(other).x - x) < 80);
         ctx.save();
         if (unit.statuses.includes('petrify')) ctx.filter = 'grayscale(1) brightness(0.85)';
         else if (unit.struck > 0.55) ctx.filter = 'brightness(1.9)';
+        else if (covered) ctx.filter = 'brightness(0.84)';
         drawFrame(ctx, picture, x + shaken, y, { alpha: unit.shade });
         ctx.restore();
       }

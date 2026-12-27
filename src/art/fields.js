@@ -18,10 +18,11 @@ export const TIMES = ['day', 'dusk', 'night'];
 const spot = (u, v) => ({ x: MID[0] + S * u + C * v, y: MID[1] + (C * u - S * v) * P });
 /**
  * Where a unit stands: `row` 0 front, 1 back; `col` 0 to 2 as the side itself sees them, left to right; a large unit takes
- * the middle of `col` and `col` + 1.
+ * the middle of `col` and `col` + 1. A side with large units needs `room`: its rows and places lie further apart, or two beasts
+ * would grow into one.
  */
-export function fieldSpot(side, row, col, large = false) {
-  const own = side === 'player', c = col + (large ? 0.5 : 0) - 1, u = 78 + row * 84, p = spot(own ? u : -u, c * 74 * (own ? 1 : -1));
+export function fieldSpot(side, row, col, large = false, room = large) {
+  const own = side === 'player', c = col + (large ? 0.5 : 0) - 1, u = room ? 86 + row * 112 : 78 + row * 84, p = spot(own ? u : -u, c * (room ? 88 : 74) * (own ? 1 : -1));
   return { x: Math.round(p.x), y: Math.round(p.y) };
 }
 

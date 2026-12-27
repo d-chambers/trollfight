@@ -40,6 +40,14 @@ test('ten places to stand, apart from each other and on the screen', () => {
   const all = []; for (const side of ['player', 'enemy']) for (const row of [0, 1]) for (const col of [0, 1, 2]) all.push(lib.fieldSpot(side, row, col)); assert.equal(all.length, 12);
   for (const a of all) { assert.ok(a.x > 30 && a.x < 610 && a.y > 50 && a.y < 345); for (const b of all) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 24); }
 });
+test('beasts stand further apart than people, and clear of the readouts', () => {
+  const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), places = [-0.3, 0.5, 1.5, 2.3]; // as standsAt in ui/rows.js gives them
+  for (const side of ['player', 'enemy']) {
+    const spot = (row, at) => lib.fieldSpot(side, row, at, false, true);
+    assert.ok(far(spot(0, 0.5), spot(1, 0.5)) > far(lib.fieldSpot(side, 0, 0), lib.fieldSpot(side, 1, 0)) + 15);
+    for (const row of [0, 1]) for (const at of places) { const { x, y } = spot(row, at); assert.ok(x > 60 && x < 580 && y > 90 && y < 320, `${side} ${row} ${at}: ${x} ${y}`); assert.ok(x < 418 - 40 || y > 124 + 72 || side === 'enemy'); assert.ok(x > 222 + 40 || y < 236 || side === 'player'); }
+  }
+});
 test('daylight is white at noon and dim blue at midnight', () => { assert.equal(lib.lightAt(12), 'rgb(255,255,255)'); const [r, , b] = lib.lightAt(0).match(/\d+/g).map(Number); assert.ok(b > r); assert.equal(lib.lightAt(24), lib.lightAt(0)); });
 test('a land painted in bands is the same land', () => {
   for (const map of [GROUNDS, SKY]) {
