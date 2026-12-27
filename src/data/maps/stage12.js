@@ -140,7 +140,7 @@ export const stage12 = {
       text: 'A ring of black stones among the rocks. They are warm to the hand, and there is ash on them, though nothing here has burned.',
       textAfter: 'The ring stands open. Warm air blows out of it, and now and then a spark.' },
     { id: 'crows_watch', name: 'Crow\'s Watch', type: 'base', x: 4, y: 18, owner: 'enemy', population: 20593, morale: 15, favour: 68, walled: true,
-      text: 'It is very quiet up here now. We found eleven beds, and none of them had been slept in for months. What did they do at night?',
+      text: 'It is very quiet up here now. We found thirty beds, and none of them had been slept in for months. What did they do at night?',
       textAfter: 'We keep pigeons in Skarn\'s tower. They are bad at secrets.' },
   ],
   buried: [

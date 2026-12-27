@@ -195,6 +195,10 @@ export const stage24 = {
   ],
   events: [
     { id: 'near_shut', once: true, when: { type: 'squadNear', siteId: 'true_corvane', radius: 4.5 }, effects: [{ type: 'message', text: 'The snow here has not been walked on for years. The horses will not go near.' }] },
+    { id: 'near_widows_market', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'widows_market', radius: 5 }, { type: 'not', of: { type: 'siteFound', siteId: 'widows_market' } }] }, effects: [{ type: 'message', text: 'A handcart has left its track in the snow, and one old boot.' }] },
+    { id: 'near_frost_lantern', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'frost_lantern', radius: 5 }, { type: 'not', of: { type: 'siteFound', siteId: 'frost_lantern' } }] }, effects: [{ type: 'message', text: 'A lantern hangs on a pole, far out in the snow, where nobody lives.' }] },
+    { id: 'near_the_penance', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'the_penance', radius: 5 }, { type: 'not', of: { type: 'siteFound', siteId: 'the_penance' } }] }, effects: [{ type: 'message', text: 'Bare footprints in the snow, a whole procession of them, going away from the capital.' }] },
+    { id: 'near_sword_and_vow', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'sword_and_vow', radius: 4 }, { type: 'not', of: { type: 'siteFound', siteId: 'sword_and_vow' } }] }, effects: [{ type: 'message', text: 'There is a banner above the trees, and it is not the raven.' }] },
   ],
   goals: [{ text: 'Defeat Ysolde, the Raven Empress', when: { type: 'bossFallen' } }],
   intro: 'stage24_intro',

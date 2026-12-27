@@ -39,7 +39,7 @@ export const scenes = [
     ['osmer', 'Let us go up, {leader}. I should like to see a cow.'],
   ], { music: 'victory' }),
   talk('underhall_ark', [
-    [null, 'The monks lead you down eleven stairs. At the bottom there is an ark of black wood, bound in seventy-two chains, and something is knocking in it, politely.'],
+    [null, 'The monks lead you down seven stairs. At the bottom there is an ark of black wood, bound in seventy-two chains, and something is knocking in it, politely.'],
     [null, '"They were caught in it by a king who was too clever," they say. "Open it once, and they will do as they are told, for as long as you can count. We should be so happy not to have to hear it any more."'],
   ]),
   ask('underhall_thief', [

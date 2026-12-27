@@ -25,7 +25,7 @@ const slag = [
   curse,
 ];
 const shrine = [when(pact, [once('underhall_grave', give('grave_staff'), give('grave_ring'), give('blood_charter'), gain(-5), talk('underhall_grave'))]), curse];
-const tunes = 'In the dark one learns to listen. The whole world is made of tunes, commander: one for the snow, one for the sands, one for the last door of all. Whoever begins a new life under the right name can hear them all in one room.';
+const tunes = 'In the dark one learns to listen. The whole world is made of tunes, commander: one for the snow, one for the sands, one for the last door of all. Whoever begins a new life under the name of Musicroom can hear them all, one after the other.';
 
 export const underhall = {
   id: 'underhall',
@@ -127,7 +127,7 @@ export const underhall = {
       textAfter: 'We are still open. We have never known when to close. How do you people tell?',
       shop: ['strong_poultice', 'field_kit', 'phoenix_ash', 'worn_card', 'smudged_map'], ...shunned },
     { id: 'dim_abbey', name: 'Dim Abbey', type: 'town', x: 6, y: 10, owner: 'enemy', population: 15240, morale: 45, favour: 28, hidden: true,
-      text: 'Put out that lamp. Thank you. We had eleven brothers, and then we sang too loudly.',
+      text: 'Put out that lamp. Thank you. There were twenty of us, and then we sang too loudly.',
       textAfter: 'We sing with the shutters open now. There is nothing to see outside, but it is the principle.', ...shunned },
     { id: 'coffin_quay', name: 'Coffin Quay', type: 'town', x: 14, y: 6, owner: 'enemy', population: 16178, morale: 37, favour: 46, hidden: true,
       text: 'They make good boats, coffins. One must only be careful who is in them. East of here there is a town in the slag, and after that they hide better than we do.',
@@ -162,7 +162,7 @@ export const underhall = {
       text: 'These bones held up the first gate, so they will hold up a roof. Mind your head. That is what he forgot.',
       textAfter: 'Visitors ask whose bones they are. We say that they are ours. They have been with us for so long.', ...shunned },
     { id: 'drip_temple', name: 'Drip Temple', type: 'temple', x: 34, y: 6, owner: 'enemy', hidden: true,
-      text: 'One drop every nine heartbeats. We count by it. You have been here for eleven drops, and you are the best thing that has happened this year.',
+      text: 'One drop every nine heartbeats. We count by it. You have been here for thirty drops, and you are the best thing that has happened this year.',
       textAfter: 'It is dripping faster. There may be rain, up there. Tell us, what does it look like all at once?', ...shunned },
     { id: 'echo_temple', name: 'Echo Temple', type: 'temple', x: 47, y: 10, owner: 'enemy', hidden: true,
       text: 'Say something kind. It comes back in the evening, when one needs it more.',
@@ -193,7 +193,20 @@ export const underhall = {
     { id: 'rotten_wing', name: 'The Rotten Wing', tactic: 'weak', times: 5, order: 'capture', members: [at('zombie_dragon', 15, 0, 1), at('zombie_dragon', 15, 1, 0), at('witch', 17, 1, 2, true)] },
     { id: 'low_lodge', name: 'The Low Lodge', tactic: 'best', times: 5, order: 'capture', members: [at('mage', 15, 0, 0), at('mage', 15, 0, 2), at('sylph', 16, 1, 0), at('mage', 17, 1, 1, true), at('sylph', 16, 1, 2)] },
   ],
-  events: [],
+  events: [
+    { id: 'near_dim_abbey', once: true, when: all({ type: 'squadNear', siteId: 'dim_abbey', radius: 4 }, not({ type: 'siteFound', siteId: 'dim_abbey' })), effects: [{ type: 'message', text: 'Somebody close by has just stopped singing.' }] },
+    { id: 'near_coffin_quay', once: true, when: all({ type: 'squadNear', siteId: 'coffin_quay', radius: 4 }, not({ type: 'siteFound', siteId: 'coffin_quay' })), effects: [{ type: 'message', text: 'A hammer is at work in the dark, on good wood.' }] },
+    { id: 'near_slag_town', once: true, when: all({ type: 'squadNear', siteId: 'slag_town', radius: 4 }, not({ type: 'siteFound', siteId: 'slag_town' })), effects: [{ type: 'message', text: 'The ground is warm, and crunches like old coal.' }] },
+    { id: 'near_ash_cloister', once: true, when: all({ type: 'squadNear', siteId: 'ash_cloister', radius: 4 }, not({ type: 'siteFound', siteId: 'ash_cloister' })), effects: [{ type: 'message', text: 'A bell is struck once, with a cloth round it.' }] },
+    { id: 'near_blind_school', once: true, when: all({ type: 'squadNear', siteId: 'blind_school', radius: 4 }, not({ type: 'siteFound', siteId: 'blind_school' })), effects: [{ type: 'message', text: 'Somebody is playing a flute, without any light.' }] },
+    { id: 'near_gravel_port', once: true, when: all({ type: 'squadNear', siteId: 'gravel_port', radius: 4 }, not({ type: 'siteFound', siteId: 'gravel_port' })), effects: [{ type: 'message', text: 'Pebbles roll, and small waves you cannot see break on them.' }] },
+    { id: 'near_pale_shrine', once: true, when: all({ type: 'squadNear', siteId: 'pale_shrine', radius: 4 }, not({ type: 'siteFound', siteId: 'pale_shrine' })), effects: [{ type: 'message', text: 'Something in front of you is almost white.' }] },
+    { id: 'near_nobodys_moot', once: true, when: all({ type: 'squadNear', siteId: 'nobodys_moot', radius: 3 }, not({ type: 'siteFound', siteId: 'nobodys_moot' })), effects: [{ type: 'message', text: '"There is nobody here," says a voice.' }] },
+    { id: 'near_moth_temple', once: true, when: all({ type: 'squadNear', siteId: 'moth_temple', radius: 4 }, not({ type: 'siteFound', siteId: 'moth_temple' })), effects: [{ type: 'message', text: 'Moths, all flying the same way.' }] },
+    { id: 'near_bone_temple', once: true, when: all({ type: 'squadNear', siteId: 'bone_temple', radius: 4 }, not({ type: 'siteFound', siteId: 'bone_temple' })), effects: [{ type: 'message', text: 'What you took for tree trunks are ribs.' }] },
+    { id: 'near_drip_temple', once: true, when: all({ type: 'squadNear', siteId: 'drip_temple', radius: 3 }, not({ type: 'siteFound', siteId: 'drip_temple' })), effects: [{ type: 'message', text: 'Water drips somewhere, slowly, and somebody is counting.' }] },
+    { id: 'near_echo_temple', once: true, when: all({ type: 'squadNear', siteId: 'echo_temple', radius: 4 }, not({ type: 'siteFound', siteId: 'echo_temple' })), effects: [{ type: 'message', text: 'Your last words come back to you, a little kinder than you said them.' }] },
+  ],
   goals: [{ text: 'Defeat Azgarth in the Underhall', when: { type: 'bossFallen' } }],
   intro: 'underhall_arrival',
   outro: 'underhall_won',

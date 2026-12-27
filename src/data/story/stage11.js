@@ -43,7 +43,7 @@ export const scenes = [
     ['osric_hale', 'Well fought. No, leave the bandage... Look to my men. They only did what I asked.'],
     ['osric_hale', 'Malvern stands behind her chair and whispers. Whatever you do in the capital... do not turn your back on the old man.'],
     [null, 'Four hundred soldiers of the Empire stand in the snow with their helmets off. Nobody has given the order.'],
-    ['osmer', 'The White Reach lies to the east, and south of it the fen that nobody talks about. We may choose, {leader}. I wish I could say that one of them is pleasant.'],
+    ['osmer', 'The White Reach lies to the east, and to the west the fen that nobody talks about. We may choose, {leader}. I wish I could say that one of them is pleasant.'],
   ], { music: 'victory' }),
   talk('stage11_long_regret', [
     [null, 'Casimir Dray stays behind at the grave. When he comes back, he is carrying a second sword.'],

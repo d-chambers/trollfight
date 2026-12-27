@@ -171,6 +171,7 @@ export const skyholm = {
   ],
   events: [
     { id: 'near_coal', once: true, when: all({ type: 'squadNear', siteId: 'coal_temple', radius: 4 }, not({ type: 'siteFound', siteId: 'coal_temple' })), effects: [{ type: 'message', text: 'One of these columns of smoke comes out of a chimney.' }] },
+    { id: 'near_gate', once: true, when: all({ type: 'squadNear', siteId: 'gate', radius: 5 }, not({ type: 'siteFound', siteId: 'gate' })), effects: [{ type: 'message', text: 'Ravens pass you on both sides, as if you were in their road.' }] },
   ],
   goals: [{ text: 'Free Ser Ignace at Skyholm Hall', when: { type: 'bossFallen' } }],
   intro: 'skyholm_arrival',

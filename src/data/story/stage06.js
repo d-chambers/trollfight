@@ -11,7 +11,7 @@ export const scenes = [
     ['osmer', 'The Briar Garden. Morwen Thistle is a very great witch, and she would be the first to say so. The Empress pays for her research.'],
     ['aldous_fenn', 'Research? She turned a village green into... they had legs, Osmer. They came at us laughing.',
       'She turned a village green into something with legs. It came at the militia laughing. The militia has not laughed since.'],
-    ['osmer', 'Yes. Mind their bite. It takes half of whatever life you have left. Her house lies inside the mountains. Go over them, as her people do.'],
+    ['osmer', 'And they bite. A bite takes half of whatever life you have left. Her house lies inside the mountains. Go over them, as her people do.'],
   ], { music: 'camp' }),
   talk('stage06_morwen_meets', [
     ['morwen_thistle', 'Boots! On my camomile! Does nobody knock any more?'],

@@ -9,8 +9,8 @@ export const wyrmrockArmy = {
         { class: 'paladin', level: 16, row: 0, col: 0 },
         { class: 'leader', character: 'leader', level: 15, row: 0, col: 1, leader: true },
         { class: 'paladin', level: 16, row: 0, col: 2 },
-        { class: 'freya', level: 16, row: 1, col: 0 },
-        { class: 'freya', level: 16, row: 1, col: 2 },
+        { class: 'battle_maiden', level: 16, row: 1, col: 0 },
+        { class: 'battle_maiden', level: 16, row: 1, col: 2 },
       ],
     },
     dark: {
@@ -55,7 +55,7 @@ export const wyrmrockArmy = {
         { class: 'paladin', level: 15, row: 0, col: 0 },
         { class: 'paladin', level: 15, row: 0, col: 2 },
         { class: 'griffin', level: 15, row: 1, col: 0 },
-        { class: 'freya', level: 15, row: 1, col: 2, leader: true },
+        { class: 'battle_maiden', level: 15, row: 1, col: 2, leader: true },
       ],
     }, {
       id: 'ready_sword_3', name: 'The Drake\'s Wing', tactic: 'strong', members: [

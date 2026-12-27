@@ -188,6 +188,7 @@ export const stage07 = {
     { id: 'near_hold', once: true, when: all({ type: 'squadNear', siteId: 'the_hold', radius: 5 }, not({ type: 'siteOwner', siteId: 'the_hold', side: 'player' })), effects: [{ type: 'message', text: 'A wall all the way round, and no gate. Only wings will get in.' }] },
     { id: 'near_nettles', once: true, when: all({ type: 'squadNear', siteId: 'nettlebed', radius: 6 }, not({ type: 'siteFound', siteId: 'nettlebed' })), effects: [{ type: 'message', text: 'Somebody has hung washing out, in the middle of nowhere.' }] },
     { id: 'near_inkwell', once: true, when: all({ type: 'squadNear', siteId: 'inkwell', radius: 5 }, not({ type: 'siteFound', siteId: 'inkwell' })), effects: [{ type: 'message', text: 'A page of an old book blows across the road.' }] },
+    { id: 'near_brannocs_isle', once: true, when: all({ type: 'squadNear', siteId: 'brannocs_isle', radius: 5 }, not({ type: 'siteFound', siteId: 'brannocs_isle' })), effects: [{ type: 'message', text: 'A bell is being rung on the little island, much louder than it needs to be.' }] },
   ],
   goals: [{ text: 'Defeat General Dray in the citadel of Averne', when: { type: 'bossFallen' } }],
   intro: 'stage07_arrival',

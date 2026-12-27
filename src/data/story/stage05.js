@@ -52,7 +52,7 @@ export const scenes = [
     [null, 'What lies on the floor is only a man, and not a large one.'],
     [null, 'They bring the girls up from the cellar into the light, thirty-four of them, holding on to each other. Agnes from Smithyfold asks whether anybody has seen her boots.'],
     ['osmer', 'That was Malvern\'s gift to a man who only wanted to stay young. He gives everybody what they want. Look at what it costs, each time.'],
-    ['osmer', 'North of here lies a garden with a witch in it. And beyond the hills is Averne. The old city. Home.'],
+    ['osmer', 'South of here lies a garden with a witch in it. And north, beyond the hills, is Averne. The old city. Home.'],
   ], { music: 'victory' }),
   talk('stage05_seal', [
     [null, 'You have hardly crossed the sill when the Tablet of the Twelve grows warm in your pack. Behind the altar, one stone of the wall is shining through the moss.'],

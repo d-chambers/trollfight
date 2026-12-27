@@ -33,7 +33,7 @@ export const scenes = [
   talk('stage24_won', [
     ['ysolde', 'It is snowing. I had forgotten that it was so quiet. Is the harvest in?'],
     [null, 'Somebody tells her that it is. She nods, and is a queen for a moment, and then she is only an old woman on the floor.'],
-    [null, 'The throne room is empty, and the mage is not in it. He has gone north, with her son and the thirteenth seal, to the place he wanted from the beginning.'],
+    [null, 'The throne room is empty, and the mage is not in it. He has gone out over the ice, with her son and the thirteenth seal, to the place he wanted from the beginning.'],
     ['osmer', 'She was the key, {leader}. That is all she ever was to him. He is at the Temple Below. Now it is his turn to be afraid of the door.'],
   ], { music: 'victory' }),
   talk('stage24_corvane', [

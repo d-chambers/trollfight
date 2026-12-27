@@ -514,23 +514,11 @@ export const classes = {
     base: { hp: 93, str: 108, agi: 81, int: 103, cha: 64, ali: 72, luk: 50 }, growth: { hp: 6, str: 3, agi: 3, int: 2 }, resist: { physical: 53, fire: 41, ice: 46, lightning: 40, dark: 26, holy: 54 },
     rows: [{ action: 'slash', count: 5, turns: [['wind_shot'], ['slash'], ['slash'], ['slash'], ['sonic_cut']] }, { action: 'slash', count: 5, turns: [['wind_shot'], ['slash'], ['slash'], ['slash'], ['sonic_cut']] }],
   },
-  freya: {
-    id: 'freya', name: 'Shieldmaiden', text: 'Left a great house by the kitchen door, with a spear.',
-    kind: 'female', size: 'S', canLead: true, move: 'snow', carry: 4, affinity: 65, cost: { first: 1350, perLevel: 210 },
-    base: { hp: 94, str: 58, agi: 77, int: 80, cha: 58, ali: 60, luk: 59 }, growth: { hp: 4, str: 3, agi: 3, int: 3 }, resist: { physical: 46, fire: 38, ice: 52, lightning: 60, dark: 15, holy: 65 },
-    rows: [{ action: 'spear', count: 2 }, { action: 'thunderclap', count: 2 }], hires: ['valkyrie'],
-  },
   noble: {
     id: 'noble', name: 'Noble', text: 'Has never lifted anything heavier than a pen, and never needed to.',
     kind: 'male', size: 'S', canLead: true, move: 'plains', carry: 3, affinity: 35, cost: { first: 0, perLevel: 0 },
     base: { hp: 102, str: 55, agi: 74, int: 74, cha: 51, ali: 31, luk: 49 }, growth: { hp: 6, str: 3, agi: 4, int: 4 }, resist: { physical: 29, fire: 46, ice: 42, lightning: 29, dark: 69, holy: 21 },
     rows: [{ action: 'nightmare', count: 3, turns: [['nightmare', 'meteor', 'dark_storm']] }, { action: 'nightmare', count: 3, turns: [['nightmare', 'meteor', 'dark_storm']] }],
-  },
-  throne: {
-    id: 'throne', name: 'Throne', text: 'An angel who came down on purpose.',
-    kind: 'female', size: 'S', canLead: true, move: 'low_sky', carry: 2, affinity: 50, cost: { first: 800, perLevel: 130 },
-    base: { hp: 88, str: 78, agi: 79, int: 88, cha: 65, ali: 75, luk: 56 }, growth: { hp: 4, str: 2, agi: 2, int: 4 }, resist: { physical: 31, fire: 42, ice: 44, lightning: 41, dark: 24, holy: 66 },
-    rows: [{ action: 'holy_blow', count: 2 }, { action: 'holy_bolt', count: 2 }], hires: ['angel', 'fairy'],
   },
   fallen_seraph: {
     id: 'fallen_seraph', name: 'Fallen Seraph', text: 'The light is still there. The mercy is not.',

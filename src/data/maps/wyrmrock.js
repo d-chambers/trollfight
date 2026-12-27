@@ -143,7 +143,9 @@ export const wyrmrock = {
       { class: 'battle_maiden', level: 14, row: 1, col: 0, leader: true },
       { class: 'wyvern', level: 14, row: 1, col: 1 }] },
   ],
-  events: [],
+  events: [
+    { id: 'near_egg_shrine', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'egg_shrine', radius: 5 }, { type: 'not', of: { type: 'siteFound', siteId: 'egg_shrine' } }] }, effects: [{ type: 'message', text: 'Somebody down by the shore is humming a cradle song.' }] },
+  ],
   goals: [{ text: 'Defeat Silvane at the dragons\' nest', when: { type: 'bossFallen' } }],
   intro: 'wyrmrock_intro',
   outro: 'wyrmrock_won',

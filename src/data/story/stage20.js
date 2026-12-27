@@ -24,7 +24,7 @@ export const scenes = [
     ['witch_quince', 'Take the Sage\'s Stone. Carry all three to Highwing, to the lady there. She has waited to be asked politely for some four hundred years.'],
   ]),
   talk('stage20_quince', [
-    ['witch_quince', 'Back again? Sit, then. Malvern studied with the four of us. He was the best. He asked how the god was locked in, and then he asked how one would unlock it.'],
+    ['witch_quince', 'Back again? Sit, then. Four of us studied together once, and Malvern was the best. He asked how the god was locked in, and then he asked how one would unlock it.'],
     ['witch_quince', 'He never wanted the Empire. He gave that to Ysolde to play with. He wants the thirteenth seal, the broken one, to open a door with. I believe he has it.'],
     ['witch_quince', 'The other twelve will help to shut it. So go and look for them, child, and stop letting my tea get cold.'],
   ]),

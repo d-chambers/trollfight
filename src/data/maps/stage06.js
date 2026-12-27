@@ -136,7 +136,7 @@ export const stage06 = {
   ],
   wild: [
     { class: 'squash_head', level: 1, terrain: 'hill' },
-    { class: 'dragon', level: 5, terrain: 'snow_peak' },
+    { class: 'dragon', level: 5, terrain: 'snow_hill' },
     { class: 'fairy', level: 8, terrain: 'forest' },
   ],
   enemies: [

@@ -12,7 +12,7 @@ export const scenes = [
     ['osmer', 'Half of these islands are on no chart. Look into every corner, {leader}. The people here have been hiding for a long time.'],
   ], { music: 'camp' }),
   talk('stage22_boss', [
-    ['general_thorold', 'Put your boots together, please, and lower your voice. There are eleven kings asleep under this floor.'],
+    ['general_thorold', 'Put your boots together, please, and lower your voice. There are nine kings asleep under this floor.'],
     ['general_thorold', 'I asked for this post. I wanted to stand once in my life beside something that was worth guarding.'],
     ['general_thorold', 'You may be worth something too. I shall know in a minute or so. Draw.'],
   ], { music: 'boss' }),
@@ -42,7 +42,7 @@ export const scenes = [
   talk('stage22_cup', [
     [null, 'You go down into the shrine alone. In the row of kings the empty place is not empty.'],
     ['king_ghost', 'Do not kneel. I have seen the tops of enough heads. I was the first to rule from Dorne, and the first to be sorry for it.'],
-    ['king_ghost', 'I drank to peace from this cup, with a man whom I had fought for eleven years. We both lived to be old. It is the only spell in it.'],
+    ['king_ghost', 'I drank to peace from this cup, with a man whom I had fought for twelve years. We both lived to be old. It is the only spell in it.'],
     ['king_ghost', 'They say in the villages that you are such a person. The dead hear everything that is said in villages. Take the cup. Fill it for an enemy.'],
     [null, 'The place is empty again, and swept. The King\'s Cup is in your hands, and it is not cold.'],
   ]),

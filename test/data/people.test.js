@@ -29,7 +29,7 @@ ilse_faraday 10 priestess 137,87,110,120,59,72,61
 nerissa 13 nixie 169,123,127,141,59,63,51
 vesna 12 priestess 149,97,123,134,63,53,53
 osric_hale 15 general 167,140,146,124,61,53,59 58,45,41,49,55,37 42
-rosalind_hask 14 freya 159,110,129,132,58,60,59 46,38,52,60,15,65 65
+rosalind_hask 14 battle_maiden 159,110,129,132,58,60,59 46,38,52,60,15,65 65
 skarn 16 crowman 215,142,167,145,56,38,62
 selwyn_marsh 15 mage 157,98,124,158,50,50,48
 silvane 17 puppet_master 158,102,153,153,62,70,48
@@ -37,7 +37,7 @@ tristam 16 general 200,145,151,128,63,65,61 58,41,37,43,25,55 60
 baron_loach 18 noble 221,123,159,159,51,31,49 29,46,42,29,69,21 35
 cardinal_voss 24 noble 282,153,195,195,59,39,45 28,47,41,30,51,29 64
 azhira 19 fallen_seraph 184,139,157,186,70,67,50 35,45,48,45,17,77 52
-liriel 18 throne 173,129,130,173,65,75,56 31,42,44,41,24,66 50
+liriel 18 cherub 173,129,130,173,65,75,56 31,42,44,41,24,66 50
 malachar 20 sorcerer 168,115,142,189,60,21,45
 bram 22 gemini 275,200,154,120,54,40,45 48,27,35,39,50,30 60
 bors 22 gemini 275,210,147,132,58,60,55 32,53,45,41,30,50 40
@@ -87,7 +87,7 @@ test('the werewolf of Moonmere is as strong by day as by night, but easier to hu
 });
 
 test('nobody can change into the class of a single person, and all of it exists', () => {
-  const single = ['dark_prince', 'general', 'highlander', 'freya', 'noble', 'throne', 'fallen_seraph', 'gemini', 'black_queen', 'wise_man',
+  const single = ['dark_prince', 'general', 'highlander', 'noble', 'fallen_seraph', 'gemini', 'black_queen', 'wise_man',
     'dark_god', 'dark_god_right', 'dark_god_left', 'dragoon', 'archfiend'];
   for (const id of single) assert.ok(classes[id] && !classes[id].from && classes[id].canLead, id);
   for (const { id, rows = [], hires = [] } of [...Object.values(classes), ...Object.values(characters)]) {

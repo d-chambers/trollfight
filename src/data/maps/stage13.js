@@ -151,7 +151,7 @@ export const stage13 = {
       textAfter: 'We have voted to have been free all the time. It is simpler for the accounts.' },
     { id: 'drowned_ward', name: 'The Drowned Ward', type: 'town', x: 20, y: 5, owner: 'enemy', population: 8368, morale: 93, favour: 44, hidden: true, walled: true,
       text: 'When the sea came, the rest of Carrow ran. We had the watch that night, and nobody ever relieved us. So we are still on duty. State your name, and hold your light so that we can see your face.',
-      textAfter: 'All quiet on the wall, commander. It has been all quiet for ninety years. We should not like you to think that it is easy.',
+      textAfter: 'All quiet on the wall, commander. It has been all quiet for forty years. We should not like you to think that it is easy.',
       onFree: bell, onVisit: bell },
     { id: 'statue_temple', name: 'Temple of the Listener', type: 'temple', x: 42, y: 31, owner: 'enemy',
       text: 'We found him on the steps nineteen years ago, turned to stone, with one hand up. We brought him in out of the rain. It seemed the least that one could do.',
@@ -198,6 +198,7 @@ export const stage13 = {
   ],
   events: [
     { id: 'near_ward', once: true, when: all({ type: 'squadNear', siteId: 'drowned_ward', radius: 7 }, not({ type: 'siteFound', siteId: 'drowned_ward' })), effects: [{ type: 'message', text: 'Over the water somebody calls the hour, as a watchman does.' }] },
+    { id: 'near_gate', once: true, when: all({ type: 'squadNear', siteId: 'gate', radius: 5 }, not({ type: 'siteFound', siteId: 'gate' })), effects: [{ type: 'message', text: 'Ravens are sitting along the path, and all of them face the same way.' }] },
   ],
   goals: [{ text: 'Defeat Silvane at Old Carrow', when: { type: 'bossFallen' } }],
   intro: 'stage13_arrival',

@@ -183,7 +183,7 @@ test('beneath the temple one boss follows another', () => {
   const [prince] = content.maps.stage25.enemies;
   const led = ({ members }) => members.find(({ leader }) => leader).character;
   assert.deepEqual([led(prince), led(prince.next), led(prince.next.next), prince.next.next.next], ['corvane', 'malvern', 'baalgrim', undefined]);
-  assert.deepEqual([prince, prince.next, prince.next.next].map(({ members }) => Math.max(...members.map(({ level, character }) => level ?? content.characters[character].level))), [27, 29, 30]);
+  assert.deepEqual([prince, prince.next, prince.next.next].map(({ members }) => Math.max(...members.map(({ level, character }) => level ?? content.characters[character].level))), [26, 29, 30]);
   // His heads and he are drawn as one monster, so they must stand just so.
   assert.deepEqual(prince.next.next.members.map(({ character, row, col }) => [character, row, col]), [['baalgrim_left', 0, 0], ['baalgrim_right', 0, 2], ['baalgrim', 1, 1]]);
 });

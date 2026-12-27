@@ -8,7 +8,7 @@ export const scenes = [
     ['osmer', 'Three passes, {leader}. He is fast, and he hits hard. Meet him on the low ground, and hold the towns at the foot of each road.'],
   ], { music: 'camp' }),
   talk('stage21_boss', [
-    ['general_sabran', 'So this is what beat Dray. I had expected something taller.'],
+    ['general_sabran', 'So this is what beat Dray. Then he was tired, or you are better than you look.'],
     ['general_sabran', 'He lost because he stopped to think about whether he was right. I decided that question twenty years ago, and I have been spared it ever since.'],
     ['general_sabran', 'The gate is behind me. I am in front of it. It is a simple post.'],
   ], { music: 'boss' }),

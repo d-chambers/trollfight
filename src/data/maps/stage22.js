@@ -95,7 +95,7 @@ export const stage22 = {
     { id: 'lowtide_moot', name: 'Lowtide', type: 'town', x: 7, y: 28, owner: 'enemy', population: 25429, morale: 45, favour: 13, hidden: true, text: 'When the tide is out we hold a meeting. When it is in we have a swim. The Empress\'s man could never catch us at the right moment.', textAfter: 'There is a chapel on the skerry to the south-east of us. We forgot to mention it. The tide came in.' },
     { id: 'saint_cuddy', name: 'Saint Cuddy', type: 'town', x: 44, y: 19, owner: 'enemy', population: 22024, morale: 71, favour: 21, hidden: true, text: 'Saint Cuddy was afraid of the sea, and he lived on an island. That is why he is a saint. Three bells hang at the far ends of these waters, two in the north and one in the south, and he could name them all.', textAfter: 'We have painted the church blue, so that he need not be afraid of it.' },
     { id: 'candle_holm', name: 'Candle Holm', type: 'town', x: 15, y: 18, owner: 'enemy', population: 16434, morale: 76, favour: 88, hidden: true, text: 'We burn a candle for the first king, who gave away his crown to end a war. They have been trying to get it back ever since. If he thinks well of you, he comes and says so.', textAfter: 'Go and see him, down in the shrine. He does not come out in daylight, but then, he does not sleep.' },
-    { id: 'nobodys_isle', name: 'Nobody\'s Isle', type: 'town', x: 31, y: 3, owner: 'enemy', population: 20698, morale: 47, favour: 37, hidden: true, text: 'It said so on the chart, so we moved in. There are eleven of us. Officially we are puffins.', textAfter: 'Now they want to tax us. We told them: puffins.' },
+    { id: 'nobodys_isle', name: 'Nobody\'s Isle', type: 'town', x: 31, y: 3, owner: 'enemy', population: 20698, morale: 47, favour: 37, hidden: true, text: 'It said so on the chart, so we moved in. There are a good many of us by now. Officially we are puffins.', textAfter: 'Now they want to tax us. We told them: puffins.' },
     { id: 'glass_wick', name: 'Glasswick', type: 'town', x: 5, y: 13, owner: 'enemy', population: 20382, morale: 41, favour: 85, hidden: true, text: 'We blow glass, thin enough to see tomorrow through, on a clear day. For a sensible price we can also see into the general\'s tent.', textAfter: 'Tomorrow looks well. We checked it for cracks.', onFree: [{ type: 'dialogue', sceneId: 'stage22_spy' }] },
     { id: 'penitents_rock', name: 'Penitents\' Rock', type: 'town', x: 28, y: 19, owner: 'enemy', population: 21533, morale: 39, favour: 68, hidden: true, text: 'We are all sorry for something here. Some of us are even sorry for the right thing.', textAfter: 'The rock is full. It seems that a good many people had something to be sorry about.', onFree: [{ type: 'dialogue', sceneId: 'stage22_thief' }] },
     { id: 'north_bell', name: 'Bell of the North-west', type: 'temple', x: 5, y: 4, owner: 'enemy', hidden: true, text: 'This bell rings for those who sail out. Few of them look back, but they all hear it.', textAfter: 'It rang yesterday. A wedding party. They were very late.' },
@@ -118,7 +118,7 @@ export const stage22 = {
       { class: 'swordsman', level: 22, row: 0, col: 0 },
       { class: 'swordsman', level: 22, row: 0, col: 2 },
       { class: 'swordsman', level: 22, row: 1, col: 0 },
-      { character: 'general_thorold', level: 25, row: 1, col: 1, leader: true },
+      { character: 'general_thorold', level: 26, row: 1, col: 1, leader: true },
       { class: 'swordsman', level: 22, row: 1, col: 2 }] },
     { id: 'deep_arms', name: 'Arms of the Deep', tactic: 'strong', times: 6, order: 'capture', members: [
       { class: 'kraken', level: 21, row: 0, col: 0 },
@@ -166,6 +166,15 @@ export const stage22 = {
   ],
   events: [
     { id: 'bell_far_off', once: true, when: { type: 'time', day: 1, hour: 18 }, effects: [{ type: 'message', text: 'Evening. Somewhere to the north-west a bell is ringing, and there is no island there.' }] },
+    { id: 'near_lowtide_moot', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'lowtide_moot', radius: 5 }, { type: 'not', of: { type: 'siteFound', siteId: 'lowtide_moot' } }] }, effects: [{ type: 'message', text: 'Washing lines hang between two rocks, just above the water.' }] },
+    { id: 'near_saint_cuddy', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'saint_cuddy', radius: 4 }, { type: 'not', of: { type: 'siteFound', siteId: 'saint_cuddy' } }] }, effects: [{ type: 'message', text: 'A small church on a rock, and not one of its windows looks at the sea.' }] },
+    { id: 'near_candle_holm', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'candle_holm', radius: 4 }, { type: 'not', of: { type: 'siteFound', siteId: 'candle_holm' } }] }, effects: [{ type: 'message', text: 'One candle is burning on an island that the chart does not show.' }] },
+    { id: 'near_nobodys_isle', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'nobodys_isle', radius: 4 }, { type: 'not', of: { type: 'siteFound', siteId: 'nobodys_isle' } }] }, effects: [{ type: 'message', text: 'Kitchen smoke, over what the chart calls open sea.' }] },
+    { id: 'near_glass_wick', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'glass_wick', radius: 4 }, { type: 'not', of: { type: 'siteFound', siteId: 'glass_wick' } }] }, effects: [{ type: 'message', text: 'Something on the rocks throws the light back, like a hundred small windows.' }] },
+    { id: 'near_penitents_rock', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'penitents_rock', radius: 4 }, { type: 'not', of: { type: 'siteFound', siteId: 'penitents_rock' } }] }, effects: [{ type: 'message', text: 'Somebody out on that bare rock is saying sorry, over and over.' }] },
+    { id: 'near_north_bell', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'north_bell', radius: 4 }, { type: 'not', of: { type: 'siteFound', siteId: 'north_bell' } }] }, effects: [{ type: 'message', text: 'The bell is quite near now. Someone is pulling it with great care.' }] },
+    { id: 'near_east_bell', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'east_bell', radius: 4 }, { type: 'not', of: { type: 'siteFound', siteId: 'east_bell' } }] }, effects: [{ type: 'message', text: 'A bell rings twice, as if a boat were coming in.' }] },
+    { id: 'near_south_bell', once: true, when: { type: 'all', of: [{ type: 'squadNear', siteId: 'south_bell', radius: 4 }, { type: 'not', of: { type: 'siteFound', siteId: 'south_bell' } }] }, effects: [{ type: 'message', text: 'From a skerry in the south a bell tolls, once.' }] },
   ],
   goals: [{ text: 'Defeat General Thorold on the Isle of Bells', when: { type: 'bossFallen' } }],
   onWin: [

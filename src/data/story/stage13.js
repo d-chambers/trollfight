@@ -6,7 +6,7 @@ const selwynsCompany = { type: 'squadJoins', squad: { id: 'selwyns_company', nam
 
 export const scenes = [
   talk('stage13_arrival', [
-    ['osmer', 'Carrow. The finest library in the five kingdoms, and it is under eleven fathoms of water. I had two books out on loan when it sank. I still have them.'],
+    ['osmer', 'Carrow. The finest library in the five kingdoms, and it is under nine fathoms of water. I had two books out on loan when it sank. I still have them.'],
     ['aldous_fenn', 'The enemy is on the island, and most of her squads cannot swim any better than ours. They will come to us slowly. We take the south shore and let them.'],
     ['osmer', 'Silvane learned her craft from Malvern. He had three pupils. The third one asked too many questions, and nobody has seen him since.'],
   ], { music: 'camp' }),

@@ -1,0 +1,985 @@
+{
+ "stage01": {
+  "places": [
+   {"kind": "home", "population": 3824, "morale": 85, "favour": 55},
+   {"kind": "enemyHome", "population": 3176, "morale": 49, "favour": 50},
+   {"kind": "open", "population": 4453, "morale": 51, "favour": 45},
+   {"kind": "walled", "population": 3359, "morale": 45, "favour": 70, "hidden": true}
+  ],
+  "deadline": 3,
+  "enemyLimit": 1,
+  "buried": 2,
+  "wild": [["dragon", 8, null], ["wyrm", 8, null], ["cockatrice", 8, null]],
+  "recruits": [
+   {"front": [["fighter", 4], ["aldous_fenn", 4], ["fighter", 4]], "back": [["wizard", 4], ["wizard", 4]], "tactic": "best"}
+  ],
+  "enemies": [
+   {"front": [], "back": [["osmer", 4]], "tactic": "strong", "times": 1, "boss": true}
+  ]
+ },
+ "stage02": {
+  "places": [
+   {"kind": "home", "population": 9962, "morale": 76, "favour": 77},
+   {"kind": "enemyHome", "population": 15777, "morale": 38, "favour": 84},
+   {"kind": "open", "population": 11016, "morale": 41, "favour": 48, "shop": true},
+   {"kind": "walled", "population": 11219, "morale": 51, "favour": 37},
+   {"kind": "open", "population": 10431, "morale": 46, "favour": 56},
+   {"kind": "open", "population": 10810, "morale": 51, "favour": 69, "hidden": true},
+   {"kind": "open", "population": 14597, "morale": 11, "favour": 26, "hidden": true}
+  ],
+  "deadline": 3,
+  "enemyLimit": 6,
+  "buried": 1,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["bridge_whistle", 2000], ["phoenix_ash", 2000], ["rally_drum", 3000]],
+  "wild": [["hawkman", 3, "deep"], ["dragon", 1, "hill"], ["golem", 3, "forest"]],
+  "enemies": [
+   {"front": [["rusk_tolland", 5]], "back": [["wizard", 4], ["wizard", 4]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["hellhound", 3]], "back": [["wizard", 4]], "tactic": "leader", "times": 2},
+   {"front": [["fighter", 3]], "back": [["fighter", 3], ["knight", 4]], "tactic": "best", "times": 2},
+   {"front": [["giant", 3]], "back": [["wizard", 4]], "tactic": "strong", "times": 2},
+   {"front": [["amazon", 3], ["amazon", 3]], "back": [["cleric", 4]], "tactic": "best", "times": 2},
+   {"front": [["hellhound", 3]], "back": [["beast_tamer", 3]], "tactic": "leader", "times": 2},
+   {"front": [["griffin", 3], ["valkyrie", 4]], "back": [], "tactic": "weak", "times": 2},
+   {"front": [], "back": [["witch", 4], ["octopus", 3]], "tactic": "strong", "times": 2}
+  ]
+ },
+ "stage03": {
+  "places": [
+   {"kind": "home", "population": 13184, "morale": 56, "favour": 36},
+   {"kind": "enemyHome", "population": 13466, "morale": 22, "favour": 74},
+   {"kind": "open", "population": 12908, "morale": 60, "favour": 35},
+   {"kind": "walled", "population": 13920, "morale": 34, "favour": 48},
+   {"kind": "walled", "population": 12671, "morale": 54, "favour": 76},
+   {"kind": "open", "population": 13236, "morale": 63, "favour": 76, "shop": true},
+   {"kind": "open", "population": 12854, "morale": 57, "favour": 60},
+   {"kind": "open", "population": 11456, "morale": 52, "favour": 52, "hidden": true}
+  ],
+  "deadline": 3,
+  "enemyLimit": 6,
+  "buried": 3,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["bridge_whistle", 2000], ["worn_card", 2000], ["rally_drum", 3000]],
+  "wild": [["octopus", 4, "deep"], ["griffin", 4, "hill"], ["giant", 4, "hill"]],
+  "recruits": [
+   {"front": [["hawkman", 4], ["kestrin", 5], ["hawkman", 4]], "back": [["griffin", 4]], "tactic": "strong"},
+   {"front": [["wyrm", 5], ["wyrm", 5]], "back": [["halvard_brock", 6]], "tactic": "strong"}
+  ],
+  "enemies": [
+   {"front": [], "back": [["wyrm", 4], ["halvard_brock", 6], ["wyrm", 4]], "tactic": "best", "times": 1, "boss": true},
+   {"front": [["fighter", 4], ["brawler", 5], ["fighter", 4]], "back": [], "tactic": "weak", "times": 3},
+   {"front": [["ninja", 4]], "back": [["knight", 4], ["ninja", 4]], "tactic": "best", "times": 3},
+   {"front": [["giant", 3]], "back": [["puppeteer", 4]], "tactic": "weak", "times": 3},
+   {"front": [["griffin", 3], ["griffin", 3]], "back": [["wizard", 4]], "tactic": "leader", "times": 3},
+   {"front": [["amazon", 4]], "back": [["amazon", 4], ["witch", 5]], "tactic": "strong", "times": 3},
+   {"front": [["hawkman", 4], ["hawkman", 4]], "back": [["cleric", 5]], "tactic": "weak", "times": 3},
+   {"front": [["fighter", 4], ["fighter", 4], ["fighter", 4]], "back": [["valkyrie", 4]], "tactic": "strong", "times": 3}
+  ]
+ },
+ "stage04": {
+  "places": [
+   {"kind": "home", "population": 10447, "morale": 76, "favour": 21},
+   {"kind": "enemyHome", "population": 9992, "morale": 83, "favour": 65},
+   {"kind": "open", "population": 11034, "morale": 64, "favour": 23},
+   {"kind": "open", "population": 11813, "morale": 41, "favour": 80, "shop": true},
+   {"kind": "open", "population": 14328, "morale": 16, "favour": 36},
+   {"kind": "walled", "population": 11454, "morale": 54, "favour": 67},
+   {"kind": "open", "population": 11147, "morale": 68, "favour": 53},
+   {"kind": "open", "population": 13282, "morale": 17, "favour": 76, "hidden": true},
+   {"kind": "open", "population": 15116, "morale": 12, "favour": 21, "hidden": true}
+  ],
+  "deadline": 4,
+  "enemyLimit": 7,
+  "buried": 2,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["bridge_whistle", 2000], ["phoenix_ash", 2000], ["rally_drum", 3000]],
+  "wild": [["skeleton", 9, "forest"], ["imp", 6, "hill"], ["ghost", 9, "forest"]],
+  "enemies": [
+   {"front": [["imp", 7], ["imp", 7], ["imp", 7]], "back": [["mordane", 8]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["ghost", 7], ["ghost", 7]], "back": [["wizard", 6]], "tactic": "weak", "times": 4},
+   {"front": [["imp", 5]], "back": [["imp", 5], ["wizard", 6]], "tactic": "weak", "times": 4},
+   {"front": [["skeleton", 7], ["skeleton", 7]], "back": [["wizard", 6]], "tactic": "weak", "times": 4},
+   {"front": [["golem", 6]], "back": [["witch", 6]], "tactic": "weak", "times": 4},
+   {"front": [["hellhound", 5], ["hellhound", 5]], "back": [["brawler", 6]], "tactic": "strong", "times": 4},
+   {"front": [["wyrm", 5]], "back": [["beast_tamer", 6], ["wyrm", 5]], "tactic": "strong", "times": 4},
+   {"front": [["ninja", 5], ["ninja", 5]], "back": [["puppeteer", 6]], "tactic": "weak", "times": 4},
+   {"front": [["hawkman", 6]], "back": [["hawkman", 5], ["imp", 6], ["hawkman", 5]], "tactic": "leader", "times": 4}
+  ]
+ },
+ "stage05": {
+  "places": [
+   {"kind": "home", "population": 14859, "morale": 42, "favour": 87},
+   {"kind": "home", "population": 19170, "morale": 7, "favour": 90},
+   {"kind": "open", "population": 13070, "morale": 59, "favour": 27},
+   {"kind": "open", "population": 16196, "morale": 11, "favour": 74, "shop": true},
+   {"kind": "open", "population": 12193, "morale": 67, "favour": 78},
+   {"kind": "open", "population": 15166, "morale": 18, "favour": 35},
+   {"kind": "open", "population": 16925, "morale": 17, "favour": 80}
+  ],
+  "deadline": 3,
+  "enemyLimit": 7,
+  "buried": 1,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["bridge_whistle", 2000], ["phoenix_ash", 2000], ["noon_candle", 4000]],
+  "wild": [["crowman", 5, "deep"], ["werewolf", 5, "hill"], ["octopus", 5, "deep"]],
+  "enemies": [
+   {"front": [["amazon", 6], ["lorcan_vale", 8], ["amazon", 6]], "back": [["amazon", 6], ["amazon", 6]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["fighter", 5], ["fighter", 5]], "back": [["knight", 5], ["knight", 5]], "tactic": "strong", "times": 3},
+   {"front": [["amazon", 5], ["brawler", 5]], "back": [["amazon", 5], ["amazon", 5]], "tactic": "strong", "times": 3},
+   {"front": [["golem", 5]], "back": [["puppeteer", 5]], "tactic": "best", "times": 3},
+   {"front": [["wizard", 5]], "back": [["wizard", 5], ["valkyrie", 5]], "tactic": "strong", "times": 3},
+   {"front": [["hawkman", 5], ["hawkman", 5]], "back": [["hawkman", 5], ["beast_tamer", 5]], "tactic": "leader", "times": 3},
+   {"front": [["giant", 5], ["giant", 5]], "back": [["cleric", 5]], "tactic": "weak", "times": 3}
+  ]
+ },
+ "stage06": {
+  "places": [
+   {"kind": "home", "population": 14152, "morale": 66, "favour": 31},
+   {"kind": "enemyHome", "population": 15027, "morale": 33, "favour": 37},
+   {"kind": "open", "population": 14077, "morale": 81, "favour": 50},
+   {"kind": "open", "population": 15376, "morale": 47, "favour": 33, "shop": true},
+   {"kind": "open", "population": 12859, "morale": 62, "favour": 29},
+   {"kind": "open", "population": 13539, "morale": 58, "favour": 74},
+   {"kind": "walled", "population": 19393, "morale": 12, "favour": 30, "hidden": true}
+  ],
+  "deadline": 3,
+  "enemyLimit": 7,
+  "buried": 2,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["bridge_whistle", 2000], ["phoenix_ash", 2000], ["noon_candle", 4000]],
+  "wild": [["squash_head", 1, "hill"], ["dragon", 5, "snow_hill"], ["fairy", 8, "forest"]],
+  "recruits": [
+   {"front": [["morwen_thistle", 10]], "back": [["squash_head", 8], ["squash_head", 8]], "tactic": "strong"}
+  ],
+  "enemies": [
+   {"front": [["squash_head", 8], ["morwen_thistle", 10], ["squash_head", 8]], "back": [["squash_head", 8], ["squash_head", 8]], "tactic": "strong", "times": 1, "boss": true},
+   {"front": [["dragon", 6]], "back": [["wizard", 7]], "tactic": "strong", "times": 4},
+   {"front": [["amazon", 7], ["amazon", 7]], "back": [["amazon", 7], ["knight", 7]], "tactic": "best", "times": 4},
+   {"front": [], "back": [["hellhound", 7], ["beast_tamer", 8], ["hellhound", 7]], "tactic": "weak", "times": 4},
+   {"front": [["valkyrie", 7]], "back": [["ninja", 6], ["ninja", 6], ["ninja", 6]], "tactic": "best", "times": 4},
+   {"front": [["brawler", 6], ["brawler", 6]], "back": [["cockatrice", 6], ["brawler", 7]], "tactic": "best", "times": 4},
+   {"front": [["cleric", 7], ["cleric", 8]], "back": [["fairy", 8], ["fairy", 8]], "tactic": "weak", "times": 4}
+  ]
+ },
+ "stage07": {
+  "places": [
+   {"kind": "home", "population": 10717, "morale": 73, "favour": 32},
+   {"kind": "enemyHome", "population": 15722, "morale": 19, "favour": 24},
+   {"kind": "walled", "population": 16599, "morale": 2, "favour": 42},
+   {"kind": "open", "population": 9981, "morale": 74, "favour": 54},
+   {"kind": "walled", "population": 10880, "morale": 54, "favour": 79},
+   {"kind": "open", "population": 10946, "morale": 66, "favour": 35},
+   {"kind": "open", "population": 11363, "morale": 48, "favour": 48, "shop": true},
+   {"kind": "walled", "population": 10814, "morale": 56, "favour": 48},
+   {"kind": "open", "population": 11363, "morale": 46, "favour": 38, "hidden": true},
+   {"kind": "open", "population": 13247, "morale": 21, "favour": 55, "hidden": true}
+  ],
+  "deadline": 4,
+  "enemyLimit": 8,
+  "buried": 6,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["field_kit", 2000], ["phoenix_ash", 2000], ["worn_card", 2000]],
+  "wild": [["octopus", 9, "deep"], ["dragon", 7, "forest"], ["hellhound", 9, "hill"]],
+  "recruits": [
+   {"front": [["rock_golem", 8]], "back": [["knight", 7], ["garrick_stroud", 9], ["knight", 7]], "tactic": "best"},
+   {"front": [["dragon", 7], ["dragon", 7]], "back": [["baruk", 9]], "tactic": "weak"}
+  ],
+  "enemies": [
+   {"front": [["red_dragon", 9], ["red_dragon", 9]], "back": [["casimir_dray", 11]], "tactic": "best", "times": 1, "boss": true},
+   {"front": [["griffin", 7], ["griffin", 7]], "back": [["knight", 8]], "tactic": "best", "times": 5},
+   {"front": [["griffin", 7]], "back": [["swordsman", 8], ["griffin", 7]], "tactic": "weak", "times": 5},
+   {"front": [["cockatrice", 7], ["valkyrie", 8]], "back": [["cockatrice", 7]], "tactic": "best", "times": 5},
+   {"front": [["hawkman", 8]], "back": [["eagleman", 8], ["griffin", 8]], "tactic": "weak", "times": 5},
+   {"front": [["beast_tamer", 8], ["beast_tamer", 8]], "back": [["beast_tamer", 8], ["wyrm", 7]], "tactic": "weak", "times": 5},
+   {"front": [["dragon", 8], ["dragon", 8]], "back": [["dragon_tamer", 8]], "tactic": "strong", "times": 3},
+   {"front": [], "back": [["dragon", 8], ["wizard", 9], ["dragon", 8]], "tactic": "strong", "times": 3},
+   {"front": [["ninja", 8], ["swordsman", 8]], "back": [["swordsman", 9], ["ninja", 8]], "tactic": "leader", "times": 3},
+   {"front": [["rock_golem", 8]], "back": [["rock_golem", 8], ["cleric", 9]], "tactic": "strong", "times": 3}
+  ]
+ },
+ "stage08": {
+  "places": [
+   {"kind": "home", "population": 10670, "morale": 65, "favour": 74},
+   {"kind": "enemyHome", "population": 13586, "morale": 32, "favour": 47},
+   {"kind": "open", "population": 11220, "morale": 71, "favour": 36},
+   {"kind": "open", "population": 11433, "morale": 59, "favour": 42},
+   {"kind": "open", "population": 13106, "morale": 40, "favour": 64},
+   {"kind": "open", "population": 11937, "morale": 49, "favour": 71},
+   {"kind": "open", "population": 11860, "morale": 77, "favour": 50},
+   {"kind": "open", "population": 11810, "morale": 68, "favour": 67},
+   {"kind": "open", "population": 11436, "morale": 78, "favour": 65},
+   {"kind": "open", "population": 12013, "morale": 53, "favour": 44, "shop": true}
+  ],
+  "deadline": 4,
+  "enemyLimit": 8,
+  "buried": 3,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["bridge_whistle", 2000], ["rally_drum", 2000], ["black_pearl", 82000]],
+  "wild": [["mermaid", 10, "deep"], ["octopus", 10, "deep"], ["angel", 10, "deep"]],
+  "recruits": [
+   {"front": [["knight", 8], ["knight", 8], ["mermaid", 9]], "back": [["mermaid", 9], ["ilse_faraday", 10]], "tactic": "best"}
+  ],
+  "enemies": [
+   {"front": [["black_dragon", 10]], "back": [["corvane", 12], ["black_dragon", 10]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["knight", 9], ["knight", 9]], "back": [["ninja", 9], ["knight", 10], ["ninja", 9]], "tactic": "best", "times": 5},
+   {"front": [["brawler", 10], ["brawler", 10]], "back": [["dragon", 9], ["brawler", 10]], "tactic": "strong", "times": 5},
+   {"front": [["griffin", 8]], "back": [["griffin", 8], ["valkyrie", 10]], "tactic": "leader", "times": 5},
+   {"front": [["crowman", 10], ["crowman", 10]], "back": [["fairy", 9], ["fairy", 9], ["fairy", 9]], "tactic": "leader", "times": 5},
+   {"front": [["ghost", 11], ["ghost", 10], ["ghost", 11]], "back": [["ghost", 10], ["mage", 10]], "tactic": "weak", "times": 5},
+   {"front": [["angel", 9], ["angel", 9]], "back": [["priestess", 10], ["angel", 9]], "tactic": "best", "times": 5},
+   {"front": [["octopus", 9], ["octopus", 9]], "back": [["mermaid", 10]], "tactic": "strong", "times": 5}
+  ]
+ },
+ "stage09": {
+  "places": [
+   {"kind": "home", "population": 8978, "morale": 94, "favour": 37},
+   {"kind": "enemyHome", "population": 9369, "morale": 53, "favour": 25},
+   {"kind": "open", "population": 10444, "morale": 56, "favour": 61, "shop": true},
+   {"kind": "open", "population": 9165, "morale": 72, "favour": 70},
+   {"kind": "open", "population": 8757, "morale": 59, "favour": 47},
+   {"kind": "open", "population": 8932, "morale": 51, "favour": 52, "hidden": true},
+   {"kind": "open", "population": 8700, "morale": 75, "favour": 52, "hidden": true},
+   {"kind": "open", "population": 9767, "morale": 69, "favour": 56},
+   {"kind": "open", "population": 10932, "morale": 59, "favour": 61},
+   {"kind": "open", "population": 9114, "morale": 53, "favour": 61},
+   {"kind": "walled", "population": 10240, "morale": 64, "favour": 75},
+   {"kind": "open", "population": 10852, "morale": 37, "favour": 52},
+   {"kind": "open", "population": 9071, "morale": 58, "favour": 13}
+  ],
+  "deadline": 4,
+  "enemyLimit": 9,
+  "buried": 0,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["bridge_whistle", 2000], ["phoenix_ash", 2000], ["ferry_token", 3000]],
+  "wild": [["octopus", 9, "deep"], ["imp", 11, "hill"], ["fire_giant", 10, "volcano"]],
+  "enemies": [
+   {"front": [["mermaid", 11], ["mermaid", 11]], "back": [["mermaid", 10], ["nerissa", 12], ["mermaid", 10]], "tactic": "best", "times": 1, "boss": true},
+   {"front": [["octopus", 10]], "back": [["octopus", 10], ["mermaid", 12]], "tactic": "strong", "times": 5},
+   {"front": [["octopus", 10]], "back": [["eagleman", 12], ["octopus", 10]], "tactic": "strong", "times": 5},
+   {"front": [["knight", 12]], "back": [["dragon", 10], ["dragon", 10]], "tactic": "strong", "times": 5},
+   {"front": [["red_dragon", 10], ["red_dragon", 10]], "back": [["brawler", 12]], "tactic": "strong", "times": 5},
+   {"front": [["hawkman", 11], ["wizard", 11]], "back": [["wizard", 12], ["hawkman", 11]], "tactic": "weak", "times": 5},
+   {"front": [["mermaid", 11], ["mermaid", 11]], "back": [["mermaid", 12], ["kraken", 10]], "tactic": "leader", "times": 5},
+   {"front": [["giant", 11]], "back": [["giant", 11], ["mage", 12]], "tactic": "leader", "times": 5},
+   {"front": [], "back": [["valkyrie", 10], ["priestess", 12], ["valkyrie", 10]], "tactic": "weak", "times": 5}
+  ]
+ },
+ "stage10": {
+  "places": [
+   {"kind": "home", "population": 13196, "morale": 53, "favour": 2},
+   {"kind": "enemyHome", "population": 16324, "morale": 21, "favour": 99},
+   {"kind": "open", "population": 10896, "morale": 63, "favour": 30},
+   {"kind": "open", "population": 10423, "morale": 79, "favour": 74},
+   {"kind": "open", "population": 13419, "morale": 26, "favour": 45, "shop": true},
+   {"kind": "open", "population": 13196, "morale": 22, "favour": 51},
+   {"kind": "walled", "population": 10086, "morale": 69, "favour": 67},
+   {"kind": "open", "population": 10513, "morale": 57, "favour": 54},
+   {"kind": "open", "population": 10714, "morale": 59, "favour": 47},
+   {"kind": "open", "population": 10772, "morale": 48, "favour": 36, "hidden": true},
+   {"kind": "walled", "population": 11729, "morale": 43, "favour": 45, "hidden": true}
+  ],
+  "deadline": 4,
+  "enemyLimit": 9,
+  "buried": 2,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["ferry_token", 3000], ["golden_bough", 50000], ["golden_comb", 70000]],
+  "wild": [["silver_dragon", 9, "snow_hill"], ["ice_giant", 10, "snow_hill"], ["angel", 10, "deep"]],
+  "recruits": [
+   {"front": [["titan", 11], ["titan", 11]], "back": [["vesna", 12]], "tactic": "best"}
+  ],
+  "enemies": [
+   {"front": [["titan", 11], ["titan", 11]], "back": [["vesna", 12]], "tactic": "best", "times": 1, "boss": true},
+   {"front": [["brawler", 11], ["brawler", 11]], "back": [["ghost", 11], ["brawler", 12], ["ghost", 11]], "tactic": "weak", "times": 5},
+   {"front": [["wizard", 11], ["knight", 11]], "back": [["knight", 11], ["wizard", 12]], "tactic": "weak", "times": 5},
+   {"front": [["hellhound", 11], ["hellhound", 11]], "back": [["beast_master", 12]], "tactic": "weak", "times": 5},
+   {"front": [["priestess", 11], ["eagleman", 12], ["priestess", 11]], "back": [["wizard", 11], ["wizard", 11]], "tactic": "strong", "times": 5},
+   {"front": [["silver_dragon", 10]], "back": [["knight", 12]], "tactic": "strong", "times": 5},
+   {"front": [["dragon", 11]], "back": [["dragon", 11], ["witch", 12]], "tactic": "strong", "times": 5},
+   {"front": [["imp", 11], ["imp", 11]], "back": [["cleric", 12], ["wyrm", 11]], "tactic": "strong", "times": 5},
+   {"front": [["swordsman", 11], ["swordsman", 11]], "back": [["amazon", 11], ["swordsman", 12], ["amazon", 11]], "tactic": "leader", "times": 5}
+  ]
+ },
+ "stage11": {
+  "places": [
+   {"kind": "home", "population": 11714, "morale": 44, "favour": 44},
+   {"kind": "enemyHome", "population": 10832, "morale": 56, "favour": 65},
+   {"kind": "open", "population": 9643, "morale": 73, "favour": 66},
+   {"kind": "walled", "population": 13289, "morale": 21, "favour": 51},
+   {"kind": "open", "population": 12259, "morale": 37, "favour": 45},
+   {"kind": "open", "population": 12355, "morale": 40, "favour": 23},
+   {"kind": "open", "population": 10137, "morale": 56, "favour": 53},
+   {"kind": "walled", "population": 10009, "morale": 65, "favour": 28},
+   {"kind": "open", "population": 12165, "morale": 47, "favour": 18, "shop": true},
+   {"kind": "open", "population": 13402, "morale": 21, "favour": 58},
+   {"kind": "open", "population": 12551, "morale": 27, "favour": 54},
+   {"kind": "open", "population": 11377, "morale": 47, "favour": 63, "hidden": true}
+  ],
+  "deadline": 5,
+  "enemyLimit": 10,
+  "buried": 4,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["field_kit", 2000], ["phoenix_ash", 2000], ["dusk_candle", 4000]],
+  "wild": [["silver_dragon", 11, "snow_hill"], ["ice_giant", 11, "snow_hill"], ["rock_golem", 11, "forest"]],
+  "enemies": [
+   {"front": [["black_dragon", 12], ["black_dragon", 12]], "back": [["osric_hale", 15]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["dragon_tamer", 12], ["dragon_tamer", 12]], "back": [["dragon_tamer", 13], ["silver_dragon", 11]], "tactic": "leader", "times": 5},
+   {"front": [["ice_giant", 11]], "back": [["cleric", 11], ["mage", 13], ["cleric", 11]], "tactic": "strong", "times": 5},
+   {"front": [], "back": [["griffin", 11], ["valkyrie", 13], ["griffin", 11]], "tactic": "strong", "times": 5},
+   {"front": [["eagleman", 12], ["phantom", 13]], "back": [["phantom", 13], ["eagleman", 13]], "tactic": "strong", "times": 5},
+   {"front": [["ninja", 13]], "back": [["ninja", 12], ["angel", 13], ["ninja", 12]], "tactic": "strong", "times": 5},
+   {"front": [["rock_golem", 13], ["rock_golem", 13]], "back": [["cleric", 10]], "tactic": "weak", "times": 5},
+   {"front": [["silver_dragon", 11]], "back": [["brawler", 12], ["brawler", 13], ["brawler", 12]], "tactic": "leader", "times": 5},
+   {"front": [["beast_master", 11], ["ice_giant", 11]], "back": [["beast_master", 13], ["beast_master", 11]], "tactic": "leader", "times": 5},
+   {"front": [["wyrm", 11]], "back": [["wyrm", 11], ["brawler", 13]], "tactic": "leader", "times": 5}
+  ]
+ },
+ "stage12": {
+  "places": [
+   {"kind": "home", "population": 19857, "morale": 26, "favour": 21},
+   {"kind": "enemyHome", "population": 20593, "morale": 15, "favour": 68},
+   {"kind": "open", "population": 14166, "morale": 65, "favour": 63},
+   {"kind": "open", "population": 14287, "morale": 54, "favour": 72},
+   {"kind": "open", "population": 16166, "morale": 52, "favour": 20},
+   {"kind": "open", "population": 16116, "morale": 55, "favour": 72},
+   {"kind": "open", "population": 17375, "morale": 41, "favour": 22, "shop": true},
+   {"kind": "open", "population": 15886, "morale": 47, "favour": 28},
+   {"kind": "open", "population": 13729, "morale": 66, "favour": 79}
+  ],
+  "deadline": 4,
+  "enemyLimit": 8,
+  "buried": 2,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["phoenix_ash", 2000]],
+  "wild": [["red_dragon", 12, "hill"], ["black_dragon", 13, "waste"], ["wyrm", 14, "cliff"]],
+  "recruits": [
+   {"front": [["hellhound", 12]], "back": [["rosalind_hask", 14], ["hellhound", 12]], "tactic": "weak"}
+  ],
+  "enemies": [
+   {"front": [["ninja", 12], ["ninja", 12], ["ninja", 13]], "back": [["ninja", 13], ["skarn", 16]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["brawler", 13], ["brawler", 13]], "back": [["witch", 13], ["ninja_master", 14]], "tactic": "weak", "times": 5},
+   {"front": [["hellhound", 12], ["hellhound", 12]], "back": [["priestess", 12]], "tactic": "weak", "times": 5},
+   {"front": [["giant", 13], ["giant", 13]], "back": [["beast_master", 14]], "tactic": "weak", "times": 5},
+   {"front": [["red_dragon", 12]], "back": [["knight", 14], ["red_dragon", 12]], "tactic": "strong", "times": 5},
+   {"front": [["cockatrice", 13], ["crowman", 14]], "back": [["cockatrice", 13]], "tactic": "best", "times": 5},
+   {"front": [["black_dragon", 12], ["cerberus", 12]], "back": [["demon", 14]], "tactic": "strong", "times": 5},
+   {"front": [["wyrm", 12]], "back": [["wyrm", 12], ["ninja_master", 14]], "tactic": "leader", "times": 5},
+   {"front": [["brawler", 13], ["brawler", 13]], "back": [["brawler", 13], ["crowman", 14]], "tactic": "leader", "times": 5}
+  ]
+ },
+ "stage13": {
+  "places": [
+   {"kind": "home", "population": 9332, "morale": 85, "favour": 95},
+   {"kind": "enemyHome", "population": 10843, "morale": 46, "favour": 31},
+   {"kind": "open", "population": 10130, "morale": 61, "favour": 64},
+   {"kind": "open", "population": 9807, "morale": 57, "favour": 35},
+   {"kind": "walled", "population": 12939, "morale": 20, "favour": 34},
+   {"kind": "open", "population": 13506, "morale": 28, "favour": 89},
+   {"kind": "open", "population": 12725, "morale": 24, "favour": 38},
+   {"kind": "open", "population": 11490, "morale": 46, "favour": 23},
+   {"kind": "open", "population": 9807, "morale": 69, "favour": 87},
+   {"kind": "open", "population": 9057, "morale": 77, "favour": 68, "shop": true},
+   {"kind": "open", "population": 9563, "morale": 68, "favour": 42},
+   {"kind": "open", "population": 12939, "morale": 22, "favour": 50},
+   {"kind": "walled", "population": 8368, "morale": 93, "favour": 44, "hidden": true}
+  ],
+  "deadline": 5,
+  "enemyLimit": 9,
+  "buried": 4,
+  "shop": [["herb_poultice", 400], ["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["phoenix_ash", 2000]],
+  "wild": [["wraith", 15, "swamp"], ["black_dragon", 12, "forest"], ["rock_golem", 10, "waste"]],
+  "recruits": [
+   {"front": [["rock_golem", 14], ["rock_golem", 14]], "back": [["selwyn_marsh", 15]], "tactic": "leader"}
+  ],
+  "enemies": [
+   {"front": [["rock_golem", 15], ["black_dragon", 14]], "back": [["silvane", 17]], "tactic": "best", "times": 1, "boss": true},
+   {"front": [], "back": [["cerberus", 14], ["beast_master", 15], ["cerberus", 14]], "tactic": "best", "times": 5},
+   {"front": [["golem", 13], ["golem", 13]], "back": [["mage", 14]], "tactic": "leader", "times": 5},
+   {"front": [["knight", 12], ["knight", 12]], "back": [["knight", 14], ["red_dragon", 12]], "tactic": "strong", "times": 5},
+   {"front": [["swordsman", 13], ["golem", 12]], "back": [["swordsman", 14], ["swordsman", 13]], "tactic": "weak", "times": 5},
+   {"front": [["griffin", 13], ["griffin", 13]], "back": [["eagleman", 13]], "tactic": "weak", "times": 5},
+   {"front": [["witch", 13], ["priestess", 12], ["witch", 13]], "back": [["priestess", 12], ["witch", 14]], "tactic": "strong", "times": 5},
+   {"front": [["nixie", 13], ["nixie", 13]], "back": [["mermaid", 13], ["nixie", 13], ["mermaid", 13]], "tactic": "strong", "times": 5},
+   {"front": [["dragon", 13], ["dragon", 13]], "back": [["dragon_tamer", 13]], "tactic": "leader", "times": 5},
+   {"front": [["skeleton", 15], ["skeleton", 15], ["skeleton", 15]], "back": [["skeleton", 15], ["beast_tamer", 15]], "tactic": "weak", "times": 5}
+  ]
+ },
+ "stage14": {
+  "places": [
+   {"kind": "home", "population": 8796, "morale": 58, "favour": 76},
+   {"kind": "enemyHome", "population": 10462, "morale": 62, "favour": 35},
+   {"kind": "open", "population": 8852, "morale": 62, "favour": 59},
+   {"kind": "open", "population": 10705, "morale": 50, "favour": 14},
+   {"kind": "open", "population": 9026, "morale": 66, "favour": 68},
+   {"kind": "open", "population": 11703, "morale": 21, "favour": 50},
+   {"kind": "open", "population": 12554, "morale": 15, "favour": 48},
+   {"kind": "walled", "population": 9331, "morale": 56, "favour": 67},
+   {"kind": "open", "population": 9145, "morale": 55, "favour": 31, "shop": true},
+   {"kind": "open", "population": 10229, "morale": 38, "favour": 50},
+   {"kind": "open", "population": 8524, "morale": 64, "favour": 57},
+   {"kind": "open", "population": 9394, "morale": 50, "favour": 32},
+   {"kind": "open", "population": 11413, "morale": 27, "favour": 47},
+   {"kind": "open", "population": 9794, "morale": 50, "favour": 84},
+   {"kind": "open", "population": 9657, "morale": 44, "favour": 54, "hidden": true},
+   {"kind": "open", "population": 9268, "morale": 52, "favour": 78, "hidden": true}
+  ],
+  "deadline": 5,
+  "enemyLimit": 10,
+  "buried": 10,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["ferry_token", 3000], ["paid_in_full", 50000]],
+  "wild": [["wyvern", 15, "deep"], ["hawkman", 14, "deep"], ["fire_giant", 15, "deep"]],
+  "recruits": [
+   {"front": [["tristam", 16], ["wizard", 14]], "back": [["cleric", 14], ["wizard", 14], ["cleric", 14]], "tactic": "strong"}
+  ],
+  "enemies": [
+   {"front": [["demon", 16], ["demon", 16]], "back": [["baron_loach", 18]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["demon", 14], ["demon", 14]], "back": [["ninja", 14], ["demon", 16], ["ninja", 14]], "tactic": "strong", "times": 6},
+   {"front": [], "back": [["silver_dragon", 14], ["swordmaster", 16], ["silver_dragon", 14]], "tactic": "best", "times": 6},
+   {"front": [["fire_giant", 15], ["fire_giant", 15]], "back": [["puppet_master", 16]], "tactic": "strong", "times": 6},
+   {"front": [["brawler", 14], ["brawler", 14]], "back": [["witch", 15], ["black_knight", 16], ["witch", 15]], "tactic": "strong", "times": 6},
+   {"front": [["priestess", 12], ["black_knight", 16]], "back": [["wizard", 14], ["priestess", 12], ["wizard", 14]], "tactic": "strong", "times": 6},
+   {"front": [["black_dragon", 14]], "back": [["black_dragon", 14], ["black_knight", 16]], "tactic": "strong", "times": 6},
+   {"front": [["cockatrice", null]], "back": [["cockatrice", 15], ["black_knight", 16]], "tactic": "best", "times": 6},
+   {"front": [["wyvern", 14], ["black_knight", 14]], "back": [["black_knight", 16]], "tactic": "strong", "times": 6},
+   {"front": [["griffin", 14], ["griffin", 14]], "back": [["crowman", 15], ["crowman", 16]], "tactic": "weak", "times": 6}
+  ]
+ },
+ "stage15": {
+  "places": [
+   {"kind": "home", "population": 13766, "morale": 15, "favour": 63},
+   {"kind": "enemyHome", "population": 11784, "morale": 57, "favour": 4},
+   {"kind": "open", "population": 8183, "morale": 81, "favour": 74},
+   {"kind": "open", "population": 11784, "morale": 33, "favour": 67},
+   {"kind": "open", "population": 12143, "morale": 26, "favour": 34, "shop": true},
+   {"kind": "open", "population": 11159, "morale": 32, "favour": 75},
+   {"kind": "open", "population": 9323, "morale": 60, "favour": 51},
+   {"kind": "open", "population": 11598, "morale": 29, "favour": 57},
+   {"kind": "open", "population": 9037, "morale": 65, "favour": 77},
+   {"kind": "open", "population": 10911, "morale": 56, "favour": 14},
+   {"kind": "open", "population": 10674, "morale": 47, "favour": 44},
+   {"kind": "open", "population": 10373, "morale": 47, "favour": 30},
+   {"kind": "open", "population": 11691, "morale": 41, "favour": 90},
+   {"kind": "walled", "population": 12174, "morale": 44, "favour": 66},
+   {"kind": "open", "population": 11331, "morale": 31, "favour": 52}
+  ],
+  "deadline": 5,
+  "enemyLimit": 10,
+  "buried": 7,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["ferry_token", 3000], ["dusk_candle", 4000]],
+  "wild": [["ice_giant", 15, "snow_peak"], ["silver_dragon", 14, "snow_peak"], ["angel", 15, "snow_peak"]],
+  "enemies": [
+   {"front": [], "back": [["ice_giant", 16], ["azhira", 19], ["ice_giant", 16]], "tactic": "best", "times": 1, "boss": true},
+   {"front": [["knight", 15], ["knight", 15]], "back": [["knight", 15], ["cherub", 16], ["knight", 15]], "tactic": "weak", "times": 6},
+   {"front": [["valkyrie", 16], ["paladin", 15], ["valkyrie", 16]], "back": [["valkyrie", 15], ["valkyrie", 15]], "tactic": "best", "times": 6},
+   {"front": [["silver_dragon", 14], ["silver_dragon", 14]], "back": [["battle_maiden", 16]], "tactic": "strong", "times": 6},
+   {"front": [["silver_dragon", 14]], "back": [["silver_dragon", 14], ["priestess", 16]], "tactic": "strong", "times": 6},
+   {"front": [["cherub", 14], ["wyvern", 15]], "back": [["cherub", 16], ["cherub", 14]], "tactic": "strong", "times": 6},
+   {"front": [["angel", 16], ["angel", 16]], "back": [["angel", 16], ["paladin", 15]], "tactic": "strong", "times": 6},
+   {"front": [["ninja", 13], ["swordmaster", 16], ["ninja", 13]], "back": [["swordmaster", 14], ["swordmaster", 14]], "tactic": "weak", "times": 6},
+   {"front": [], "back": [["ice_giant", 15], ["dragon_tamer", 16], ["ice_giant", 15]], "tactic": "weak", "times": 6},
+   {"front": [], "back": [["cherub", 16], ["griffin", 15], ["griffin", 15]], "tactic": "strong", "times": 6}
+  ]
+ },
+ "stage16": {
+  "places": [
+   {"kind": "home", "population": 16407, "morale": 50, "favour": 66},
+   {"kind": "enemyHome", "population": 16644, "morale": 49, "favour": 85},
+   {"kind": "open", "population": 16525, "morale": 45, "favour": 60},
+   {"kind": "walled", "population": 16764, "morale": 46, "favour": 43},
+   {"kind": "open", "population": 14281, "morale": 62, "favour": 55},
+   {"kind": "open", "population": 20842, "morale": 29, "favour": 17},
+   {"kind": "open", "population": 14735, "morale": 60, "favour": 50},
+   {"kind": "open", "population": 16292, "morale": 52, "favour": 25, "shop": true},
+   {"kind": "open", "population": 15121, "morale": 56, "favour": 58},
+   {"kind": "open", "population": 14925, "morale": 58, "favour": 32}
+  ],
+  "deadline": 4,
+  "enemyLimit": 8,
+  "buried": 4,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["phoenix_ash", 2000], ["rally_drum", 3000], ["noon_candle", 4000]],
+  "wild": [["phantom", 20, "swamp"], ["wraith", 20, "waste"], ["cerberus", 16, "hill"]],
+  "recruits": [
+   {"front": [["iron_golem", 16], ["angel", 17]], "back": [["angel", 17], ["liriel", 18]], "tactic": "best"}
+  ],
+  "enemies": [
+   {"front": [["black_knight", 16], ["black_knight", 16]], "back": [["black_knight", 19], ["malachar", 20], ["black_knight", 19]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["dark_drake", 16], ["ninja_master", 15]], "back": [["ninja_master", 17]], "tactic": "strong", "times": 5},
+   {"front": [["skeleton", 18], ["skeleton", 18], ["skeleton", 18]], "back": [["skeleton", 18], ["mage", 17]], "tactic": "weak", "times": 5},
+   {"front": [["ghost", 18], ["ghost", 18]], "back": [["ghost", 18], ["mage", 17], ["ghost", 18]], "tactic": "weak", "times": 5},
+   {"front": [["werewolf", 16], ["werewolf", 16], ["werewolf", 16]], "back": [["priestess", 14]], "tactic": "best", "times": 5},
+   {"front": [["demon", 15], ["demon", 15]], "back": [["cockatrice", 16], ["demon", 17]], "tactic": "weak", "times": 5},
+   {"front": [["cerberus", 16], ["cerberus", 16]], "back": [["witch", 17]], "tactic": "weak", "times": 5},
+   {"front": [["wyvern", 15]], "back": [["crowman", 17], ["wyvern", 15]], "tactic": "strong", "times": 5}
+  ]
+ },
+ "stage17": {
+  "places": [
+   {"kind": "home", "population": 13893, "morale": 96, "favour": 75},
+   {"kind": "enemyHome", "population": 18739, "morale": 38, "favour": 84},
+   {"kind": "open", "population": 17775, "morale": 41, "favour": 48},
+   {"kind": "open", "population": 16787, "morale": 69, "favour": 25},
+   {"kind": "open", "population": 17391, "morale": 41, "favour": 70},
+   {"kind": "walled", "population": 14651, "morale": 67, "favour": 54},
+   {"kind": "open", "population": 18598, "morale": 42, "favour": 28},
+   {"kind": "open", "population": 12997, "morale": 87, "favour": 39},
+   {"kind": "open", "population": 18453, "morale": 37, "favour": 61, "shop": true},
+   {"kind": "open", "population": 17700, "morale": 47, "favour": 59}
+  ],
+  "deadline": 4,
+  "enemyLimit": 9,
+  "buried": 6,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["phoenix_ash", 2000], ["worn_card", 2000]],
+  "wild": [["eagleman", 18, "sky"], ["cherub", 18, "sky"], ["griffin", 18, "sky"]],
+  "recruits": [
+   {"front": [], "back": [["casimir_dray", 18]], "tactic": "strong"}
+  ],
+  "enemies": [
+   {"front": [["fire_drake", 18]], "back": [["corvane", 21], ["fire_drake", 18]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [], "back": [["dark_drake", 16], ["black_knight", 18], ["dark_drake", 16]], "tactic": "weak", "times": 5},
+   {"front": [["black_knight", 17], ["swordmaster", 17]], "back": [["swordmaster", 17], ["black_knight", 18]], "tactic": "weak", "times": 5},
+   {"front": [["cleric", 10], ["cleric", 10], ["cleric", 10]], "back": [["black_knight", 18], ["black_knight", 17]], "tactic": "weak", "times": 5},
+   {"front": [["crowman", 16], ["crowman", 16], ["crowman", 16]], "back": [["crowman", 16], ["puppet_master", 18]], "tactic": "strong", "times": 5},
+   {"front": [["wyvern", 17], ["wyvern", 17]], "back": [["mage", 18]], "tactic": "strong", "times": 5},
+   {"front": [], "back": [["titan", 16], ["mage", 18], ["titan", 16]], "tactic": "strong", "times": 5},
+   {"front": [["phantom", 17], ["phantom", 17]], "back": [["phantom", 19], ["ninja_master", 18], ["phantom", 19]], "tactic": "strong", "times": 5},
+   {"front": [["cherub", 13], ["cherub", 13], ["cherub", 13]], "back": [["demon", 18], ["demon", 18]], "tactic": "strong", "times": 5}
+  ]
+ },
+ "stage18": {
+  "places": [
+   {"kind": "home", "population": 10905, "morale": 50, "favour": 65},
+   {"kind": "enemyHome", "population": 14831, "morale": 45, "favour": 48},
+   {"kind": "open", "population": 10931, "morale": 72, "favour": 48},
+   {"kind": "open", "population": 13861, "morale": 33, "favour": 9},
+   {"kind": "open", "population": 11151, "morale": 42, "favour": 26},
+   {"kind": "walled", "population": 9954, "morale": 58, "favour": 26},
+   {"kind": "open", "population": 10300, "morale": 46, "favour": 77},
+   {"kind": "open", "population": 12257, "morale": 67, "favour": 69},
+   {"kind": "open", "population": 12897, "morale": 40, "favour": 28},
+   {"kind": "open", "population": 10158, "morale": 68, "favour": 75},
+   {"kind": "open", "population": 12058, "morale": 53, "favour": 83, "shop": true},
+   {"kind": "open", "population": 12162, "morale": 47, "favour": 29},
+   {"kind": "open", "population": 12463, "morale": 21, "favour": 53},
+   {"kind": "walled", "population": 10986, "morale": 60, "favour": 80},
+   {"kind": "open", "population": 10826, "morale": 39, "favour": 51},
+   {"kind": "open", "population": 10974, "morale": 73, "favour": 46, "hidden": true},
+   {"kind": "open", "population": 11236, "morale": 55, "favour": 32, "hidden": true}
+  ],
+  "deadline": 5,
+  "enemyLimit": 10,
+  "buried": 5,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["phoenix_ash", 2000], ["ferry_token", 3000]],
+  "wild": [["iron_golem", 18, "hill"], ["dark_drake", 17, "desert"], ["kraken", 17, "deep"]],
+  "enemies": [
+   {"front": [["bors", 22]], "back": [["bram", 22]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["knight", 19], ["knight", 19], ["knight", 19]], "back": [["paladin", 19]], "tactic": "weak", "times": 6},
+   {"front": [["ice_drake", 19]], "back": [["ice_drake", 19], ["paladin", 20]], "tactic": "strong", "times": 6},
+   {"front": [["iron_golem", 17]], "back": [["ninja_master", 18], ["ninja_master", 19], ["ninja_master", 18]], "tactic": "strong", "times": 6},
+   {"front": [["ninja", 19], ["swordsman", 19], ["ninja", 19]], "back": [["swordsman", 18], ["swordsman", 18]], "tactic": "strong", "times": 6},
+   {"front": [["iron_golem", 17], ["iron_golem", 17]], "back": [["mage", 19]], "tactic": "strong", "times": 6},
+   {"front": [["titan", 18], ["titan", 18]], "back": [["mage", 18]], "tactic": "leader", "times": 6},
+   {"front": [["battle_maiden", 17], ["battle_maiden", 17]], "back": [["cockatrice", 18], ["battle_maiden", 19]], "tactic": "strong", "times": 6},
+   {"front": [["cerberus", 18]], "back": [["beast_master", 19], ["cerberus", 18]], "tactic": "leader", "times": 6},
+   {"front": [["eagleman", 17], ["eagleman", 17], ["eagleman", 17]], "back": [["eagleman", 19], ["priestess", 18]], "tactic": "weak", "times": 6}
+  ]
+ },
+ "stage19": {
+  "places": [
+   {"kind": "home", "population": 18829, "morale": 59, "favour": 50},
+   {"kind": "enemyHome", "population": 24085, "morale": 10, "favour": 34},
+   {"kind": "open", "population": 20024, "morale": 45, "favour": 42},
+   {"kind": "open", "population": 18859, "morale": 53, "favour": 47, "shop": true},
+   {"kind": "walled", "population": 24232, "morale": 17, "favour": 49},
+   {"kind": "open", "population": 19448, "morale": 54, "favour": 87},
+   {"kind": "open", "population": 17408, "morale": 70, "favour": 65},
+   {"kind": "open", "population": 21835, "morale": 44, "favour": 37},
+   {"kind": "open", "population": 19358, "morale": 45, "favour": 57, "hidden": true},
+   {"kind": "walled", "population": 20040, "morale": 53, "favour": 13, "hidden": true}
+  ],
+  "deadline": 4,
+  "enemyLimit": 8,
+  "buried": 4,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["worn_card", 2000], ["dusk_candle", 4000]],
+  "wild": [["fire_drake", 17, "hill"], ["fire_giant", 18, "shallows"], ["wyrm", 19, "forest"]],
+  "enemies": [
+   {"front": [["ninja", 22], ["ninja", 22]], "back": [["ninja", 21], ["iwaro", 23], ["ninja", 21]], "tactic": "leader", "times": 1, "boss": true},
+   {"front": [["ninja_master", 19], ["ninja_master", 19]], "back": [["crowman", 19], ["ninja_master", 20], ["crowman", 19]], "tactic": "weak", "times": 6},
+   {"front": [["ninja", 18], ["ninja", 18]], "back": [["swordmaster", 19], ["swordmaster", 20], ["swordmaster", 19]], "tactic": "strong", "times": 6},
+   {"front": [["black_dragon", 19], ["dark_drake", 18]], "back": [["black_knight", 20]], "tactic": "strong", "times": 6},
+   {"front": [["demon", 19], ["demon", 19]], "back": [["demon", 20], ["fire_drake", 19]], "tactic": "strong", "times": 6},
+   {"front": [], "back": [["fire_giant", 19], ["demon", 20], ["fire_giant", 19]], "tactic": "leader", "times": 6},
+   {"front": [], "back": [["griffin", 19], ["ninja", 20], ["griffin", 19]], "tactic": "weak", "times": 6},
+   {"front": [["brawler", 18], ["brawler", 18]], "back": [["cockatrice", 19], ["brawler", 20]], "tactic": "strong", "times": 6},
+   {"front": [["skeleton", 21], ["mage", 19], ["skeleton", 21]], "back": [["mage", 19], ["mage", 20]], "tactic": "best", "times": 6},
+   {"front": [["priestess", 17], ["priestess", 17]], "back": [["priestess", 20], ["zombie_dragon", 18]], "tactic": "best", "times": 6}
+  ]
+ },
+ "stage20": {
+  "places": [
+   {"kind": "home", "population": 16951, "morale": 47, "favour": 85},
+   {"kind": "enemyHome", "population": 15595, "morale": 26, "favour": 36},
+   {"kind": "open", "population": 14548, "morale": 43, "favour": 44},
+   {"kind": "open", "population": 13206, "morale": 71, "favour": 35},
+   {"kind": "open", "population": 16245, "morale": 39, "favour": 16},
+   {"kind": "walled", "population": 15979, "morale": 33, "favour": 66},
+   {"kind": "open", "population": 11673, "morale": 68, "favour": 54},
+   {"kind": "open", "population": 16662, "morale": 47, "favour": 65},
+   {"kind": "open", "population": 14440, "morale": 68, "favour": 20},
+   {"kind": "open", "population": 16245, "morale": 21, "favour": 34},
+   {"kind": "open", "population": 12659, "morale": 64, "favour": 25},
+   {"kind": "walled", "population": 12648, "morale": 55, "favour": 76},
+   {"kind": "open", "population": 14881, "morale": 39, "favour": 45, "shop": true},
+   {"kind": "open", "population": 16951, "morale": 17, "favour": 33}
+  ],
+  "deadline": 5,
+  "enemyLimit": 10,
+  "hiddenTemples": 1,
+  "buried": 6,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["worn_card", 2000], ["dusk_candle", 4000]],
+  "wild": [["pixie", 20, "hill"], ["kraken", 19, "deep"], ["nixie", 19, "shallows"]],
+  "enemies": [
+   {"front": [["black_knight", 21], ["black_knight", 21]], "back": [["black_knight", 20], ["cardinal_voss", 24], ["black_knight", 20]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["cherub", 20], ["cherub", 20]], "back": [["sylph", 20], ["cherub", 21], ["sylph", 20]], "tactic": "weak", "times": 6},
+   {"front": [["ice_drake", 19]], "back": [["high_priestess", 20], ["ice_drake", 19]], "tactic": "leader", "times": 6},
+   {"front": [["paladin", 20], ["valkyrie", 20], ["paladin", 20]], "back": [["valkyrie", 20], ["paladin", 21]], "tactic": "leader", "times": 6},
+   {"front": [["fire_drake", 19], ["fire_drake", 19]], "back": [["high_priestess", 20]], "tactic": "strong", "times": 6},
+   {"front": [["rock_golem", 20], ["rock_golem", 20]], "back": [["puppet_master", 21]], "tactic": "strong", "times": 6},
+   {"front": [["wyvern", 19]], "back": [["wyvern", 19], ["battle_maiden", 52]], "tactic": "strong", "times": 6},
+   {"front": [["crowman", 20], ["eagleman", 19]], "back": [["eagleman", 19], ["crowman", 20], ["eagleman", 21]], "tactic": "weak", "times": 6},
+   {"front": [["titan", 20]], "back": [["beast_tamer", 21], ["titan", 20]], "tactic": "strong", "times": 6},
+   {"front": [["phantom", 22]], "back": [["mage", 20], ["mage", 21], ["mage", 20]], "tactic": "weak", "times": 6}
+  ]
+ },
+ "stage21": {
+  "places": [
+   {"kind": "home", "population": 15485, "morale": 92, "favour": 36},
+   {"kind": "enemyHome", "population": 28303, "morale": 14, "favour": 42},
+   {"kind": "open", "population": 21111, "morale": 25, "favour": 38},
+   {"kind": "open", "population": 16240, "morale": 71, "favour": 37},
+   {"kind": "open", "population": 18529, "morale": 51, "favour": 73},
+   {"kind": "walled", "population": 16801, "morale": 66, "favour": 56},
+   {"kind": "open", "population": 16610, "morale": 70, "favour": 70, "shop": true},
+   {"kind": "open", "population": 19661, "morale": 37, "favour": 61},
+   {"kind": "open", "population": 18266, "morale": 50, "favour": 36},
+   {"kind": "walled", "population": 19365, "morale": 54, "favour": 96},
+   {"kind": "open", "population": 17886, "morale": 53, "favour": 64}
+  ],
+  "deadline": 4,
+  "enemyLimit": 10,
+  "hiddenTemples": 1,
+  "buried": 2,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["phoenix_ash", 2000], ["worn_card", 2000]],
+  "wild": [["great_red", 23, "volcano"], ["kraken", 23, "deep"], ["phantom", 25, "swamp"]],
+  "enemies": [
+   {"front": [["crowman", 21], ["crowman", 21]], "back": [["devil", 21], ["general_sabran", 25], ["devil", 21]], "tactic": "leader", "times": 1, "boss": true},
+   {"front": [["zombie_dragon", 21]], "back": [["devil", 22]], "tactic": "strong", "times": 6},
+   {"front": [["black_knight", 20], ["black_knight", 20]], "back": [["fire_drake", 21], ["black_knight", 22]], "tactic": "weak", "times": 6},
+   {"front": [["wyvern", 21], ["demon", 20]], "back": [["demon", 20], ["demon", 22]], "tactic": "weak", "times": 6},
+   {"front": [["swordsman", 20], ["swordmaster", 20], ["swordsman", 20]], "back": [["swordmaster", 20], ["swordmaster", 22]], "tactic": "strong", "times": 6},
+   {"front": [["fire_drake", 21], ["fire_drake", 21]], "back": [["high_priestess", 20]], "tactic": "weak", "times": 6},
+   {"front": [["black_knight", 21], ["black_knight", 21], ["black_knight", 21]], "back": [["ninja_master", 22], ["ninja_master", 20]], "tactic": "weak", "times": 6},
+   {"front": [["cockatrice", 21]], "back": [["black_knight", 21], ["mage", 22]], "tactic": "weak", "times": 6},
+   {"front": [["phantom", 23], ["phantom", 23]], "back": [["phantom", 23], ["sorcerer", 22], ["phantom", 23]], "tactic": "leader", "times": 6},
+   {"front": [["wraith", 20], ["wraith", 20]], "back": [["crowman", 20], ["crowman", 22], ["crowman", 20]], "tactic": "weak", "times": 6}
+  ]
+ },
+ "stage22": {
+  "places": [
+   {"kind": "home", "population": 21886, "morale": 73, "favour": 24},
+   {"kind": "enemyHome", "population": 31047, "morale": 34, "favour": 27},
+   {"kind": "open", "population": 18164, "morale": 51, "favour": 71, "shop": true},
+   {"kind": "open", "population": 21787, "morale": 26, "favour": 51},
+   {"kind": "open", "population": 19348, "morale": 40, "favour": 73},
+   {"kind": "open", "population": 25429, "morale": 45, "favour": 13, "hidden": true},
+   {"kind": "open", "population": 22024, "morale": 71, "favour": 21, "hidden": true},
+   {"kind": "open", "population": 16434, "morale": 76, "favour": 88, "hidden": true},
+   {"kind": "open", "population": 20698, "morale": 47, "favour": 37, "hidden": true},
+   {"kind": "open", "population": 20382, "morale": 41, "favour": 85, "hidden": true},
+   {"kind": "open", "population": 21533, "morale": 39, "favour": 68, "hidden": true}
+  ],
+  "deadline": 4,
+  "enemyLimit": 10,
+  "hiddenTemples": 3,
+  "buried": 4,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["worn_card", 2000], ["dusk_candle", 4000]],
+  "wild": [["kraken", 23, "deep"], ["cerberus", 23, "hill"], ["pixie", 23, "forest"]],
+  "enemies": [
+   {"front": [["swordsman", 22], ["swordsman", 22]], "back": [["swordsman", 22], ["general_thorold", 25], ["swordsman", 22]], "tactic": "leader", "times": 1, "boss": true},
+   {"front": [["kraken", 21]], "back": [["nixie", 23], ["kraken", 21]], "tactic": "strong", "times": 6},
+   {"front": [["nixie", 22], ["nixie", 22]], "back": [["kraken", 21], ["nixie", 23]], "tactic": "leader", "times": 6},
+   {"front": [["eagleman", 22], ["octopus", 21]], "back": [["eagleman", 23], ["eagleman", 22]], "tactic": "weak", "times": 6},
+   {"front": [["wyvern", 22]], "back": [["mage", 23], ["wyvern", 22]], "tactic": "leader", "times": 6},
+   {"front": [["fire_drake", 21]], "back": [["fire_drake", 21], ["dragon_tamer", 23]], "tactic": "weak", "times": 6},
+   {"front": [["eagleman", 22], ["eagleman", 22]], "back": [["mage", 21], ["eagleman", 23], ["mage", 21]], "tactic": "leader", "times": 6},
+   {"front": [["wyvern", 22], ["wyvern", 22]], "back": [["high_priestess", 20]], "tactic": "strong", "times": 6},
+   {"front": [["paladin", 22], ["paladin", 22]], "back": [["paladin", 23], ["griffin", 22]], "tactic": "strong", "times": 6},
+   {"front": [["ninja", 21], ["swordmaster", 22]], "back": [["swordmaster", 22], ["ninja", 21], ["swordmaster", 23]], "tactic": "leader", "times": 6}
+  ]
+ },
+ "stage23": {
+  "places": [
+   {"kind": "home", "population": 14085, "morale": 90, "favour": 68},
+   {"kind": "enemyHome", "population": 13760, "morale": 44, "favour": 67},
+   {"kind": "walled", "population": 15289, "morale": 43, "favour": 79},
+   {"kind": "open", "population": 11514, "morale": 70, "favour": 51},
+   {"kind": "open", "population": 12400, "morale": 64, "favour": 23},
+   {"kind": "open", "population": 14197, "morale": 62, "favour": 17},
+   {"kind": "open", "population": 11926, "morale": 71, "favour": 14},
+   {"kind": "open", "population": 13251, "morale": 69, "favour": 1},
+   {"kind": "open", "population": 13349, "morale": 50, "favour": 19},
+   {"kind": "open", "population": 17711, "morale": 44, "favour": 12},
+   {"kind": "open", "population": 13057, "morale": 48, "favour": 66},
+   {"kind": "open", "population": 14760, "morale": 63, "favour": 10, "shop": true},
+   {"kind": "open", "population": 16116, "morale": 33, "favour": 13},
+   {"kind": "open", "population": 17200, "morale": 50, "favour": 7},
+   {"kind": "walled", "population": 12963, "morale": 41, "favour": 56, "hidden": true},
+   {"kind": "open", "population": 11111, "morale": 74, "favour": 22, "hidden": true},
+   {"kind": "open", "population": 14663, "morale": 53, "favour": 15, "hidden": true}
+  ],
+  "deadline": 6,
+  "enemyLimit": 10,
+  "hiddenTemples": 1,
+  "buried": 10,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["phoenix_ash", 2000], ["ferry_token", 3000], ["sky_book", 100000]],
+  "wild": [["great_silver", 24, "forest"], ["cockatrice", 20, "reef"], ["ice_giant", 23, "snow_peak"]],
+  "enemies": [
+   {"front": [["battle_maiden", 23], ["battle_maiden", 23]], "back": [["battle_maiden", 22], ["edmund_hask", 27], ["battle_maiden", 22]], "tactic": "best", "times": 1, "boss": true},
+   {"front": [["griffin", 23]], "back": [["battle_maiden", 24], ["griffin", 23]], "tactic": "best", "times": 7},
+   {"front": [["paladin", 22], ["paladin", 22]], "back": [["mage", 21], ["paladin", 24], ["mage", 21]], "tactic": "strong", "times": 7},
+   {"front": [["ice_drake", 22]], "back": [["ice_drake", 22], ["dragon_tamer", 24]], "tactic": "best", "times": 7},
+   {"front": [["wyvern", 23]], "back": [["wyvern", 23], ["beast_master", 24]], "tactic": "best", "times": 7},
+   {"front": [["iron_golem", 22], ["iron_golem", 22]], "back": [["puppet_master", 24]], "tactic": "best", "times": 7},
+   {"front": [["ice_giant", 23]], "back": [["ice_giant", 23], ["high_priestess", 22]], "tactic": "strong", "times": 7},
+   {"front": [["eagleman", 21], ["eagleman", 23], ["eagleman", 21]], "back": [["mage", 21], ["mage", 21]], "tactic": "strong", "times": 7},
+   {"front": [["ice_giant", 23], ["cleric", 25]], "back": [["cleric", 25], ["seraph", 24]], "tactic": "best", "times": 7},
+   {"front": [["paladin", 22], ["paladin", 22]], "back": [["swordmaster", 22], ["swordmaster", 24], ["swordmaster", 22]], "tactic": "best", "times": 7}
+  ]
+ },
+ "stage24": {
+  "places": [
+   {"kind": "home", "population": 13760, "morale": 44, "favour": 67},
+   {"kind": "enemyHome", "population": 9496, "morale": 92, "favour": 47},
+   {"kind": "open", "population": 10218, "morale": 73, "favour": 37},
+   {"kind": "walled", "population": 11571, "morale": 68, "favour": 92},
+   {"kind": "open", "population": 9871, "morale": 77, "favour": 75},
+   {"kind": "open", "population": 11984, "morale": 63, "favour": 43, "shop": true},
+   {"kind": "walled", "population": 11886, "morale": 52, "favour": 48},
+   {"kind": "open", "population": 11495, "morale": 56, "favour": 39},
+   {"kind": "walled", "population": 15600, "morale": 39, "favour": 8},
+   {"kind": "open", "population": 10852, "morale": 81, "favour": 95},
+   {"kind": "open", "population": 10218, "morale": 78, "favour": 42},
+   {"kind": "open", "population": 15326, "morale": 15, "favour": 36},
+   {"kind": "open", "population": 18012, "morale": 16, "favour": 94},
+   {"kind": "open", "population": 15640, "morale": 48, "favour": 58},
+   {"kind": "open", "population": 11886, "morale": 58, "favour": 42, "hidden": true},
+   {"kind": "open", "population": 11648, "morale": 55, "favour": 60, "hidden": true},
+   {"kind": "open", "population": 11420, "morale": 57, "favour": 79, "hidden": true},
+   {"kind": "walled", "population": 14807, "morale": 20, "favour": 37, "hidden": true}
+  ],
+  "deadline": 6,
+  "enemyLimit": 10,
+  "hiddenTemples": 1,
+  "buried": 2,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["phoenix_ash", 2000], ["worn_card", 2000], ["noon_candle", 4000]],
+  "wild": [["dark_drake", 24, "forest"], ["crowman", 24, "deep"], ["cerberus", 24, "snow_hill"]],
+  "enemies": [
+   {"front": [], "back": [["black_knight", 24], ["ysolde", 28], ["black_knight", 24]], "tactic": "leader", "times": 1, "boss": true},
+   {"front": [], "back": [["wyvern", 22], ["corvane", 26], ["wyvern", 22]], "tactic": "leader", "times": 10},
+   {"front": [["black_knight", 23], ["black_knight", 23]], "back": [["mage", 23], ["black_knight", 24], ["mage", 23]], "tactic": "leader", "times": 10},
+   {"front": [["black_knight", 23], ["great_silver", 22]], "back": [["black_knight", 25], ["black_knight", 23]], "tactic": "leader", "times": 10},
+   {"front": [["black_knight", 23], ["black_knight", 23]], "back": [["zombie_dragon", 22], ["black_knight", 25]], "tactic": "leader", "times": 10},
+   {"front": [["high_priestess", 22], ["high_priestess", 22]], "back": [["high_priestess", 23], ["titan", 25]], "tactic": "leader", "times": 10},
+   {"front": [["phantom", 26], ["phantom", 26]], "back": [["mage", 23], ["mage", 25], ["mage", 23]], "tactic": "leader", "times": 10},
+   {"front": [["iron_golem", 24], ["iron_golem", 24]], "back": [["ninja_master", 25]], "tactic": "leader", "times": 10},
+   {"front": [["cockatrice", 23]], "back": [["puppet_master", 23], ["puppet_master", 25], ["puppet_master", 23]], "tactic": "leader", "times": 10},
+   {"front": [["battle_maiden", 23], ["battle_maiden", 23]], "back": [["cockatrice", 23], ["battle_maiden", 25]], "tactic": "leader", "times": 10}
+  ]
+ },
+ "stage25": {
+  "places": [
+   {"kind": "home", "population": 10059, "morale": 99, "favour": 26},
+   {"kind": "enemyHome", "population": 20550, "morale": 49, "favour": 19},
+   {"kind": "open", "population": 10386, "morale": 85, "favour": 34},
+   {"kind": "open", "population": 15168, "morale": 33, "favour": 46},
+   {"kind": "open", "population": 12573, "morale": 57, "favour": 80},
+   {"kind": "walled", "population": 11797, "morale": 69, "favour": 28},
+   {"kind": "open", "population": 14931, "morale": 35, "favour": 28},
+   {"kind": "open", "population": 14589, "morale": 37, "favour": 41},
+   {"kind": "open", "population": 12741, "morale": 61, "favour": 24, "shop": true},
+   {"kind": "walled", "population": 15537, "morale": 37, "favour": 69},
+   {"kind": "open", "population": 12191, "morale": 52, "favour": 85},
+   {"kind": "open", "population": 11376, "morale": 69, "favour": 73},
+   {"kind": "open", "population": 12251, "morale": 62, "favour": 67},
+   {"kind": "open", "population": 12491, "morale": 59, "favour": 47},
+   {"kind": "open", "population": 14815, "morale": 34, "favour": 40, "hidden": true},
+   {"kind": "open", "population": 12826, "morale": 50, "favour": 39, "hidden": true},
+   {"kind": "open", "population": 14815, "morale": 38, "favour": 64, "hidden": true}
+  ],
+  "deadline": 7,
+  "enemyLimit": 10,
+  "hiddenTemples": 2,
+  "buried": 2,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["bridge_whistle", 2000], ["phoenix_ash", 2000], ["worn_card", 2000]],
+  "wild": [["ice_drake", 25, "snow_forest"], ["seraph", 25, "deep"], ["ice_giant", 25, "snow_forest"]],
+  "enemies": [
+   {"front": [["wraith", 24], ["wraith", 24]], "back": [["wraith", 24], ["corvane", 27], ["wraith", 24]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["cockatrice", 26]], "back": [["cockatrice", 26], ["devil", 26]], "tactic": "best", "times": 255},
+   {"front": [["devil", 25], ["devil", 25]], "back": [["wraith", 24], ["devil", 26], ["wraith", 24]], "tactic": "weak", "times": 255},
+   {"front": [["titan", 25]], "back": [["battle_maiden", 26], ["titan", 25]], "tactic": "weak", "times": 255},
+   {"front": [["great_red", 25]], "back": [["great_red", 25], ["dragon_master", 26]], "tactic": "weak", "times": 255},
+   {"front": [["swordmaster", 25], ["swordmaster", 25]], "back": [["swordmaster", 24], ["seraph", 26], ["swordmaster", 24]], "tactic": "best", "times": 255},
+   {"front": [["black_knight", 25], ["crowman", 24], ["black_knight", 25]], "back": [["crowman", 26], ["crowman", 24]], "tactic": "weak", "times": 255},
+   {"front": [["great_silver", 25]], "back": [["great_silver", 25], ["dragon_tamer", 26]], "tactic": "weak", "times": 255},
+   {"front": [["wyvern", 25]], "back": [["wyvern", 25], ["mage", 26]], "tactic": "weak", "times": 255},
+   {"front": [["phantom", 27], ["phantom", 27], ["phantom", 27]], "back": [["phantom", 27], ["sorcerer", 27]], "tactic": "weak", "times": 255},
+   {"front": [["black_knight", 27], ["black_knight", 27]], "back": [["malvern", null]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["baalgrim_left", null], ["baalgrim_right", null]], "back": [["baalgrim", null]], "tactic": "weak", "times": 1, "boss": true}
+  ]
+ },
+ "skyholm": {
+  "places": [
+   {"kind": "home", "population": 14075, "morale": 95, "favour": 67},
+   {"kind": "enemyHome", "population": 20889, "morale": 35, "favour": 64},
+   {"kind": "walled", "population": 18666, "morale": 47, "favour": 47},
+   {"kind": "walled", "population": 19641, "morale": 38, "favour": 59},
+   {"kind": "open", "population": 16764, "morale": 66, "favour": 64, "shop": true},
+   {"kind": "open", "population": 16872, "morale": 60, "favour": 51},
+   {"kind": "walled", "population": 17202, "morale": 57, "favour": 31},
+   {"kind": "walled", "population": 17091, "morale": 66, "favour": 47}
+  ],
+  "deadline": 3,
+  "enemyLimit": 7,
+  "buried": 4,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["phoenix_ash", 2000], ["worn_card", 2000], ["paid_in_full", 50000]],
+  "wild": [["red_dragon", 15, "hill"], ["fire_giant", 15, "hill"], ["crowman", 15, "hill"]],
+  "recruits": [
+   {"front": [["fire_drake", 16]], "back": [["ser_ignace", 17]], "tactic": "strong"}
+  ],
+  "enemies": [
+   {"front": [["ice_drake", 15], ["ice_drake", 15]], "back": [["ser_ignace", 17]], "tactic": "strong", "times": 1, "boss": true},
+   {"front": [["silver_dragon", 13]], "back": [["silver_dragon", 13], ["cherub", 15]], "tactic": "strong", "times": 5},
+   {"front": [["brawler", 13], ["valkyrie", 13], ["brawler", 13]], "back": [["valkyrie", 13], ["valkyrie", 15]], "tactic": "leader", "times": 5},
+   {"front": [["eagleman", 13], ["eagleman", 13]], "back": [["eagleman", 15], ["cockatrice", 13]], "tactic": "best", "times": 5},
+   {"front": [["ice_giant", 14], ["ice_giant", 14]], "back": [["knight", 15]], "tactic": "weak", "times": 5},
+   {"front": [["ice_giant", 14]], "back": [["cleric", 15], ["wizard", 15], ["cleric", 15]], "tactic": "leader", "times": 5},
+   {"front": [], "back": [["griffin", 13], ["beast_master", 15], ["griffin", 13]], "tactic": "strong", "times": 5},
+   {"front": [["knight", 13], ["silver_dragon", 13]], "back": [["knight", 15], ["knight", 13]], "tactic": "strong", "times": 5}
+  ]
+ },
+ "cloudmoor": {
+  "places": [
+   {"kind": "home", "population": 11963, "morale": 69, "favour": 44},
+   {"kind": "enemyHome", "population": 13460, "morale": 66, "favour": 88},
+   {"kind": "open", "population": 15819, "morale": 31, "favour": 65},
+   {"kind": "open", "population": 14392, "morale": 38, "favour": 48},
+   {"kind": "open", "population": 12551, "morale": 59, "favour": 61},
+   {"kind": "open", "population": 12270, "morale": 58, "favour": 77, "shop": true},
+   {"kind": "open", "population": 12593, "morale": 59, "favour": 28},
+   {"kind": "open", "population": 14838, "morale": 31, "favour": 57},
+   {"kind": "open", "population": 13021, "morale": 56, "favour": 64, "hidden": true},
+   {"kind": "open", "population": 12039, "morale": 59, "favour": 55, "hidden": true},
+   {"kind": "open", "population": 14724, "morale": 42, "favour": 23, "hidden": true}
+  ],
+  "deadline": 3,
+  "enemyLimit": 7,
+  "buried": 3,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["phoenix_ash", 2000], ["worn_card", 2000], ["paid_in_full", 50000]],
+  "wild": [["iron_golem", 15, "shallows"], ["demon", 14, "hill"], ["cerberus", 14, "hill"]],
+  "recruits": [
+   {"front": [["ice_drake", 16]], "back": [["dame_halla", 17]], "tactic": "strong"}
+  ],
+  "enemies": [
+   {"front": [["iron_golem", 13]], "back": [["dame_halla", 17]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["amazon", 13], ["amazon", 13], ["amazon", 13]], "back": [["crowman", 15], ["crowman", 13]], "tactic": "strong", "times": 5},
+   {"front": [["cerberus", 13]], "back": [["cerberus", 13], ["valkyrie", 15]], "tactic": "strong", "times": 5},
+   {"front": [["angel", 13], ["angel", 13]], "back": [["angel", 13], ["witch", 15]], "tactic": "leader", "times": 5},
+   {"front": [["brawler", 14]], "back": [["brawler", 13], ["priestess", 13], ["brawler", 13]], "tactic": "weak", "times": 5},
+   {"front": [["black_dragon", 13], ["black_dragon", 13]], "back": [["dragon_tamer", 14]], "tactic": "strong", "times": 5},
+   {"front": [["knight", 13], ["knight", 13]], "back": [["knight", 15], ["griffin", 13]], "tactic": "strong", "times": 5},
+   {"front": [["demon", 12], ["demon", 12]], "back": [["demon", 13], ["wizard", 15]], "tactic": "strong", "times": 5}
+  ]
+ },
+ "stormrest": {
+  "places": [
+   {"kind": "home", "population": 13041, "morale": 90, "favour": 68},
+   {"kind": "enemyHome", "population": 13333, "morale": 81, "favour": 57},
+   {"kind": "walled", "population": 15701, "morale": 57, "favour": 48},
+   {"kind": "open", "population": 20225, "morale": 53, "favour": 45},
+   {"kind": "open", "population": 16347, "morale": 56, "favour": 85},
+   {"kind": "open", "population": 15701, "morale": 52, "favour": 53},
+   {"kind": "open", "population": 16126, "morale": 55, "favour": 46, "shop": true},
+   {"kind": "open", "population": 16689, "morale": 49, "favour": 29},
+   {"kind": "open", "population": 16347, "morale": 64, "favour": 93},
+   {"kind": "open", "population": 14464, "morale": 78, "favour": 88, "hidden": true},
+   {"kind": "open", "population": 16235, "morale": 48, "favour": 34, "hidden": true}
+  ],
+  "deadline": 4,
+  "enemyLimit": 10,
+  "buried": 3,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["phoenix_ash", 2000], ["worn_card", 2000], ["hazel_fork", 25000]],
+  "wild": [["fire_drake", 19, "hill"], ["ice_drake", 19, "hill"], ["dark_drake", 19, "hill"]],
+  "recruits": [
+   {"front": [["dark_drake", 20]], "back": [["ser_anselm", 21]], "tactic": "strong"}
+  ],
+  "enemies": [
+   {"front": [["dark_drake", 20]], "back": [["ser_anselm", 21]], "tactic": "strong", "times": 1, "boss": true},
+   {"front": [["fire_drake", 19]], "back": [["fire_drake", 19], ["dragon_tamer", 20]], "tactic": "strong", "times": 6},
+   {"front": [["ice_drake", 19]], "back": [["dragon_master", 19], ["ice_drake", 19]], "tactic": "strong", "times": 6},
+   {"front": [["dark_drake", 19]], "back": [["dark_drake", 19], ["dragon_tamer", 20]], "tactic": "strong", "times": 6},
+   {"front": [["wyvern", 19]], "back": [["wyvern", 19], ["dragon_master", 19]], "tactic": "strong", "times": 6},
+   {"front": [["wyrm", 20], ["wyrm", 20]], "back": [["mage", 20]], "tactic": "strong", "times": 6},
+   {"front": [["cockatrice", 20]], "back": [["cockatrice", 20], ["swordmaster", 20]], "tactic": "strong", "times": 6},
+   {"front": [["mage", 20], ["mage", 20]], "back": [["sylph", 20], ["mage", 20], ["sylph", 20]], "tactic": "strong", "times": 6},
+   {"front": [["griffin", 19], ["crowman", 19]], "back": [["crowman", 19], ["crowman", 20]], "tactic": "strong", "times": 6},
+   {"front": [["eagleman", 19], ["eagleman", 19]], "back": [["eagleman", 19], ["high_priestess", 20], ["eagleman", 19]], "tactic": "strong", "times": 6}
+  ]
+ },
+ "underhall": {
+  "places": [
+   {"kind": "home", "population": 11368, "morale": 86, "favour": 52},
+   {"kind": "enemyHome", "population": 19841, "morale": 26, "favour": 95},
+   {"kind": "open", "population": 15063, "morale": 54, "favour": 40, "shop": true},
+   {"kind": "open", "population": 15240, "morale": 45, "favour": 28, "hidden": true},
+   {"kind": "open", "population": 16178, "morale": 37, "favour": 46, "hidden": true},
+   {"kind": "open", "population": 15022, "morale": 46, "favour": 41, "hidden": true},
+   {"kind": "open", "population": 12669, "morale": 68, "favour": 57, "hidden": true},
+   {"kind": "open", "population": 16431, "morale": 42, "favour": 69, "hidden": true},
+   {"kind": "open", "population": 12982, "morale": 66, "favour": 49, "hidden": true},
+   {"kind": "open", "population": 12299, "morale": 72, "favour": 56, "hidden": true},
+   {"kind": "open", "population": 15464, "morale": 40, "favour": 59, "hidden": true}
+  ],
+  "deadline": 3,
+  "enemyLimit": 8,
+  "buried": 2,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["phoenix_ash", 2000], ["worn_card", 2000], ["smudged_map", 36000]],
+  "wild": [["weretiger", 16, "swamp"], ["vampire", 16, "deep"], ["werewolf", 16, "snow_forest"]],
+  "recruits": [
+   {"front": [["phantom", 17], ["phantom", 17]], "back": [["werewolf", 17], ["azgarth", 18], ["werewolf", 17]], "tactic": "weak"}
+  ],
+  "enemies": [
+   {"front": [["phantom", 16], ["phantom", 16]], "back": [["phantom", 17], ["azgarth", 18], ["phantom", 17]], "tactic": "weak", "times": 1, "boss": true},
+   {"front": [["vampire", 16], ["griffin", 16]], "back": [["vampire", 17], ["vampire", 16]], "tactic": "weak", "times": 5},
+   {"front": [["werewolf", 16], ["werewolf", 16], ["werewolf", 16]], "back": [["vampire", 17], ["vampire", 16]], "tactic": "weak", "times": 5},
+   {"front": [["weretiger", 16], ["weretiger", 16]], "back": [["weretiger", 16], ["black_knight", 17]], "tactic": "weak", "times": 5},
+   {"front": [["phantom", 20], ["phantom", 20]], "back": [["phantom", 19], ["sorcerer", 17], ["phantom", 19]], "tactic": "weak", "times": 5},
+   {"front": [["wraith", 20], ["wraith", 18], ["wraith", 20]], "back": [["wraith", 18], ["lich", 17]], "tactic": "weak", "times": 5},
+   {"front": [["zombie_dragon", 15]], "back": [["zombie_dragon", 15], ["witch", 17]], "tactic": "weak", "times": 5},
+   {"front": [["mage", 15], ["mage", 15]], "back": [["sylph", 16], ["mage", 17], ["sylph", 16]], "tactic": "best", "times": 5}
+  ]
+ },
+ "wyrmrock": {
+  "places": [
+   {"kind": "home", "population": 48186, "morale": 69, "favour": 55},
+   {"kind": "enemyHome", "population": 38903, "morale": 49, "favour": 55},
+   {"kind": "walled", "population": 54058, "morale": 51, "favour": 45},
+   {"kind": "open", "population": 51355, "morale": 55, "favour": 35, "shop": true},
+   {"kind": "open", "population": 54947, "morale": 46, "favour": 75, "hidden": true}
+  ],
+  "deadline": 3,
+  "enemyLimit": 10,
+  "buried": 2,
+  "hiddenTemples": 0,
+  "shop": [["strong_poultice", 700], ["field_kit", 2000], ["phoenix_ash", 2000], ["worn_card", 2000], ["paid_in_full", 50000]],
+  "wild": [["great_silver", 18, "reef"], ["zombie_dragon", 18, "waste"], ["great_red", 18, "hill"]],
+  "enemies": [
+   {"front": [["black_knight", 15], ["black_knight", 15]], "back": [["black_knight", 15], ["silvane", 17], ["black_knight", 15]], "tactic": "best", "times": 1, "boss": true},
+   {"front": [["ice_drake", 13]], "back": [["dragon_master", 14], ["ice_drake", 13]], "tactic": "strong", "times": 10},
+   {"front": [["black_dragon", 15], ["dark_drake", 13]], "back": [["mage", 14]], "tactic": "strong", "times": 10},
+   {"front": [["seraph", 13], ["seraph", 13]], "back": [["fire_drake", 13], ["seraph", 14]], "tactic": "strong", "times": 10},
+   {"front": [["swordmaster", 14], ["swordmaster", 14]], "back": [["sylph", 14], ["swordmaster", 14]], "tactic": "strong", "times": 10},
+   {"front": [["crowman", 14], ["devil", 14]], "back": [["devil", 14], ["crowman", 14]], "tactic": "leader", "times": 10},
+   {"front": [["kraken", 13]], "back": [["kraken", 13], ["mermaid", 14]], "tactic": "leader", "times": 10},
+   {"front": [["paladin", 14], ["princess", 14], ["paladin", 14]], "back": [["paladin", 14], ["paladin", 14]], "tactic": "strong", "times": 10},
+   {"front": [["witch", 14], ["witch", 14]], "back": [["witch", 14], ["cockatrice", 14]], "tactic": "strong", "times": 10},
+   {"front": [["wyvern", 14]], "back": [["battle_maiden", 14], ["wyvern", 14]], "tactic": "strong", "times": 10}
+  ]
+ }
+}

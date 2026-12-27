@@ -195,6 +195,8 @@ export const stage09 = {
   events: [
     { id: 'near_house', once: true, when: all({ type: 'squadNear', siteId: 'sword_house', radius: 8 }, not({ type: 'siteFound', siteId: 'sword_house' })), effects: [{ type: 'message', text: 'A rock, a wall, and a window with nobody in it. It shines.' }] },
     { id: 'near_whale', once: true, when: all({ type: 'squadNear', siteId: 'whale_chapel', radius: 7 }, not({ type: 'siteFound', siteId: 'whale_chapel' })), effects: [{ type: 'message', text: 'White ribs stand up out of the last island, like the frame of a ship.' }] },
+    { id: 'near_smugglers_rest', once: true, when: all({ type: 'squadNear', siteId: 'smugglers_rest', radius: 6 }, not({ type: 'siteFound', siteId: 'smugglers_rest' })), effects: [{ type: 'message', text: 'A row of empty barrels floats by, tied together with very good rope.' }] },
+    { id: 'near_mizzen_priory', once: true, when: all({ type: 'squadNear', siteId: 'mizzen_priory', radius: 5 }, not({ type: 'siteFound', siteId: 'mizzen_priory' })), effects: [{ type: 'message', text: 'A ship\'s mast stands up behind the rocks, and it does not move with the waves.' }] },
   ],
   goals: [{ text: 'Defeat Nerissa in the Drowned Court', when: { type: 'bossFallen' } }],
   intro: 'stage09_arrival',

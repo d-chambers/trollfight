@@ -162,6 +162,7 @@ export const stage02 = {
   events: [
     { id: 'near_wood', once: true, when: all({ type: 'squadNear', siteId: 'fallowend', radius: 6 }, not({ type: 'siteFound', siteId: 'fallowend' })), effects: [{ type: 'message', text: 'A cart track goes into the wood, and none comes out.' }] },
     { id: 'near_isle', once: true, when: all({ type: 'squadNear', siteId: 'sunken_chapel', radius: 9 }, not({ type: 'siteFound', siteId: 'sunken_chapel' })), effects: [{ type: 'message', text: 'A bell is ringing out at sea.' }] },
+    { id: 'near_eldersedge', once: true, when: all({ type: 'squadNear', siteId: 'eldersedge', radius: 5 }, not({ type: 'siteFound', siteId: 'eldersedge' })), effects: [{ type: 'message', text: 'Somebody has laid planks over the wet ground here, one after another.' }] },
   ],
   goals: [{ text: 'Defeat Rusk Tolland at Wrackhold', when: { type: 'bossFallen' } }],
   intro: 'stage02_arrival',

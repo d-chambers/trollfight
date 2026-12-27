@@ -154,7 +154,7 @@ export const stage11 = {
       text: 'After us there is only his camp, and the mountains. There is a ring of stones behind those, on the last headland, and ravens sit on it in a row. They do not eat, they do not fly, they wait. It wants a key, my grandmother said, and the key is a sword.',
       textAfter: 'Have you been to the stones past the camp? A sword was made for them once. They say that it lies in the Gannet Sea, in the keeping of a chapel. We never learned to swim.' },
     { id: 'drying_racks', name: 'Drying Racks', type: 'town', x: 46, y: 32, owner: 'enemy', population: 12551, morale: 27, favour: 54,
-      text: 'You came over the water for us? There are three hundred of us and nine thousand cod. The Empire never bothered. It is really rather touching.',
+      text: 'You came over the water for us? There are twelve thousand of us and a million cod. The Empire never bothered. It is really rather touching.',
       textAfter: 'We named a boat after you. It leaks a little. No offence is meant.' },
     { id: 'rimewell', name: 'Rimewell', type: 'town', x: 15, y: 11, owner: 'enemy', population: 11377, morale: 47, favour: 63, hidden: true,
       text: 'We study the ice here. It remembers everything: footsteps, songs, the first war. At the bottom of the well there is a wing, frozen in, as long as this street. We have stopped digging.',
@@ -202,6 +202,7 @@ export const stage11 = {
   ],
   events: [
     { id: 'near_rimewell', once: true, when: all({ type: 'squadNear', siteId: 'rimewell', radius: 7 }, not({ type: 'siteFound', siteId: 'rimewell' })), effects: [{ type: 'message', text: 'Lamps are moving on the empty island.' }] },
+    { id: 'near_gate', once: true, when: all({ type: 'squadNear', siteId: 'gate', radius: 5 }, not({ type: 'siteFound', siteId: 'gate' })), effects: [{ type: 'message', text: 'Nine ravens fly over in a line. They do not look down.' }] },
   ],
   goals: [{ text: 'Defeat General Osric Hale', when: { type: 'bossFallen' } }],
   onWin: [when({ type: 'hasCharacter', characterId: 'casimir_dray' }, [give('long_regret'), talk('stage11_long_regret')])],

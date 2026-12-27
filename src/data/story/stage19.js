@@ -9,7 +9,7 @@ export const scenes = [
   ], { music: 'camp' }),
   talk('stage19_boss', [
     [null, 'The hall seems empty. Then you see that the shadows do not match the pillars.'],
-    ['iwaro', 'You came by the front door. In thirty years nobody has done that.'],
+    ['iwaro', 'You asked for me by name at the gate. In thirty years nobody has done that.'],
     ['iwaro', 'I have killed four kings, and not one of them ever saw my face. I find that I am glad somebody will.'],
   ], { music: 'boss' }),
   talk('stage19_won', [
@@ -25,7 +25,7 @@ export const scenes = [
   talk('stage19_seals', [
     ['sage_ferran', 'When the first heroes shut Baalgrim under the earth, twelve servants of heaven stood by them. Each left a seal behind, and the seals went to twelve holy places.'],
     ['sage_ferran', 'You will not see one by looking. There is a tablet of black stone that calls them, and the goddess at Highwing gives it to whoever brings her our three stones.'],
-    ['sage_ferran', 'I keep one. Bede keeps one, though he will not admit it until he sees mine. Quince has the last, and she will want to see both.'],
+    ['sage_ferran', 'We three were each given one to keep: I, and Bede, who will not admit it until he sees mine, and Quince, who will want to see both.'],
   ]),
   talk('stage19_gem', [
     ['sage_ferran', 'That badge at your collar. No, do not take it off. They died in a doorway, all but one of them, and somebody thought that you were fit to carry it.'],

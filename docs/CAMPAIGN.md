@@ -86,7 +86,7 @@ Tone: serious, medieval, plain, a little weary, short. Dry humour is allowed in 
 
 Bosses not named above are in the stage table. The eighteen recruits with a squad: osmer, aldous_fenn, kestrin, halvard_brock, morwen_thistle, garrick_stroud, baruk, ilse_faraday, vesna, rosalind_hask, selwyn_marsh, tristam, liriel, casimir_dray, ser_ignace, dame_halla, ser_anselm, azgarth.
 
-**Classes of single people** (nobody can change into them): `dark_prince` corvane; `general` casimir_dray, tristam, osric_hale (whose special differs), general_sabran, general_thorold; `highlander` edmund_hask; `freya` rosalind_hask; `noble` baron_loach, cardinal_voss; `throne` liriel; `fallen_seraph` azhira; `gemini` bram, bors; `black_queen` ysolde; `wise_man` malvern; `dark_god`, `dark_god_right`, `dark_god_left` baalgrim and his two heads (characters `baalgrim`, `baalgrim_right`, `baalgrim_left`); `dragoon` the three dragon knights; `archfiend` azgarth. Also `freya` and other special classes where the facts put them in ordinary squads.
+**Classes of single people** (nobody can change into them): `dark_prince` corvane; `general` casimir_dray, tristam, osric_hale (whose special differs), general_sabran, general_thorold; `highlander` edmund_hask; `noble` baron_loach, cardinal_voss; `fallen_seraph` azhira; `gemini` bram, bors; `black_queen` ysolde; `wise_man` malvern; `dark_god`, `dark_god_right`, `dark_god_left` baalgrim and his two heads (characters `baalgrim`, `baalgrim_right`, `baalgrim_left`); `dragoon` the three dragon knights; `archfiend` azgarth. Rosalind Hask is a `battle_maiden` and Liriel a `cherub`, with their own numbers.
 
 ## Story items
 

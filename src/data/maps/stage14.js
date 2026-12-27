@@ -146,7 +146,7 @@ export const stage14 = {
       text: 'Everything that goes into the duchy pays at this gate. Shoes are taxed by the pair. My neighbour hops.',
       textAfter: 'The gate is open and nobody pays. I sit here all the same. One gets used to a chair.' },
     { id: 'lampblack', name: 'Lampblack', type: 'town', x: 51, y: 24, owner: 'enemy', population: 8852, morale: 62, favour: 59,
-      text: 'We make ink for the Baron\'s tax lists. He used eleven barrels last year. You could drown a man in it, and we have discussed that.',
+      text: 'We make ink for the Baron\'s tax lists. He used forty barrels last year. You could drown a man in it, and we have discussed that.',
       textAfter: 'Ink sells to schools now. The children waste more than the Baron did, but we mind it less.' },
     { id: 'cooper_row', name: 'Cooper\'s Row', type: 'town', x: 49, y: 9, owner: 'enemy', population: 10705, morale: 50, favour: 14,
       text: 'Another army. Do you want barrels too? The last one paid with a promise. We have it in a barrel.',
@@ -223,7 +223,7 @@ export const stage14 = {
   ],
   wild: [
     { class: 'wyvern', level: 15, terrain: 'deep' },
-    { class: 'eagleman', level: 14, terrain: 'deep' },
+    { class: 'hawkman', level: 14, terrain: 'deep' },
     { class: 'fire_giant', level: 15, terrain: 'deep' },
   ],
   enemies: [

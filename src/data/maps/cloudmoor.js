@@ -182,6 +182,11 @@ export const cloudmoor = {
   ],
   events: [
     { id: 'near_owls', once: true, when: all({ type: 'squadNear', siteId: 'owl_college', radius: 5 }, not({ type: 'siteFound', siteId: 'owl_college' })), effects: [{ type: 'message', text: 'In the mist two voices are arguing about a comma.' }] },
+    { id: 'near_sedge_moot', once: true, when: all({ type: 'squadNear', siteId: 'sedge_moot', radius: 5 }, not({ type: 'siteFound', siteId: 'sedge_moot' })), effects: [{ type: 'message', text: 'There is a smell of cheese on the wind, over the empty air.' }] },
+    { id: 'near_heather_cell', once: true, when: all({ type: 'squadNear', siteId: 'heather_cell', radius: 4 }, not({ type: 'siteFound', siteId: 'heather_cell' })), effects: [{ type: 'message', text: 'A rock in the mist, and a row of bare footprints on it.' }] },
+    { id: 'near_moss_temple', once: true, when: all({ type: 'squadNear', siteId: 'moss_temple', radius: 3 }, not({ type: 'siteFound', siteId: 'moss_temple' })), effects: [{ type: 'message', text: 'That green hill has a door in it.' }] },
+    { id: 'near_drift_temple', once: true, when: all({ type: 'squadNear', siteId: 'drift_temple', radius: 4 }, not({ type: 'siteFound', siteId: 'drift_temple' })), effects: [{ type: 'message', text: 'A light goes by in the mist. It may be you that is moving.' }] },
+    { id: 'near_gate', once: true, when: all({ type: 'squadNear', siteId: 'gate', radius: 4 }, not({ type: 'siteFound', siteId: 'gate' })), effects: [{ type: 'message', text: 'The heather is dry and brown here, and the wind is warm.' }] },
   ],
   goals: [{ text: 'Free Dame Halla in her hall', when: { type: 'bossFallen' } }],
   intro: 'cloudmoor_arrival',

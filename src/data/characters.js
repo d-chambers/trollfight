@@ -57,7 +57,7 @@ export const characters = {
     later: [{ level: 18, stats: { hp: 216, str: 158, agi: 164, int: 139, cha: 62, ali: 82, luk: 56 } }],
   },
   rosalind_hask: {
-    id: 'rosalind_hask', name: 'Rosalind Hask', title: 'A general\'s daughter', class: 'freya', level: 14, unique: true, side: 'neutral',
+    id: 'rosalind_hask', name: 'Rosalind Hask', title: 'A general\'s daughter', class: 'battle_maiden', level: 14, unique: true, side: 'neutral',
     stats: { hp: 159, str: 110, agi: 129, int: 132, cha: 58, ali: 60, luk: 59 },
   },
   selwyn_marsh: {
@@ -71,7 +71,7 @@ export const characters = {
     hires: ['knight', 'swordsman', 'mage', 'priestess', 'mermaid'],
   },
   liriel: {
-    id: 'liriel', name: 'Liriel', title: 'An angel, looking for her sister', class: 'throne', level: 18, unique: true, side: 'neutral',
+    id: 'liriel', name: 'Liriel', title: 'An angel, looking for her sister', class: 'cherub', level: 18, unique: true, side: 'neutral',
     stats: { hp: 173, str: 129, agi: 130, int: 173, cha: 65, ali: 75, luk: 56 },
   },
   ser_ignace: {
