@@ -33,10 +33,10 @@ export const rules = {
     pace: 1.8, // tiles an hour for each point of the terrain number; set from timed marches in the original
     pushSpeed: 24, // tiles an hour while driven back
     stuckSpeed: 0.5, // terrain number for ground that is closed to a squad already on it
-    push: 2, // tiles
+    push: 3, // tiles, a tenth to a seventh of the screen as in the original
     drawPush: 1,
-    recoverHours: 1,
-    contactRadius: 0.8,
+    recoverHours: 0.2, // a breath, so that a squad with no room to give way does not fight every moment; the original shows no rest
+    contactRadius: 1,
     blockRadius: 0.6,
     captureRadius: 0.5,
     searchRadius: 1.2,

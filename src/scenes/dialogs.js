@@ -150,7 +150,7 @@ export function openMenu(app) {
     under: (ctx) => dim(ctx, 0.4),
     back: () => app.scenes.pop(),
     build(ui) {
-      const box = ui.window(220, y, 200, h, { title: 'The Raven Empress' });
+      const box = ui.window(220, y, 200, h, { title: 'Trollfight' });
       items.forEach(([id, label, onClick, style], i) => ui.button({
         id, x: box.x, y: box.y + 4 + i * 24, w: box.w, h: 21, label, style, onClick, disabled: id === 'restart' && !flow.canRetry() ? 'The start of this stage was not kept.' : false,
       }));

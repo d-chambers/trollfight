@@ -52,5 +52,5 @@ export function serve(port = 0) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { url } = await serve(Number(process.argv[2] ?? 8080));
-  console.log(`The Raven Empress is at ${url}`);
+  console.log(`Trollfight is at ${url}`);
 }

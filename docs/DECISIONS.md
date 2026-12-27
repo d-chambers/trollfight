@@ -12,7 +12,8 @@ Owner's answers, 2026-12-27. These win over every older document in this folder.
 - Look: as close to the original as possible in camera angle, screen layout, menus, proportions, colours and mood, with every picture drawn new and none copied or traced.
 - Easy, Normal and Hard. Normal is close to the original.
 - Computer with a mouse.
-- Name: a new one. Working title: The Raven Empress.
+- Name, decided 2026-12-27 after playing part 1: Trollfight, in full "Trollfight: The Raven Empress". There need be no trolls in it.
+- Difficulty follows the original; it is not tuned by feel.
 - Same repository and address. The troll game is kept as the tag `troll-version` and stays live until the new game is ready.
 
 ## What must be our own

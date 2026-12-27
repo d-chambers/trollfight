@@ -1,4 +1,4 @@
-# The Raven Empress
+# Trollfight: The Raven Empress
 
 A real-time strategy RPG with the rules of *Ogre Battle: The March of the Black Queen* and its own names, story, art and music. Plain JavaScript ES modules and Canvas, no runtime dependencies, desktop with a mouse.
 

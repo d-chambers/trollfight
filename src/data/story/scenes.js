@@ -58,7 +58,7 @@ const list = [
   ], { music: 'victory' }),
   talk('part_end', [
     [null, 'Greywatch is open, and the ledger is in good hands. The next town is over the hill, and the Empress has begun to count her ravens.'],
-    [null, 'This is the end of the first part of The Raven Empress. You can go back to Greywatch, put your army in order, and keep this game for the next part.'],
+    [null, 'This is the end of the first part of Trollfight. You can go back to Greywatch, put your army in order, and keep this game for the next part.'],
   ], { background: 'camp', music: 'camp' }),
 
   talk('trial_start', [

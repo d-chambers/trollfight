@@ -1,6 +1,6 @@
 # Art
 
-The Raven Empress is an original game, and so is all of its art: its own cast, places, emblem, cards and lettering, drawn for it in code. Nothing is traced, sampled or copied from another game, and new work must keep to that. `docs/REFERENCE_LOOK.md` lists what not to resemble.
+Trollfight is an original game, and so is all of its art: its own cast, places, emblem, cards and lettering, drawn for it in code. Nothing is traced, sampled or copied from another game, and new work must keep to that. `docs/REFERENCE_LOOK.md` lists what not to resemble.
 
 Everything is made by `src/art/` and reached through `src/art/index.js`. No image files are loaded.
 

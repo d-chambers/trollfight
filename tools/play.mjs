@@ -1359,7 +1359,7 @@ function doLog(play, [count = '40']) {
 }
 
 const HELP = () => [
-  'The Raven Empress in words. One command a call:  node tools/play.mjs <game file> <command>',
+  'Trollfight in words. One command a call:  node tools/play.mjs <game file> <command>',
   '  new [--map trial] [--seed n] [--difficulty easy|normal|hard] [--answers abcabc] [--name Wren] [--sex m|f] [--leader sword|dark|ice|beast] [--force]',
   '                   begin: the campaign (stage01), or the trial battle; --answers skips the opening questions, --leader is for the trial',
   '  look [thing]     what you can see; or a squad, unit, place, enemy, item, card or class; or army, items, cards, shop',

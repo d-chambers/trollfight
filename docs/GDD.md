@@ -1,6 +1,6 @@
 # The rules as built
 
-The Raven Empress follows the rules and numbers of March of the Black Queen (`REFERENCE_FORMULAS.md`), with art, music, names, people, story, question wording and map drawings of its own. Values marked **chosen** are guesses, because no source gives them.
+Trollfight follows the rules and numbers of March of the Black Queen (`REFERENCE_FORMULAS.md`), with art, music, names, people, story, question wording and map drawings of its own. Values marked **chosen** are guesses, because no source gives them.
 
 ## 1. Units
 
@@ -32,7 +32,7 @@ The sword leader's rear cut hits one target. The beast leader's rear lightning s
 
 - An hour is 164 ticks, 8.2 seconds at normal speed, as timed in the original. Pace is the terrain number x 1.8 tiles an hour, estimated from marches in the original.
 - The leader's squad starts on the base for nothing. Up to ten squads; each pays its cost at deployment and every noon.
-- **Chosen:** sight 7 tiles; the loser is driven back 2 tiles, both 1 after a draw; an hour without another battle; healing 4 an hour in towns, 8 in temples and at the base; a temple gives +1 alignment every 12 hours; hidden and buried things turn up within 1.2 tiles.
+- **Chosen:** sight 7 tiles; the loser is driven back 3 tiles, both 1 after a draw; squads fight again as soon as they touch, after a breath of 12 minutes; healing 4 an hour in towns, 8 in temples and at the base; a temple gives +1 alignment every 12 hours; hidden and buried things turn up within 1.2 tiles.
 - A squad without its leader walks home and takes no orders.
 - Lost: the main leader falls, or the base is gone and no squad is on the map. Winning heals and revives everybody on leaving.
 - A map that was won can be visited again, without enemies, and left at any time. Each noon there costs 1 reputation.

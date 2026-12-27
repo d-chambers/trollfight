@@ -24,7 +24,7 @@ const DRAW = 0;
 
 class Refusal extends Error {}
 
-const HELP = `The Raven Empress on its real screen. One command a call:  node tools/screen.mjs <command>
+const HELP = `Trollfight on its real screen. One command a call:  node tools/screen.mjs <command>
   open [--seed 7] [--size 1280x720] [--url address]   start the game in a hidden browser that stays open
   list [words]               what can be clicked: id, label, position; only those with these words
   click <id, label or x,y> [--right] [--shift]        positions are in the game's own 640x360

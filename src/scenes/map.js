@@ -346,7 +346,6 @@ export function mapScene(app) {
             outline(ctx, x + 7, y - 12, 14, 12, '#ffffff', 0.5);
             outlined(ctx, String(count), x + 14, y - 11, { font: 'small', align: 'center' });
           }
-          if (ask.readyAt(on)) icon(ctx, 'time', x - 17, y - 42, 12);
           if (hover && !far) outlined(ctx, ask.squadData(on.id).name, x, y - 56, { align: 'center', color: isOurs ? '#cfe2ff' : SIDE[on.side].color });
         },
       });

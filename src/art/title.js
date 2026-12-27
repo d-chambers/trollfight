@@ -1,4 +1,4 @@
-// The title picture and the lettering of The Raven Empress. The picture: a ledge above a drowned valley at moonrise, a
+// The title picture and the lettering of Trollfight. The picture: a ledge above a drowned valley at moonrise, a
 // company under a blue banner, and far off the Empress's rock, with the ravens coming off it like smoke.
 import { DETAIL as D } from '../core/draw.js';
 import { Bitmap, hash2 } from './raster.js';
@@ -11,6 +11,21 @@ const mist = (x, y, seed) => { const i = Math.floor(x), j = Math.floor(y), u = x
 // The letters of the logo, drawn for it: strokes on a grid one high, thick going down and thin across, with wedges at the
 // feet. [width, [x0, y0, x1, y1, half width at the start, at the end], ...].
 const A = 0.075, C = 0.036, LETTERS = {
+  ' ': [0.3],
+  O: [0.72,
+    [0.36, 0.03, 0.17, 0.2, C, A], [0.17, 0.2, 0.12, 0.5, A, A], [0.12, 0.5, 0.17, 0.8, A, A], [0.17, 0.8, 0.36, 0.97, A, C],
+    [0.36, 0.97, 0.55, 0.8, C, A], [0.55, 0.8, 0.6, 0.5, A, A], [0.6, 0.5, 0.55, 0.2, A, A], [0.55, 0.2, 0.36, 0.03, A, C]],
+  L: [0.56,
+    [0.13, 0.04, 0.13, 0.96, A, A], [0.01, 0.04, 0.26, 0.04, C, C],
+    [0.01, 0.96, 0.53, 0.96, C, C], [0.52, 0.96, 0.54, 0.74, C, 0.012]],
+  F: [0.56,
+    [0.13, 0.04, 0.13, 0.96, A, A], [0.01, 0.04, 0.53, 0.04, C, C], [0.52, 0.04, 0.52, 0.24, C, 0.012],
+    [0.13, 0.48, 0.42, 0.48, C, C], [0.42, 0.38, 0.42, 0.58, 0.02, 0.02], [0.01, 0.96, 0.26, 0.96, C, C]],
+  I: [0.3, [0.14, 0.04, 0.14, 0.96, A, A], [0.01, 0.04, 0.27, 0.04, C, C], [0.01, 0.96, 0.27, 0.96, C, C]],
+  G: [0.72,
+    [0.58, 0.24, 0.57, 0.08, 0.012, 0.03], [0.57, 0.1, 0.36, 0.03, C, C], [0.36, 0.03, 0.17, 0.2, C, A],
+    [0.17, 0.2, 0.12, 0.5, A, A], [0.12, 0.5, 0.17, 0.8, A, A], [0.17, 0.8, 0.36, 0.97, A, C],
+    [0.36, 0.97, 0.57, 0.9, C, C], [0.57, 0.92, 0.57, 0.56, A, A], [0.42, 0.55, 0.69, 0.55, C, C]],
   T: [0.62, [0.31, 0.04, 0.31, 0.96, A, A], [0.02, 0.05, 0.6, 0.05, C, C], [0.03, 0.05, 0.03, 0.24, C, 0.012], [0.59, 0.05, 0.59, 0.24, C, 0.012], [0.18, 0.96, 0.44, 0.96, C, C]],
   H: [0.72, [0.13, 0.04, 0.13, 0.96, A, A], [0.59, 0.04, 0.59, 0.96, A, A], [0.13, 0.48, 0.59, 0.48, C, C], [0.01, 0.04, 0.25, 0.04, C, C], [0.47, 0.04, 0.71, 0.04, C, C], [0.01, 0.96, 0.25, 0.96, C, C], [0.47, 0.96, 0.71, 0.96, C, C]],
   E: [0.58, [0.13, 0.04, 0.13, 0.96, A, A], [0.01, 0.04, 0.55, 0.04, C, C], [0.13, 0.48, 0.44, 0.48, C, C], [0.01, 0.96, 0.56, 0.96, C, C], [0.54, 0.04, 0.54, 0.22, C, 0.012], [0.44, 0.38, 0.44, 0.58, 0.02, 0.02], [0.55, 0.96, 0.57, 0.76, C, 0.012]],
@@ -60,7 +75,7 @@ export function renderTitle({ company = true } = {}) {
 }
 const darken = (bmp) => { const o = new Bitmap(bmp.w, bmp.h, bmp.density); for (let i = 0; i < o.px.length; i++) { const c = bmp.px[i]; o.px[i] = c >>> 24 === 255 ? (0xff000000 | ((((c >> 16) & 255) * 0.62) << 16) | ((((c >> 8) & 255) * 0.44) << 8) | ((c & 255) * 0.36)) >>> 0 : 0; } return o; };
 
-/** The lettering, on nothing: THE small, RAVEN EMPRESS tall, in cold silver over a dark edge, a raven across the top. */
+/** The lettering, on nothing: TROLLFIGHT tall, THE RAVEN EMPRESS small below it, in cold silver over a dark edge, a raven across the top. */
 export function renderLogo() {
   const w = 380, h = 154, b = new Bitmap(w * D, h * D, D), face = new Uint8Array(b.w * b.h);
   const word = (text, top, tall, gap) => {
@@ -74,7 +89,7 @@ export function renderLogo() {
       left += adv * tall + gap;
     }
   };
-  word('THE', 74, 34, 10); word('RAVEN', 120, 92, 10); word('EMPRESS', 226, 66, 8);
+  word('TROLLFIGHT', 92, 112, 8); word('THE RAVEN EMPRESS', 232, 44, 8);
   const ink = pack('0b0a18'), at = (x, y) => (x < 0 || y < 0 || x >= b.w || y >= b.h ? 0 : face[y * b.w + x]), S = ['323d6a', '5a6aa0', '8fa2cc', 'c0cfe6', 'eef4fb', 'ffffff'].map((c) => pack(c)), side = [pack('161a3a'), pack('252c58')];
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (at(x, y)) for (let j = -3; j <= 8; j++) for (let i = -3; i <= 3; i++) if (Math.abs(i) + Math.max(0, -j, j - 5) <= 4) b.set(x + i, y + j, ink);
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (at(x, y)) for (let j = 1; j <= 5; j++) b.set(x, y + j, side[j < 3 ? 1 : 0]);

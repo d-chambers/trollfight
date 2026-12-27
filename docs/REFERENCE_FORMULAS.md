@@ -115,4 +115,4 @@ Measured from a video of the American SNES version, World of Longplays 177 part 
 
 ## Still unknown
 
-How much a squad heals per hour in a town or temple, how long it regroups after a battle, how far it sees, and how the time of day becomes a number.
+How much a squad heals per hour in a town or temple, how far it sees, and how the time of day becomes a number.

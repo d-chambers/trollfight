@@ -1,4 +1,4 @@
-# The Raven Empress: rework plan
+# Trollfight: The Raven Empress, rework plan
 
 Status: proposed, waiting for the owner. `DECISIONS.md` wins over this file. Rules come from `REFERENCE.md`, stage facts from `REFERENCE_CAMPAIGN.md`.
 

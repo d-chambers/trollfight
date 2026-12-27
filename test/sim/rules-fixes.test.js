@@ -172,7 +172,7 @@ test('7: Fortune pushes only the enemy after an untouched zero-damage fight', ()
   assert.equal(own.state, 'idle');
   assert.deepEqual([own.x, own.y, own.path], [10, 13, []]);
   assert.equal(foe.state, 'pushed');
-  assert.deepEqual(foe.path, [{ x: 13, y: 13 }]); // Two tiles away from the unchanged player.
+  assert.deepEqual(foe.path, [{ x: 11 + content.rules.map.push, y: 13 }]); // Straight away from the unchanged player.
   const ended = sim.drainEvents(game).find(({ type }) => type === 'battleEnded');
   assert.deepEqual([ended.result.winner, ended.result.damage], ['left', { left: 0, right: 0 }]);
 });
@@ -405,4 +405,26 @@ test('wild creatures do come out, whatever the length of an hour', () => {
     sim.step(content, game);
   }
   assert.equal(sim.activity(game), 'battle');
+});
+
+test('squads that touch again after a battle fight, and do not stand about', () => {
+  const game = onTheMarch();
+  const own = game.map.deployed[mainSquad(game).id];
+  own.readyTick = 0;
+  let longest = 0;
+  let beside = 0;
+  let battles = 0;
+  for (let i = 0; i < 40000 && battles < 6 && !['victory', 'defeat'].includes(sim.activity(game)); i++) {
+    const before = sim.activity(game);
+    if (before === 'dialogue') { issue(game, { type: 'dialogueNext' }); continue; }
+    sim.step(content, game);
+    if (before === 'battle' && sim.activity(game) !== 'battle') battles++;
+    if (sim.activity(game) !== 'march') continue;
+    const at = game.map.deployed[own.id];
+    const touching = at && Object.values(game.map.deployed).some((foe) => foe.side === 'enemy' && Math.hypot(foe.x - at.x, foe.y - at.y) <= content.rules.map.contactRadius);
+    beside = touching ? beside + 1 : 0;
+    longest = Math.max(longest, beside);
+  }
+  assert.ok(battles > 0, 'there was a battle');
+  assert.ok(longest <= 0.5 * content.rules.ticksPerHour, `stood beside an enemy for ${longest} ticks`);
 });

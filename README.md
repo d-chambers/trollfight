@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.png" alt="The Raven Empress" width="860">
+  <img src="docs/logo.png" alt="Trollfight: The Raven Empress" width="860">
 </p>
 
-# The Raven Empress
+# Trollfight: The Raven Empress
 
 A real-time strategy RPG that follows the rules of *Ogre Battle: The March of the Black Queen* closely, with its own names, story, art and music. Lead squads across the land, free its towns, and mind what people think of you.
 

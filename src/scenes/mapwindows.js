@@ -7,7 +7,7 @@ import { membersOf, moveTip, squadPanel, unitTip } from '../ui/parts.js';
 import { SFX } from '../ui/sound.js';
 import { drawLine } from '../ui/text.js';
 import { C, hpColor, SIDE } from '../ui/theme.js';
-import { hhmm, lasting, MOVES, plural, reason, signed, SITES, TACTICS, tacticName, why } from '../ui/words.js';
+import { lasting, MOVES, plural, reason, signed, SITES, TACTICS, tacticName, why } from '../ui/words.js';
 import { armyScene } from './army.js';
 import { itemsScene } from './items.js';
 import { siteLook } from './mapview.js';
@@ -53,11 +53,7 @@ export function squadWindow(app, ui, map) {
   const box = ui.window(x, y, W, h, { title: squad.name });
   ui.text(MOVES[info.move][0], box.x, box.y + 1, { font: 'small', color: C.label });
   ui.tip('move', box.x, box.y, 80, 10, () => ({ ...moveTip(info.move), lines: [{ text: `${ask.unit(info.carrierId).name} decides this.` }] }));
-  const ready = !on.leaderless && on.state !== 'pushed' && ask.readyAt(on);
-  if (ready) {
-    ui.text(`Regrouping, ready at ${hhmm(ready)}`, box.x + 50, box.y + 1, { font: 'small', color: C.gold, w: box.w - 50, align: 'right' });
-    ui.tip('regrouping', box.x + 50, box.y, box.w - 50, 10, { title: state(app, on), text: 'After a battle a squad cannot fight for an hour, nor can its enemy. It can march.' });
-  } else ui.text(state(app, on), box.x + 60, box.y + 1, { font: 'small', color: on.leaderless ? C.bad : C.dim, w: box.w - 60, align: 'right' });
+  ui.text(state(app, on), box.x + 60, box.y + 1, { font: 'small', color: on.leaderless ? C.bad : C.dim, w: box.w - 60, align: 'right' });
   const rising = ask.rising();
   squadPanel(ui, { x: box.x, y: box.y + 13, w: box.w, lane: 31, members: membersOf(app, squadId), leaderId: squad.leaderId, signs: (id) => (rising.has(id) ? 'up' : null), tip: (id) => unitTip(app, ask.unit(id)), onPick: (unitId) => map.page(armyScene(app, { squadId, unitId })) });
 
