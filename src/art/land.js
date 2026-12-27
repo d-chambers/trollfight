@@ -170,7 +170,7 @@ export function renderLand({ width, height, idAt, road = () => false, busy = roa
   // A band needs more than itself: the rock that hangs over the sky above it, trees that reach up from below it, the shadows
   // of heights above and the heights below that hide its ground. T0 to T1 is what is painted, y0 to y1 the ground for it.
   const top0 = from * TILE * FINE, end = to * TILE * FINE, T0 = Math.max(0, top0 - (kinds.some((d, k) => d.sky && kind.includes(k)) ? 96 : 24)), T1 = Math.min(H, end + 84), y0 = Math.max(0, Math.floor(T0 / FINE) - 72), y1 = Math.min(gh, Math.ceil(T1 / FINE) + 64);
-  const cover = new Uint8Array(cells), ramp = new Uint8Array(cells), high = new Float32Array(cells), tone = new Float32Array(cells), wet = new Float32Array(cells), deep = new Float32Array(cells), wood = new Float32Array(cells), bareness = new Float32Array(cells), firm = footings({ sites, gw, gh, broad, grain });
+  const cover = new Uint8Array(cells), ramp = new Uint8Array(cells), high = new Float32Array(cells), tone = new Float32Array(cells), wet = new Float32Array(cells), deep = new Float32Array(cells), wood = new Float32Array(cells), bareness = new Float32Array(cells), firm = footings({ sites, width, height, kind, kinds, gw, gh, broad, grain });
   const isRoad = (x, y) => { const id = idAt(x, y); return road(x, y) || !!(id && TERRAINS[terrainId(id)].road); }, way = roads({ width, height, isRoad, gw, gh, wander });
   const weights = new Float32Array(kinds.length), used = new Uint8Array(9), glows = [], broad2 = slow(broad), wander2 = slow(wander), wx = new Float32Array(3), wy = new Float32Array(3);
   const looks = kinds.map((d) => ({ wet: d.wet ?? 0, map: d.map, relief: d.map.relief ? 1 : 0, grove: d.map.grove ? 1 : 0, sky: !!d.sky, snowy: !!d.snowy, ramps: d.map.ramps.map((name) => R[name]) }));
@@ -194,12 +194,13 @@ export function renderLand({ width, height, idAt, road = () => false, busy = roa
         rise += l.relief * w; grove += l.grove * w;
       }
       // Under a place the land is firm, and reaches as far as its walls.
-      if (firm && firm.much[i] > 0) { const c = kind[firm.under[i]]; if (!looks[c].wet) { water = Math.min(water, 0.5 - firm.much[i] * 0.55); if (!weights[c]) used[n++] = c; weights[c] += firm.much[i]; } }
+      if (firm && firm.much[i] > 0) { const c = firm.under[i]; water = Math.min(water, 0.5 - firm.much[i] * 0.55); if (!weights[c]) used[n++] = c; weights[c] += firm.much[i]; }
       // Land or water is settled by the shore, so that both agree on where it runs.
+      const SHORE = 16; // more than all weights together
       let most = -1, sum = 0;
       for (let q = 0; q < n; q++) sum += weights[used[q]];
-      for (let q = 0; q < n; q++) { const c = used[q], w = weights[c] + (looks[c].wet > 0 === water > 0.5 ? 1 : 0); weights[c] = 0; if (w > most) { most = w; k = c; } }
-      share = Math.min(1, (most % 1 || 1) / sum);
+      for (let q = 0; q < n; q++) { const c = used[q], w = weights[c] + (looks[c].wet > 0 === water > 0.5 ? SHORE : 0); weights[c] = 0; if (w > most) { most = w; k = c; } }
+      share = Math.min(1, (most % SHORE || 1) / sum);
     }
     const d = looks[k], m = d.map;
     // A wood frays: glades open in it, and it sends stragglers out.
@@ -377,15 +378,18 @@ function heavens(X, Y, sp, broad, wander, grain) {
   if (stream < 0.006) return LAND[BELOW][1];
   return LAND[BELOW][clamp(Math.round((land > 0.5 ? 3.4 : 2.2) + (at(grain, X, Y) - 0.5) * 2 - soft(0.42, 0.5, c) * 1.5 + dith), 0, 6)];
 }
-/** Where places need land under them, and the tile whose ground that is; null where there are none. */
-function footings({ sites, gw, gh, broad, grain }) {
+/** Where places need land under them, and the kind of ground that is: the place's own, or if it was built in the water, the nearest shore's; null where there are none. */
+function footings({ sites, width, height, kind, kinds, gw, gh, broad, grain }) {
   if (!sites.length) return null;
-  const much = new Float32Array(gw * gh), under = new Uint16Array(gw * gh);
+  const much = new Float32Array(gw * gh), under = new Uint8Array(gw * gh);
   for (const { x, y, type, walled } of sites) {
-    const [rx, ry] = walled || type === 'base' ? [50, 34] : type === 'temple' ? [34, 23] : [31, 21], cx = (x + 0.5) * TILE + 2, cy = (y + 0.5) * TILE + 2, tile = y * ((gw - 2) / TILE) + x;
+    const [rx, ry] = walled || type === 'base' ? [50, 34] : type === 'temple' ? [34, 23] : [31, 21], cx = (x + 0.5) * TILE + 2, cy = (y + 0.5) * TILE + 2;
+    let shore = -1, nearest = 1e9;
+    for (let q = Math.max(0, y - 5); q <= Math.min(height - 1, y + 5); q++) for (let p = Math.max(0, x - 5); p <= Math.min(width - 1, x + 5); p++) { const far = (p - x) ** 2 + (q - y) ** 2, c = kind[q * width + p]; if (far < nearest && !kinds[c].wet) { nearest = far; shore = c; } }
+    if (shore < 0) continue;
     for (let Y = Math.max(0, cy - ry * 1.4) | 0; Y < Math.min(gh, cy + ry * 1.4); Y++) for (let X = Math.max(0, cx - rx * 1.4) | 0; X < Math.min(gw, cx + rx * 1.4); X++) {
       const e = 1.12 - Math.hypot((X - cx) / rx, (Y - cy) / ry) + (at(broad, X * 3, Y * 3) - 0.5) * 0.4 + (at(grain, X, Y) - 0.5) * 0.18, i = Y * gw + X;
-      if (e > much[i]) { much[i] = Math.min(1, e); under[i] = tile; }
+      if (e > much[i]) { much[i] = Math.min(1, e); under[i] = shore; }
     }
   }
   return { much, under };
