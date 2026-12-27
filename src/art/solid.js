@@ -80,7 +80,8 @@ export const under = (ramp, seg, wide, from = 0) => (i, j) => (i >= from && Math
 export class Solid {
   /**
    * `ox`, `oy` is where the ground point under the figure falls, in logical pixels. `finish` gives the picture a manner of its
-   * own: { colors: packed ramps, wear: how strongly surfaces are blotched, low: how much darker the feet are than the head, steps }.
+   * own: { colors: packed ramps, wear: how strongly surfaces are blotched, low: how much darker the feet are than the head, steps,
+   * flicker: how strongly light itself is mottled }.
    */
   constructor(w, h, { ox = w / 2, oy = h - 4, yaw = FRONT, pitch = PITCH, scale = 1, swap = null, light = LIGHT, ambient = 0.2, finish = null } = {}) {
     this.finish = finish;
@@ -203,6 +204,7 @@ export class Solid {
       g = this.groups[this.cur],
       L = this.light,
       rub = ua && this.finish && !g.glow && !g.soft ? this.finish.wear * (g.wear ?? 1) : 0,
+      flicker = g.glow ? this.finish?.flicker ?? 0 : 0,
       turnU = this.cur * 37,
       turnV = this.cur * 53,
       // Cloth is stained in long streaks, metal in short ones.
@@ -262,6 +264,7 @@ export class Solid {
             Q = Math.floor((u * ua[1] + v * ub[1] + w * uc[1]) * kv + turnV) & (WEAR - 1);
           l += wear[Q * WEAR + U] * rub;
         }
+        if (flicker) l += wear[(((y >> 1) + turnV) & (WEAR - 1)) * WEAR + (((x >> 1) + turnU) & (WEAR - 1))] * flicker;
         this.l[i] = l + g.bias;
       }
     }

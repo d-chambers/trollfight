@@ -34,6 +34,16 @@ const worn = (name) =>
         .join(''),
     );
   });
+/** Light and magic in battle: fires of tallow and pitch, not of glass. */
+const dimmed = (name) =>
+  RAMPS[name].map((h, i) => {
+    const n = parseInt(h, 16),
+      c = [n >> 16, (n >> 8) & 255, n & 255],
+      grey = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15,
+      to = [grey * 1.06, grey * 0.98, grey * 0.88];
+    return pack(c.map((v, q) => Math.round(Math.min(255, (v + (to[q] - v) * 0.3) * (0.78 + i * 0.035))).toString(16).padStart(2, '0')).join(''));
+  });
+export const LIGHTS = { colors: [null, ...RAMP_NAMES.map(dimmed)], wear: 0.24, low: 0, flicker: 0.24 };
 export const FINISH = { colors: [null, ...RAMP_NAMES.map(worn)], wear: 0.2, low: 0.1, steps: [0.32, 0.5, 0.7, 0.93] };
 
 /** Figures in battle are drawn at this scale; joints are in the units of rig.js. */

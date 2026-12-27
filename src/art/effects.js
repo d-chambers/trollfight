@@ -2,6 +2,7 @@
 // 72 wide and 80 high; those in GRAND, for the strongest attacks, 112 by 112. A special attack has a picture under its own action id.
 import { Solid } from './solid.js';
 import { hash2 } from './raster.js';
+import { LIGHTS } from './figures.js';
 
 export const FX = { frames: 8, fps: 16, loop: false };
 const { abs, sin, cos, PI, max, min } = Math, TAU = PI * 2, STEP = [0, 0.2, 0.4, 0.55, 0.75, 0.99];
@@ -28,6 +29,16 @@ const smoke = (s, ramp, n, seed, t, { wide = 26, rise = 16, y0 = -18, size = 7, 
     if (r > 0.4) lit(s, ramp, step - (i % 2)).ball(a * wide * (0.5 + t * 0.7), y0 + k * 8 + t * rise, -8 + i * 0.2, r, r * 0.8, r, 9);
   }
 };
+/** A shaft of light from above, `w` wide at its foot, where it lies in a pool. */
+const shaft = (s, w, ramp) => {
+  if (w < 0.6) return;
+  for (const [k, r, l, z] of [[1, ramp, 3, 0], [0.7, ramp, 4, 3], [0.42, 'light', 5, 6]]) {
+    lit(s, r, l).fan([[-w * k * 0.55, 42, z], [w * k * 0.55, 42, z], [w * k, -19, z], [-w * k, -19, z]]);
+    lit(s, r, l).ball(0, -19, z, w * k * 1.25, w * k * 0.36, 1, 20);
+  }
+};
+/** Dust in the light: slow, small and uneven. */
+const motes = (s, ramp, n, seed, t) => sparks(s, ramp, n, seed, (a, b, c) => { const u = (b + t * 0.6) % 1; return [(a - 0.5) * 48 + sin(u * 7 + c * 6) * 3, -20 + u * 54, (0.5 + c * 1.1) * swell(u) * swell(t * 0.9 + 0.08), 4 + (c > 0.5 ? 1 : 0)]; });
 /** A jagged crack along the ground from the middle outward. */
 const crack = (s, ramp, a, L, t, step, seed, w = 1.5) => {
   const p = Array.from({ length: 7 }, (_, i) => { const u = (i / 6) * ease(t); return [cos(a) * L * u + (hash2(i, seed, 4) - 0.5) * 6 * min(1, i), -20 + sin(a) * L * u * 0.36 + (hash2(i, seed, 5) - 0.5) * 3 * min(1, i), 2, max(0.1, w * (1 - i / 6))]; });
@@ -160,12 +171,16 @@ const SPECIAL = {
   earthquake(s, t) {
     const shake = sin(t * 40) * 2 * (1 - t);
     for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3; crack(s, 'ink', a, 48, t * 1.8, 1, i + 20, 3.4 * (1.1 - t * 0.5)); crack(s, 'fire', a, 44, t * 1.8, 4 - t * 3, i + 20, 1.5 * (1.1 - t)); }
-    for (let i = 0; i < 9; i++) {
-      const x = (i - 4) * 11 + shake, u = swell(t * 1.15 - hash2(i, 1, 66) * 0.18), h = (14 + hash2(i, 2, 66) * 20) * u, z = 6 - abs(i - 4);
-      if (h > 1) s.part('earth', { soft: true, bias: 0.04 }).loft([{ y: -24 + h, x: x + (i % 2 ? 3 : -3), z, rx: 1.6 }, { y: -24 + h * 0.7, x, z, rx: 5 }, { y: -25 - hash2(i, 3, 66) * 7, x, z, rx: 7 }], { seg: 6, flat: true });
+    // Slabs of the ground stand up at all angles, the near ones lower than the far ones.
+    for (let i = 0; i < 13; i++) {
+      const near = i % 2, x = (i - 6) * 7.4 + (hash2(i, 4, 66) - 0.5) * 7 + shake, u = swell(t * 1.15 - hash2(i, 1, 66) * 0.2), h = (near ? 9 : 17 + hash2(i, 2, 66) * 17) * (1 - abs(i - 6) * 0.07) * u, foot = -21 - near * 8 - hash2(i, 3, 66) * 3, w = 5 + hash2(i, 5, 66) * 5, lean = (hash2(i, 6, 66) - 0.5) * 16;
+      if (h < 1) continue;
+      s.part(i % 3 ? 'rock' : 'umber', { soft: true, bias: near ? 0.02 : -0.06 }).loft([{ y: foot + h, x: x + lean, z: near * 9, rx: w * 0.24, rz: 1 }, { y: foot + h * 0.66, x: x + lean * 0.7, z: near * 9, rx: w * 0.72, rz: 3 }, { y: foot, x, z: near * 9, rx: w, rz: 4 }, { y: foot - 2.4, x, z: near * 9, rx: w * 0.5, rz: 3 }], { seg: 5, flat: true, turn: i });
     }
     debris(s, 'rock', 20, 67, t * 0.95 + 0.02, { wide: 46, high: 46, y0: -24, size: 2.6 });
-    smoke(s, 'umber', 10, 68, t, { wide: 44, rise: 10, y0: -28, size: 8, step: 4 });
+    s.push().move(0, 0, 26);
+    smoke(s, 'umber', 14, 68, t, { wide: 46, rise: 8, y0: -31, size: 7, step: 4 });
+    s.pop();
   },
   /** Grey breath rolls in, and what it leaves is grey as well. */
   stone_breath(s, t) {
@@ -193,7 +208,7 @@ const SPECIAL = {
       s.stroke([at(0.2, 0, 9), at(0.94, 0, 9)], 'frost', 5, { over: 3, soft: true });
     }
     if (out < 0.5) lit(s, 'white', 5).ball(0, 6, 14, 5 * g * (1 - out), undefined, 1, 12);
-    for (let i = 0; i < 9; i++) { const x = (i - 4) * 10.5, h = (12 + hash2(i, 1, 75) * 20) * g * (1 - out); if (h > 1.5) s.part('frost', { soft: true, bias: 0.08 }).loft([{ y: -26 + h, x: x + (i - 4), z: 12, rx: 0.1 }, { y: -26 + h * 0.6, x, z: 12, rx: 3.4 }, { y: -26 - hash2(i, 2, 75) * 7, x, z: 12, rx: 4.6 }], { seg: 6, flat: true }); }
+    for (let i = 0; i < 9; i++) { const x = (i - 4) * 10.5, h = (12 + hash2(i, 1, 75) * 20) * g * (1 - out); if (h > 1.5) s.part('frost', { soft: true, bias: 0.08 }).loft([{ y: -26 + h, x: x + (i - 4), z: 12, rx: 0.1 }, { y: -26 + h * 0.6, x, z: 12, rx: 3.4 }, { y: -26 - hash2(i, 2, 75) * 7, x, z: 12, rx: 4.6 }, { y: -30 - hash2(i, 2, 75) * 7, x, z: 12, rx: 0.4 }], { seg: 6, flat: true }); }
     sparks(s, 'frost', 32, 76, (a, b, c) => { const d = 10 + b * 40 * (0.6 + t * 0.6); return [cos(a * TAU) * d, 6 + sin(a * TAU) * d - t * 14, (0.5 + c * 1.2) * swell(t), 5]; });
   },
   /** The sky comes down in many places, and the ground is white with it. */
@@ -218,7 +233,7 @@ const SPECIAL = {
   },
   /** Life goes out of one body in red threads, wound up to a bead. */
   life_drain(s, t) {
-    const pull = ease(t);
+    const pull = t ** 1.7;
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * TAU + t * 3, R = 26 * (1 - pull) + 4, p = Array.from({ length: 9 }, (_, j) => { const u = j / 8, q = a + u * 2.2; return [cos(q) * R * (1 - u * 0.8), 14 * u + sin(q) * R * 0.75 * (1 - u * 0.7) + pull * 10, j, max(0.1, sin(u * PI) * 1.9 * (1.15 - t))]; });
       lit(s, i % 2 ? 'crimson' : 'venom', i % 2 ? 4 : 3).tube(p, { seg: 5 });
@@ -236,22 +251,60 @@ const SPECIAL = {
 };
 const FXS = {
   ...SPECIAL,
-  physical(s, t) { slash(s, -0.75, 27, t, 'white', 6); if (t > 0.25) slash(s, 0.6, 18, t - 0.22, 'light', -4); sparks(s, 'fire', 12, 3, (a, b, c) => { const d = t * (14 + b * 22); return [cos(a * TAU) * d, sin(a * TAU) * d - t * t * 8, (1 - t) * (0.7 + c), 5 - t * 2]; }); },
-  fire(s, t) { const h = sin(min(1, t * 1.2) * PI), n = Math.floor(t * 8); for (const [k, l, z] of [[1, 1.6, 0], [0.8, 3, 5], [0.56, 4, 10], [0.32, 5, 15]]) for (let i = 0; i < 5; i++) { const x = (i - 2) * 7.4 * k, H = (17 + hash2(i, n, 3) * 20) * h * k, w = 7.4 * k * (0.5 + h * 0.5), lean = (hash2(i, n, 5) - 0.5) * 8; if (H > 1) lit(s, 'fire', l).tube([[x, -20, z, w * 0.6], [x, -16, z, w], [x + lean * 0.4, -16 + H * 0.5, z, w * 0.66], [x + lean, -16 + H, z, 0.1]], { seg: 9 }); } sparks(s, 'fire', 14, 6, (a, b, c) => { const u = (b + t) % 1; return [(a - 0.5) * 44, -16 + u * 48, (1 - u) * 1.3 * h, 3 + c * 2]; }); },
-  ice(s, t) { const g = min(1, t * 2.4), out = max(0, t - 0.6) / 0.4; for (let i = 0; i < 7; i++) { const k = i - 3, x = k * 6 + k * out * 4, H = (18 + hash2(i, 1, 8) * 20) * g * (1 - out * 0.5), y = -20 - out * 5; if (H > 2) s.part('frost', { soft: true, bias: 0.12 }).loft([{ y: y + H, x: x + k * 2, z: -Math.abs(k), rx: 0.1 }, { y: y + H * 0.7, x: x + k * 1.2, z: -Math.abs(k), rx: 3 * (1 - out * 0.6) }, { y, x, z: -Math.abs(k), rx: 3.8 * (1 - out * 0.6) }], { seg: 6, flat: true }); } sparks(s, 'frost', 16, 9, (a, b, c) => [(a - 0.5) * 52 * (0.6 + t * 0.5), -18 + b * 40 - t * 7, (0.6 + c) * sin(t * PI), 5]); },
+  /** One heavy cut, a shorter one across it, and what flies off the mail. */
+  physical(s, t) {
+    slash(s, -0.75, 28, t, 'steel', 6);
+    if (t > 0.25) slash(s, 0.6, 18, t - 0.22, 'sand', -4);
+    sparks(s, 'fire', 16, 3, (a, b, c) => { const d = ease(t) * (12 + b * 24); return [cos(a * TAU) * d, sin(a * TAU) * d - t * t * 12, (1 - t) * (0.4 + c * 1.1), 5 - t * 3]; });
+    debris(s, 'iron', 6, 4, t, { wide: 20, high: 16, y0: -8, size: 1.2 });
+  },
+  /** Fire that has caught: tongues of unequal height on a ragged foot, and black smoke over them. */
+  fire(s, t) {
+    const h = sin(min(1, t * 1.15) * PI) ** 0.8, n = Math.floor(t * 8);
+    smoke(s, 'charcoal', 9, 5, t, { wide: 20, rise: 46, size: 7, y0: -10, step: 2 });
+    for (const [k, l, z] of [[1, 1.6, 0], [0.8, 3, 5], [0.56, 4, 10], [0.32, 5, 15]]) for (let i = 0; i < 7; i++) {
+      const x = (i - 3) * 6 * k, foot = -20 - (1 - ((i - 3) / 3.4) ** 2) * 3 * k, H = (12 + hash2(i, n, 3) * 24) * h * k * (1.1 - abs(i - 3) * 0.14), w = 5.6 * k * (0.5 + h * 0.5), lean = (hash2(i, n, 5) - 0.5) * 11;
+      if (H > 1) lit(s, 'fire', l).tube([[x, foot - w * 0.5, z, 0.2], [x, foot + w * 0.3, z, w], [x + lean * 0.2, foot + H * 0.4, z, w * 0.8], [x + lean * 0.9, foot + H * 0.74, z, w * 0.36], [x + lean * 0.6, foot + H, z, 0.1]], { seg: 9 });
+    }
+    sparks(s, 'fire', 20, 6, (a, b, c) => { const u = (b + t) % 1; return [(a - 0.5) * 44 + sin(u * 9 + a * 7) * 4, -16 + u * 52, (1 - u) * 1.2 * h * (0.4 + c), 3 + c * 2]; });
+  },
+  ice(s, t) { const g = min(1, t * 2.4), out = max(0, t - 0.6) / 0.4; for (let i = 0; i < 7; i++) { const k = i - 3, x = k * 6 + k * out * 4, H = (18 + hash2(i, 1, 8) * 20) * g * (1 - out * 0.5), y = -19 - out * 5 - hash2(i, 3, 8) * 5; if (H > 2) s.part('frost', { soft: true, bias: 0.12 }).loft([{ y: y + H, x: x + k * 2, z: -Math.abs(k), rx: 0.1 }, { y: y + H * 0.7, x: x + k * 1.2, z: -Math.abs(k), rx: 3 * (1 - out * 0.6) }, { y, x, z: -Math.abs(k), rx: 3.8 * (1 - out * 0.6) }, { y: y - 3, x, z: -Math.abs(k), rx: 0.4 }], { seg: 6, flat: true }); } sparks(s, 'frost', 16, 9, (a, b, c) => [(a - 0.5) * 52 * (0.6 + t * 0.5), -18 + b * 40 - t * 7, (0.6 + c) * sin(t * PI), 5]); },
   lightning(s, t) { const n = Math.floor(t * 8); if (t < 0.78 && n !== 3) { const at = (i) => [i === 8 ? 0 : (hash2(i, n >> 1, 11) - 0.5) * 20, 38 - i * 7, 0], p = Array.from({ length: 9 }, (_, i) => at(i)); for (const [w, l, z] of [[3.4, 2, 0], [2, 4, 4], [0.9, 5, 8]]) { for (let i = 0; i < 8; i++) lit(s, 'storm', l).limb([p[i][0], p[i][1], z], w, [p[i + 1][0], p[i + 1][1], z], w); if (n % 2 === 0) lit(s, 'storm', l).limb([p[4][0], p[4][1], z], w * 0.7, [p[4][0] + 12, p[4][1] - 8, z], w * 0.4).limb([p[4][0] + 12, p[4][1] - 8, z], w * 0.4, [p[4][0] + 9, p[4][1] - 17, z], 0.2); } } hoop(s, 'storm', 4 + t * 22, 1.6 * (1 - t), 4, 0.34, -18); sparks(s, 'storm', 14, 12, (a, b, c) => { const d = t * (10 + b * 24); return [cos(a * TAU) * d, -16 + abs(sin(a * TAU)) * d * 0.8, (1 - t) * (0.6 + c), 5]; }); },
-  holy(s, t) { const w = sin(min(1, t * 1.12) * PI) * 14; if (w > 0.6) for (const [k, r, l, z] of [[1, 'gold', 4, 0], [0.66, 'light', 4.6, 4], [0.32, 'white', 5, 8]]) lit(s, r, l).fan([[-w * k * 0.6, 40, z], [w * k * 0.6, 40, z], [w * k, -18, z], [-w * k, -18, z]]); hoop(s, 'gold', 6 + t * 20, 1.7 * (1 - t * 0.7), 5, 0.34, -18, 10); for (let i = 0; i < 7; i++) { const u = (hash2(i, 2, 15) + t) % 1; plus(s, 'light', (hash2(i, 1, 15) - 0.5) * 46, -14 + u * 44, 3 * sin(u * PI) * sin(t * PI), 5); } },
-  dark(s, t) { const r = (t < 0.55 ? 5 + t * 24 : 40 * (1 - t)) * 0.9; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + t * 5, d = 31 * (1 - t) + 8, p = []; for (let j = 0; j < 6; j++) { const q = a + j * 0.24, e = d * (1 - j * 0.13); p.push([cos(q) * e, sin(q) * e, 0, (j / 5) * 2.8 * (1 - t * 0.5) + 0.2]); } lit(s, i % 2 ? 'violet' : 'shadow', i % 2 ? 3 : 4).tube(p, { seg: 6 }); } if (r > 1) { lit(s, 'violet', 3).ball(0, 0, 4, r + 2.4, r + 2.4, 2, 24); lit(s, 'shadow', 1).ball(0, 0, 8, r, r, 2, 24); } sparks(s, 'violet', 12, 18, (a, b, c) => { const d = 30 * (1 - t) * (0.5 + b); return [cos(a * TAU + t * 3) * d, sin(a * TAU + t * 3) * d, 0.6 + c * 0.8, 5]; }); },
-  heal(s, t) { hoop(s, 'jade', 8 + t * 16, 1.7 * (1 - t) + 0.3, 5, 0.34, -18); for (let i = 0; i < 9; i++) { const u = (hash2(i, 2, 20) * 0.5 + t) % 1; plus(s, i % 3 ? 'jade' : 'light', (hash2(i, 1, 20) - 0.5) * 42, -16 + u * 46, 4 * sin(u * PI), 4 + (i % 2)); } },
-  buff(s, t) { for (let i = 0; i < 3; i++) { const u = t * 1.5 - i * 0.2; if (u <= 0 || u >= 1) continue; const y = -18 + u * 44, w = 14 - u * 3; lit(s, 'gold', u > 0.75 ? 3 : 5).limb([-w, y - 7, 0], 1.8, [0, y + 2, 0], 2).limb([0, y + 2, 0], 2, [w, y - 7, 0], 1.8); } sparks(s, 'gold', 14, 22, (a, b, c) => { const u = (b + t) % 1; return [(a - 0.5) * 40, -18 + u * 42, (0.5 + c) * sin(u * PI), 5]; }); },
+  /** Daylight through a high window: a shaft with dust in it. */
+  holy(s, t) {
+    shaft(s, sin(min(1, t * 1.12) * PI) * 13, 'gold');
+    hoop(s, 'gold', 6 + t * 20, 1.7 * (1 - t * 0.7), 4, 0.34, -19, 10);
+    motes(s, 'light', 16, 15, t);
+  },
+  dark(s, t) { const r = (t < 0.55 ? 5 + t * 24 : 40 * (1 - t)) * 0.9; for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + t * 5, d = 31 * (1 - t) + 8, p = []; for (let j = 0; j < 6; j++) { const q = a + j * 0.24, e = d * (1 - j * 0.13); p.push([cos(q) * e, sin(q) * e, 0, (j / 5) * 2.8 * (1 - t * 0.5) + 0.2]); } lit(s, i % 2 ? 'violet' : 'shadow', i % 2 ? 4 : 5).tube(p, { seg: 6 }); } if (r > 1) { lit(s, 'violet', 3).ball(0, 0, 3, r + 4, r + 4, 2, 24); lit(s, 'violet', 5).ball(-0.8, 0.8, 5, r + 1.6, r + 1.6, 2, 24); lit(s, 'shadow', 1).ball(0, 0, 8, r, r, 2, 24); } sparks(s, 'violet', 12, 18, (a, b, c) => { const d = 30 * (1 - t) * (0.5 + b); return [cos(a * TAU + t * 3) * d, sin(a * TAU + t * 3) * d, 0.6 + c * 0.8, 5]; }); },
+  /** Something green and warm comes up out of the ground and winds about the body. */
+  heal(s, t) {
+    const k = swell(t * 0.94 + 0.05);
+    for (let i = 0; i < 3; i++) for (const [w, l, z] of [[2.2, 3, 0], [1, 5, 4]])
+      lit(s, 'jade', l).tube(Array.from({ length: 13 }, (_, j) => { const u = j / 12, a = i * 2.1 + t * 5 + u * 3.6; return [cos(a) * (19 - u * 8), -19 + (u * 46 + t * 14) * (0.4 + k * 0.6), z + sin(a) * -10, max(0.1, w * k * sin(u * PI))]; }), { seg: 6 });
+    hoop(s, 'jade', 8 + t * 16, 1.5 * (1 - t) + 0.2, 4, 0.34, -19);
+    motes(s, 'light', 12, 20, t);
+  },
+  /** Courage: a flush of gold light that climbs the body like a breath. */
+  buff(s, t) {
+    for (let i = 0; i < 3; i++) { const u = t * 1.45 - i * 0.18; if (u > 0 && u < 1) for (const [w, l] of [[2.4, 3], [1.1, 5]]) hoop(s, 'gold', 20 - u * 7, w * swell(u), l, 0.32, -19 + ease(u) * 44, 4 + l); }
+    for (let i = 0; i < 9; i++) { const u = (hash2(i, 1, 23) * 0.6 + t) % 1, x = (hash2(i, 2, 23) - 0.5) * 36, y = -20 + u * 44; lit(s, 'gold', 4).tube([[x, y, 6, 0.1], [x, y + 5, 6, 1 * swell(u) * swell(t)], [x, y + 13, 6, 0.1]], { seg: 5 }); }
+    motes(s, 'light', 10, 22, t);
+  },
   status(s, t) { for (let k = 0; k < 3; k++) { const p = []; for (let i = 0; i < 11; i++) { const a = k * 2.1 + t * 6 + i * 0.25; p.push([cos(a) * (20 - i * 0.5), sin(a) * 7 + 6 - k * 8, sin(a) * -12, (i / 10) * 2.5 * (1 - t * 0.6) + 0.2]); } lit(s, k === 1 ? 'coral' : 'violet', 4).tube(p, { seg: 6 }); lit(s, 'white', 5).ball(p[10][0], p[10][1], p[10][2], 2 * (1 - t * 0.5)); } },
-  raise(s, t) { const w = 9 * sin(min(1, t * 1.1) * PI); if (w > 0.6) for (const [k, l, z] of [[1, 3, 0], [0.5, 5, 5]]) lit(s, 'light', l).fan([[-w * 0.4 * k, 40, z], [w * 0.4 * k, 40, z], [w * 1.6 * k, -19, z], [-w * 1.6 * k, -19, z]]); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + t * 1.5, x = cos(a) * 22, y = -14 + t * 16 + sin(a) * 7; lit(s, 'white', 5).limb([x, y, 8], 1.4, [x + 2, y + 8, 8], 0.4); } hoop(s, 'gold', 20, 1.2, 5, 0.34, -18, 6); },
+  /** The shaft again, and white feathers that go up instead of down. */
+  raise(s, t) {
+    shaft(s, 10 * sin(min(1, t * 1.1) * PI), 'light');
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + t * 1.8, y = -18 + ease(t) * 24 + sin(a) * 6; lit(s, 'white', 4 + (i % 2)).tube([[cos(a) * 21, y, sin(a) * -9, 0.2], [cos(a) * 21 + 1.6, y + 4, sin(a) * -9, 1.7 * (1 - t * 0.6)], [cos(a) * 21 + 0.6, y + 9, sin(a) * -9, 0.1]], { seg: 5 }); }
+    hoop(s, 'gold', 20, 1.2, 4, 0.34, -19, 6);
+    motes(s, 'light', 12, 24, t);
+  },
 };
 /** Older or shorter names. */
 const ALIAS = { sonic_cut: 'sonic_blade', nova: 'supernova', judgement: 'starfall', quake: 'earthquake', frost: 'ice', storm: 'lightning', light: 'holy', earth: 'physical', sleep: 'status', stun: 'status', charm: 'status', petrify: 'status', kissed: 'status' };
 export const EFFECT_IDS = Object.keys(FXS).map((k) => `fx_${k}`);
 /** The anchor is the middle of the target. An unknown effect shows a plain blow. */
 export function renderEffect(id, frame = 3) {
-  const name = String(id).replace(/^fx_/, ''), fn = FXS[name] || FXS[ALIAS[name]] || FXS.physical, grand = GRAND.has(name), [w, h, ax, ay] = grand ? [112, 112, 56, 66] : [72, 80, 36, 42], s = new Solid(w, h, { ox: ax, oy: ay, yaw: 0, pitch: 0 }), f = max(0, min(FX.frames - 1, frame)); fn(s, (f + 0.6) / FX.frames);
+  const name = String(id).replace(/^fx_/, ''), fn = FXS[name] || FXS[ALIAS[name]] || FXS.physical, grand = GRAND.has(name), [w, h, ax, ay] = grand ? [112, 112, 56, 66] : [72, 80, 36, 42], s = new Solid(w, h, { ox: ax, oy: ay, yaw: 0, pitch: 0, finish: LIGHTS }), f = max(0, min(FX.frames - 1, frame)); fn(s, (f + 0.6) / FX.frames);
   return { bmp: s.resolve({ outline: false }), ax, ay };
 }
