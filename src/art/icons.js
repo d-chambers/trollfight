@@ -36,7 +36,6 @@ const WEAPONS = {
       paint(s, 'fire', 5).ball(0, -5.4, 6, 2.2);
     },
   }),
-  skykey: sword({ blade: 'key', metal: 'light', guard: 'none', extra: (s) => s.part('gold', METAL).tube(hoop(5, 1.6, { y: -14 }), { seg: 8 }) }),
   needle_sword: sword({ blade: 'needle', guard: 'cup' }),
   conquerors_sword: sword({ blade: 'broad', guard: 'wings', grip: 'crimson', gem: 'scarlet' }),
   crown_sword: sword({ metal: 'silver', guard: 'crown', grip: 'violet', gem: 'jade', extra: (s) => orb(s, 'scarlet', 0, -6, 2, 1.9) }),
@@ -122,6 +121,266 @@ const smallBell = (ramp, clapper, sign) => pendant((s) => {
   s.part(clapper, METAL).ball(0, -9.4, 0, 2.2);
   sign?.(s);
 });
+
+/** The twelve seals: cut stones of one shape in a worn silver setting, told apart by colour and by the sign in the stone. */
+const seal = (ramp, sign) => (s) => {
+  around(4, (a) => s.part('silver', METAL).ball(sin(a) * 12.4, cos(a) * 12.4, 0, 2.6));
+  s.part('silver', METAL).ball(0, 0, 0, 13, 13, 2.4, 24);
+  s.part(ramp, { bias: 0.04 }).ball(0, 0, 2, 10.6, 10.6, 3, 8);
+  sign?.(s);
+};
+const line = (s, ramp, step, path, wide = 1) => s.stroke(path.map(([x, y]) => [x, y, 9]), ramp, step, { over: 12, wide });
+const circle = (r, x = 0, y = 0, n = 16) => Array.from({ length: n + 1 }, (_, i) => [x + sin((i / n) * TAU) * r, y + cos((i / n) * TAU) * r]);
+/** A pelt hung up by the shoulders. */
+const pelt = (ramp, extra) => (s) => {
+  s.part(ramp, { bias: 0.02 }).plate([[-3, 9], [-7, 10], [-14, 13], [-13, 7], [-8.4, 3], [-9, -5], [-14, -12], [-9, -12], [-4, -9], [0, -11], [4, -9], [9, -12], [14, -12], [9, -5], [8.4, 3], [13, 7], [14, 13], [7, 10], [3, 9]], { thick: 2, ridge: 1.4 });
+  s.part(ramp, { bias: 0.08 }).ball(0, 10, 2, 4, 4, 3).ball(-3, 13, 2, 1.6).ball(3, 13, 2, 1.6).limb([0, -10, 0], 1.6, [2, -15, 0], 0.8);
+  extra?.(s);
+};
+/** A chest of the ramp `wood`, with bands of the ramp `band`. */
+const ark = ({ wood, band }, extra) => (s) => {
+  s.push().rot('y', 0.4).rot('x', 0.16);
+  s.part(wood).plate([[-12, -11], [12, -11], [12, 1], [-12, 1]], { thick: 13 });
+  s.part(wood, { bias: 0.08 }).plate([[-12.6, 1], [12.6, 1], [11.4, 7], [7, 9.6], [-7, 9.6], [-11.4, 7]], { thick: 13.6 });
+  for (const x of [-9, 9]) s.part(band, METAL).plate([[x - 1.5, -11.4], [x + 1.5, -11.4], [x + 1.3, 8.6], [x - 1.3, 8.6]], { thick: 14.4 });
+  s.part(band, METAL).plate([[-12.8, 0], [12.8, 0], [12.8, 1.9], [-12.8, 1.9]], { thick: 14.2 });
+  extra?.(s);
+  s.pop();
+};
+/** A small carved figure on a foot. */
+const idol = (ramp, body, { foot = 'stone' } = {}) => (s) => { s.part(foot).loft([{ y: -11, rx: 8 }, { y: -14.6, rx: 9.6 }], { seg: 18 }); s.part(ramp, { bias: 0.04 }); body(s); };
+const cup = (ramp, { gem = null, high = 12, extra } = {}) => (s) => {
+  s.push().rot('x', 0.3);
+  s.part(ramp, METAL).loft([{ y: high, rx: 9.4 }, { y: high - 6, rx: 9 }, { y: high - 12, rx: 5 }, { y: high - 14, rx: 1.8 }, { y: -9, rx: 1.8 }, { y: -11, rx: 5 }, { y: -14, rx: 8 }], { seg: 22 });
+  s.part('ink', HOLE).ball(0, high, 0, 8, 1, 8, 20);
+  if (gem) for (const a of [-0.9, 0, 0.9]) orb(s, gem, sin(a) * 9, high - 6, cos(a) * 9, 1.9);
+  s.pop();
+  extra?.(s);
+};
+const OAK = [[0, 9], [-3, 7], [-2.4, 5], [-6.4, 4], [-4.4, 0.6], [-7, -2], [-3, -3.4], [-3, -7], [0, -6], [3, -7], [3, -3.4], [7, -2], [4.4, 0.6], [6.4, 4], [2.4, 5], [3, 7]];
+
+/** What is only good for selling, for showing to the right person, or for the story. */
+const STORY = {
+  dawnbringer: sword({
+    blade: 'broad',
+    metal: 'light',
+    guard: 'wings',
+    grip: 'azure',
+    gem: 'fire',
+    extra: (s) => { for (const y of [2, 6, 10]) s.stroke([[-1.6, y, 3], [1.6, y + 1.4, 3]], 'gold', 3, { over: 4 }); },
+  }),
+  kings_cup: cup('silver', { extra: (s) => put(s, { y: 9, z: 12, size: 0.7 }, rays('light', 8, 2, 8, 1)) }),
+  queens_bracelet: (s) => {
+    s.push().rot('x', 0.9);
+    s.part('gold', METAL).tube(hoop(11, 2.8), { seg: 10 });
+    s.pop();
+    for (const [a, ramp] of [[-0.7, 'jade'], [0, 'scarlet'], [0.7, 'jade']]) orb(s, ramp, sin(a) * 11, -cos(a) * 8.4, 12, a ? 2.3 : 3.2);
+  },
+  pole_star: globe({ glass: 'cobalt', foot: 'bronze' }, (s) => put(s, { y: 2, z: 6 }, () => { rays('light', 4, 1, 10, 1.6)(s); s.part('white').ball(0, 0, 3, 2.4); })),
+  moon_rose: (s) => {
+    s.part('leaf').limb([1, 0, -4], 1.1, [-2, -15, -4], 1).ball(-6, -8, -3, 4.6, 2, 1).ball(4, -11, -3, 4, 1.8, 1);
+    for (const [n, r, w, z, b] of [[6, 7, 5, 0, -0.06], [5, 4.4, 4.2, 3, 0.03], [3, 1.8, 3, 6, 0.1]]) for (let i = 0; i < n; i++) { const a = (i / n) * TAU + z; s.part('spirit', { bias: b }).ball(sin(a) * r, 5 + cos(a) * r, z, w, w, 2.4, 10); }
+    s.dot([0, 5, 10], 'light', 5, { over: 9, wide: 2 });
+  },
+  beast_plume: (s) => put(s, { turn: SLANT }, () => {
+    s.part('crimson', { bias: 0.04 }).plate([[0, 16], [-4, 11], [-5.6, 3], [-3.4, 2], [-5, -3], [-2, -6], [2, -6], [4.6, -2], [3, 0], [5.6, 5], [4, 12]], { thick: 0.8, ridge: 1.8 });
+    s.part('cream').limb([0, -16, 2], 1, [0, 13, 2], 0.5);
+    s.part('gold', METAL).limb([0, -10, 2], 2, [0, -6.6, 2], 2);
+  }),
+  wicked_censer: (s) => {
+    for (const d of [-1, 0, 1]) s.stroke([[d * 7, -2, 3], [0, 14, 3]], 'bronze', 2, { over: 6 });
+    s.part('bronze', METAL).ball(0, -6, 0, 8.4, 6.6, 7).loft([{ y: 4, rx: 0.6 }, { y: 0, rx: 5 }, { y: -4, rx: 8.6 }], { seg: 18 }).loft([{ y: -11, rx: 3 }, { y: -14.4, rx: 6 }], { seg: 14 });
+    for (const x of [-4, 0, 4]) s.part('ink', HOLE).ball(x, -6, 8, 1.2, 2.2, 1);
+    s.part('violet', { bias: 0.1 }).tube([[5, -1, 8, 0.8], [9, 4, 8, 2.4], [5, 9, 8, 2], [9.6, 14, 8, 0.3]], { seg: 8 });
+  },
+  horse_idol: idol('ember', (s) => {
+    s.ball(2, -3, 0, 7.4, 4.4, 4).limb([-4, -3, 0], 3, [-5, 6, 0], 3).ball(-5, 10, 0, 3).limb([8, -2, 0], 1.6, [12, -8, 0], 0.6);
+    for (const x of [-4, 0, 5, 8]) s.limb([x, -4, x % 2 ? 2 : -1], 1.6, [x, -12, x % 2 ? 2 : -1], 1.2);
+    s.limb([-6, 5, 2], 1.3, [-12, 2, 3], 1.1).limb([-5, 5, 2], 1.3, [-1, 0, 4], 1.1);
+  }),
+  black_psalter: book({ ramp: 'shadow' }, (s) => { s.part('silver', METAL).limb([0, -7, 6], 1.1, [0, 8, 6], 1.1).limb([-5, -2.6, 6], 1.1, [5, -2.6, 6], 1.1); }),
+  fallen_badge: (s) => {
+    s.part('crimson').plate([[-6, 15], [6, 15], [5, 3], [-5, 3]], { thick: 1 });
+    s.part('iron', METAL).plate([[-9, 5], [9, 5], [8, -6], [0, -15], [-8, -6]], { thick: 2, ridge: 1.6 });
+    s.part('silver', METAL).plate([[0, 2], [-2, -2], [-6, -2], [-3, -5], [-4, -10], [0, -7], [4, -10], [3, -5], [6, -2], [2, -2]], { thick: 1, z: 3 });
+    line(s, 'ink', 0, [[-7, 3], [-2, -3], [-4, -7], [1, -13]]);
+  },
+  dawn_gem: (s) => {
+    s.part('coral', { bias: 0.06 }).loft([{ y: 13, rx: 0.2 }, { y: 5, rx: 10.6 }, { y: 0, rx: 11.6 }, { y: -13, rx: 0.2 }], { seg: 7, flat: true });
+    put(s, { z: 13, size: 0.6 }, () => { for (let i = 0; i < 7; i++) { const a = -1.3 + i * 0.43; s.part('light').limb([sin(a) * 6, cos(a) * 6, 0], 0.9, [sin(a) * 11, cos(a) * 11, 0], 0.4); } s.part('gold').ball(0, 0, 1, 4.6); });
+  },
+  old_orb: globe({ glass: 'stone', foot: 'iron' }, (s) => { s.part('slate', { line: false }).tube([[-7, -1, 5, 0.6], [-1, 5, 6, 2.4], [4, 1, 6, 2], [8, 5, 5, 0.3]], { seg: 6 }); line(s, 'ink', 0, [[6, 12], [3, 7], [7, 3], [5, -2]]); }),
+  sage_stone: (s) => { s.part('rock', { bias: 0.04 }).ball(0, -4, 0, 13, 9, 9, 20); line(s, 'spirit', 5, circle(4, 0, -3, 12)); line(s, 'spirit', 4, [[0, 1], [0, -7]]); s.part('leaf', { bias: -0.05 }).ball(-8, -11, 7, 4, 1.8, 2); },
+  tablet: (s) => {
+    s.part('onyx', { bias: 0.1 }).plate([[-11, -14], [11, -14], [11, 9], [6, 14], [-6, 14], [-11, 9]], { thick: 3 });
+    around(12, (a) => { s.part('gold', METAL).ball(sin(a) * 7.6, -0.6 + cos(a) * 9.6, 4, 2.2, 2.2, 1, 10); s.part('ink', HOLE).ball(sin(a) * 7.6, -0.6 + cos(a) * 9.6, 5.4, 1.2, 1.2, 1, 8); });
+    s.part('gold', METAL).ball(0, -0.6, 4, 2.6, 2.6, 1);
+  },
+  golden_bough: (s) => put(s, { turn: -0.6 }, () => {
+    s.part('wood').tube([[0, -15, 0, 1.6], [1, -4, 0, 1.4], [-1, 6, 0, 1], [0, 13, 0, 0.6]], { seg: 6 });
+    for (const [x, y, a] of [[-6, -6, 1], [6, -3, -1], [-6, 2, 0.9], [6, 5, -0.9], [-4, 9.6, 0.7], [0, 14, 0], [4, 11, -0.6]]) put(s, { x, y, turn: a, z: 3 }, () => s.part('gold', METAL).plate([[0, 5], [-2.8, 0], [0, -5], [2.8, 0]], { thick: 0.6, ridge: 1.2 }));
+  }),
+  black_pearl: (s) => {
+    s.part('sand').loft([{ y: -4, rx: 14, rz: 8 }, { y: -10, rx: 9, rz: 6 }, { y: -13, rx: 3 }], { seg: 22, folds: 11, deep: 0.08 });
+    s.part('coral', HOLE).ball(0, -4, 1, 12, 2, 6);
+    s.part('onyx', { bias: 0.12 }).ball(0, 3, 6, 8.6);
+    s.dot([-3, 7, 15], 'white', 5, { over: 9, wide: 2 });
+    line(s, 'spirit', 3, [[3, -3], [6, 0], [7, 3]]);
+  },
+  glory_key: (s) => put(s, { turn: SLANT }, () => {
+    s.part('gold', METAL).limb([0, -13, 0], 1.7, [0, 4, 0], 1.7).plate([[1, -13], [7, -13], [7, -10.4], [4.4, -10], [4.4, -8.6], [7, -8], [7, -5.6], [1, -5.6]], { thick: 1.4 }).tube(hoop(4.8, 1.6, { y: 9 }), { seg: 8 });
+    for (const [x, y] of [[-6, 9], [6, 9], [0, 15]]) s.ball(x, y, 1, 2);
+    orb(s, 'azure', 0, 3.4, 2, 2.2);
+  }),
+  moor_jewel: (s) => {
+    s.part('olive').loft([{ y: -7, rx: 12, rz: 7 }, { y: -13, rx: 14, rz: 8 }], { seg: 16, folds: 6, deep: 0.08 });
+    s.part('jade', { bias: 0.06 }).loft([{ y: 13, rx: 0.4 }, { y: 6, rx: 7.6 }, { y: -4, rx: 8.6 }, { y: -10, rx: 4 }], { seg: 6, flat: true });
+    for (const [x, y] of [[9.6, 3], [-10.4, -2]]) s.part('water').loft([{ y: y + 4, x, z: 6, rx: 0.1 }, { y, x, z: 6, rx: 1.8 }, { y: y - 1.6, x, z: 6, rx: 0.6 }], { seg: 8 });
+  },
+  book_of_manners: book({ ramp: 'azure' }, (s) => put(s, { z: 6, size: 0.5 }, sword({ blade: 'broad' }))),
+  golden_comb: (s) => {
+    for (const [x, y] of [[0, 0], [0, 10], [0, -10], [-8.7, 5], [8.7, 5], [-8.7, -5], [8.7, -5]]) { s.part('gold', METAL).tube(hoop(4.9, 1.4, { n: 6, x, y }), { seg: 6 }); s.part(x || y ? 'umber' : 'ember', x || y ? HOLE : {}).ball(x, y, -1, 4, 4, 1.4, 6); }
+    s.part('ember', { bias: 0.1 }).tube([[0, -1, 4, 2], [0.6, -8, 4, 1.4], [0.6, -13, 4, 2]], { seg: 8 });
+  },
+  sugar_house: (s) => {
+    house({ roof: 'coral', wall: 'tawny' })(s);
+    for (const [x, y] of [[-6, 3], [-1, 6], [4, 2], [9, 1], [1, 11]]) s.part('white').ball(x, y, 13, 1.5);
+    s.part('umber').plate([[-5, -12], [0, -13], [0, -5], [-5, -4]], { thick: 1, z: 11 });
+  },
+  light_bell: both((s) => put(s, { z: -14 }, rays('light', 12, 9, 16, 1.4)), small(bell({ ramp: 'silver', clapper: 'gold' }), 0.8)),
+  undying_law: scroll(small((s) => skull(s), 0.5, 0, -3, 6)),
+  gnome_gold: (s) => {
+    s.push().rot('y', 0.5).rot('x', 0.4);
+    s.part('gold', METAL).loft([{ y: 5, rx: 9, rz: 5 }, { y: -7, rx: 13, rz: 8.4 }], { seg: 4, flat: true, from: PI / 4, to: TAU + PI / 4 - 0.02 });
+    s.pop();
+    for (const x of [4, 7, 10]) s.part('ink', HOLE).ball(x, 2 - (x - 4) * 0.3, 12, 1.4, 1.9, 1);
+  },
+  forest_pendant: pendant((s) => put(s, { turn: 0.2, size: 1.1 }, () => { s.part('jade', { bias: 0.08 }).plate(OAK, { thick: 1, ridge: 1.6 }); line(s, 'jade', 1, [[0, 7], [0, -9]]); })),
+  rat_harp: (s) => {
+    s.part('wood').tube([[-8, -14, 0, 2.4], [-9, 0, 0, 2], [-8, 12, 0, 2]], { seg: 8 }).tube([[-8, 12, 0, 2], [0, 9, 0, 1.8], [6, 13, 0, 2], [10, 10, 0, 1.4]], { seg: 8 }).tube([[10, 11, 0, 1.6], [5, -3, 0, 2], [-8, -14, 0, 2.6]], { seg: 8 });
+    for (let i = 0; i < 4; i++) s.stroke([[-5.4 + i * 3.4, 10, 3], [-5.4 + i * 3.4, -10.4 + i * 3.7, 3]], 'cream', 5, { over: 3 });
+    s.part('slate').ball(8, -11, 6, 4.4, 3, 3).ball(12, -10, 7, 2.2).ball(11, -7.4, 6, 1.4).limb([4, -12, 6], 0.8, [-1, -14, 6], 0.4);
+  },
+  plague_idol: idol('olive', (s) => {
+    s.ball(0, -5, 0, 8.6, 7, 6).ball(0, 5, 1, 6.6, 6, 5);
+    for (const d of [-1, 1]) { s.limb([d * 7, -3, 2], 2, [d * 3, -8, 6], 1.7).ball(d * 6.4, 8, 0, 2.4).dot([d * 2.4, 6.4, 8], 'ink', 0, { over: 6, wide: 2 }); }
+    for (const [x, y] of [[-3, -3], [4, -6], [-5, 7], [2, 9]]) s.part('venom').ball(x, y, 6, 1.4);
+    line(s, 'ink', 0, [[-3, 3], [-1, 1.8], [1, 1.8], [3, 3]]);
+  }),
+  gold_goblet: cup('gold', { gem: 'scarlet', high: 13 }),
+  silver_medal: (s) => {
+    s.part('white').plate([[-7, 15], [0, 15], [3, 2], [-2, 2]], { thick: 1 });
+    s.part('cobalt').plate([[7, 15], [0, 15], [-3, 2], [2, 2]], { thick: 1, z: 1 });
+    s.part('silver', { ...METAL, bias: 0.06 }).ball(0, -5, 3, 9.6, 9.6, 2, 22);
+    put(s, { y: -5, z: 6, size: 0.42 }, star({ ramp: 'white' }));
+  },
+  lost_medallion: (s) => { // broken down the middle
+    s.part('bronze', METAL).plate([[2, 13], [-5, 12], [-11, 7], [-13, 0], [-11, -7], [-5, -12], [0, -13], [3, -8], [-1, -4], [3, 1], [-1, 6]], { thick: 2.4, ridge: 1 });
+    line(s, 'gold', 5, Array.from({ length: 9 }, (_, i) => { const a = PI + (i / 8) * PI; return [sin(a) * 8.6 - 1, cos(a) * 8.6]; }));
+    put(s, { x: -4, z: 5, size: 0.4 }, moon);
+    s.part('leather').tube([[-4, 12, 0, 1], [2, 15, 0, 1], [9, 11, 0, 1], [12, 4, 0, 0.6]], { seg: 6 });
+  },
+  pirate_map: chart(small(cross(), 0.3, 7, 5, 9)),
+  book_of_crowns: book({ ramp: 'crimson' }, small(crown({ points: 5 }), 0.56, 0, 1, 7)),
+  heaven_idol: idol('marble', (s) => {
+    s.loft([{ y: 6, rx: 3 }, { y: -2, rx: 4 }, { y: -12, rx: 6 }], { seg: 16, folds: 6, deep: 0.08 }).ball(0, 9, 0, 3.4);
+    for (const d of [-1, 1]) for (let i = 0; i < 4; i++) s.limb([d * 3, 4 - i * 1.4, -2], 1.8, [d * (13 - i * 1.6), 12 - i * 5, -2], 0.9);
+    s.part('gold', METAL).tube(hoop(4.4, 0.9, { y: 13, squash: 0.36 }), { seg: 6 });
+  }),
+  zebra_pelt: pelt('white', (s) => { for (const y of [7, 3, -1, -5]) for (const d of [-1, 1]) s.part('ink', { line: false, bias: -0.2 }).tube([[d * 0.6, y - 1.6, 4, 0.5], [d * 4, y, 4, 1.2], [d * 8, y + 1.6, 3, 0.3]], { seg: 5 }); }),
+  rainbow_shell: (s) => {
+    s.push().rot('x', 0.5);
+    ['violet', 'azure', 'jade', 'gold', 'ember', 'coral'].forEach((ramp, i) => { const r = 13.6 - i * 2.2; s.part(ramp).loft([{ y: -4 + i * 2.1, rx: r }, { y: -6 + i * 2.1, rx: r + 0.9 }], { seg: 12 }).ball(0, -4 + i * 2.1, 0, r, 1.6, r, 14); });
+    s.part('sand').loft([{ y: -5.6, rx: 14.6 }, { y: -8, rx: 13 }], { seg: 20 });
+    s.pop();
+  },
+  star_shard: both((s) => put(s, { z: -6 }, rays('light', 8, 5, 15, 1.2)), (s) => put(s, { turn: 0.35 }, () => s.part('gold', { bias: 0.12 }).loft([{ y: 13, x: 2, rx: 0.2 }, { y: 4, rx: 5.6 }, { y: -5, rx: 6.6 }, { y: -12, x: -2, rx: 0.4 }], { seg: 5, flat: true }))),
+  black_lotus: (s) => {
+    s.part('leaf').ball(0, -10, -2, 14, 3.6, 5);
+    for (const [n, wide, high, z, b] of [[5, 13, 4, 0, 0], [4, 8.4, 9, 3, 0.05], [3, 4.4, 12, 6, 0.1]]) for (let i = 0; i < n; i++) { const u = (i / (n - 1)) * 2 - 1; s.part('shadow', { bias: b }).tube([[u * 2, -9, z, 1.6], [u * wide * 0.72, -3, z, 3.6], [u * wide, high - Math.abs(u) * 5, z, 0.2]], { seg: 8 }); }
+    s.part('gold').ball(0, -5, 12, 2.4);
+  },
+  time_scales: (s) => {
+    s.part('bronze', METAL).limb([0, -13, 0], 1.6, [0, 12, 0], 1.3).loft([{ y: -12, rx: 4 }, { y: -14.6, rx: 8 }], { seg: 16 }).limb([-11, 5, 1], 1.2, [11, 11, 1], 1.2).ball(0, 13, 0, 2.2);
+    for (const [x, y] of [[-11, 5], [11, 11]]) { for (const d of [-4, 4]) s.stroke([[x, y, 3], [x + d, y - 9, 3]], 'cream', 4, { over: 3 }); s.part('gold', METAL).loft([{ y: y - 9, x, rx: 5 }, { y: y - 12, x, rx: 1.6 }], { seg: 14 }); }
+    s.part('sand').ball(-11, -3.4, 1, 3.4, 1.8, 3);
+    s.part('spirit').ball(11, 3, 1, 1.7);
+  },
+  greedy_mill: (s) => {
+    s.push().rot('x', 0.7);
+    s.part('rock').loft([{ y: -4, rx: 13.4 }, { y: -10, rx: 13.4 }], { seg: 22 }).ball(0, -4, 0, 13.4, 0.6, 13.4, 22);
+    s.part('stone').loft([{ y: 4, rx: 11 }, { y: -2, rx: 11 }], { seg: 22 }).ball(0, 4, 0, 11, 1, 11, 22);
+    s.part('ink', HOLE).ball(0, 5, 0, 3, 1, 3);
+    s.part('wood').limb([7, 4, 3], 1.5, [7, 13, 3], 1.5);
+    s.pop();
+    for (const x of [-6, -1, 4]) s.part('gold').ball(x, -13, 14, 1.9);
+  },
+  silver_cloak: cloak({ ramp: 'silver', lining: 'cobalt', clasp: 'azure' }),
+  silent_statue: (s) => { // a head and one finger
+    s.part('stone').loft([{ y: -4, rx: 10, rz: 7 }, { y: -14, rx: 12, rz: 8 }], { seg: 18 }).ball(0, 5, 0, 7.4, 8.6, 7).ball(0, 9, -1, 8.4, 6.6, 7.6);
+    for (const d of [-1, 1]) line(s, 'ink', 0, [[d * 1.6, 5], [d * 4.6, 5]]);
+    s.part('stone', { bias: 0.12 }).limb([4, -9, 9], 2.4, [0.6, -5, 10], 2).limb([0.4, -5, 11], 1.2, [0, 2, 11], 1);
+  },
+  black_lion_pelt: pelt('onyx', (s) => {
+    around(9, (a) => s.part('charcoal', { bias: 0.06 }).ball(sin(a) * 4.4, 9 + cos(a) * 4.4, 1.4, 2.6));
+    s.part('onyx', { bias: 0.16 }).ball(0, 9, 5, 3);
+    for (const d of [-1, 1]) { s.dot([d * 1.6, 10, 9], 'gold', 4, { over: 6 }); for (const e of [-1, 0, 1]) s.part('cream').limb([d * (11.6 + e * 1.4), -12, 3], 0.9, [d * (12 + e * 1.7), -15.4, 3], 0.1); }
+  }),
+  beast_coin: (s) => { // a wolf's head
+    s.part('bronze', METAL).ball(0, 0, 0, 13.4, 13.4, 2.6, 24);
+    s.part('bronze', { ...METAL, bias: -0.12, line: false }).ball(0, 0, 2, 11, 11, 1.4, 22);
+    s.part('gold', METAL).plate([[-8, 1], [-3, 4], [-1, 9], [2, 5], [5, 8], [6, 2], [7, -6], [1, -8], [0, -3], [-4, -3]], { thick: 1, z: 4, ridge: 1 });
+    s.dot([-0.4, 2.4, 9], 'ink', 0, { over: 8, wide: 2 });
+  },
+  empress_cameo: (s) => {
+    s.part('gold', METAL).ball(0, 0, 0, 11.6, 14.4, 2.4, 24);
+    s.part('wine').ball(0, 0, 2, 9.4, 12, 1.6, 22);
+    s.part('cream', { bias: 0.08 }).plate([[-3.6, -10], [4, -10], [3, -5], [5.6, 0], [4, 7], [-1, 9.4], [-4.6, 6], [-5, 2.6], [-6.4, 0], [-4.8, -1], [-4.4, -4], [-1.4, -4.6]], { thick: 0.8, z: 4, ridge: 1 }).ball(5, 4, 5, 3, 3, 1.4);
+  },
+  ivory_lady: idol('cream', (s) => {
+    s.loft([{ y: 6, rx: 3 }, { y: 2, rx: 4 }, { y: -1, rx: 2.8 }, { y: -12, rx: 7 }], { seg: 18, folds: 7, deep: 0.06 }).ball(0, 9.4, 0, 3.2, 3.8, 3).ball(0, 13.4, -1, 2.2);
+    for (const d of [-1, 1]) s.limb([d * 3.4, 4, 1], 1.4, [d * 1, -2, 4], 1.2);
+  }, { foot: 'onyx' }),
+  sable_fur: (s) => {
+    s.part('umber', { bias: -0.04 }).tube([[-10, 10, 0, 3.4], [-12, 0, 0, 4.6], [-5, -9, 1, 5], [5, -9, 2, 5], [12, 0, 1, 4.6], [9, 9, 0, 3.4], [3, 11, 2, 1]], { seg: 9 });
+    for (let i = 0; i < 16; i++) { const a = 1.3 + (i / 15) * 3.7; line(s, 'umber', i % 2 ? 4 : 0, [[sin(a) * 11, cos(a) * 9 - 1], [sin(a + 0.16) * 13, cos(a + 0.16) * 11 - 1]]); }
+    s.part('umber', { bias: 0.08 }).ball(-10, 11, 4, 3.6, 3, 3);
+    s.dot([-11, 12, 9], 'ink', 0, { over: 6, wide: 2 });
+  },
+  sky_book: openBook({ ramp: 'azure' }, (s) => { for (const [x, y, r] of [[-8, 0, 2.4], [-5, 0.6, 3], [-2.6, 0, 2]]) s.part('spirit', { bias: 0.1 }).ball(x, y, 5, r, r * 0.8, 1); put(s, { x: 7, y: 0, z: 5, size: 0.34 }, sun); }),
+  mercy_ark: ark({ wood: 'white', band: 'gold' }, (s) => { s.part('scarlet').limb([0, -8.6, 8], 1.4, [0, -1.6, 8], 1.4).limb([-3.4, -5, 8], 1.4, [3.4, -5, 8], 1.4); }),
+  demon_ark: ark({ wood: 'wine', band: 'iron' }, (s) => { put(s, { y: -4, z: 9, size: 0.42 }, (q) => skull(q)); for (const d of [-1, 1]) s.part('bone').tube([[d * 9, 8, 6, 1.8], [d * 12, 12, 6, 1.4], [d * 10, 15, 6, 0.1]], { seg: 6 }); }),
+  forbidden_book: both(book({ ramp: 'wine' }, small((s) => skull(s), 0.56, 0, 0, 6)), (s) => { for (const y of [-7, 7]) for (let i = 0; i < 7; i++) s.part('iron', METAL).ball(-10 + i * 3.4, y + i * 0.4, 9, 1.7, 1.3, 1); }),
+  big_trophy: (s) => {
+    cup('gold', { high: 13 })(s);
+    for (const d of [-1, 1]) s.part('gold', METAL).tube([[d * 8, 10, 0, 1.3], [d * 14, 9, 0, 1.3], [d * 13, 2, 0, 1.3], [d * 7, 1, 0, 1.2]], { seg: 6 });
+    s.part('wood').plate([[-9, -15.4], [9, -15.4], [9, -11.6], [-9, -11.6]], { thick: 8, z: 4 });
+    put(s, { y: 6, z: 11, size: 0.34 }, star({ ramp: 'light' }));
+  },
+  dragon_pearl: (s) => { // in the claw it was taken from
+    s.part('spirit', { bias: 0.1 }).ball(0, 3, 0, 10.4);
+    s.dot([-4, 8, 14], 'white', 5, { over: 9, wide: 3 });
+    for (const a of [-1.15, -0.4, 0.4, 1.15]) s.part('jade').tube([[sin(a) * 5, -14, 6, 3], [sin(a) * 12.6, -4, 8, 2.4], [sin(a) * 9.6, 4, 11, 0.2]], { seg: 7 });
+  },
+  fire_crest: shield({ ramp: 'cobalt', rim: 'gold' }, small(flame(), 0.62, 0, 0, 8)),
+
+  seal_agate: seal('onyx', (s) => { line(s, 'white', 5, circle(5.4), 2); line(s, 'white', 4, circle(1.4, 0, 0, 8)); }),
+  seal_beryl: seal('light', small(rays('gold', 8, 3, 13, 2), 0.5, 0, 0, 8)),
+  seal_lapis: seal('cobalt', (s) => { for (const [x, y] of [[-4, 4], [2, 6], [5, 0], [-1, 0], [-5, -4], [2, -5]]) s.dot([x, y, 9], 'gold', 5, { over: 12, wide: x % 2 ? 2 : 1 }); }),
+  seal_amber: seal('ember', (s) => {
+    s.part('ink').ball(0, -1, 7, 2.2, 3.8, 1);
+    for (const y of [-2.6, 0.4]) line(s, 'gold', 5, [[-1.8, y], [1.8, y]]);
+    for (const d of [-1, 1]) s.part('cream').ball(d * 4, 2.4, 7, 3, 1.6, 0.6);
+  }),
+  seal_cross: seal('umber', (s) => { s.part('sand', { bias: 0.1 }).limb([-5.6, -5.6, 7], 1.5, [5.6, 5.6, 7], 1.5).limb([-5.6, 5.6, 7], 1.5, [5.6, -5.6, 7], 1.5); }),
+  seal_onyx: seal('ink'),
+  seal_turquoise: seal('teal', (s) => { line(s, 'umber', 2, [[-7, 3], [-2, 1], [0, -3], [6, -5]]); line(s, 'umber', 2, [[-2, 1], [2, 6]]); }),
+  seal_malachite: seal('forest', (s) => { for (const r of [2, 4.4, 6.8]) line(s, 'leaf', 5, circle(r, 1, -1)); }),
+  seal_sardonyx: seal('ember', (s) => { for (const y of [-6, 0, 6]) s.part('cream', { line: false }).limb([-7 + Math.abs(y) * 0.4, y, 7], 1.2, [7 - Math.abs(y) * 0.4, y, 7], 1.2, { flat: 0.4 }); }),
+  seal_amethyst: seal('violet', small((s) => s.part('violet', { bias: 0.2 }).loft([{ y: 13, rx: 0.2 }, { y: 5, rx: 7 }, { y: -12, rx: 0.2 }], { seg: 6, flat: true }), 0.5, 0, 0, 8)),
+  seal_garnet: seal('crimson', small(flame(), 0.52, 0, 1, 8)),
+  seal_jade: seal('jade', (s) => { line(s, 'jade', 0, Array.from({ length: 18 }, (_, i) => { const a = i * 0.56, r = 0.8 + i * 0.36; return [sin(a) * r, cos(a) * r]; })); }),
+};
 
 const ORNAMENTS = {
   // ---- Neck
@@ -664,11 +923,12 @@ const GROUNDS = {
   camp: tent(),
 };
 
-export const ICONS = { ...WEAPONS, ...ORNAMENTS, ...CLOTHES, ...SHIELDS, ...GOODS, ...KINDS, ...NUMBERS, ...FIGHTING, ...INTERFACE, ...GROUNDS };
+export const ICONS = { ...WEAPONS, ...ORNAMENTS, ...CLOTHES, ...SHIELDS, ...GOODS, ...STORY, ...KINDS, ...NUMBERS, ...FIGHTING, ...INTERFACE, ...GROUNDS };
 export const ICON_IDS = Object.keys(ICONS);
 
 /** Other names for the same drawing. */
 const ALIAS = {
+  story: 'bag',
   armor: 'armour', accessory: 'ring', equipment: 'sword', frost: 'ice', storm: 'lightning', light: 'holy', health: 'hp', luck: 'luk', potion: 'consumable',
   money: 'gold', goth: 'gold', war: 'army', tarot: 'cards', site_town: 'town', settings: 'options', castle: 'base', village: 'town', poison: 'dead', bat: 'low_sky',
   clock: 'time', status: 'stun', fight: 'attack',

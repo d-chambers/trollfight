@@ -1017,7 +1017,9 @@ const NECK = { side: 74 / GOD, back: 84 / GOD };
 const neckOf = (s, p, d) => {
   // d is 1 for the head to the god's left.
   const low = p.fall * 14 + Math.max(0, p.neck) * 5,
-    hd = [p.sway * 1.4 - d * 3 * p.fall, 33 - low + p.breath, 3 + p.neck * 5],
+    // The right one swings out, or it would lie on the trunk behind it.
+    out = d < 0 ? 10 : 0,
+    hd = [p.sway * 1.4 - d * 3 * p.fall - out, 33 - low + p.breath + out * 0.2, 3 + p.neck * 5],
     at = (t, y, r) => [-d * NECK.side * t + p.sway * (1 - t), y, -NECK.back * t, r];
   // Where it leaves the trunk: a knot of flesh, with roots over the ground.
   const knot = at(0.8, 9, 0);
@@ -1026,7 +1028,7 @@ const neckOf = (s, p, d) => {
     const a = (i / 7) * TAU, L = 13 + (i % 3) * 3;
     s.part('blood', { bias: -0.08 }).tube([[knot[0] + sin(a) * 7, 8, knot[2] + cos(a) * 7, 4.4], [knot[0] + sin(a) * L * 0.8, 3, knot[2] + cos(a) * L * 0.8, 3], [knot[0] + sin(a + 0.2) * L * 1.2, 0.8, knot[2] + cos(a + 0.2) * L * 1.2, 0.3]], { seg: 8 });
   }
-  const path = [at(0.86, 9, 9), at(0.62, 13 - p.fall * 5, 8.4), at(0.42, 24 - low * 0.8, 7.4), at(0.2, 34 - low, 6.4), [hd[0], hd[1] + 2, hd[2] - 5, 5.4], [hd[0], hd[1], hd[2] - 1, 4.4]];
+  const path = [at(0.86, 9, 9), at(0.62, 13 - p.fall * 5, 8.4), at(0.42 - out * 0.008, 24 - low * 0.8, 7.4), at(0.2 - out * 0.018, 34 - low, 6.4), [hd[0], hd[1] + 2, hd[2] - 5, 5.4], [hd[0], hd[1], hd[2] - 1, 4.4]];
   sinew(s, path, 'blood', { seg: 16, n: 6 });
   // Plates of black horn down the back of the neck.
   for (let i = 0; i < path.length - 1; i++) for (const t of [0.2, 0.7]) {

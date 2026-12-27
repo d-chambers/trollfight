@@ -1352,6 +1352,23 @@ export const PEOPLE = {
     },
   },
   // Those who may join
+  ysolt_marr: {
+    style: 'fist',
+    female: true,
+    role: 'boss',
+    skin: 'tan',
+    hair: 'silver',
+    build: { bulk: 1.06 },
+    dress(f) {
+      w.legs(f, 'umber', { boot: 'iron', high: 0.65 });
+      w.torso(f, 'wine', { center: 'ochre', belt: 'gold' });
+      w.skirt(f, 'wine', { len: 10, flare: 2, hem: 'gold', from: 0.5, to: 5.8 });
+      w.arms(f, 'wine', { armor: 'iron', pauldron: 'iron', glove: 'iron', big: 1.2 });
+      w.cape(f, 'charcoal', { len: 23, hem: 'gold', collar: 'fur' });
+      w.face(f, { look: 'grim' });
+      w.hair(f, 'silver', 'tail');
+    },
+  },
   baruk: {
     style: 'whip',
     kin: 'tamer',
