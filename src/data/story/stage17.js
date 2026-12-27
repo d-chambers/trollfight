@@ -50,6 +50,12 @@ export const scenes = [
     { id: 'no', text: 'Go home, both of you, when it is over.', effects: [{ type: 'item', itemId: 'whisper_edge', count: 1 }], lines: [
       ['casimir_dray', 'That is fair. Then at least take my sword. It is quicker than I am. It is lying over there with the brooms, he thought that was funny.']] },
   ], { music: 'camp' }),
+  talk('stage17_shut_door', [
+    [null, 'Somewhere under the floor a chain moves, once. Aldous Fenn goes down with a lamp, and comes back alone.'],
+    ['aldous_fenn', 'One of their own generals. He has wedged the door from his side, and takes every word for another of the prince\'s tricks. He asked for Vesna, of the Shackle.'],
+    ['osmer', 'He would have come out to her voice. But Vesna is not with us, and she would only follow a captain of whom people speak well.'],
+    ['aldous_fenn', 'Then we leave the way out open, and bread on the stairs. It is all he will take from us.'],
+  ], { music: 'sorrow' }),
   talk('stage17_won', [
     [null, 'The black armour falls down the palace steps, one piece after another. There is nobody in it. The island gives a sort of sigh, and lies still.'],
     ['osmer', 'Not even here, then. It was only a thing that he had sent. The real one sits somewhere safe, and has felt it, I hope.'],

@@ -185,13 +185,12 @@ export function changeClass(content, game, unit, classId) {
 
 // ---------------------------------------------------------------- joining, falling and coming back
 
-/** An ordinary recruit gets a name of its own, always the same for the same unit of the same game. */
+/** An ordinary recruit gets a name that nobody in the army has, always the same for the same unit of the same game. */
 function giveName(content, game, unit) {
   const { names } = content.story;
   const list = names[content.classes[unit.class].kind] ?? names.male;
   const taken = new Set(Object.values(game.units).map(({ name }) => name));
-  const free = list.filter((name) => !taken.has(name));
-  if (free.length > 0) unit.name = pick(createRng(game.seed + 7919 * Number(unit.id.slice(1))), free);
+  unit.name = pick(createRng(game.seed + 7919 * Number(unit.id.slice(1))), list.filter((name) => !taken.has(name)));
 }
 
 /** Puts a new unit into the army. @param {{class?: string, character?: string, level?: number}} who */

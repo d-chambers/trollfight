@@ -86,7 +86,7 @@ export const cards = {
     draw: { type: 'stat', stat: 'hp', amount: 2 }, battle: { type: 'attack', stat: 'int', element: 'holy' }, bonus: { hp: -1, str: -2, agi: -3, int: -1, cha: 7, ali: 2, luk: -1 },
   },
   world: {
-    id: 'world', number: 21, name: 'The World', drawText: 'From now on, cards drawn on this map touch every squad out there.', battleText: 'Enemy magic cannot touch your squad.',
+    id: 'world', number: 21, name: 'The World', drawText: 'From now on, cards drawn on this map touch every squad out there.', battleText: 'Enemy magic cannot touch your squad. Breath still burns.',
     draw: { type: 'world' }, battle: { type: 'ward' }, bonus: { hp: -4, str: 7, agi: -7, int: 7, cha: 1, ali: -7, luk: -7 },
   },
 };

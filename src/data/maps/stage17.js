@@ -172,7 +172,7 @@ export const stage17 = {
       onMeet: [when(inSquad('rosalind_hask'), [once('stage17_met_rosalind', talk('stage17_corvane_and_rosalind'))], [
         when(inSquad('tristam'), [once('stage17_met_tristam', talk('stage17_corvane_and_tristam'))], [
           when(inSquad('leader'), [once('stage17_met_leader', talk('stage17_corvane_and_leader'))], [once('stage17_met', talk('stage17_corvane_meets'))])])])],
-      onBeaten: [when({ type: 'hasCharacter', characterId: 'vesna' }, [talk('stage17_dray')])],
+      onBeaten: [when({ type: 'hasCharacter', characterId: 'vesna' }, [talk('stage17_dray')], [talk('stage17_shut_door')])],
       members: [at('fire_drake', 18, 0, 0), { character: 'corvane', level: 21, row: 1, col: 0, leader: true }, at('fire_drake', 18, 1, 1)] },
     { id: 'night_scale', name: 'The Night Scale', tactic: 'weak', times: 5, order: 'capture', members: [at('dark_drake', 16, 1, 0), at('black_knight', 18, 1, 1, true), at('dark_drake', 16, 1, 1)] },
     { id: 'black_blades', name: 'The Black Blades', tactic: 'weak', times: 5, order: 'capture', members: [at('black_knight', 17, 0, 0), at('swordmaster', 17, 0, 2), at('swordmaster', 17, 1, 0), at('black_knight', 18, 1, 2, true)] },

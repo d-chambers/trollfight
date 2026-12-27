@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createRng } from '../../src/core/rng.js';
 import { content } from '../../src/data/index.js';
-import { statsAt, STATS, ELEMENTS, makeUnit, battleUnit } from '../../src/sim/units.js';
+import { createGame, validateContent } from '../../src/sim/index.js';
+import { statsAt, STATS, ELEMENTS, makeUnit, battleUnit, enlist } from '../../src/sim/units.js';
 
 const { characters, classes, actions, items, squads, story } = content;
 const person = (character, level) => makeUnit(content, { id: 'u1', character, level, rng: createRng(1) });
@@ -102,6 +103,23 @@ test('recruits get no name that belongs to somebody in the story', () => {
     assert.equal(new Set(list).size, list.length);
     assert.deepEqual(list.filter((name) => known.has(name)), []);
   }
+});
+
+test('everybody hired in a long campaign has a name of his own, never that of the class', () => {
+  const classNames = new Set(Object.values(classes).map(({ name }) => name));
+  const game = createGame(content, { seed: 3, leaderName: 'Abel', answers: ['a', 'b', 'c', 'a', 'b', 'c'] });
+  for (const classId of ['knight', 'priestess', 'dragon']) {
+    for (let i = 0; i < 400; i++) {
+      // The army is always full: whoever came first goes.
+      const ids = Object.keys(game.units).filter((id) => id !== game.leaderId);
+      if (ids.length + 1 >= content.rules.maxUnits) delete game.units[ids[0]];
+      assert.ok(!classNames.has(enlist(content, game, { class: classId, level: 1 }).name));
+      const names = Object.values(game.units).map(({ name }) => name);
+      assert.equal(new Set(names).size, names.length);
+    }
+  }
+  const few = { ...content, story: { ...story, names: { ...story.names, beast: story.names.beast.slice(0, 100) } } };
+  assert.deepEqual(validateContent(few), ['names.beast: are fewer than an army may have people']);
 });
 
 test('the squads of a new game have two large creatures in front where the reference has them', () => {

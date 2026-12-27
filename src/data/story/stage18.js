@@ -21,9 +21,10 @@ export const scenes = [
     ['bram', 'And nobody ever gets to the back. That is why it works. Come up, rebel. Mind your head. It will not matter long.'],
   ], { music: 'boss' }),
   talk('stage18_won', [
-    ['bram', 'Bors? Say something, you great fool.'],
-    [null, 'Nobody answers. The big man sits down beside his brother, slowly, like a wall that has been thinking about it.'],
-    ['bram', 'He was the younger. By a quarter of an hour. I never let him forget it.'],
+    // Bram leads: with him the terrace falls, whether his brother still stands or not.
+    ['bram', 'That is enough, Bors. Stay where you are, you great fool.'],
+    [null, 'The big man sits down on the stairs, slowly, like a wall that has been thinking about it. He does not get up again.'],
+    ['bram', 'I was the elder. By a quarter of an hour. I never let him forget it.'],
     [null, 'The Iron Terrace is yours. Beyond it lies the Sere, where the sand hides the Empress\'s knives, and Lake Hesper, with a cardinal who is said to be afraid of his own bell.'],
   ], { music: 'victory' }),
 

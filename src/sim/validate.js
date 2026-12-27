@@ -147,6 +147,8 @@ export function validateContent(content) {
     words(`questions.${def.id}`, question.text, ...question.answers.map(({ text }) => text));
     for (const { points } of question.answers) for (const type of Object.keys(content.leaders)) number(`questions.${def.id}`, points[type], 1, 5);
   }
+  // Otherwise the last recruits of a full army would have no name left.
+  for (const [kind, list] of Object.entries(content.story.names)) if (new Set(list).size <= content.rules.maxUnits) say(`names.${kind}`, 'are fewer than an army may have people');
   const chars = new Set();
   for (const def of Object.values(content.terrain)) {
     if (def.char.length !== 1 || chars.has(def.char)) say(`terrain.${def.id}`, 'needs a letter of its own');

@@ -241,7 +241,8 @@ test('Vesna finds Casimir Dray under the palace, and he remembers Hale', () => {
   const found = (answer) => new Visit('stage17', { friends: ['vesna'] }).boss('onBeaten', answer);
   assert.equal(found('yes').company('casimir_dray'), 'casimir_dray 18');
   assert.ok(found('no').has('whisper_edge') && !found('no').army('casimir_dray'));
-  assert.deepEqual(new Visit('stage17').boss('onBeaten').heard, []);
+  assert.deepEqual(new Visit('stage17').boss('onBeaten').heard, ['stage17_shut_door'], 'without her somebody says what was missed');
+  assert.deepEqual(found('yes').heard, ['stage17_dray']);
   assert.ok(JSON.stringify(content.maps.stage11.onWin).includes('long_regret'));
 });
 

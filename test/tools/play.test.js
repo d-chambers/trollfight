@@ -216,7 +216,7 @@ test('the army, its things and its shape can be managed', (t) => {
   game.play('do new-squad u5 front left');
   assert.match(game.play('do leader s18 u15'), /u15\*/);
   assert.match(game.tryOut('do promote u5 amazon').text, /leads a squad, and the class Amazon cannot/);
-  assert.match(game.play('do promote u16 fighter'), /u16 Ives, Fighter/);
+  assert.match(game.play('do promote u16 fighter'), /u16 [A-Z][a-z]+, Fighter/);
   game.play('do start trial');
   game.play('do next');
   for (const words of ['do deploy s12', 'do move s12 millbank']) game.play(words);

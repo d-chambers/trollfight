@@ -62,6 +62,14 @@ test('the World stops all that Malvern and the Empress can do', () => {
   }
 });
 
+test('breath is no magic: it goes through the World, and the card says so', () => {
+  const drake = { ...boss('casimir_dray', 1, 1), id: 'drake', character: null, class: 'fire_drake', actions: [2, 2] };
+  const battle = fight([drake], undefined, {}, (one) => { one.ward.right = true; });
+  assert.deepEqual(did(battle, 'drake'), ['fire_breath', 'fire_breath']);
+  assert.ok(battle.damage.left > 0);
+  assert.match(content.cards.world.battleText, /[Bb]reath/);
+});
+
 test('the twins: the third blow of the one in the back is struck by both', () => {
   const battle = fight([boss('bram', 1, 1), boss('bors', 0, 1)]);
   assert.equal(did(battle, 'bram')[2], 'twin_blow');
@@ -70,6 +78,14 @@ test('the twins: the third blow of the one in the back is struck by both', () =>
   const after = battle.log.slice(from + 1).filter(({ type }) => type === 'hit' || type === 'miss').slice(0, 2);
   assert.deepEqual(after.map(({ source }) => source), ['bram', 'bors']);
   assert.equal(after[0].target, after[1].target);
+});
+
+test('the terrace falls with Bram, who leads, and the last words are his, not his brother\'s', () => {
+  const { members } = content.maps.stage18.enemies.find(({ boss: isBoss }) => isBoss);
+  assert.deepEqual(members.filter(({ leader }) => leader).map(({ character }) => character), ['bram']);
+  const words = content.story.scenes.stage18_won.nodes;
+  assert.ok(Object.values(words).every(({ lines }) => lines.every(({ speaker }) => speaker !== 'bors')));
+  assert.doesNotMatch(JSON.stringify(words), /Nobody answers|beside his brother|He was the younger/);
 });
 
 test('alone, or with his brother asleep, a twin has only the ordinary three', () => {
