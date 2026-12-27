@@ -38,7 +38,7 @@ export function joinedScene(app, { squadId, unitId }) {
       const unit = ask.unit(lead);
       if (!unit) return;
       const person = content.characters[unit.character];
-      const h = squad ? 252 : 156;
+      const h = squad ? 260 : 156;
       const y = Math.round(180 - h / 2);
       const box = ui.window(140, y, 360, h, { title: squad ? `${squad.name} joins you` : `${unit.name} joins you` });
       ui.paint((ctx) => portrait(ctx, ask.look(unit), box.x + 4, box.y + 5, { size: 96 }));

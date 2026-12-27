@@ -134,7 +134,7 @@ export function unitScene(app, { unitId: first, tab: firstTab = 'numbers' }) {
     });
     ui.rule(box.x, box.y + 224, box.w);
     const changes = game.changes.filter((change) => change.unitId === unitId && ['ali', 'cha'].includes(change.what)).slice(-4).reverse();
-    ui.text('What changed its heart', box.x + 4, box.y + 229, { color: C.gold });
+    ui.text('Changes of heart', box.x + 4, box.y + 229, { color: C.gold });
     if (!changes.length) ui.text('Nothing lately.', box.x + 4, box.y + 245, { color: C.dim });
     changes.forEach((change, i) => {
       const [short, long] = explain(content, game, change);

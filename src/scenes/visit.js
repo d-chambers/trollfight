@@ -27,7 +27,7 @@ export function visitScene(app, siteId) {
     build(ui) {
       ui.paint((ctx) => {
         parchment(ctx, 236, 92, 168, 118);
-        drawFrame(ctx, getStanding(siteLook(site), { side: 'player', scale: 2.5 }), 320, 184);
+        drawFrame(ctx, getStanding(siteLook(site), { side: 'player', scale: 1.8 }), 320, 160);
         drawLine(ctx, site.name, 244, 191, { w: 152, align: 'center', color: INK });
       });
       speech.build(ui);

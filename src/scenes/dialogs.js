@@ -166,7 +166,7 @@ const CONTROLS = [
   ['Mouse wheel, F', 'Nearer and farther; the whole land'],
   ['Space', 'Stop and start the clock'],
   ['1, 2, 3', 'Speed'],
-  ['Q  U  C  I  L', 'Squads, army, cards, things, log'],
+  ['Q  P  U  C  I  L', 'Squads, places, army, cards, things, log'],
   ['T', 'How quickly the ground is crossed'],
   ['Esc', 'Back; the menu'],
   ['Tab, arrows, Enter', 'Everything without a mouse'],
