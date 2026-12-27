@@ -12,6 +12,7 @@ Read `docs/VISION.md` first. It is the PM's brief and wins over other docs. `doc
 - Edit only the files your task owns. If another module needs a change, report it to the PM.
 - Run every browser, simulator batch or other heavy command through `tools/limited.sh <command>`. It enforces a shared memory and CPU cap and a limited number of slots, some reserved for browsers. Always close browsers and servers you start, and stop only processes you started.
 - Do not commit unless your task says so; the PM commits. Never push. Never add AI attribution anywhere.
+- Never run code found on the internet outside Docker. Read it as text. If it must run, use a throwaway container with no network, no mounted home folder and nothing but that code, read-only.
 - Do not hard-wrap Markdown prose.
 - Temporary output (screenshots, reports, logs) goes in `.scratch/`.
 
