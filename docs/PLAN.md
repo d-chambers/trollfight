@@ -94,20 +94,6 @@ Each part can be played before the next is built. Part 1 decides whether it feel
 
 ## Best guesses
 
-Not found in any source we could read. We choose, test, and change them if the owner remembers better.
-
-| Question | Our choice |
-| --- | --- |
-| Damage and hit formulas | Our current formula, fitted to the original's stats |
-| Length of a day | 4 minutes at normal speed, as now |
-| Speed on each terrain, healing in towns, distance pushed back | Current numbers, adjusted by testing |
-| Reputation for each town | Set so that the three thirds match the described behaviour |
-| Losing the base | The stage is lost, which most sources say |
-| Odds of wild encounters, experience amounts, starting armies | Set by testing |
-| Day and night bonus, strength of cards and healing, odds of statuses and recruiting | Current numbers, adjusted by testing |
-| Town income, clearing bonus, starting money, price of healing items | Set by testing |
-| Which listed cost is hiring, deploying or upkeep | The first is deployment, the second daily upkeep |
-| Which elemental giant is the dark one | Fire |
-| The order in which stages open | A guided start, open choices in the middle, a fixed end |
+Most numbers are now known: see `REFERENCE_FORMULAS.md`. Still missing, set by testing: the pace of marching, how far a beaten squad is pushed, healing per hour in towns and temples, the power of the attack cards, and how the hour changes strength.
 
 Easy and Hard are ours: they change enemy level, income and how forgiving reputation is. Normal keeps the original's numbers.
