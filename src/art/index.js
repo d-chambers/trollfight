@@ -63,7 +63,8 @@ function startPainters() {
       task.parts[part] = made;
       if (--task.left) return;
       asked.delete(key);
-      if (!pictures.has(key)) keep(key, joined(task.parts));
+      if (key.startsWith('card:')) { if (!cache.has(key)) cache.set(key, joined(task.parts)); } // small, and kept for good
+      else if (!pictures.has(key)) keep(key, joined(task.parts));
       task.resolve();
     });
     // Without them, pictures are drawn when they are wanted.
@@ -84,17 +85,17 @@ const landJob = ({ width, height, idAt, road = () => false, busy = road, sites =
 };
 /** Gives the jobs that make one picture to whoever has least to do. */
 function ask(key, jobs) {
-  if (pictures.has(key) || !painters.length) return Promise.resolve(); const old = asked.get(key); if (old) return old.promise;
+  if (pictures.has(key) || cache.has(key) || !painters.length) return Promise.resolve(); const old = asked.get(key); if (old) return old.promise;
   const list = jobs(); let resolve; const promise = new Promise((r) => { resolve = r; });
   asked.set(key, { promise, resolve, left: list.length, parts: [] });
   list.forEach((job, part) => { const painter = painters.reduce((a, b) => (b.jobs < a.jobs ? b : a)); painter.jobs++; painter.worker.postMessage({ key, part, job }); });
   return promise;
 }
 const landJobs = (map) => { const land = landJob(map); return bandsOf(map.height, painters.length).map((rows) => ({ land, rows })); };
-/** Has large pictures painted in the background: `fields` [[terrain, time]], `maps` [map], `backgrounds` [id]. Resolves when they are there. */
-export function prepare({ fields = [], maps = [], backgrounds = [] } = {}) {
+/** Has large pictures painted in the background: `fields` [[terrain, time]], `maps` [map], `backgrounds` [id], `cards` [id]. Resolves when they are there. */
+export function prepare({ fields = [], maps = [], backgrounds = [], cards = [] } = {}) {
   backgrounds.forEach(checkBackground);
-  return Promise.all([...fields.map(([id, time = 'day']) => ask(`field:${id}:${time}`, () => [{ field: [id, time] }])), ...maps.map((map) => ask(landKey(map), () => landJobs(map))), ...backgrounds.map((id) => ask(`picture:${id}`, () => [{ background: id }]))]).then(() => undefined);
+  return Promise.all([...fields.map(([id, time = 'day']) => ask(`field:${id}:${time}`, () => [{ field: [id, time] }])), ...maps.map((map) => ask(landKey(map), () => landJobs(map))), ...backgrounds.map((id) => ask(`picture:${id}`, () => [{ background: id }])), ...cards.map((id) => ask(`card:${id}:`, () => [{ card: id }]))]).then(() => undefined);
 }
 const picture = (key, make) => (pictures.has(key) ? keep(key, pictures.get(key)) : keep(key, toFrame(make())));
 

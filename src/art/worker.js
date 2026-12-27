@@ -1,9 +1,9 @@
 // Paints large pictures away from the game, so that a new scene does not make it stutter.
-import { renderBackground, renderField, renderLand, landOf } from './library.js';
+import { renderBackground, renderCard, renderField, renderLand, landOf } from './library.js';
 
 self.addEventListener('message', ({ data: { key, part, job } }) => {
   if (!job) return practise();
-  const { bmp: { w, h, density, px }, ...rest } = job.field ? renderField(...job.field) : job.land ? renderLand(landOf(job.land), job.rows) : renderBackground(job.background);
+  const { bmp: { w, h, density, px }, ...rest } = job.field ? renderField(...job.field) : job.land ? renderLand(landOf(job.land), job.rows) : job.card ? renderCard(job.card) : renderBackground(job.background);
   self.postMessage({ key, part, made: { ...rest, bmp: { w, h, density, px } } }, [px.buffer]);
 });
 

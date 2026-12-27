@@ -1,5 +1,5 @@
 // The title, and what is asked before a new game: name, man or woman, difficulty.
-import { getBackground, getLogo } from '../art/index.js';
+import { getBackground, getLogo, prepare } from '../art/index.js';
 import { blit, drawFrame } from '../core/draw.js';
 import { figure } from '../ui/figure.js';
 import { dim, icon, outlined, rect } from '../ui/paint.js';
@@ -22,6 +22,7 @@ export function titleScene(app) {
     name: 'title',
     opaque: true,
     music: 'title',
+    enter: () => void prepare({ cards: ['card_back', ...Object.keys(app.content.cards)] }), // there is time for it here
     under(ctx) {
       blit(ctx, getBackground('title'), 0, 0);
       drawFrame(ctx, getLogo(), 200, 10);

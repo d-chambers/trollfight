@@ -6,7 +6,12 @@ import { numeral } from './words.js';
 
 export const CARD = { w: 108, h: 194 };
 
-/** A card with its numeral and name on a cream border. `turn` runs from 0, its back, to 1, its face. */
+/** Darker towards the edges, where hands have held it. */
+function worn(ctx) {
+  for (const [x, y, w, h, alpha] of [[1, 1, 106, 2, 0.3], [1, 191, 106, 2, 0.34], [1, 1, 2, 192, 0.24], [105, 1, 2, 192, 0.3], [1, 1, 9, 5, 0.18], [96, 187, 11, 6, 0.22], [1, 186, 7, 7, 0.16]]) rect(ctx, x, y, w, h, `rgba(52,30,12,${alpha})`);
+}
+
+/** A card with its numeral and name on a border of worn parchment. `turn` runs from 0, its back, to 1, its face. */
 export function bigCard(ctx, card, x, y, { turn = 1, lit = false } = {}) {
   const width = Math.abs(Math.cos(turn * Math.PI));
   const isFace = turn > 0.5;
@@ -16,13 +21,14 @@ export function bigCard(ctx, card, x, y, { turn = 1, lit = false } = {}) {
   ctx.translate(-CARD.w / 2, 0);
   rect(ctx, 4, 4, CARD.w, CARD.h, 'rgba(0,0,0,0.45)');
   rect(ctx, 0, 0, CARD.w, CARD.h, '#120f1c');
-  rect(ctx, 1, 1, CARD.w - 2, CARD.h - 2, isFace ? '#efe6cc' : '#d9c79a');
-  outline(ctx, 2.5, 2.5, CARD.w - 5, CARD.h - 5, '#8f6d34', 0.5);
+  rect(ctx, 1, 1, CARD.w - 2, CARD.h - 2, isFace ? '#b09a70' : '#8a734c');
+  if (isFace) worn(ctx);
+  outline(ctx, 2.5, 2.5, CARD.w - 5, CARD.h - 5, '#5e4522', 0.5);
   const frame = getCard(isFace ? card.id : 'card_back');
   ctx.drawImage(frame.image, frame.sx, frame.sy, frame.sw, frame.sh, 6, 17, 96, 160);
   if (isFace) {
-    drawLine(ctx, numeral(card.number), CARD.w / 2, 3, { align: 'center', color: '#3a2618' });
-    drawLine(ctx, card.name, 4, 179, { w: CARD.w - 8, align: 'center', color: '#3a2618' });
+    drawLine(ctx, numeral(card.number), CARD.w / 2, 3, { align: 'center', color: '#1e1209' });
+    drawLine(ctx, card.name, 4, 179, { w: CARD.w - 8, align: 'center', color: '#1e1209' });
   }
   if (lit) outline(ctx, 0, 0, CARD.w, CARD.h, '#ffd970', 1.5);
   ctx.restore();

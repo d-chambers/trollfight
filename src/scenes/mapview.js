@@ -52,7 +52,7 @@ export function artMap(content, map) {
 }
 
 /** The picture for a place, the map's own choice first: a camp is where the player lands, a keep where the enemy sits. */
-export const siteLook = (site) => site.look ?? (site.type === 'base' ? (site.owner === 'player' ? 'camp' : 'keep') : site.type === 'temple' ? 'temple' : site.type === 'gate' ? 'stones' : site.walled ? 'city' : towns.get(site.id) ?? 'town');
+export const siteLook = (site) => site.look ?? (site.type === 'base' ? (site.owner === 'player' ? 'camp' : 'keep') : site.type === 'temple' ? 'temple' : site.type === 'gate' ? 'stones' : towns.get(site.id) ?? (site.walled ? 'city' : 'town'));
 
 export function createMapView(app) {
   const { content, session } = app;
