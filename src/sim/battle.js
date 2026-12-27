@@ -1,6 +1,7 @@
 // A battle between two squads, from its input alone. Rules: docs/GDD.md section 3.
 
-import { createRng, randomInt } from '../core/rng.js';
+import { createRng, pick, randomInt } from '../core/rng.js';
+import { rowsOf } from './units.js';
 
 const other = (side) => (side === 'left' ? 'right' : 'left');
 const log = (battle, event) => void battle.log.push(event);
@@ -12,7 +13,7 @@ export function createBattle(content, input) {
   for (const side of ['left', 'right']) {
     for (const unit of input[side].units) {
       fighters[unit.id] = {
-        side, row: unit.row, col: unit.col, hp: unit.hp, dead: false, away: false, actionsLeft: unit.actions[unit.row], statuses: [],
+        side, row: unit.row, col: unit.col, hp: unit.hp, dead: false, away: false, actionsLeft: unit.actions[unit.row], done: 0, statuses: [],
       };
     }
   }
@@ -98,8 +99,9 @@ function startRound(battle) {
 
 function act(content, battle, id) {
   const fighter = battle.fighters[id];
-  const action = content.actions[content.classes[dataOf(battle, id).class].rows[fighter.row].action];
+  const action = nextAction(content, battle, id);
   fighter.actionsLeft--;
+  fighter.done++;
   const { type, targets } = aim(content, battle, id, action);
   if (targets.length === 0) return log(battle, { type: 'skip', unitId: id, reason: 'no_target' });
   log(battle, { type: 'turn', unitId: id, actionId: action.id, targets, actionsLeft: fighter.actionsLeft });
@@ -109,9 +111,29 @@ function act(content, battle, id) {
     if (type === 'mend') mend(battle, id, target);
     else if (type === 'kiss') setStatus(battle, target, 'kissed', true);
     else strike(content, battle, id, target, action, element);
+    const partner = action.joint && partnerOf(battle, id);
+    if (partner && isPresent(battle.fighters[target])) strike(content, battle, partner, target, action, elementOf(battle, partner, action, target));
     settle(battle);
   }
 }
+
+/** Most do the same thing every time. Those with `turns` do one thing after another, or one of several at random. */
+function nextAction(content, battle, id) {
+  const { row, done } = battle.fighters[id];
+  const { action, turns } = rowsOf(content, dataOf(battle, id))[row];
+  if (!turns) return content.actions[action];
+  const possible = turns[done % turns.length].filter((one) => isPossible(content, battle, id, content.actions[one]));
+  return content.actions[possible.length > 0 ? pick(battle.rng, possible) : action];
+}
+
+function isPossible(content, battle, id, action) {
+  if (action.joint) return Boolean(partnerOf(battle, id));
+  return !action.death || present(battle, other(causeOf(battle, id))).some((foe) => isDoomed(battle, foe));
+}
+
+/** Another of the same kind who can still lift a hand for the same side. */
+const partnerOf = (battle, id) => present(battle, battle.fighters[id].side).find((one) => one !== id
+  && dataOf(battle, one).class === dataOf(battle, id).class && !isIdle(battle.fighters[one]) && causeOf(battle, one) === causeOf(battle, id));
 
 /** Whom an action goes for. Best lets healers tend allies even when undead are present. */
 function aim(content, battle, id, action) {
@@ -166,7 +188,10 @@ function rank(content, battle, attacker, foes, tactic, action) {
     weak: (id) => -fighters[id].hp,
     leader: (id) => leads(id) * 1e6 + threat(id),
   }[tactic];
-  const harmless = (id) => (isUndead(content, battle, id) && !canHurtUndead(action, elementOf(battle, attacker, action, id)) ? 1 : 0);
+  const harmless = (id) => {
+    if (action.death) return isDoomed(battle, id) ? 0 : 1;
+    return isUndead(content, battle, id) && !canHurtUndead(action, elementOf(battle, attacker, action, id)) ? 1 : 0;
+  };
   return [...foes].sort((a, b) => harmless(a) - harmless(b) || value(b) - value(a));
 }
 
@@ -230,6 +255,7 @@ function strike(content, battle, id, target, action, element) {
     // It stands or falls. Stone is the one thing that only stops it.
     return action.type === 'petrify' ? setStatus(battle, target, 'petrify', true) : hurt(battle, id, target, 1, element);
   }
+  if (action.death) return hurt(battle, id, target, fighters[target].hp, element);
   if (action.type === 'halve') return hurt(battle, id, target, Math.floor(fighters[target].hp / 2), element);
 
   const stat = isMagic(action) ? 'int' : 'str';

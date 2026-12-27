@@ -21,11 +21,24 @@ export function addStat(content, unit, stat, amount) {
 }
 
 /**
+ * What a named person is at a level: one who is met again later may be another by then. A level less than the one they are
+ * known by still counts, for on the easy setting everybody has one less.
+ */
+function personAt(content, character, level) {
+  const person = content.characters[character];
+  const later = person?.later?.findLast((one) => one.level - 1 <= level);
+  return later ? { ...person, ...later } : person;
+}
+
+/** What somebody does in each row. The hour can change it, see `formOf`. */
+export const rowsOf = (content, { character, class: classId }) => content.characters[character]?.rows ?? content.classes[classId].rows;
+
+/**
  * @param {{id: string, class?: string, character?: string, level: number, rng: Object}} options a named character has its own
  *   numbers at its own level; for any other level it is moved along by the average growth of its class
  */
 export function makeUnit(content, { id, class: classId, character = null, level, rng }) {
-  const person = content.characters[character];
+  const person = personAt(content, character, level);
   const def = content.classes[classId ?? person.class];
   const unit = {
     id, class: def.id, name: person?.name ?? def.name, character, level: Math.max(1, level ?? person.level), exp: 0,
@@ -83,9 +96,11 @@ export function formOf(content, unit, night) {
 export function statsAt(content, unit, night) {
   const own = content.classes[unit.class];
   const form = formOf(content, unit, night);
+  const person = personAt(content, unit.character, unit.level);
+  const resist = person?.resist ?? form.resist;
   const item = content.items[unit.equip];
   const stats = { ...unit.stats };
-  if (form !== own) {
+  if (form !== own && !person?.stats) {
     // The day form is weaker by what its own table is weaker by. Hit points stay, so that no wound opens at sunrise.
     for (const stat of ['str', 'agi', 'int']) {
       stats[stat] += form.base[stat] - own.base[stat] + (form.growth[stat] - own.growth[stat]) * (unit.level - 1);
@@ -98,8 +113,8 @@ export function statsAt(content, unit, night) {
     hpNow: unit.hp,
     dead: unit.dead,
     form: form.id,
-    resist: Object.fromEntries(ELEMENTS.map((element) => [element, form.resist[element] + (item?.resist?.[element] ?? 0)])),
-    affinity: form.affinity,
+    resist: Object.fromEntries(ELEMENTS.map((element) => [element, resist[element] + (item?.resist?.[element] ?? 0)])),
+    affinity: person?.affinity ?? form.affinity,
     move: unit.dead ? 'slow' : form.move,
     carry: form.carry,
     cost: costOfUnit(content, unit),
@@ -112,7 +127,10 @@ export function statsAt(content, unit, night) {
 export const unitStats = (content, game, unitId) => statsAt(content, unitOf(game, unitId), clockOf(content, game).night);
 
 /** What a unit does in each row, by the hour it is now. */
-export const unitActions = (content, game, unitId) => formOf(content, unitOf(game, unitId), clockOf(content, game).night).rows;
+export const unitActions = (content, game, unitId) => {
+  const unit = unitOf(game, unitId);
+  return rowsOf(content, { ...unit, class: formOf(content, unit, clockOf(content, game).night).id });
+};
 
 /** Picture id: the class, with `_f` for a woman who leads the army. */
 export const spriteOf = (unit) => (unit.sex === 'f' ? `${unit.class}_f` : unit.class);
@@ -184,11 +202,14 @@ export function enlist(content, game, who) {
   return unit;
 }
 
-export function recruitCharacter(content, game, characterId) {
-  return characterUnit(game, characterId) ?? enlist(content, game, { character: characterId });
-}
-
 export const isArmyFull = (content, game, more = 1) => Object.keys(game.units).length + more > content.rules.maxUnits;
+
+/** A named person joins the reserve, once, and only if there is room for one more. */
+export function recruitCharacter(content, game, characterId) {
+  if (characterUnit(game, characterId)) return;
+  if (isArmyFull(content, game)) emit(game, { type: 'armyFull', name: content.characters[characterId].name });
+  else enlist(content, game, { character: characterId });
+}
 
 export function revive(game, unit) {
   if (!unit.dead) return;
@@ -209,6 +230,6 @@ export function battleUnit(content, unit, member, { night, terrain, bonus }) {
     unique: Boolean(content.characters[unit.character]?.unique) || unit.character === 'leader',
     level: unit.level, row: member.row, col: member.col, hp: unit.hp, stats, resist, arms,
     move: content.terrain[terrain].speed[move],
-    actions: content.classes[form].rows.map(({ count }) => count + bonus),
+    actions: rowsOf(content, { ...unit, class: form }).map(({ count }) => count + bonus),
   };
 }
