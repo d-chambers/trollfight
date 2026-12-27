@@ -1,214 +1,370 @@
-// Draws the ground, the sites and the squads of a map. Reads state, changes nothing.
-import { getIcon, getScenery, getTile, skyTint, tileEdges } from '../art/index.js';
-import { blit, DETAIL } from '../core/draw.js';
-import { bar, rect, sideMark } from '../ui/paint.js';
-import { drawUnit } from '../ui/parts.js';
-import { drawLine, textWidth } from '../ui/text.js';
-import { C, hpColor } from '../ui/theme.js';
+// The tilted land: camera, painted ground, what stands on it, light, and the small overview. Knows places only by what it is given.
+import { clampCamera, drawLand, getLand, getMarker, getStanding, getStandingPlan, lightAt, makeCamera, prepare, project, TILE, unproject } from '../art/index.js';
+import { DETAIL, drawFrame } from '../core/draw.js';
+import { outline, rect } from '../ui/paint.js';
+import { C } from '../ui/theme.js';
 
-export const TILE = 16;
-export const VIEW = { x: 0, y: 24, w: 506, h: 336 };
-const GROUND_FRAMES = 4;
+const NEAR = 1.6;
+const MIDDLE = 178;
+const STEP = 1 / 8; // pictures are drawn for every eighth of a size
+const LIGHT_STEP = 0.2; // hours between two shades of the sky
 
-const scramble = (x, y) => ((x * 73856093) ^ (y * 19349663) ^ ((x + y) * 83492791)) >>> 3;
+const landOf = new WeakMap();
+/** A stage as the art wants it, with walls standing or broken. */
+export function artMap(content, map) {
+  const def = content.maps[map.id];
+  const key = map.wallsBroken ? 'broken' : 'whole';
+  if (!landOf.has(def)) landOf.set(def, {});
+  const known = landOf.get(def);
+  if (known[key]) return known[key];
+  const byChar = Object.fromEntries(Object.values(content.terrain).map((terrain) => [terrain.char, terrain.id]));
+  const idAt = (x, y) => {
+    const id = byChar[def.terrain[y]?.[x]];
+    return id === 'wall' && map.wallsBroken ? 'waste' : id;
+  };
+  const road = (x, y) => def.overlay[y]?.[x] === '#';
+  // Nothing may grow on roads and places. A hidden place leaves a clearing: that is the hint.
+  const busy = (x, y) => road(x, y) || def.sites.some((site) => Math.abs(site.x - x) <= 1 && Math.abs(site.y - y) <= 1);
+  known[key] = { id: `${def.id}:${key}`, width: def.width, height: def.height, idAt, road, busy, seed: def.width * 7 + def.height };
+  return known[key];
+}
 
-export function createGround(content, def) {
-  const byChar = Object.fromEntries(Object.values(content.terrain).map((t) => [t.char, t]));
-  const at = (x, y) => def.terrain[y]?.[x];
-  const over = (x, y) => def.overlay[y]?.[x] ?? '.';
-  const layers = [];
-  const width = def.width * TILE;
-  const height = def.height * TILE;
-  const siteTiles = new Set(def.sites.map((site) => `${site.x},${site.y}`));
+/** The picture for a place: a camp is where the player lands, a keep where the enemy sits. */
+export const siteLook = (site) => (site.type === 'base' ? (site.owner === 'player' ? 'camp' : 'keep') : site.type === 'temple' ? 'temple' : site.walled ? 'city' : 'town');
 
-  function paint(frame) {
-    const canvas = document.createElement('canvas');
-    canvas.width = width * DETAIL;
-    canvas.height = height * DETAIL;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.scale(DETAIL, DETAIL);
-    const put = (id, x, y, edges) => {
-      const tile = getTile(id, { theme: def.theme, variant: scramble(x, y) % 48, frame, ...edges });
-      blit(ctx, tile, x * TILE - tile.ax, y * TILE - tile.ay);
-    };
-    for (let y = 0; y < def.height; y++) {
-      for (let x = 0; x < def.width; x++) {
-        const { id } = byChar[at(x, y)];
-        put(id, x, y, tileEdges(id, (dx, dy) => byChar[at(x + dx, y + dy)]?.id));
-      }
+export function createMapView(app) {
+  const { content, session } = app;
+  const map = () => artMap(content, session.game.map);
+  const size = () => ({ w: map().width * TILE, h: map().height * TILE });
+  let camera = makeCamera({ zoom: NEAR });
+  let goal = null; // where the camera glides to
+  let picked = NEAR;
+  let zooms = [NEAR];
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 640 * DETAIL;
+  canvas.height = 360 * DETAIL;
+  const ground = canvas.getContext('2d', { alpha: false });
+  ground.imageSmoothingEnabled = false;
+  ground.scale(DETAIL, DETAIL);
+  let painted = '';
+  let paintedPlace = '';
+  let coarse = false;
+  let waiting = false; // a picture of another size stood in for one that is not drawn yet
+  let land = null;
+  let overview = null;
+
+  /** Keeps the view on the land; when all of it fits, it lies in the middle of the screen. */
+  function frame(cam, w, h) {
+    const next = clampCamera(cam, w, h);
+    for (let i = 0; i < 4; i++) {
+      const [top, low] = [project(next, 0, 0).y, project(next, 0, h).y];
+      if (top < 0 || low > 360) break;
+      next.y -= (MIDDLE - (top + low) / 2) / next.zoom / 0.72;
     }
-    for (let y = 0; y < def.height; y++) {
-      for (let x = 0; x < def.width; x++) {
-        const char = over(x, y);
-        if (char === '.') continue;
-        const near = (i, j) => over(i, j) !== '.' || siteTiles.has(`${i},${j}`);
-        const mask = (near(x, y - 1) ? 1 : 0) + (near(x + 1, y) ? 2 : 0) + (near(x, y + 1) ? 4 : 0) + (near(x - 1, y) ? 8 : 0);
-        put(char === '=' ? 'bridge' : 'road', x, y, { mask });
-      }
-    }
-    // Trees and landmarks keep clear of roads and places.
-    const busy = (x, y) => over(x, y) !== '.' || [-1, 0, 1].some((step) => siteTiles.has(`${x},${y + step}`));
-    for (const { frame: image, x, y } of getScenery({ theme: def.theme, width: def.width, height: def.height, idAt: (i, j) => byChar[at(i, j)]?.id, busy })) {
-      blit(ctx, image, x - image.ax, y - image.ay);
-    }
-    return canvas;
+    return next;
   }
 
-  let small = null;
-  return {
-    width,
-    height,
-    layer: (frame) => (layers[frame % GROUND_FRAMES] ??= paint(frame % GROUND_FRAMES)),
-    terrainAt(x, y) {
-      const char = over(Math.floor(x), Math.floor(y));
-      if (char === '=') return content.terrain.bridge;
-      const ground = byChar[at(Math.floor(x), Math.floor(y))] ?? null;
-      // A road is quicker, but whoever stands on it still has the cover beside it.
-      return char === '#' ? { ...content.terrain.road, defence: ground.defence, beneath: ground.name } : ground;
+  /** The scale at which the whole land can be seen. */
+  function farthest() {
+    const { w, h } = size();
+    for (let zoom = NEAR; zoom > 0.3; zoom -= 0.02) {
+      const cam = frame(makeCamera({ x: w / 2, y: h / 2, zoom }), w, h);
+      const [a, b] = [project(cam, 0, 0), project(cam, w, h)];
+      if (b.y - a.y <= 316 && project(cam, 0, h).x >= -30) return zoom;
+    }
+    return 0.3;
+  }
+
+  // ---------------------------------------------------------------- pictures drawn ahead of need
+
+  /** Sizes at hand of each standing picture. */
+  const have = new Map();
+  let allowance = 0;
+  function standing(id, side, scale, lit = false) {
+    const key = `${id}:${side}:${lit}`;
+    if (!have.has(key)) have.set(key, []);
+    const sizes = have.get(key);
+    const wanted = Math.max(0.5, Math.round(scale / STEP) * STEP);
+    if (!sizes.includes(wanted)) {
+      if (allowance > 0 || sizes.length === 0) {
+        allowance--;
+        sizes.push(wanted);
+      } else {
+        waiting = true;
+        const near = sizes.reduce((best, one) => (Math.abs(one - wanted) < Math.abs(best - wanted) ? one : best));
+        return { frame: getStanding(id, { side, scale: near, lit }), scale: wanted / near };
+      }
+    }
+    return { frame: getStanding(id, { side, scale: wanted, lit }), scale: 1 };
+  }
+
+  const view = {
+    get camera() {
+      return camera;
     },
-    /** The whole map shrunk to fit a box. */
-    shrunk(w, h) {
-      if (!small) {
-        small = document.createElement('canvas');
+    get moving() {
+      return goal !== null || coarse;
+    },
+    get isFar() {
+      return picked === zooms[0] && zooms.length > 1;
+    },
+    project: (point) => project(camera, point.x * TILE, point.y * TILE),
+    /** The tile position under a place on the screen, or null off the map. */
+    at(x, y) {
+      const p = unproject(camera, x, y);
+      const point = { x: p.x / TILE, y: p.y / TILE };
+      return point.x >= 0 && point.y >= 0 && point.x < map().width && point.y < map().height ? point : null;
+    },
+    /** Asks for the land's picture; queues what stands on it. Resolves when the land is there. */
+    async load() {
+      const { w, h } = size();
+      zooms = [farthest(), 1.05, NEAR, 2.2].sort((a, b) => a - b);
+      camera = frame({ ...camera, x: w / 2, y: h / 2 }, w, h);
+      const plan = getStandingPlan(map());
+      const kinds = new Set(plan.map(({ id }) => id));
+      for (const zoom of [NEAR, zooms[0]]) {
+        const cam = frame(makeCamera({ x: w / 2, y: h / 2, zoom }), w, h);
+        const [least, most] = [project(cam, 0, unproject(cam, 320, 0).y).scale, project(cam, 0, Math.min(h, unproject(cam, 320, 360).y)).scale];
+        for (let scale = Math.max(0.5, Math.round(least / STEP) * STEP); scale <= most + STEP; scale += STEP) {
+          for (const id of kinds) app.warmer.add(`stand:${id}:${scale}`, () => {
+            allowance = 1;
+            standing(id, 'neutral', scale);
+          });
+        }
+      }
+      await prepare({ maps: [map()] });
+      land = getLand(map());
+    },
+    look(point, zoom = picked) {
+      goal = null;
+      const { w, h } = size();
+      camera = frame({ ...camera, x: point.x * TILE, y: point.y * TILE, zoom }, w, h);
+    },
+    /** Glides to a place on the map. */
+    glide(point, zoom = picked) {
+      picked = zoom;
+      const { w, h } = size();
+      const { x, y } = frame({ ...camera, x: point.x * TILE, y: point.y * TILE, zoom }, w, h);
+      goal = { x, y, zoom };
+    },
+    /** Moves by screen pixels. */
+    pan(dx, dy) {
+      goal = null;
+      const { w, h } = size();
+      camera = frame({ ...camera, x: camera.x + dx / camera.zoom, y: camera.y + dy / camera.zoom / 0.72 }, w, h);
+    },
+    /** One step nearer or farther, keeping hold of the land under the mouse. */
+    zoomBy(direction, x = 320, y = 214) {
+      const next = zooms[Math.max(0, Math.min(zooms.length - 1, zooms.indexOf(picked) + direction))];
+      if (next === picked) return;
+      const under = unproject(camera, x, y);
+      const { w, h } = size();
+      picked = next;
+      const then = { ...camera, zoom: next };
+      const now = unproject(then, x, y);
+      const { x: gx, y: gy } = frame({ ...then, x: camera.x + under.x - now.x, y: camera.y + under.y - now.y }, w, h);
+      goal = { x: gx, y: gy, zoom: next };
+    },
+    /** The whole land, or back to the near view. */
+    toggleFar(point) {
+      if (view.isFar) view.glide(point ?? { x: camera.x / TILE, y: camera.y / TILE }, NEAR);
+      else view.glide({ x: map().width / 2, y: map().height / 2 }, zooms[0]);
+    },
+    update(dt) {
+      if (!goal) return;
+      const k = 1 - Math.exp(-dt * 9);
+      const { w, h } = size();
+      const next = { ...camera, x: camera.x + (goal.x - camera.x) * k, y: camera.y + (goal.y - camera.y) * k, zoom: camera.zoom + (goal.zoom - camera.zoom) * k };
+      if (Math.hypot(goal.x - camera.x, goal.y - camera.y) < 0.6 && Math.abs(goal.zoom - camera.zoom) < 0.01) {
+        camera = frame({ ...camera, ...goal }, w, h);
+        goal = null;
+      } else camera = frame(next, w, h);
+    },
+
+    /**
+     * Land, places and light. Kept until the view, the hour or a place changes.
+     * @param {{hour: number, night: boolean, sites: any[], found: any[], pace?: ((x: number, y: number) => number)|null, paceKey?: string}} scene
+     */
+    draw(ctx, { hour, night, sites, found, pace = null, paceKey = '' }) {
+      const shade = Math.round(hour / LIGHT_STEP);
+      const place = [camera.x.toFixed(2), camera.y.toFixed(2), camera.zoom.toFixed(3)].join('|');
+      // While the view moves, the land is drawn with half the rows, which nobody can see and which halves the work.
+      const moves = place !== paintedPlace;
+      const key = [place, shade, night, map().id, paceKey, found.length, ...sites.map(({ id, now }) => `${id}${now.owner}`)].join('|');
+      if (key !== painted || coarse || (waiting && !goal && !moves)) {
+        painted = key;
+        paintedPlace = place;
+        coarse = moves;
+        waiting = false;
+        allowance = goal || moves ? 0 : 1;
+        paint({ hour: shade * LIGHT_STEP, night, sites, found, pace });
+      }
+      ctx.drawImage(canvas, 0, 0, 640, 360);
+    },
+    /** The land from straight above, small. @returns {{w: number, h: number}} */
+    overviewSize() {
+      const { width, height } = map();
+      const k = Math.min(104 / width, 76 / height);
+      return { w: Math.round(width * k), h: Math.round(height * k) };
+    },
+    drawOverview(ctx, x, y) {
+      const { w, h } = view.overviewSize();
+      if (overview?.id !== map().id) {
+        const small = document.createElement('canvas');
         small.width = w * DETAIL;
         small.height = h * DETAIL;
-        const ctx = small.getContext('2d');
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(this.layer(0), 0, 0, small.width, small.height);
+        const pen = small.getContext('2d');
+        pen.imageSmoothingQuality = 'high';
+        pen.drawImage(land.image, 0, 0, small.width, small.height);
+        overview = { id: map().id, image: small };
       }
-      return small;
+      ctx.drawImage(overview.image, x, y, w, h);
+      // What is in view.
+      const { width, height } = map();
+      const corner = (sx, sy) => {
+        const p = unproject(camera, sx, sy);
+        return [x + Math.max(0, Math.min(w, (p.x / TILE / width) * w)), y + Math.max(0, Math.min(h, (p.y / TILE / height) * h))];
+      };
+      ctx.beginPath();
+      [corner(0, 0), corner(640, 0), corner(640, 360), corner(0, 360)].forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.closePath();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.75;
+      ctx.stroke();
+      outline(ctx, x - 2, y - 2, w + 4, h + 4, C.edgeLit, 1);
+      outline(ctx, x - 1, y - 1, w + 2, h + 2, C.ink, 1);
     },
   };
-}
 
-/** 0 in full day, 1 in full night. */
-export function darkness({ hour, minute }, { dawnHour, duskHour }) {
-  const time = hour + minute / 60;
-  const ramp = (from, to) => Math.max(0, Math.min(1, (time - from) / (to - from)));
-  return Math.max(1 - ramp(dawnHour - 1, dawnHour + 1), ramp(duskHour - 1, duskHour + 1));
-}
+  function paint({ hour, night, sites, found, pace }) {
+    ground.save();
+    ground.globalCompositeOperation = 'source-over';
+    drawLand(ground, land, camera, { density: coarse ? 1 : DETAIL });
+    ground.restore();
+    if (pace) paintPace(pace);
+    const things = [
+      ...getStandingPlan(map()).map(({ id, x, y }) => ({ id, side: 'neutral', x, y })),
+      ...sites.map((site) => ({ id: siteLook(site), side: site.now.owner, x: site.x * TILE, y: site.y * TILE + 3, site })),
+      ...found.map(({ x, y }) => ({ id: 'chest', side: 'neutral', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE })),
+    ].sort((a, b) => a.y - b.y);
+    const lit = [];
+    for (const { id, side, x, y, site } of things) {
+      const p = project(camera, x, y);
+      if (p.x < -70 || p.x > 710 || p.y < -6 || p.y > 440) continue;
+      const { frame, scale } = standing(id, side, p.scale);
+      drawFrame(ground, frame, p.x, p.y, { scale });
+      if (site) lit.push({ id, side, p });
+    }
+    ground.globalCompositeOperation = 'multiply';
+    ground.fillStyle = lightAt(hour);
+    ground.fillRect(0, 0, 640, 360);
+    ground.globalCompositeOperation = 'source-over';
+    // Far land goes pale, as through a summer haze.
+    const haze = ground.createLinearGradient(0, 0, 0, 96);
+    haze.addColorStop(0, night ? 'rgba(50,64,120,0.42)' : 'rgba(176,216,220,0.42)');
+    haze.addColorStop(1, 'rgba(176,216,220,0)');
+    ground.fillStyle = haze;
+    ground.fillRect(0, 0, 640, 96);
+    if (!night) return;
+    for (const { id, side, p } of lit) {
+      const { frame, scale } = standing(id, side, p.scale, true);
+      drawFrame(ground, frame, p.x, p.y, { scale });
+    }
+  }
 
-/** Colours the ground for the time of day. */
-export function drawSky(ctx, { hour, minute }) {
-  ctx.save();
-  ctx.globalCompositeOperation = 'multiply';
-  rect(ctx, VIEW.x, VIEW.y, VIEW.w, VIEW.h, skyTint(hour + minute / 60));
-  ctx.restore();
-}
-
-export function drawGlow(ctx, x, y, radius, strength) {
-  const glow = ctx.createRadialGradient(x, y, 1, x, y, radius);
-  glow.addColorStop(0, `rgba(253,200,80,${0.5 * strength})`);
-  glow.addColorStop(1, 'rgba(245,138,42,0)');
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = glow;
-  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-  ctx.restore();
-}
-
-export function drawSite(ctx, def, state, x, y, { selected, night, time }) {
-  if (selected) {
-    const out = Math.floor(time * 3) % 2;
-    for (const dx of [-1, 1]) {
-      for (const dy of [-1, 1]) {
-        const cx = x + dx * (19 + out);
-        const cy = y - 6 + dy * (18 + out);
-        rect(ctx, dx > 0 ? cx - 4 : cx, cy, 5, 1, C.gold);
-        rect(ctx, cx, dy > 0 ? cy - 4 : cy, 1, 5, C.gold);
+  /** Colours each tile by how quickly it is crossed. */
+  function paintPace(pace) {
+    const { width, height } = map();
+    for (let y = 0; y < height; y++) {
+      const [top, low] = [project(camera, 0, y * TILE), project(camera, 0, (y + 1) * TILE)];
+      if (low.y < 0 || top.y > 360) continue;
+      const right = [project(camera, width * TILE, y * TILE).x, project(camera, width * TILE, (y + 1) * TILE).x];
+      for (let x = 0; x < width; x++) {
+        const n = pace(x, y);
+        ground.fillStyle = n === 0 ? 'rgba(10,8,20,0.6)' : n <= 1 ? 'rgba(230,50,40,0.5)' : n <= 3 ? 'rgba(245,150,40,0.45)' : n <= 4 ? 'rgba(250,230,80,0.4)' : 'rgba(80,235,110,0.4)';
+        const at = (row, i) => (row ? low.x + ((right[1] - low.x) * i) / width : top.x + ((right[0] - top.x) * i) / width);
+        ground.beginPath();
+        ground.moveTo(at(0, x) + 0.5, top.y + 0.5);
+        ground.lineTo(at(0, x + 1) - 0.5, top.y + 0.5);
+        ground.lineTo(at(1, x + 1) - 0.5, low.y - 0.5);
+        ground.lineTo(at(1, x) + 0.5, low.y - 0.5);
+        ground.fill();
       }
     }
   }
-  const frame = getIcon(`site_${def.look ?? def.type}_${state.owner}${night ? '_night' : ''}`);
-  blit(ctx, frame, Math.round(x - frame.w / 2), Math.round(y + 10 - frame.h), frame.w, frame.h);
-  sideMark(ctx, state.owner, x + 13, y - 24 + (Math.floor(time * 3 + def.x) % 2));
+  return view;
 }
 
-/** The middle and the width of a place's name. At the edge of the view the whole name is still shown. */
-export function siteNameSpot(def, centre) {
-  const w = textWidth(def.name, 'small') + 6;
-  return { x: Math.max(VIEW.x + w / 2 + 1, Math.min(VIEW.x + VIEW.w - w / 2 - 1, centre)), w };
-}
-
-export function drawSiteName(ctx, def, centre, y, lit) {
-  const { x, w } = siteNameSpot(def, centre);
-  rect(ctx, Math.round(x - w / 2), y + 11, w, 10, lit ? 'rgba(83,51,26,0.95)' : 'rgba(13,10,20,0.72)');
-  drawLine(ctx, def.name, x, y + 13, { font: 'small', color: lit ? C.gold : C.text, align: 'center' });
-}
-
-/** A squad's token: its leader, a side badge, health and what it is up to. */
-export function drawSquad(ctx, { leader, entry, health, resting, boss }, x, y, { time, moving, selected, hover, hunted }) {
-  if (selected || hover) {
-    ctx.save();
-    ctx.strokeStyle = selected ? C.gold : C.text;
-    ctx.lineWidth = selected ? 2 : 1;
+/** Sun and moon turning once a day: the sun is at the top at noon. */
+export function drawDial(ctx, x, y, r, hour) {
+  const angle = ((hour - 12) / 24) * Math.PI * 2;
+  ctx.save();
+  ctx.translate(x, y);
+  const disc = (radius, color) => {
     ctx.beginPath();
-    ctx.ellipse(x, y, 14 + (selected ? Math.sin(time * 5) : 0), 7, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  disc(r + 1.5, C.ink);
+  disc(r + 0.5, C.edge);
+  disc(r - 0.5, C.edgeLit);
+  disc(r - 2, C.edgeDark);
+  ctx.beginPath();
+  ctx.arc(0, 0, r - 2.5, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.rotate(angle);
+  const sky = ctx.createLinearGradient(0, -r, 0, r);
+  for (const [stop, color] of [[0, '#8fd0f4'], [0.42, '#6aa6e6'], [0.5, '#e8925c'], [0.58, '#3a3478'], [1, '#141a44']]) sky.addColorStop(stop, color);
+  ctx.fillStyle = sky;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+  for (const [sx, sy] of [[-12, 9], [-7, 17], [9, 8], [13, 14], [3, 21], [-15, 15]]) rect(ctx, (sx * r) / 28, (sy * r) / 28, 1, 1, '#dfe6ff');
+  ctx.restore();
+  const put = (a) => [x + Math.sin(a) * (r - 11), y - Math.cos(a) * (r - 11)];
+  const spot = (cx, cy, radius, color) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  const [sx, sy] = put(angle);
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const far = i % 2 ? 5.5 : 9;
+    ctx.lineTo(sx + Math.sin((i * Math.PI) / 8) * far, sy + Math.cos((i * Math.PI) / 8) * far);
   }
-  if (hunted) drawReticle(ctx, x, y - 8, time);
-  const hop = entry.state === 'pushed' ? Math.abs(Math.sin(time * 14)) * 3 : 0;
-  drawUnit(ctx, leader, x, y - hop, { size: 'map', anim: moving ? 'walk' : 'idle', time: time + x, facing: entry.facing });
-  bar(ctx, x - 11, y + 5, 22, 5, health.now, health.max, hpColor(health.now, health.max));
-  sideMark(ctx, entry.side, x - 21, y + 3);
-  if (boss) ['#...#', '#.#.#', '#####'].forEach((line, j) => [...line].forEach((c, i) => c === '#' && rect(ctx, x - 5 + i * 2, y - 42 + j * 2, 2, 2, C.gold)));
-  if (resting) {
-    const lift = Math.floor(time * 2) % 3;
-    drawLine(ctx, 'z', x + 9, y - 24 - lift, { font: 'small', color: C.info, shadow: true });
-    drawLine(ctx, 'z', x + 14, y - 30 - lift, { font: 'small', color: C.info, shadow: true });
-  }
+  ctx.fillStyle = '#f0a030';
+  ctx.fill();
+  spot(sx, sy, 5.5, '#b86a18');
+  spot(sx, sy, 5, '#ffe070');
+  spot(sx - 1, sy - 1, 2.5, '#fff6c0');
+  const [mx, my] = put(angle + Math.PI);
+  spot(mx, my, 6.5, '#2a2c58');
+  spot(mx, my, 6, '#eef0ff');
+  spot(mx + 2.5, my - 1.5, 5, '#2c3068');
 }
 
-/** Four closing corners around a squad that is being, or would be, pursued. */
-function drawReticle(ctx, x, y, time) {
-  const r = 19 + (Math.floor(time * 4) % 2) * 2;
-  for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const [grow, color] of [[1, C.ink], [0, C.bad]]) {
-    const cx = x + dx * r;
-    const cy = y + dy * r;
-    rect(ctx, (dx > 0 ? cx - 7 : cx) - grow, cy - grow, 8 + grow * 2, 2 + grow * 2, color);
-    rect(ctx, cx - (dx > 0 ? 1 : 0) - grow, (dy > 0 ? cy - 7 : cy) - grow, 2 + grow * 2, 8 + grow * 2, color);
-  }
-}
-
-/** Red arrowheads running along the way to a squad being pursued. */
-export function drawChase(ctx, points, toScreen, time) {
-  let next = (time * 16) % 14;
-  for (let i = 1; i < points.length; i++) {
-    const a = toScreen(points[i - 1]);
-    const b = toScreen(points[i]);
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    if (!length) continue;
-    const [ux, uy] = [(b.x - a.x) / length, (b.y - a.y) / length];
-    for (; next < length; next += 14) {
-      const x = a.x + ux * next;
-      const y = a.y + uy * next;
-      for (const [grow, color] of [[1, C.ink], [0, C.bad]]) {
-        for (let s = 0; s < 5; s++) for (const side of s ? [-1, 1] : [1]) rect(ctx, Math.round(x - ux * s - uy * s * side) - 1 - grow, Math.round(y - uy * s + ux * s * side) - 1 - grow, 2 + grow * 2, 2 + grow * 2, color);
-      }
+/** A dotted way over the land. `points` are tiles. */
+export function drawRoute(ctx, view, points, color, time) {
+  let left = 4 - ((time * 9) % 9);
+  let from = view.project(points[0]);
+  for (const point of points.slice(1)) {
+    const to = view.project(point);
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    for (; left < length; left += 9) {
+      const x = from.x + ((to.x - from.x) * left) / length;
+      const y = from.y + ((to.y - from.y) * left) / length;
+      if (x < 0 || y < 0 || x > 640 || y > 360) continue;
+      rect(ctx, x - 2, y - 1.5, 4.5, 3.5, C.ink);
+      rect(ctx, x - 1.5, y - 1, 3.5, 2.5, color);
     }
-    next -= length;
+    left -= length;
+    from = to;
   }
 }
 
-/** Marching dots along a route, with a flag at the end. */
-export function drawPath(ctx, points, toScreen, { color, time, flag = true }) {
-  let next = (time * 10) % 8;
-  for (let i = 1; i < points.length; i++) {
-    const a = toScreen(points[i - 1]);
-    const b = toScreen(points[i]);
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    for (; next < length; next += 8) {
-      const x = a.x + ((b.x - a.x) * next) / length;
-      const y = a.y + ((b.y - a.y) * next) / length;
-      rect(ctx, x - 2, y - 2, 4, 4, C.ink);
-      rect(ctx, x - 1, y - 1, 2, 2, color);
-    }
-    next -= length;
-  }
-  if (!flag || points.length < 2) return;
-  const end = toScreen(points.at(-1));
-  rect(ctx, end.x - 1, end.y - 12, 2, 13, C.ink);
-  for (let j = 0; j < 7; j++) rect(ctx, end.x + 1, end.y - 12 + j, 8 - Math.abs(3 - j) * 2, 1, color);
+/** A squad on the map. `getMarker` pictures never shrink: they stand out more the farther away they are. */
+export function drawMarker(ctx, look, x, y, { side, role, moving, time }) {
+  drawFrame(ctx, getMarker(look, { side, role, facing: side === 'player' && moving === 'up' ? 'back' : 'front', frame: moving ? Math.floor(time * 6) : Math.floor(time * 1.5) % 2 }), Math.round(x), Math.round(y));
 }

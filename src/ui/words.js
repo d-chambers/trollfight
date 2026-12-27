@@ -1,110 +1,102 @@
-// Codes from the simulation, in words. Only display text; no rules.
+// Codes from the rules, in words. Only display text; no rules.
+import { REASONS } from '../sim/index.js';
 
-/** Why a command was refused. @type {Record<string, string>} */
-export const REASONS = {
-  wrong_activity: 'You cannot do that right now.',
-  not_found: 'That is no longer there.',
-  not_yours: 'That does not belong to your company.',
-  not_enough_gold: 'You do not have enough gold.',
-  squad_deployed: 'This squad is out on the map. Recall it to a base first.',
-  squad_not_deployed: 'This squad is not on the map.',
-  squad_full: 'A squad holds five slots, and large units use two.',
-  squad_empty: 'This squad has nobody in it who can fight.',
-  too_many_deployed: 'You already have as many squads on the map as you can command.',
-  cell_taken: 'Someone is already standing there.',
-  bad_cell: 'A large unit needs two free cells side by side.',
-  needs_leader: 'A squad needs a living leader.',
-  cannot_lead: 'This unit cannot lead a squad.',
-  leader_in_the_way: "The squad's leader stands there. Move the leader first.",
-  leader_required: 'The company cannot march without you.',
-  unit_dead: 'This unit has fallen, and can do nothing until somebody brings them back.',
-  unit_alive: 'This unit is alive.',
-  unreachable: 'This squad cannot find a way there.',
-  not_at_site: 'You need a squad standing there.',
-  not_sold_here: 'That is not traded here.',
-  not_enough_items: 'You have none left.',
-  cannot_equip: 'This unit cannot use that.',
-  requirements_not_met: 'The requirements are not met yet.',
-  no_effect: 'That would do nothing.',
-  hand_full: 'You hold too many cards. Give one up first.',
-  card_already_played: 'You have already played a card in this battle.',
-  cannot_retreat: 'There is no way to retreat from this battle.',
-  squad_busy: 'This squad is falling back. Wait until it stops.',
-  map_locked: 'The way there is not open yet.',
-  army_full: 'The company has no room for anyone else.',
-  bad_value: 'That cannot be done.',
-};
 export const reason = (code) => REASONS[code] ?? `That cannot be done (${code}).`;
 /** For `disabled`: false when the command would work, else why not. */
 export const why = (result) => (result.ok ? false : reason(result.reason));
 
 export const STATS = {
-  hp: ['Health', 'HP', 'How much damage this unit can take.'],
-  str: ['Strength', 'STR', 'Power of physical attacks.'],
-  vit: ['Vitality', 'VIT', 'Protection from physical attacks.'],
-  int: ['Intelligence', 'INT', 'Power of magic and healing.'],
-  men: ['Mind', 'MEN', 'Protection from magic.'],
-  agi: ['Agility', 'AGI', 'Acts earlier and dodges more.'],
-  dex: ['Dexterity', 'DEX', 'Hits more often and lands more critical blows.'],
-  luck: ['Luck', 'LCK', 'A small push to agility and dexterity in battle.'],
+  hp: ['Hit points', 'HP', 'What the unit can lose before it falls.'],
+  str: ['Strength', 'STR', 'Behind every blow, and what a body takes off a blow.'],
+  agi: ['Agility', 'AGI', 'Acts sooner, hits more often, is hit less.'],
+  int: ['Intelligence', 'INT', 'Behind magic and healing, and what a mind takes off magic.'],
+  cha: ['Charisma', 'CHA', 'Asked for by many classes. Falls when a unit kills the weak or runs.'],
+  ali: ['Alignment', 'ALI', '100 is light, 0 is dark. Light hearts fight best at noon, dark ones at midnight. Towns prefer light squads.'],
+  luk: ['Luck', 'LUK', 'Half of it is added to agility. It also helps in finding things.'],
 };
 
 export const TACTICS = [
-  { id: 'best', name: 'Best odds', short: 'Best', text: 'Attack whoever each unit hurts the most.' },
-  { id: 'strong', name: 'Strongest', short: 'Strong', text: 'Wear down the healthiest enemy first.' },
-  { id: 'weak', name: 'Weakest', short: 'Weak', text: 'Finish off the most wounded enemy first.' },
-  { id: 'leader', name: 'Leader', short: 'Leader', text: 'Go for the leader. A squad without a leader falls apart.' },
+  { id: 'best', name: 'Best', text: 'Go for whoever is the biggest threat. Healers tend their own side first.' },
+  { id: 'strong', name: 'Strong', text: 'Go for whoever has the most hit points. Easy on the attacker: 4 less damage each way.' },
+  { id: 'weak', name: 'Weak', text: 'Go for whoever has the fewest hit points. All out: 4 more damage each way.' },
+  { id: 'leader', name: 'Leader', text: 'Go for their leader.' },
 ];
 export const tacticName = (id) => TACTICS.find((t) => t.id === id)?.name ?? id;
 
-export const ROWS = ['Front', 'Back'];
+export const ROWS = ['Front row', 'Back row'];
 
-/** On the button that sends a squad to safety. */
-export const backTo = ({ name }) => `Back to ${name.replace(/^The /, '')}`;
+export const MOVES = {
+  high_sky: ['High sky', 'Flies over everything.'], low_sky: ['Low sky', 'Flies, but not over the highest peaks at speed.'], plains: ['Plains', 'Quick on roads and open ground.'],
+  forest: ['Forest', 'At home among trees.'], mountain: ['Mountain', 'At home on hills and cliffs.'], snow: ['Snow', 'At home on snow.'], swamp: ['Swamp', 'At home in swamps.'],
+  shallows: ['Shallows', 'Wades along coasts and rivers.'], deep_sea: ['Deep sea', 'Swims anywhere, and crawls on land.'], slow: ['Slow', 'Too heavy to be quick anywhere.'],
+};
 
-export const MOVES = { foot: 'On foot', heavy: 'Heavy', forest: 'Woodwise', water: 'Swimmer', snow: 'Snowshod', mountain: 'Climber', air: 'Flying' };
-
-export const ELEMENTS = { physical: 'Physical', fire: 'Fire', frost: 'Frost', storm: 'Storm', earth: 'Earth', light: 'Light', dark: 'Dark' };
+export const ELEMENTS = { physical: 'Physical', fire: 'Fire', ice: 'Ice', lightning: 'Lightning', dark: 'Dark', holy: 'Holy' };
 
 export const STATUSES = {
-  poison: ['Poisoned', 'loses a little health each turn'],
-  sleep: ['Asleep', 'cannot act until it wakes or is hit'],
-  stun: ['Stunned', 'loses its next turn'],
-  charm: ['Charmed', 'next turn, attacks its own side'],
-  weaken: ['Weakened', 'deals less damage and takes more'],
-  shielded: ['Shielded', 'takes less damage'],
-  inspired: ['Inspired', 'deals more damage'],
+  stun: ['Stunned', 'Cannot act. A blow may bring it round.'],
+  sleep: ['Asleep', 'Cannot act until it is hit.'],
+  charm: ['Charmed', 'Fights for the other side.'],
+  petrify: ['Stone', 'Cannot act for the rest of the battle.'],
+  kissed: ['Lucky', 'Its blows do more.'],
 };
 
-export const SLOTS = { weapon: 'Weapon', armor: 'Armour', shield: 'Shield', accessory: 'Keepsake' };
+const RESULTS = {
+  wiped_out: 'Nobody is left standing on the other side.', leader_fallen: 'A leader has fallen.', damage: 'More damage done.', boss_stands: 'A commander who still stands is not beaten.',
+  retreat: 'One side left the field.', card: 'A card ended it.', joined: 'The creature comes along.',
+};
+/** The same, when nobody won. */
+export const resultText = ({ winner, reason: code }) => (winner === 'draw' ? 'Both sides did the same damage.' : RESULTS[code]);
 
-export const SITES = {
-  base: ['Base', 'Squads deploy and recover here. Lose it and the map is lost.'],
-  town: ['Town', 'Pays its owner gold every day.'],
-  temple: ['Temple', 'Fallen units can be revived here.'],
-  hidden: ['Hidden place', 'Found by squads that pass nearby.'],
+export const SITES = { base: 'Base', town: 'Town', temple: 'Temple' };
+
+/** How the ground feels, by its number from 0 to 7. */
+export const paceWord = (n) => ['closed', 'very slow', 'slow', 'slow', 'fair', 'good', 'quick', 'very quick'][Math.max(0, Math.min(7, Math.round(n)))];
+
+export const MISSING = {
+  level: ({ level }) => `Needs level ${level}`,
+  ali_low: ({ ali }) => `Needs alignment ${ali[0]} or more`,
+  ali_high: ({ ali }) => `Needs alignment ${ali[1]} or less`,
+  cha: ({ cha }) => `Needs charisma ${cha} or more`,
+  item: (_, content, needs) => `Needs ${content.items[needs.item]?.name ?? 'an item'}`,
 };
 
-/** How well a squad's leader suits a town. */
-export const FITS = {
-  great: ['Fine match', 'They like you here. It pays more, and hiring is cheap.', 'good'],
-  good: ['Fair match', 'They are glad enough that you came.', 'info'],
-  poor: ['Poor match', 'They would rather it had been someone else. It pays less, and hiring costs more.', 'bad'],
-};
+export const WHAT = { gold: 'Gold', reputation: 'Reputation', ali: 'Alignment', cha: 'Charisma' };
 
-export const alignmentWord = (value) => (value >= 80 ? 'Radiant' : value >= 60 ? 'Kindly' : value >= 40 ? 'Even' : value >= 20 ? 'Grim' : 'Pale');
-export const reputationWord = (value) => (value >= 80 ? 'Sung about, badly' : value >= 60 ? 'Welcomed' : value >= 45 ? 'Tolerated' : value >= 30 ? 'Doubted' : 'Feared');
+/** Why a number moved: [short cause, the sum in words]. @param {import('../core/types.js').Change} change */
+export function explain(content, game, { cause, parts = {}, unitId, siteId, cardId, itemId, mapId, amount, what }) {
+  const site = siteId && content.maps[mapId]?.sites.find(({ id }) => id === siteId)?.name;
+  const item = content.items[itemId]?.name;
+  const unit = game.units[unitId]?.name;
+  switch (cause) {
+    case 'deployed': return ['A squad was sent out', 'Its cost is paid at once and at every noon.'];
+    case 'income': return ['Towns paid their share', 'People, how much they like your leader, their morale and your reputation decide it.'];
+    case 'upkeep': return ['Squads on the map were paid', 'Every squad on the map is paid at noon.'];
+    case 'bought': return [`Bought ${item}`, ''];
+    case 'sold': return [`Sold ${item}`, 'Things sell for half their price.'];
+    case 'hired': return [unit ? `Hired ${unit}` : 'Hired somebody', ''];
+    case 'revived': return [unit ? `${unit} was brought back` : 'Somebody was brought back', 'A temple asks three times the daily cost.'];
+    case 'site_freed': return [`Freed ${site}`, 'alignment' in parts
+      ? `The squad's alignment ${parts.alignment}, less the town's morale ${parts.morale}, less the gap between the leader's ${parts.affinity} and the ${parts.favour} they like, divided by 20.` : ''];
+    case 'site_lost': return [`Lost ${site}`, 'Every place lost costs reputation.'];
+    case 'late': return ['The stage is taking too long', 'Every noon past the deadline costs reputation.'];
+    case 'lingering': return ['Staying on in a freed land', 'Every noon here costs reputation.'];
+    case 'map_won': return ['The stage was won', `Deadline of ${parts.deadline} noons, less the ${parts.noons} that passed, and ${Math.trunc((parts.match ?? 0) / 20)} because ${parts.match} of 100 in the freed towns like your leader.`];
+    case 'kill': {
+      const gap = parts.gap > 0 ? `The enemy was ${parts.gap} level${parts.gap > 1 ? 's' : ''} above` : parts.gap < 0 ? `The enemy was ${-parts.gap} level${parts.gap < -1 ? 's' : ''} below` : 'The enemy was of the same level';
+      if (what === 'cha') return ['A killing blow', `${gap}. Brave kills raise charisma, easy ones lower it.`];
+      return ['A killing blow', `${gap} (${signed(parts.gap)}). ${parts.step === 0 ? 'Their hearts were alike' : parts.step > 0 ? 'The enemy\'s heart was darker' : 'The enemy\'s heart was lighter'} (${signed(parts.step)}).`];
+    }
+    case 'fled': return ['Left a battle', 'Running costs everybody in the squad 1 charisma.'];
+    case 'card': return [`Drew ${content.cards[cardId]?.name ?? 'a card'}`, content.cards[cardId]?.drawText ?? ''];
+    case 'item': return [`Used ${item}`, ''];
+    case 'temple_rest': return [`Rested at ${site}`, 'A temple lightens every heart in it a little, twice a day.'];
+    case 'story': return [amount > 0 ? 'People spoke well of you' : 'People spoke badly of you', ''];
+    default: return [cause, ''];
+  }
+}
 
-export const RESULT_REASONS = {
-  wiped_out: 'every enemy fell',
-  damage: 'more damage dealt',
-  draw: 'both sides did equally well',
-  retreat: 'the other side left the field',
-  card: 'a tarot card ended the fighting',
-  leader_lost: 'the leader fell',
-};
-
-export const SLOT_NAMES = { auto: 'Autosave', checkpoint: 'Start of map', 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3' };
+export const SLOT_NAMES = { auto: 'Autosave', checkpoint: 'Start of the stage', 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3' };
 
 /** Why saving or loading failed. */
 export const LOAD_REASONS = {
@@ -117,11 +109,19 @@ export const LOAD_REASONS = {
 
 export const signed = (n) => (n > 0 ? `+${n}` : String(n));
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-/** A stretch of time: "3 hours", "2 h 20 min" or "45 min". */
-export function lasting(minutes) {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (!rest) return plural(hours, 'hour');
-  return hours ? `${hours} h ${rest} min` : `${rest} min`;
-}
 export const hhmm = ({ hour, minute = 0 }) => `${String(hour).padStart(2, '0')}:${String(Math.floor(minute)).padStart(2, '0')}`;
+/** Hours on the march, to the quarter: "2 h 15 min". */
+export function lasting(hours) {
+  const quarters = Math.max(1, Math.round(hours * 4));
+  const whole = Math.floor(quarters / 4);
+  const rest = (quarters % 4) * 15;
+  return [whole && `${whole} h`, rest && `${rest} min`].filter(Boolean).join(' ');
+}
+const ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+/** The numeral on a card. The Fool has none but 0. */
+export function numeral(n) {
+  if (n === 0) return '0';
+  let out = '';
+  for (const [value, letters] of ROMAN) for (; n >= value; n -= value) out += letters;
+  return out;
+}

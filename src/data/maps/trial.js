@@ -82,7 +82,7 @@ export const trial = {
   startHour: 6,
   deadline: 3,
   enemyLimit: 6,
-  spawnHours: 3,
+  spawnHours: 1,
   sites: [
     { id: 'west_camp', name: 'Harrow Hill', type: 'base', x: 4, y: 24, owner: 'player', population: 9962, morale: 76, favour: 77,
       text: 'Tents, smoke and porridge.' },

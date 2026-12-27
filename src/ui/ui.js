@@ -5,12 +5,12 @@
 // Every clickable thing goes through `ui.hot`, which gives it mouse, keyboard focus, a shortcut,
 // a tooltip, a reason when disabled, and an entry in the test hook's `targets`.
 import { playSfx } from '../audio/index.js';
-import { bar, buttonFace, focusRing, icon, outline, rect, sideMark, well, windowFrame } from './paint.js';
+import { bar, buttonFace, focusRing, icon, outline, outlined, rect, well, windowFrame } from './paint.js';
 import { SFX } from './sound.js';
 import { fitting, blockHeight, drawBlock, drawLine, lineHeight, shorten, textWidth, wrap } from './text.js';
 import { C } from './theme.js';
 
-const TIP_DELAY = 0.3;
+const TIP_DELAY = 0.45;
 const DRAG_DISTANCE = 4;
 const DOUBLE_CLICK = 400; // ms
 
@@ -40,7 +40,7 @@ const DOUBLE_CLICK = 400; // ms
 /** @typedef {{hover: boolean, down: boolean, focus: boolean, disabled: boolean, drop: true|string|null}} Look */
 
 const KEY_NAMES = { Space: 'Space', Escape: 'Esc', Enter: 'Enter', Tab: 'Tab', Comma: ',', Period: '.', Minus: '-', Equal: '+', Slash: '/', BracketLeft: '[', BracketRight: ']' };
-export const keyName = (code) => KEY_NAMES[code] ?? code.replace(/^(Key|Digit|Arrow)/, '');
+const keyName = (code) => KEY_NAMES[code] ?? code.replace(/^(Key|Digit|Arrow)/, '');
 const firstKey = (key) => (Array.isArray(key) ? key[0] : key);
 
 export function createUi(app, { toast = () => {} } = {}) {
@@ -49,6 +49,7 @@ export function createUi(app, { toast = () => {} } = {}) {
   let listId = null;
   let time = 0;
   let hoverId = null;
+  let under = null;
   let hoverFor = 0;
   let hoverMeant = false; // the mouse has moved since this came under it, so somebody pointed at it
   let moved = false;
@@ -68,7 +69,10 @@ export function createUi(app, { toast = () => {} } = {}) {
   const hits = (item, x, y) => item.hot && inside(item, x, y) && (!item.clip || inside(item.clip, x, y));
   /** Whether something can be used: not when a window lies over it. */
   const live = (item) => item.hot && item.layer === layer;
-  const at = (x, y, test = () => true) => items.findLast((item) => live(item) && hits(item, x, y) && test(item)) ?? null;
+  const at = (x, y, test = () => true) => {
+    const item = items.findLast((one) => (live(one) && hits(one, x, y) && test(one)) || (one.solid && inside(one, x, y)));
+    return item?.hot ? item : null; // a window lets nothing through
+  };
   const byId = (id) => (id === null ? null : items.find((item) => live(item) && item.id === id) ?? null);
   /** The part of an item that can be seen, or null. */
   function visible(item) {
@@ -99,6 +103,10 @@ export function createUi(app, { toast = () => {} } = {}) {
     },
     get mouse() {
       return { x: app.input.x, y: app.input.y };
+    },
+    /** What the mouse was on in the last build: 'widget', 'window', 'ground' for things of the scenery, or null. */
+    get under() {
+      return under;
     },
     get dragging() {
       return drag?.payload ?? null;
@@ -133,14 +141,15 @@ export function createUi(app, { toast = () => {} } = {}) {
     modal() {
       layer++;
     },
-    window(x, y, w, h, { title, fill, alpha } = {}) {
+    /** A data window. Returns the space inside it. */
+    window(x, y, w, h, { title, side } = {}) {
       items.push({ x, y, w, h, solid: true });
-      const bandHeight = title ? lineHeight('body') + 5 : 0;
+      const band = title ? lineHeight('body') + 4 : 0;
       ui.paint((ctx) => {
-        windowFrame(ctx, x, y, w, h, { fill, alpha, title: bandHeight });
-        if (title) drawLine(ctx, title, x + 8, y + 5, { font: 'body', color: C.gold, w: w - 16 });
+        windowFrame(ctx, x, y, w, h, { side, title: band });
+        if (title) drawLine(ctx, title, x + 10, y + 7, { font: 'body', color: C.gold, w: w - 20 });
       });
-      return { x: x + 8, y: y + 6 + bandHeight, w: w - 16, h: h - 12 - bandHeight };
+      return { x: x + 9, y: y + 8 + band, w: w - 18, h: h - 16 - band };
     },
     well(x, y, w, h, fill) {
       ui.paint((ctx) => well(ctx, x, y, w, h, fill));
@@ -160,20 +169,16 @@ export function createUi(app, { toast = () => {} } = {}) {
       ui.paint((ctx) => drawBlock(ctx, text, x, y, w, { color: C.text, ...options, font }));
       return Math.min(wrap(text, font, w).length, options.lines ?? Infinity) * lineHeight(font);
     },
-    icon(id, x, y, { size = 16, tip, alpha } = {}) {
-      ui.paint((ctx) => icon(ctx, id, x, y, size, alpha));
+    icon(id, x, y, { size = 16, tip, alpha, kind } = {}) {
+      ui.paint((ctx) => icon(ctx, id, x, y, size, alpha, { kind }));
       if (tip) ui.tip(`icon:${id}:${x}:${y}`, x, y, size, size, tip);
-    },
-    side(side, x, y, tip) {
-      ui.paint((ctx) => sideMark(ctx, side, x, y));
-      if (tip) ui.tip(`side:${x}:${y}`, x, y, 9, 9, tip);
     },
     bar(x, y, w, h, value, max, color, { tip, ...options } = {}) {
       ui.paint((ctx) => bar(ctx, x, y, w, h, value, max, color, options));
       if (tip) ui.tip(`bar:${x}:${y}`, x, y, w, h, tip);
     },
-    rule(x, y, w, color = C.panelLit) {
-      ui.paint((ctx) => rect(ctx, x, y, w, 1, color));
+    rule(x, y, w, color = 'rgba(255,255,255,0.25)') {
+      ui.paint((ctx) => rect(ctx, x, y, w, 0.5, color));
     },
     /** Clip everything `inner` adds. */
     clipped(x, y, w, h, inner) {
@@ -197,7 +202,7 @@ export function createUi(app, { toast = () => {} } = {}) {
         draw(ctx, look) {
           buttonFace(ctx, x, y, w, h, { style, active, ...look });
           const push = look.down ? 1 : 0;
-          const color = look.disabled ? C.faint : active ? C.gold : C.text;
+          const color = look.disabled ? C.faint : active ? '#fff4c8' : C.text;
           const shown = label ? shorten(label, font, room) : '';
           const used = (iconSize ? iconSize + (label ? 3 : 0) : 0) + textWidth(shown, font);
           let left = align === 'center' ? x + 4 + Math.max(0, Math.floor((room + (iconSize && label ? iconSize + 3 : 0) - used) / 2)) : x + 6;
@@ -213,6 +218,32 @@ export function createUi(app, { toast = () => {} } = {}) {
           }
         },
       });
+    },
+
+    /**
+     * Square icon commands side by side. The name of the one pointed at is written once, under the row or, with `above`, over it.
+     * @param {{tiles: any[], x: number, y: number, w?: number, h?: number, above?: boolean}} row
+     */
+    tiles({ tiles, x, y, w = 36, h = 22, above = false, align = 'center' }) {
+      const shown = tiles.filter(Boolean);
+      const width = shown.length * w;
+      shown.forEach(({ icon: iconId, active, style, badge, ...spec }, i) => {
+        const left = x + i * w;
+        ui.hot({
+          ...spec, x: left, y, w: w - 1, h,
+          draw(ctx, look) {
+            buttonFace(ctx, left, y, w - 1, h, { style, active, ...look });
+            icon(ctx, iconId, left + (w - 17) / 2, y + (h - 16) / 2 + (look.down ? 1 : 0), 16, look.disabled ? 0.4 : 1);
+            if (badge) outlined(ctx, String(badge), left + w - 4, y + h - 10, { font: 'small', align: 'right', color: C.gold });
+            if (!look.hover && !look.focus) return;
+            const name = spec.key ? `${spec.label} (${keyName(firstKey(spec.key))})` : spec.label;
+            const half = textWidth(name, 'body') / 2 + 3;
+            const middle = align === 'right' ? x + width - half : Math.max(half + 2, Math.min(638 - half, x + width / 2));
+            outlined(ctx, name, middle, above ? y - 15 : y + h + 3, { align: 'center' });
+          },
+        });
+      });
+      return width;
     },
 
     /** @param {{id: string, label: string, tip?: any, badge?: string}[]} tabs */
@@ -240,7 +271,7 @@ export function createUi(app, { toast = () => {} } = {}) {
       const scrolls = most > 0;
       const rowW = view.w - (scrolls ? 7 : 0);
       if (!count) {
-        ui.block(empty, x + 6, y + 6, w - 12, { font: 'small', color: emptyColor });
+        ui.block(empty, x + 6, y + 6, w - 12, { color: emptyColor });
         return state;
       }
       const outerList = listId;
@@ -261,7 +292,7 @@ export function createUi(app, { toast = () => {} } = {}) {
           draw(ctx, look) {
             rect(ctx, track.x, track.y, track.w, track.h, C.ink);
             rect(ctx, track.x + 1, top, 4, grip, look.hover || look.down ? C.edgeLit : C.edge);
-            rect(ctx, track.x + 1, top, 4, 1, C.gold);
+            rect(ctx, track.x + 1, top, 4, 0.5, '#fff4c8');
           },
         });
       }
@@ -280,7 +311,7 @@ export function createUi(app, { toast = () => {} } = {}) {
         adjust: (direction) => set(value + direction / steps),
         draw(ctx, look) {
           rect(ctx, x, y + 4, w, 5, C.ink);
-          rect(ctx, x + 1, y + 5, Math.round((w - 2) * value), 3, C.edgeLit);
+          rect(ctx, x + 1, y + 5, Math.round((w - 2) * value), 3, C.exp);
           const knob = x + Math.round((w - 7) * value);
           rect(ctx, knob, y, 7, h, C.ink);
           rect(ctx, knob + 1, y + 1, 5, h - 2, look.hover || look.focus ? C.gold : C.edgeLit);
@@ -354,6 +385,8 @@ export function createUi(app, { toast = () => {} } = {}) {
       if (focusId !== null && !byId(focusId)) focusId = null;
       if (press && !byId(press.id)) press = null;
       const over = at(app.input.x, app.input.y);
+      const { x, y } = app.input;
+      under = over ? (over.ground ? 'ground' : 'widget') : items.some((item) => item.solid && inside(item, x, y)) ? 'window' : null;
       const id = over?.id ?? null;
       if (id !== hoverId) {
         hoverId = id;
@@ -460,7 +493,7 @@ export function createUi(app, { toast = () => {} } = {}) {
           for (const [id, state] of memory) {
             if (!id.startsWith('scroll:') || !state.box || !inside(state.box, event.x, event.y)) continue;
             if (!items.some((item) => item.listId && `scroll:${item.listId}` === id)) continue;
-            state.at = Math.max(0, Math.min(state.most, state.at + Math.sign(event.dy) * 24));
+            state.at = Math.max(0, Math.min(state.most, state.at + Math.sign(event.dy) * 56));
             return true;
           }
           return Boolean(under);
@@ -526,15 +559,16 @@ export function createUi(app, { toast = () => {} } = {}) {
 
     targets() {
       const out = [];
-      for (const item of items) {
-        if (!live(item) || item.passive) continue;
+      items.forEach((item, i) => {
+        if (!live(item) || item.passive) return;
         const seen = visible(item);
-        if (!seen) continue;
+        // What a window hides cannot be clicked.
+        if (!seen || items.slice(i + 1).some((other) => other.solid && inside(other, seen.x + seen.w / 2, seen.y + seen.h / 2))) return;
         out.push({
           id: item.id, x: Math.round(seen.x), y: Math.round(seen.y), w: Math.round(seen.w), h: Math.round(seen.h),
           enabled: !item.disabled, label: item.label ?? '', focused: item.id === focusId, ...(item.disabled ? { reason: item.disabled } : {}),
         });
-      }
+      });
       return out;
     },
   };
@@ -584,7 +618,7 @@ export function createUi(app, { toast = () => {} } = {}) {
       if (/^[A-Za-z0-9 '.-]/.test(event.key.normalize('NFD'))) onChange(value + event.key);
       else {
         playSfx(SFX.deny);
-        toast('Only Latin letters, please. The clerk has no others.', 'bad');
+        toast('Only Latin letters can be written here.', 'bad');
       }
     }
     return true;
@@ -669,8 +703,8 @@ export function createUi(app, { toast = () => {} } = {}) {
     }
     left = Math.max(2, left);
     rect(ctx, left + 2, top + 2, boxW, h, 'rgba(0,0,0,0.5)');
-    rect(ctx, left, top, boxW, h, C.ink);
-    outline(ctx, left, top, boxW, h, C.edge);
+    rect(ctx, left, top, boxW, h, '#10172f');
+    outline(ctx, left, top, boxW, h, C.edgeLit, 0.5);
     let row = top + 4;
     for (const line of lines) row += drawBlock(ctx, String(line.text), left + 6, row, w, { font, color: line.color ?? C.text }) + 2;
   }

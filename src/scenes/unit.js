@@ -1,314 +1,249 @@
-// Everything about one unit: what it does in each row, what it carries, what it can become.
-import { drawBackdrop, header, act } from './army.js';
-import { askName, confirm } from './dialogs.js';
-import { prodding } from './secrets.js';
-import { icon, outline, rect } from '../ui/paint.js';
-import { actionTip, alignmentGauge, drawPortrait, drawUnit, fallenMark, hpBar, rowActions, statBlock } from '../ui/parts.js';
+// One unit: every number, the classes ahead, and what it wears.
+import { figure, portrait } from '../ui/figure.js';
+import { bar, icon, rect } from '../ui/paint.js';
+import { membersOf, moveTip, rowActions, squadPanel, statTip, unitTip } from '../ui/parts.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { drawLine, lineHeight } from '../ui/text.js';
-import { C } from '../ui/theme.js';
-import { ELEMENTS, MOVES, plural, reason, ROWS, signed, SLOTS, STATS, why } from '../ui/words.js';
+import { drawLine } from '../ui/text.js';
+import { C, hpColor } from '../ui/theme.js';
+import { drawWall } from '../ui/wall.js';
+import { ELEMENTS, explain, MISSING, MOVES, reason, signed, STATS, why } from '../ui/words.js';
+import { confirm } from './dialogs.js';
 
-/** What an item does, as short lines. */
-export function itemLines(app, item) {
-  const lines = [];
-  const stats = Object.entries(item.stats ?? {}).filter(([, n]) => n);
-  if (stats.length) lines.push(stats.map(([key, n]) => `${STATS[key]?.[1] ?? key} ${signed(n)}`).join('  '));
-  if (item.element && item.element !== 'physical') lines.push(`${ELEMENTS[item.element]} attacks`);
-  const resist = Object.entries(item.resist ?? {});
-  if (resist.length) lines.push(resist.map(([element, n]) => `${ELEMENTS[element]} ${signed(n)}%`).join('  '));
-  return lines;
+const TABS = [{ id: 'numbers', label: 'Numbers' }, { id: 'classes', label: 'Classes' }, { id: 'equipment', label: 'Equipment' }];
+const X = 262;
+
+/** What a piece of equipment gives, in a few words. */
+export function gives(item) {
+  const parts = Object.entries(item.stats ?? {}).map(([key, n]) => `${STATS[key][1]} ${signed(n)}`);
+  if (item.element && item.element !== 'physical') parts.push(`${ELEMENTS[item.element].toLowerCase()} blows`);
+  for (const [element, n] of Object.entries(item.resist ?? {})) parts.push(`${ELEMENTS[element].toLowerCase()} ${signed(n)}%`);
+  return parts.join(', ') || 'No effect';
 }
-export const itemTip = (app, item) => ({ title: item.name, lines: [{ text: item.description, color: C.dim }, ...itemLines(app, item).map((text) => ({ text, color: C.good }))] });
+const equipmentOf = (app) => Object.entries(app.session.game.items).map(([id, count]) => ({ ...app.content.items[id], count })).filter(({ type }) => type === 'equipment');
 
-const TABS = [{ id: 'gear', label: 'Equipment', key: 'Digit1' }, { id: 'promote', label: 'Promotion', key: 'Digit2' }, { id: 'items', label: 'Supplies', key: 'Digit3' }, { id: 'about', label: 'About', key: 'Digit4' }];
+export function unitScene(app, { unitId: first, tab: firstTab = 'numbers' }) {
+  const { ask, content, flow, session } = app;
+  let unitId = first;
+  let tab = firstTab;
+  let classId = null;
+  let naming = null;
+  const { game } = session;
+  const unitNow = () => game.units[unitId];
+  /** Neighbours: the squad, or the reserve. */
+  const row = () => ask.squadOf(unitId)?.members.map((m) => m.unitId) ?? ask.reserve().map(({ id }) => id);
+  const turn = (by) => {
+    const all = row();
+    unitId = all[(all.indexOf(unitId) + by + all.length) % all.length];
+    classId = null;
+    naming = null;
+  };
+  const order = (command, sound) => {
+    const result = flow.order(command, sound);
+    if (!result.ok) app.toasts.add(reason(result.reason), 'bad');
+    return result.ok;
+  };
 
-export function unitScene(app, unitId, { tab = 'gear' } = {}) {
-  const { session, ask, content } = app;
-  let id = unitId;
-  let slot = null;
-  const prods = prodding();
+  function left(ui, unit, stats) {
+    const form = ask.formOf(unit);
+    const box = ui.window(6, 6, 248, 348);
+    ui.paint((ctx) => {
+      portrait(ctx, ask.look(unit), box.x + 3, box.y + 3, { size: 96, alpha: unit.dead ? 0.4 : 1 });
+      rect(ctx, box.x + 108, box.y + 40, 56, 62, C.shade);
+      figure(ctx, ask.look(unit), box.x + 136, box.y + 97, { time: ui.time, anim: unit.dead ? 'dead' : 'idle' });
+    });
+    if (naming !== null) ui.input({ id: 'name', x: box.x + 106, y: box.y, w: 124, max: 16, value: naming, label: 'Name', onChange: (value) => { naming = value; }, onEnter: rename });
+    else ui.text(unit.name, box.x + 108, box.y + 4, { color: C.gold, w: 122 });
+    ui.text(form.name, box.x + 108, box.y + 21, { w: 122 });
+    ui.text(`Level ${unit.level}`, box.x + 170, box.y + 42, { w: 60 });
+    ui.text(form.size === 'L' ? 'Large' : 'Small', box.x + 170, box.y + 58, { color: C.dim, tip: form.size === 'L' ? 'Takes two of the five places in a squad.' : 'Takes one of the five places in a squad.', w: 60 });
+    ui.text(stats.canLead ? 'Can lead' : 'Cannot lead', box.x + 170, box.y + 74, { font: 'small', color: stats.canLead ? C.good : C.faint });
+    ui.text(`${unit.kills} beaten`, box.x + 170, box.y + 88, { font: 'small', color: C.dim });
+    ui.text('Hit points', box.x + 4, box.y + 110, { color: C.label });
+    if (form.undead) ui.text('Undead', box.x + 76, box.y + 110);
+    else {
+      ui.paint((ctx) => bar(ctx, box.x + 76, box.y + 114, 90, 6, unit.hp, stats.hp, hpColor(unit.hp, stats.hp)));
+      ui.text(unit.dead ? 'Fallen' : `${unit.hp}/${stats.hp}`, box.x + 170, box.y + 110, { w: 60, align: 'right', color: unit.dead ? C.bad : C.text });
+    }
+    ui.text('Experience', box.x + 4, box.y + 126, { color: C.label });
+    ui.paint((ctx) => bar(ctx, box.x + 76, box.y + 130, 90, 6, unit.exp, 100, C.exp));
+    ui.text(`${100 - unit.exp} to go`, box.x + 170, box.y + 126, { w: 60, align: 'right' });
+    ui.rule(box.x, box.y + 144, box.w);
+    const squad = ask.squadOf(unitId);
+    ui.text(squad ? squad.name : 'In the reserve', box.x + 4, box.y + 149, { color: C.gold, w: 220 });
+    if (squad) squadPanel(ui, { x: box.x, y: box.y + 166, w: box.w, lane: 36, members: membersOf(app, squad.id), leaderId: squad.leaderId, selected: unitId, onPick: (id) => { unitId = id; classId = null; naming = null; }, tip: (id) => unitTip(app, ask.unit(id)) });
+    else ui.block('In the reserve nobody fights, nobody heals and nobody asks for pay.', box.x + 4, box.y + 170, 222, { color: C.dim });
+    const y = box.y + 305;
+    ui.button({ id: 'prev', x: box.x, y: box.y + 280, w: 34, h: 19, icon: 'left', tip: 'The one before', onClick: () => turn(-1), key: 'BracketLeft', showKey: false });
+    ui.button({ id: 'next', x: box.x + 36, y: box.y + 280, w: 34, h: 19, icon: 'right', tip: 'The next one', onClick: () => turn(1), key: 'BracketRight', showKey: false });
+    ui.button({ id: 'rename', x: box.x + 74, y: box.y + 280, w: 76, h: 19, label: naming === null ? 'Rename' : 'Name it', onClick: () => (naming === null ? (naming = unit.name) : rename()) });
+    const dismissal = { type: 'dismiss', unitId };
+    ui.button({
+      id: 'dismiss', x: box.x + 154, y: box.y + 280, w: 76, h: 19, label: 'Dismiss', style: 'danger', disabled: why(session.check(dismissal)),
+      onClick: () => confirm(app, {
+        title: `Dismiss ${unit.name}`, yes: 'Dismiss', style: 'danger', text: `${unit.name}, a level ${unit.level} ${form.name}, leaves for good. ${unit.equip ? 'What it wears stays with you.' : ''}`,
+        onYes() {
+          const next = row().find((id) => id !== unitId) ?? Object.keys(game.units)[0];
+          if (!order(dismissal)) return;
+          unitId = next;
+          app.scenes.pop();
+        },
+      }),
+    });
+    ui.button({ id: 'close', x: box.x, y: y, w: box.w, h: 20, label: 'Back', style: 'primary', onClick: () => app.scenes.pop() });
+  }
+  function rename() {
+    if (naming.trim() && (naming.trim() === unitNow().name || order({ type: 'renameUnit', unitId, name: naming.trim() }))) naming = null;
+  }
 
-  const all = () => Object.values(session.game.units);
-  const unit = () => session.game.units[id];
-  function turn(direction) {
-    const list = all();
-    id = list[(list.findIndex((u) => u.id === id) + direction + list.length) % list.length].id;
-    slot = null;
+  function numbers(ui, box, unit, stats) {
+    ['str', 'agi', 'int', 'cha', 'ali', 'luk'].forEach((key, i) => {
+      const x = box.x + 4 + (i % 2) * 178;
+      const y = box.y + 6 + Math.floor(i / 2) * 18;
+      const extra = stats[key] - unit.stats[key];
+      ui.icon(key, x, y - 1);
+      ui.text(STATS[key][0], x + 20, y, { color: C.label });
+      ui.text(String(stats[key]), x + 96, y, { w: 28, align: 'right', color: C.gold });
+      if (extra) ui.text(`(${signed(extra)})`, x + 128, y + 2, { font: 'small', color: C.info });
+      ui.tip(`stat:${key}`, x, y - 1, 170, 17, () => ({ ...statTip(key), lines: extra ? [{ text: `${unit.stats[key]} of its own, ${signed(extra)} from what it wears` }] : [] }));
+    });
+    ui.rule(box.x, box.y + 61, box.w);
+    ui.text('In battle', box.x + 4, box.y + 66, { color: C.gold });
+    const at = ask.squadOf(unitId)?.members.find((m) => m.unitId === unitId)?.row;
+    rowActions(ui, app, box.x + 4, box.y + 82, box.w - 8, ask.actions(unitId), at);
+    ui.rule(box.x, box.y + 124, box.w);
+    ui.text('Takes off a blow', box.x + 4, box.y + 129, { color: C.gold, tip: 'Part of the unit\'s own strength or mind that is taken off a blow of this kind.', w: 120 });
+    Object.keys(ELEMENTS).forEach((element, i) => {
+      const x = box.x + 4 + (i % 3) * 118;
+      const y = box.y + 145 + Math.floor(i / 3) * 18;
+      const n = stats.resist[element];
+      ui.icon(element, x, y - 1);
+      ui.text(ELEMENTS[element], x + 20, y, { color: C.label });
+      ui.text(`${n}%`, x + 76, y, { w: 34, align: 'right', color: n < 0 ? C.bad : n >= 60 ? C.good : C.text });
+    });
+    ui.rule(box.x, box.y + 184, box.w);
+    const cost = stats.cost.toLocaleString('en');
+    [['Marches over', MOVES[stats.move][0], moveTip(stats.move)], ['Daily pay', `${cost} gold`, 'Paid when its squad is sent out, and every noon on the map.'], ['Carries', `${stats.carry}`, 'The one who carries most decides how the squad marches.'], ['Kinship', `${stats.affinity}`, 'Towns compare it with whom they like, wild creatures with their own.']].forEach(([label, value, tip], i) => {
+      const x = box.x + 4 + (i % 2) * 178;
+      const y = box.y + 190 + Math.floor(i / 2) * 16;
+      ui.text(label, x, y, { color: C.label });
+      ui.text(value, x + 78, y, { w: 90, align: 'right' });
+      ui.tip(`fact:${label}`, x, y, 170, 14, tip);
+    });
+    ui.rule(box.x, box.y + 224, box.w);
+    const changes = game.changes.filter((change) => change.unitId === unitId && ['ali', 'cha'].includes(change.what)).slice(-4).reverse();
+    ui.text('What changed its heart', box.x + 4, box.y + 229, { color: C.gold });
+    if (!changes.length) ui.text('Nothing lately.', box.x + 4, box.y + 245, { color: C.dim });
+    changes.forEach((change, i) => {
+      const [short, long] = explain(content, game, change);
+      const y = box.y + 245 + i * 15;
+      ui.icon(change.what, box.x + 4, y - 1, { size: 14 });
+      ui.text(`${signed(change.amount)} to ${change.value}`, box.x + 22, y, { color: change.amount > 0 ? C.good : C.bad, w: 78 });
+      ui.text(short, box.x + 104, y, { w: 236 });
+      if (long) ui.tip(`change:${i}`, box.x, y, box.w, 14, long);
+    });
+  }
+
+  function classes(ui, box, unit) {
+    const list = ask.promotions(unitId);
+    if (!list.length) return void ui.block(content.classes[unit.class].kind === 'leader' ? 'Those who lead an army keep their class. They grow in other ways.' : 'There is no other class for this one.', box.x + 6, box.y + 10, 330, { color: C.dim });
+    if (!list.some((one) => one.classId === classId)) classId = (list.find(({ ok, back }) => ok && !back) ?? list[0]).classId;
+    ui.list({
+      id: 'classes', x: box.x, y: box.y + 2, w: 142, h: 296, rowH: 34, count: list.length,
+      row(i, x, y, w) {
+        const one = list[i];
+        const def = content.classes[one.classId];
+        ui.hot({
+          id: `class:${one.classId}`, x, y, w, h: 33, label: def.name, sfx: SFX.tab, onClick: () => { classId = one.classId; },
+          draw(ctx, { hover, focus }) {
+            rect(ctx, x, y, w, 33, one.classId === classId ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
+            icon(ctx, one.ok ? (one.back ? 'left' : 'up') : 'delete', x + 3, y + 8, 15, one.ok ? 1 : 0.6);
+            drawLine(ctx, def.name, x + 22, y + 3, { w: w - 26, color: one.ok ? C.text : C.faint });
+            drawLine(ctx, one.ok ? (one.back ? 'a step back' : 'open now') : 'not yet', x + 22, y + 18, { font: 'small', color: one.ok ? C.good : C.faint });
+          },
+        });
+      },
+    });
+    const one = list.find((option) => option.classId === classId);
+    const def = content.classes[classId];
+    const x = box.x + 150;
+    const w = box.w - 152;
+    ui.paint((ctx) => {
+      rect(ctx, x, box.y + 2, 54, 58, C.shade);
+      figure(ctx, def.id, x + 27, box.y + 54, { time: ui.time });
+    });
+    ui.text(def.name, x + 60, box.y + 4, { color: C.gold, w: w - 60 });
+    ui.text(`${def.size === 'L' ? 'Large' : 'Small'}, ${def.canLead ? 'can lead' : 'cannot lead'}`, x + 60, box.y + 20, { font: 'small', color: C.dim });
+    ui.text(`${MOVES[def.move][0]}, pay ${(def.cost.first + def.cost.perLevel * (unit.level - 1)).toLocaleString('en')}`, x + 60, box.y + 32, { font: 'small', color: C.dim });
+    const used = 66 + ui.block(def.text, x, box.y + 66, w);
+    rowActions(ui, app, x, box.y + used + 6, w, def.rows.map((entry) => entry));
+    const needs = [
+      one.needs.level && ['level', `Level ${one.needs.level}`, `is ${unit.level}`],
+      one.needs.ali && [one.missing.includes('ali_low') ? 'ali_low' : 'ali_high', `Alignment ${one.needs.ali[0]} to ${one.needs.ali[1]}`, `is ${unit.stats.ali}`],
+      one.needs.cha && ['cha', `Charisma ${one.needs.cha} or more`, `is ${unit.stats.cha}`],
+      one.needs.item && ['item', `Use ${content.items[one.needs.item].name} on it`, `have ${game.items[one.needs.item] ?? 0}`],
+    ].filter(Boolean);
+    const top = box.y + used + 52;
+    ui.text(needs.length ? 'It needs' : 'It needs nothing', x, top, { color: C.label });
+    needs.forEach(([key, text, now], i) => {
+      const lacking = one.missing.includes(key);
+      ui.icon(lacking ? 'delete' : 'ok', x, top + 16 + i * 16, { size: 14 });
+      ui.text(text, x + 18, top + 17 + i * 16, { w: w - 70, color: lacking ? C.bad : C.text });
+      ui.text(now, x, top + 17 + i * 16, { w, align: 'right', color: C.dim });
+    });
+    const command = { type: 'promote', unitId, classId };
+    ui.button({
+      id: 'promote', x: x + w - 150, y: box.y + 276, w: 150, h: 21, label: one.back ? `Go back to ${def.name}` : `Become a ${def.name}`, style: 'primary', sfx: null,
+      disabled: one.ok ? why(session.check(command)) : one.missing.map((key) => MISSING[key](one.needs, content, one.needs)).join('. '),
+      onClick: () => order(command, SFX.promote) && (classId = null),
+    });
+    return undefined;
+  }
+
+  function equipment(ui, box, unit) {
+    const worn = unit.equip && content.items[unit.equip];
+    ui.text('Wears', box.x + 4, box.y + 6, { color: C.label });
+    ui.text(worn ? worn.name : 'Nothing', box.x + 66, box.y + 6, { color: worn ? C.gold : C.dim, w: 180 });
+    if (worn) {
+      ui.icon(worn.id, box.x + 46, box.y + 4);
+      ui.text(gives(worn), box.x + 66, box.y + 21, { font: 'small', color: C.info, w: 270 });
+      ui.button({ id: 'unequip', x: box.x + 264, y: box.y + 2, w: 84, h: 19, label: 'Take off', disabled: why(session.check({ type: 'equip', unitId, itemId: null })), onClick: () => order({ type: 'equip', unitId, itemId: null }) });
+    }
+    ui.text('One piece each, whatever it is.', box.x + 4, box.y + 36, { font: 'small', color: C.dim });
+    const list = equipmentOf(app);
+    ui.list({
+      id: 'equipment', x: box.x, y: box.y + 50, w: box.w, h: 246, rowH: 31, count: list.length, empty: 'There is nothing to wear in the baggage. Towns sell some, and beaten enemies leave some.',
+      row(i, x, y, w) {
+        const item = list[i];
+        const command = { type: 'equip', unitId, itemId: item.id };
+        ui.hot({
+          id: `equip:${item.id}`, x, y, w, h: 30, label: item.name, tip: { title: item.name, text: item.text }, disabled: why(session.check(command)), onClick: () => order(command),
+          draw(ctx, { hover, focus, disabled }) {
+            rect(ctx, x, y, w, 30, hover || focus ? C.panelLit : C.panel);
+            icon(ctx, item.id, x + 4, y + 7, 16, disabled ? 0.5 : 1);
+            drawLine(ctx, item.name, x + 26, y + 3, { color: disabled ? C.faint : C.text, w: w - 70 });
+            drawLine(ctx, gives(item), x + 26, y + 18, { font: 'small', color: C.info, w: w - 34 });
+            drawLine(ctx, `x${item.count}`, x + w - 6, y + 3, { align: 'right', color: C.dim });
+          },
+        });
+      },
+    });
   }
 
   return createScene(app, {
     name: 'unit',
     opaque: true,
-    back() {
-      if (slot) slot = null;
-      else app.scenes.pop();
-    },
-    early: (event, ui) => prods.early(event, ui, unit()),
-    under: drawBackdrop,
-    over: (ctx, ui) => prods.draw(ctx, ui.time, unit()),
+    under: drawWall,
+    back: () => app.scenes.pop(),
+    view: () => ({ unitId, tab }),
     build(ui) {
-      const u = unit();
-      const cls = content.classes[u.class];
-      const stats = ask.stats(id);
-      header(ui, app, 'Unit sheet', () => app.scenes.pop(), (right) => {
-        const ready = ask.rising();
-        const others = ready.filter((other) => other !== id);
-        if (ready.length) ui.button({
-          id: 'nextReady', x: right - 274, y: 4, w: 128, h: 17, label: `Next to promote (${others.length})`, font: 'small', key: 'KeyP', style: 'primary', disabled: others.length ? false : 'Nobody else can be promoted.', tip: 'The next one who can take up a better trade now.',
-          onClick() {
-            id = ready[(ready.indexOf(id) + 1) % ready.length];
-            tab = 'promote';
-            slot = null;
-          },
-        });
-        ui.button({ id: 'next', x: right - 60, y: 4, w: 58, h: 17, label: 'Next', key: 'Period', style: 'plain', onClick: () => turn(1) });
-        ui.button({ id: 'previous', x: right - 142, y: 4, w: 80, h: 17, label: 'Previous', key: 'Comma', style: 'plain', onClick: () => turn(-1) });
-      });
-      identity(ui, u, cls, stats);
-      abilities(ui, u, cls, stats);
-      ui.window(388, 30, 248, 326);
-      ui.tabs({ id: 'tab', x: 394, y: 36, w: 238, tabs: TABS.map((t) => ({ ...t, key: undefined })), current: tab, onSelect: (next) => { tab = next; slot = null; } });
-      ({ gear, promote, items, about })[tab](ui, u, cls);
+      const unit = unitNow();
+      if (!unit) return;
+      const stats = ask.stats(unitId);
+      left(ui, unit, stats);
+      ui.tabs({ id: 'tab', x: X, y: 6, w: 372, h: 19, tabs: TABS.map((one) => ({ ...one, label: one.id === 'classes' && ask.rising().has(unitId) ? 'Classes (!)' : one.label })), current: tab, onSelect: (id) => { tab = id; } });
+      const box = ui.window(X, 27, 372, 327);
+      ({ numbers, classes, equipment })[tab](ui, box, unit, stats);
     },
-    view: () => ({ unit: id, tab, slot }),
   });
-
-  function identity(ui, u, cls, stats) {
-    ui.window(4, 30, 184, 326);
-    const portrait = ask.portraitId(u);
-    ui.paint((ctx) => {
-      drawPortrait(ctx, portrait, 14, 40, 72, { palette: u.palette });
-      rect(ctx, 92, 40, 86, 72, C.shade);
-      outline(ctx, 92, 40, 86, 72, C.edge);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(93, 41, 84, 70);
-      ctx.clip();
-      drawUnit(ctx, u, 135, 106, { time: ui.time, anim: u.hp > 0 ? 'idle' : 'dead' });
-      ctx.restore();
-      if (u.hp <= 0) fallenMark(ctx, 164, 44, 9);
-    });
-    ui.text(u.name, 14, 118, { w: 118 });
-    ui.button({ id: 'rename', x: 134, y: 116, w: 44, h: 14, label: 'Name', font: 'small', style: 'plain', tip: 'Rename this unit', disabled: why(session.check({ type: 'renameUnit', unitId: id, name: u.name })), onClick: () => askName(app, { title: 'A new name', value: u.name, onDone: (name) => act(app, { type: 'renameUnit', unitId: id, name }) }) });
-    ui.text(cls.name, 14, 118 + lineHeight() + 1, { color: C.gold, w: 164, tip: cls.description });
-    let y = 122 + lineHeight() * 2;
-    ui.text(`Level ${u.level}`, 14, y, { w: 60 });
-    ui.bar(80, y + 2, 98, 7, u.exp, 100, C.exp, { tip: `${u.exp} of 100 experience towards level ${u.level + 1}` });
-    if (u.level < content.rules.maxLevel) {
-      ui.text(`${100 - u.exp} to level ${u.level + 1}`, 80, y + 10, { font: 'small', color: C.dim, w: 98, align: 'right' });
-      y += 6;
-    }
-    y += lineHeight() + 4;
-    ui.text('Health', 14, y, { w: 60, color: C.dim });
-    hpBar(ui, 80, y + 2, 98, u.hp, stats.hp, { h: 7, label: true });
-    y += lineHeight() + 12;
-    y += alignmentGauge(ui, 14, y, 164, u.alignment) + 5;
-    ui.text('Charisma', 14, y, { font: 'small', color: C.faint, w: 80 });
-    ui.text(String(Math.round(u.charisma)), 94, y, { font: 'small', color: C.dim, w: 84, align: 'right' });
-    ui.bar(14, y + lineHeight('small'), 164, 5, u.charisma, 100, C.edgeLit, { tip: { title: `Charisma ${Math.round(u.charisma)} of 100`, text: 'As a leader, makes the whole squad stronger and wins towns over.' } });
-    y += lineHeight('small') + 12;
-    const home = ask.squadOfUnit(id);
-    const lines = [
-      home ? `${home.name}${home.leaderId === id ? ', leader' : ''}` : 'In reserve',
-      `${MOVES[cls.move]}, ${plural(cls.size, 'slot')}`,
-      `${plural(u.kills, 'enemy', 'enemies')} felled`,
-    ];
-    for (const line of lines) y += ui.text(line, 14, y, { font: 'small', color: C.dim, w: 164 }) + 2;
-  }
-
-  function abilities(ui, u, cls, stats) {
-    ui.window(192, 30, 192, 326);
-    ui.text('Strengths', 202, 40, { color: C.gold });
-    let y = 42 + lineHeight();
-    y += statBlock(ui, 202, y, 172, stats, u.stats) + 6;
-    ui.rule(202, y, 172);
-    y += 6;
-    ui.text('What it does in each row', 202, y, { color: C.gold, w: 172 });
-    y += lineHeight() + 2;
-    const member = ask.squadOfUnit(id)?.members.find((m) => m.unitId === id);
-    y += rowActions(ui, content, 202, y, 172, ask.actions(id), member?.row ?? -1) + 2;
-    ui.text(member ? 'The arrow marks where it stands now.' : 'In reserve, so in no row yet.', 202, y, { font: 'small', color: C.faint, w: 172 });
-    y += lineHeight('small') + 6;
-    ui.rule(202, y, 172);
-    y += 6;
-    ui.text('Takes less or more damage', 202, y, { color: C.gold, w: 172 });
-    y += lineHeight() + 2;
-    const resists = Object.entries(stats.resist).filter(([, n]) => n);
-    if (!resists.length) ui.text('Nothing out of the ordinary.', 202, y, { font: 'small', color: C.dim, w: 172 });
-    resists.slice(0, 8).forEach(([element, n], i) => {
-      const left = 202 + (i % 2) * 88;
-      const top = y + Math.floor(i / 2) * 15;
-      ui.icon(element, left, top - 2, { size: 12 });
-      ui.text(n > 0 ? `${n}% less` : `${-n}% more`, left + 16, top, { font: 'small', color: n > 0 ? C.good : C.bad, w: 68 });
-      ui.tip(`resist:${element}`, left, top - 2, 84, 13, `${ELEMENTS[element]}: takes ${Math.abs(n)}% ${n > 0 ? 'less' : 'more'} damage.`);
-    });
-  }
-
-  function gear(ui, u, cls) {
-    let y = 60;
-    for (const key of ['weapon', 'armor', 'shield', 'accessory']) {
-      const item = content.items[u.equip[key]];
-      const has = cls.slots.includes(key);
-      const top = y;
-      ui.hot({
-        id: `slot:${key}`, x: 394, y, w: 236, h: 26, label: SLOTS[key], disabled: has ? false : `A ${cls.name} has no use for this.`,
-        tip: item ? itemTip(app, item) : has ? 'Empty. Click to choose something.' : undefined, onClick: () => { slot = slot === key ? null : key; },
-        draw(ctx, look) {
-          rect(ctx, 394, top, 236, 26, slot === key ? '#53331a' : look.hover && has ? C.panelLit : C.shade);
-          outline(ctx, 394, top, 236, 26, slot === key ? C.edgeLit : C.panelLit);
-          drawLine(ctx, SLOTS[key], 400, top + 8, { font: 'small', color: C.faint, w: 50 });
-          if (item) icon(ctx, item.id, 452, top + 5, 16);
-          drawLine(ctx, item?.name ?? (has ? 'Empty' : 'Not used'), 474, top + 3, { color: item ? C.text : C.faint, w: 150 });
-          if (item) drawLine(ctx, itemLines(app, item)[0] ?? '', 474, top + 4 + lineHeight(), { font: 'small', color: C.good, w: 150 });
-        },
-      });
-      y += 28;
-    }
-    y += 4;
-    if (!slot) {
-      ui.block('Pick a slot to see what fits. Equipment changes strengths, and some weapons change the element of attacks.', 398, y + 2, 228, { font: 'small', color: C.info });
-      return;
-    }
-    const chosen = slot;
-    const options = Object.keys(session.game.items).map((key) => content.items[key]).filter((item) => item.type === 'equipment' && item.slot === chosen);
-    const worn = u.equip[chosen];
-    const rows = [...(worn ? [null] : []), ...options];
-    ui.text(`In store for ${SLOTS[chosen].toLowerCase()}`, 398, y, { color: C.gold, w: 228 });
-    const current = content.items[worn]?.stats ?? {};
-    ui.list({
-      id: `gear:${chosen}`, x: 394, y: y + lineHeight() + 2, w: 236, h: 348 - y - lineHeight() - 2, rowH: 27, count: rows.length, empty: 'Nothing for this slot. Buy some where you can trade.',
-      row(i, x, top, w) {
-        const item = rows[i];
-        const command = { type: 'equip', unitId: id, slot: chosen, itemId: item?.id ?? null };
-        const refused = why(session.check(command));
-        ui.hot({
-          id: `equip:${item?.id ?? 'none'}`, x, y: top, w, h: 26, label: item?.name ?? 'Take off', disabled: refused, tip: item ? itemTip(app, item) : 'Put it back in the store.', sfx: SFX.equip, onClick: () => act(app, command),
-          draw(ctx, look) {
-            rect(ctx, x, top, w, 26, look.hover ? C.panelLit : C.panel);
-            if (!item) return drawLine(ctx, 'Take off', x + 26, top + 8, { color: refused ? C.faint : C.text });
-            icon(ctx, item.id, x + 5, top + 5, 16, refused ? 0.4 : 1);
-            drawLine(ctx, `${item.name}${session.game.items[item.id] > 1 ? ` x${session.game.items[item.id]}` : ''}`, x + 26, top + 3, { color: refused ? C.faint : C.text, w: w - 30 });
-            // Change against what is worn now.
-            const keys = [...new Set([...Object.keys(item.stats ?? {}), ...Object.keys(current)])];
-            const changes = keys.map((key) => [key, (item.stats?.[key] ?? 0) - (current[key] ?? 0)]).filter(([, n]) => n);
-            drawLine(ctx, refused ? 'Cannot use' : changes.map(([key, n]) => `${STATS[key]?.[1] ?? key} ${signed(n)}`).join('  ') || itemLines(app, item)[0] || 'Changes nothing', x + 26, top + 4 + lineHeight(), { font: 'small', color: refused ? C.bad : C.good, w: w - 30 });
-          },
-        });
-      },
-    });
-  }
-
-  function promote(ui, u, cls) {
-    const paths = ask.promotions(id);
-    if (!paths.length) {
-      ui.block(cls.size === 2 ? `A ${cls.name} is already everything it means to be.` : `A ${cls.name} has no further trade to learn.`, 398, 62, 228, { color: C.dim });
-      return;
-    }
-    // The row they stand in now is the one that matters to them.
-    const standing = ask.squadOfUnit(id)?.members.find((m) => m.unitId === id)?.row ?? -1;
-    ui.list({
-      id: 'promotions', x: 394, y: 58, w: 236, h: 292, rowH: 100, count: paths.length,
-      row(i, x, y, w) {
-        const { classId, ok, reasons } = paths[i];
-        const next = content.classes[classId];
-        const needs = cls.promotions.find((p) => p.to === classId);
-        ui.paint((ctx) => {
-          rect(ctx, x, y, w, 98, C.panel);
-          rect(ctx, x, y + 98, w, 2, C.ink);
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(x, y, w, 98);
-          ctx.clip();
-          drawUnit(ctx, { class: classId, palette: u.palette }, x + 30, y + 58, { time: ui.time });
-          ctx.restore();
-        });
-        ui.text(next.name, x + 62, y + 5, { color: C.gold, w: w - 68, tip: next.description });
-        // Each requirement with a tick or a cross beside what the unit has now.
-        const checks = [];
-        if (needs) {
-          checks.push([u.level >= needs.level, `Level ${needs.level}`, `now ${u.level}`]);
-          const [low, high] = [needs.alignMin ?? 0, needs.alignMax ?? 100];
-          if (low > 0 || high < 100) checks.push([u.alignment >= low && u.alignment <= high, high >= 100 ? `Alignment ${low} or more` : low <= 0 ? `Alignment ${high} or less` : `Alignment ${low} to ${high}`, `now ${Math.round(u.alignment)}`]);
-          if (needs.charisma) checks.push([u.charisma >= needs.charisma, `Charisma ${needs.charisma}`, `now ${Math.round(u.charisma)}`]);
-          if (needs.item) checks.push([Boolean(session.game.items[needs.item]), content.items[needs.item].name, session.game.items[needs.item] ? 'used up' : 'none']);
-        } else checks.push([true, 'Go back to an old trade', '']);
-        if (reasons.includes('dead') && checks.length < 4) checks.push([false, 'On their feet', 'fallen']);
-        checks.forEach(([met, label, now], j) => {
-          const top = y + 8 + lineHeight() + j * 11;
-          ui.paint((ctx) => mark(ctx, x + 62, top + 1, met));
-          ui.text(label, x + 73, top, { font: 'small', color: met ? C.dim : C.bad, w: w - 124 });
-          ui.text(now, x + w - 50, top, { font: 'small', color: C.faint, w: 46, align: 'right' });
-        });
-        next.rows.forEach((entry, row) => {
-          const here = row === standing;
-          ui.text(ROWS[row], x + 5, y + 66 + row * 10, { font: 'small', color: here ? C.gold : C.faint, w: 30 });
-          ui.text(`${content.actions[entry.action].name}, ${plural(entry.count, 'turn')}`, x + 37, y + 66 + row * 10, { font: 'small', color: here ? C.text : C.dim, w: 112, tip: actionTip(content, entry) });
-        });
-        const refused = why(session.check({ type: 'promote', unitId: id, classId }));
-        ui.button({ id: `promote:${classId}`, x: x + w - 84, y: y + 77, w: 80, h: 17, label: needs ? 'Promote' : 'Go back', style: needs ? 'primary' : undefined, tip: needs ? undefined : `They work as a ${next.name} again.`, disabled: refused,
-          onClick() {
-            const go = () => act(app, { type: 'promote', unitId: id, classId });
-            if (needs) return go();
-            confirm(app, { title: `Go back to ${next.name}?`, text: `${u.name} gives up being a ${cls.name}, and has to meet its demands again to return.`, yes: 'Go back', no: 'Stay as they are', onYes: go });
-          },
-        });
-      },
-    });
-  }
-
-  function items(ui) {
-    const list = Object.keys(session.game.items).map((key) => content.items[key]).filter((item) => item.type === 'consumable');
-    ui.list({
-      id: 'supplies', x: 394, y: 58, w: 236, h: 292, rowH: 54, count: list.length, empty: 'No supplies. Buy some where you can trade, or look for buried things on the map.',
-      row(i, x, y, w) {
-        const item = list[i];
-        ui.paint((ctx) => { rect(ctx, x, y, w, 53, C.panel); icon(ctx, item.id, x + 5, y + 5, 16); });
-        ui.text(`${item.name} x${session.game.items[item.id]}`, x + 26, y + 4, { w: w - 80 });
-        ui.block(item.description, x + 26, y + 6 + lineHeight(), w - 80, { font: 'small', color: C.dim, lines: 3 });
-        const command = { type: 'useItem', itemId: item.id, unitId: id };
-        ui.button({ id: `use:${item.id}`, x: x + w - 48, y: y + 18, w: 44, h: 17, label: 'Use', disabled: why(session.check(command)), onClick: () => act(app, command) });
-        ui.tip(`supply:${item.id}`, x, y, w - 50, 52, itemTip(app, item));
-      },
-    });
-  }
-
-  function about(ui, u, cls) {
-    let y = 62;
-    const person = content.characters[u.character];
-    if (person?.title) y += ui.block(person.title, 398, y, 228, { color: C.gold }) + 6;
-    y += ui.block(cls.description, 398, y, 228) + 8;
-    if (cls.tags.length) y += ui.text(`Kind: ${cls.tags.join(', ')}`, 398, y, { font: 'small', color: C.dim, w: 228 }) + 4;
-    for (const code of cls.abilities ?? []) {
-      const known = ABILITIES[code];
-      if (!known) continue;
-      y += ui.text(known[0], 398, y, { color: C.gold, w: 228 });
-      y += ui.block(known[1], 398, y, 228, { font: 'small', color: C.dim }) + 5;
-    }
-    ui.text(cls.canLead ? 'Can lead a squad.' : reason('cannot_lead'), 398, y, { font: 'small', color: C.info, w: 228 });
-  }
 }
-
-function mark(ctx, x, y, met) {
-  const dots = met ? [[0, 3], [1, 4], [2, 5], [3, 4], [4, 3], [5, 2], [6, 1]] : [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [5, 0], [4, 1], [3, 2], [2, 3], [1, 4], [0, 5]];
-  for (const [i, j] of dots) rect(ctx, x + i, y + j, 1, 2, met ? C.good : C.bad);
-}
-
-/** Passive rules by code, from docs/GDD.md section 3. */
-export const ABILITIES = {
-  shield_allies: ['Shields others', 'May step in front of a blow meant for a neighbour or whoever stands behind.'],
-  rage: ['Rage', 'Hits harder below half health.'],
-  keen: ['Keen', 'Lands critical blows more often.'],
-  steadfast: ['Steadfast', 'Hexes and stuns rarely stick.'],
-  steady: ['Steady', 'Hexes and stuns rarely stick.'],
-  unmoved: ['Unmoved', 'Immune to hexes, stuns and being moved.'],
-  channel: ['Channels', 'Magic takes the element of what it carries.'],
-  banner: ['Banner', 'As leader, makes the whole squad a little stronger.'],
-  beast_friend: ['Friend of beasts', 'Beasts in the same squad hit harder.'],
-  doll_friend: ['Friend of dolls', 'Golems in the same squad hit harder.'],
-  zeal: ['Zeal', 'Fights harder, not worse, once the leader has fallen.'],
-  unquiet: ['Unquiet', 'Gets up again after a battle unless burned by fire or light.'],
-  day_blood: ['Day blood', 'Stronger by day, weaker by night.'],
-  night_blood: ['Night blood', 'Stronger by night, weaker by day.'],
-};

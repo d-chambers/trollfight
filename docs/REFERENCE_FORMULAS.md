@@ -46,7 +46,7 @@ The unit moves as its member with the most carrying power does; on a tie, the fa
 
 ## Time [G]
 
-Ten game minutes pass in about one real second, so a day lasts about 2 minutes 24 seconds. Accounts are settled at noon.
+A day lasts about 3 minutes 16 seconds, see "Timed in play". Accounts are settled at noon.
 
 ## Experience [G]
 
@@ -99,6 +99,18 @@ At most 14 held. Blows (Chariot, Hermit, Devil, Tower) grow with the main leader
 
 Winning a stage opens its neighbours. The saved `g_map_.html` page holds the full diagram, with deadlines and the number of enemy units at once.
 
+## Timed in play [V]
+
+Measured from a video of the American SNES version, World of Longplays 177 part 1, https://www.youtube.com/watch?v=KpTVRl-IKuQ. Times are positions in the video.
+
+- **Day length:** the dial has eight steps a day. One unbroken step, 5022.5 to 5047, took 24.5 seconds: a day of 196 seconds, 8.2 an hour. This replaces the site's rough figure of one second for ten minutes.
+- **Money at the start:** 30,000.
+- **Accounts:** first noon (1435) shows 6,672 in and 620 out. Our formula gives about 6,676 for the base and one town at reputation 50, and exactly 620 for three fighters and a cleric. So upkeep is the hiring formula, the leader is free, and the income formula holds.
+- **March:** about 1.4% of the screen's width a second for each point of the terrain number, so a foot squad crosses the screen on open ground in 13 to 15 seconds. Give or take a fifth.
+- **Pushed back:** the loser ends 10 to 15% of the screen's width away, and is there as soon as the map returns.
+- **Enemy squads:** several are on the march within the first few hours of a stage.
+- **Shop** of the second stage: 400, 700, 2000, 2000, 3000, as in the tables.
+
 ## Still unknown
 
-How fast the terrain numbers are in tiles per minute, how far a beaten unit is pushed, how much towns and temples heal per hour, the exact power of the attack cards, and how the time of day becomes a number.
+How much towns and temples heal per hour, the exact power of the attack cards, and how the time of day becomes a number.

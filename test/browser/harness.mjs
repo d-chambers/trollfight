@@ -5,7 +5,7 @@ import { serve } from '../../tools/serve.js';
 /**
  * @param {{query?: string, viewport?: {width: number, height: number}, profile?: string}} [options]
  *   profile: a folder for what the browser remembers, to open the game again after closing the browser
- * GAME_URL=https://derchambers.com/trollfight/ plays the published game instead of this folder.
+ * GAME_URL=<address> plays a published game instead of this folder.
  * `problems` collects console errors, uncaught errors and failed requests. Always call `close`.
  */
 export async function openGame({ query = '', viewport = { width: 1280, height: 720 }, profile } = {}) {

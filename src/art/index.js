@@ -66,7 +66,6 @@ function ask(key, job) {
 export function prepare({ fields = [], maps = [], backgrounds = [] } = {}) {
   return Promise.all([...fields.map(([id, time = 'day']) => ask(`field:${id}:${time}`, () => ({ field: [id, time] }))), ...maps.map((map) => ask(landKey(map), () => ({ land: landJob(map) }))), ...backgrounds.map((id) => ask(`picture:${id}`, () => ({ background: id })))]).then(() => undefined);
 }
-export const prepareBackgrounds = (ids) => { prepare({ backgrounds: [...new Set(ids)] }); };
 const picture = (key, make) => (pictures.has(key) ? keep(key, pictures.get(key)) : keep(key, toFrame(make())));
 
 /** The painted ground of a map: { id, width, height, idAt, road?, seed? }, kept by `id`. Draw it with `drawLand`. */
@@ -124,9 +123,3 @@ export function measureText(value, { font = 'body', maxWidth = 0 } = {}) {
   const f = FONTS[font] || FONTS.body, lines = wrap(font, value, maxWidth);
   return { width: Math.max(0, ...lines.map((l) => lineWidth(f, l))), height: lines.length * f.line };
 }
-
-// Kept only so that the old map screen still loads until it is replaced: flat square ground, and no tile edges.
-export const skyTint = (hour) => lib.lightAt(hour);
-export const tileEdges = () => ({ mask: 15, same: 15 });
-export const getTile = (id) => fetch('tile', id, '', () => lib.renderSwatch(id), [16, 16, 0, 0]);
-export const getScenery = () => [];

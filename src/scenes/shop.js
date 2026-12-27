@@ -1,204 +1,157 @@
-// Buying, selling and hiring, in camp or at a town with a squad in it.
-import { act, drawBackdrop, header } from './army.js';
-import { itemLines, itemTip } from './unit.js';
-import { icon, outline, rect } from '../ui/paint.js';
-import { drawUnit, rowActions } from '../ui/parts.js';
+// Trade over the map: a town's shop or the travelling trader, people for hire, and a temple that brings back the fallen.
+import { figure, mini } from '../ui/figure.js';
+import { dim, icon, rect } from '../ui/paint.js';
+import { purse, rowActions, unitRow } from '../ui/parts.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { drawLine, lineHeight, textWidth } from '../ui/text.js';
+import { drawLine } from '../ui/text.js';
 import { C } from '../ui/theme.js';
-import { ELEMENTS, MOVES, plural, signed, SLOTS, STATS, why } from '../ui/words.js';
+import { MOVES, reason, why } from '../ui/words.js';
+import { gives } from './unit.js';
 
-export function shopScene(app, siteId, { tab = 'buy' } = {}) {
-  const { session, ask, content } = app;
-  const at = siteId ? { siteId } : {};
-  let chosen = null;
+const close = (app, ui, x, y, w = 96) => ui.button({ id: 'close', x, y, w, h: 20, label: 'Back', onClick: () => app.scenes.pop() });
+const order = (app, command, sound) => {
+  const result = app.flow.order(command, sound);
+  if (!result.ok) app.toasts.add(reason(result.reason), 'bad');
+  return result.ok;
+};
+
+/** @param {{siteId?: string}} where no site: the travelling trader */
+export function shopScene(app, { siteId } = {}) {
+  const { ask, content, session } = app;
+  const { game } = session;
+  let mode = 'buy';
+  let itemId = null;
   let count = 1;
-  /** Who gains by the chosen item, in the order first shown: a second click must not fall on somebody else. */
-  let order = [];
-
-  const pick = (id) => {
-    chosen = id;
-    count = 1;
-    order = [];
-  };
-  const owned = (id) => session.game.items[id] ?? 0;
-
+  const at = siteId ? { siteId } : {};
   return createScene(app, {
     name: 'shop',
-    opaque: true,
+    under: (ctx) => dim(ctx, 0.35),
     back: () => app.scenes.pop(),
-    under: drawBackdrop,
+    exit: () => app.flow.autosave(),
+    view: () => ({ mode, itemId, count }),
     build(ui) {
-      const site = siteId && ask.siteDef(siteId);
-      const stock = ask.trade(siteId ?? undefined);
-      header(ui, app, site ? `Trade at ${site.name}` : 'Trade in camp', () => app.scenes.pop());
-      const tabs = [
-        { id: 'buy', label: 'Buy', disabled: stock.items.length ? false : 'Nothing is sold here.' },
-        { id: 'sell', label: 'Sell' },
-        { id: 'hire', label: 'Hire', disabled: stock.hires.length ? false : 'Nobody here is looking for work.' },
-      ];
-      if (tabs.find((t) => t.id === tab).disabled) tab = tabs.find((t) => !t.disabled).id;
-      ui.window(4, 30, 366, 326);
-      ui.tabs({ id: 'tab', x: 11, y: 36, w: 353, tabs, current: tab, onSelect: (next) => { tab = next; pick(null); } });
-      ui.window(374, 30, 262, 326);
-      if (tab === 'hire') hire(ui, stock.hires);
-      else trade(ui, tab === 'buy' ? stock.items.map(({ itemId, buy }) => ({ id: itemId, price: buy })) : ownedItems());
-    },
-    view() {
-      const list = tab !== 'hire' && content.items[chosen]?.type === 'equipment' && ask.gains(chosen);
-      return { tab, chosen, count, gains: list ? { of: list.length, helped: list.filter(({ effect }) => effect.useful).length } : null };
+      const box = ui.window(122, 28, 396, 304, { title: siteId ? `Shop in ${ask.siteDef(siteId).name}` : 'The travelling trader' });
+      purse(ui, app, box.x + box.w, box.y + 3);
+      ui.tabs({ id: 'mode', x: box.x, y: box.y + 2, w: 190, h: 18, tabs: [{ id: 'buy', label: 'Buy' }, { id: 'sell', label: 'Sell' }], current: mode, onSelect(id) { mode = id; itemId = null; count = 1; } });
+      const goods = mode === 'buy' ? ask.goods(siteId) ?? [] : Object.keys(game.items);
+      if (!goods.includes(itemId)) {
+        itemId = goods[0] ?? null;
+        count = 1;
+      }
+      const price = (id) => (mode === 'buy' ? content.items[id].price : ask.sellPrice(id));
+      ui.list({
+        id: `goods:${mode}`, x: box.x, y: box.y + 24, w: box.w, h: 134, rowH: 22, count: goods.length, empty: mode === 'buy' ? 'Nothing is on sale here.' : 'You have nothing to sell.',
+        row(i, x, y, w) {
+          const item = content.items[goods[i]];
+          ui.hot({
+            id: `goods:${item.id}`, x, y, w, h: 21, label: item.name, sfx: SFX.tab, onClick() { itemId = item.id; count = 1; },
+            draw(ctx, { hover, focus }) {
+              rect(ctx, x, y, w, 21, item.id === itemId ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
+              icon(ctx, item.id, x + 4, y + 2, 16);
+              const dear = mode === 'buy' && price(item.id) > game.gold;
+              drawLine(ctx, item.name, x + 26, y + 4, { w: 190, color: dear ? C.faint : C.text });
+              if (game.items[item.id]) drawLine(ctx, `have ${game.items[item.id]}`, x + w - 90, y + 6, { font: 'small', align: 'right', color: C.dim });
+              drawLine(ctx, price(item.id).toLocaleString('en'), x + w - 8, y + 4, { align: 'right', color: dear ? C.bad : C.gold });
+            },
+          });
+        },
+      });
+      const y = box.y + 164;
+      if (itemId) {
+        const item = content.items[itemId];
+        ui.block(item.type === 'equipment' ? `${item.text} ${gives(item)}.` : item.text, box.x + 4, y, box.w - 8, { lines: 3, color: C.dim });
+        const command = { type: mode, itemId, count, ...at };
+        const more = session.check({ ...command, count: count + 1 }).ok;
+        ui.text('How many', box.x + 4, y + 52, { color: C.label });
+        ui.button({ id: 'less', x: box.x + 72, y: y + 49, w: 22, h: 19, label: '-', sfx: SFX.tab, disabled: count > 1 ? false : 'One is the least.', onClick: () => { count--; } });
+        ui.text(String(count), box.x + 96, y + 52, { w: 30, align: 'center', color: C.gold });
+        ui.button({ id: 'more', x: box.x + 128, y: y + 49, w: 22, h: 19, label: '+', sfx: SFX.tab, disabled: more ? false : mode === 'buy' ? 'There is no money for more.' : 'You have no more.', onClick: () => { count++; } });
+        ui.text(`${(price(itemId) * count).toLocaleString('en')} gold`, box.x + 160, y + 52, { w: 100, color: C.gold });
+        ui.button({ id: 'trade', x: box.x + 262, y: y + 49, w: 116, h: 20, label: mode === 'buy' ? 'Buy' : 'Sell', style: 'primary', sfx: null, disabled: why(session.check(command)), onClick: () => order(app, command, SFX.coin) && (count = 1) });
+      }
+      close(app, ui, box.x + 282, box.y + box.h - 21);
     },
   });
+}
 
-  /** One line for the list: the whole text, or the sentence that matters most. The rest is beside the list. */
-  function inShort({ description, type }) {
-    if (textWidth(description, 'small') <= 220) return description;
-    const sentences = description.split(/(?<=\.) /);
-    return type === 'key' ? sentences.at(-1) : sentences[0];
-  }
-  function ownedItems() {
-    return Object.keys(session.game.items).map((id) => ({ id, price: ask.sellPrice(id) }));
-  }
-
-  function trade(ui, list) {
-    if (!list.some((entry) => entry.id === chosen)) pick(list[0]?.id ?? null);
-    ui.list({
-      id: `stock:${tab}`, x: 11, y: 57, w: 352, h: 292, rowH: 28, count: list.length, empty: 'There is nothing in the store to sell.',
-      row(i, x, y, w) {
-        const { id, price } = list[i];
-        const item = content.items[id];
-        const poor = tab === 'buy' && price > session.game.gold;
-        ui.hot({
-          id: `item:${id}`, x, y, w, h: 27, label: item.name, tip: itemTip(app, item), onClick: () => pick(id),
-          draw(ctx, look) {
-            rect(ctx, x, y, w, 27, chosen === id ? '#53331a' : look.hover ? C.panelLit : C.panel);
-            if (chosen === id) outline(ctx, x, y, w, 27, C.edgeLit);
-            icon(ctx, id, x + 6, y + 5, 16);
-            drawLine(ctx, item.name, x + 28, y + 3, { w: 190, color: C.text });
-            drawLine(ctx, itemLines(app, item)[0] ?? inShort(item), x + 28, y + 4 + lineHeight(), { font: 'small', color: item.stats ? C.good : C.dim, w: 220 });
-            drawLine(ctx, price ? `${price} g` : 'Not for sale', x + w - 74, y + 3, { color: poor || !price ? C.bad : C.gold, w: 68, align: 'right' });
-            drawLine(ctx, poor ? 'too dear' : `have ${owned(id)}`, x + w - 74, y + 4 + lineHeight(), { font: 'small', color: poor ? C.bad : owned(id) ? C.text : C.dim, w: 68, align: 'right' });
-          },
+export function hireScene(app, { squadId }) {
+  const { ask, content, session } = app;
+  let classId = null;
+  return createScene(app, {
+    name: 'hire',
+    under: (ctx) => dim(ctx, 0.35),
+    back: () => app.scenes.pop(),
+    exit: () => app.flow.autosave(),
+    build(ui) {
+      const offers = ask.hires(squadId);
+      if (!offers.some((offer) => offer.classId === classId)) classId = offers[0]?.classId ?? null;
+      const leader = ask.leaderOf(squadId);
+      const { slots } = ask.squad(squadId);
+      const box = ui.window(88, 28, 464, 304, { title: `Hiring: who comes to a ${ask.classOf(leader).name}` });
+      ui.list({
+        id: 'offers', x: box.x, y: box.y + 2, w: 186, h: box.h - 4, rowH: 34, count: offers.length, empty: 'Nobody here will join this leader.',
+        row(i, x, y, w) {
+          const { classId: id, level, price } = offers[i];
+          const def = content.classes[id];
+          ui.hot({
+            id: `offer:${id}`, x, y, w, h: 33, label: def.name, sfx: SFX.tab, onClick: () => { classId = id; },
+            draw(ctx, { hover, focus }) {
+              rect(ctx, x, y, w, 33, id === classId ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
+              mini(ctx, id, x + 18, y + 30, { height: 26 });
+              drawLine(ctx, def.name, x + 38, y + 3, { w: w - 42 });
+              drawLine(ctx, `Level ${level}`, x + 38, y + 18, { font: 'small', color: C.dim });
+              drawLine(ctx, price.toLocaleString('en'), x + w - 6, y + 17, { align: 'right', color: price > session.game.gold ? C.bad : C.gold });
+            },
+          });
+        },
+      });
+      const offer = offers.find((one) => one.classId === classId);
+      const x = box.x + 196;
+      const w = box.w - 198;
+      if (offer) {
+        const def = content.classes[classId];
+        ui.paint((ctx) => {
+          rect(ctx, x, box.y + 2, 62, 62, C.shade);
+          figure(ctx, classId, x + 31, box.y + 58, { time: ui.time });
         });
-      },
-    });
-    if (!chosen) return;
-    const item = content.items[chosen];
-    const { price } = list.find((entry) => entry.id === chosen);
-    ui.well(386, 42, 40, 40);
-    ui.icon(chosen, 390, 46, { size: 32 });
-    ui.text(item.name, 434, 44, { color: C.gold, w: 192 });
-    ui.text(item.type === 'equipment' ? SLOTS[item.slot] : item.type === 'consumable' ? 'Used on one unit' : 'Keepsake', 434, 46 + lineHeight(), { font: 'small', color: C.dim, w: 192 });
-    let y = 90;
-    y += ui.block(item.description, 386, y, 238) + 6;
-    for (const text of itemLines(app, item)) y += ui.block(text, 386, y, 238, { color: C.good }) + 2;
-    if (item.type === 'equipment') {
-      y += 4;
-      whoGains(ui, item, ask.gains(chosen), y, price);
-    }
-    const command = { type: tab, itemId: chosen, count, ...at };
-    const refused = why(session.check(command));
-    ui.rule(386, 292, 238);
-    ui.button({ id: 'less', x: 386, y: 300, w: 22, h: 20, label: '-', key: 'Minus', showKey: false, disabled: count > 1 ? false : 'One is the least.', onClick: () => { count--; } });
-    ui.text(String(count), 408, 305, { w: 34, align: 'center' });
-    ui.button({ id: 'more', x: 442, y: 300, w: 22, h: 20, label: '+', key: 'Equal', showKey: false, disabled: count >= 99 ? 'Ninety-nine at a time is the most.' : why(session.check({ ...command, count: count + 1 })), onClick: () => { count++; } });
-    ui.text(`Total ${price * count} gold`, 474, 305, { color: C.gold, w: 150, align: 'right' });
-    ui.button({
-      id: tab, x: 386, y: 326, w: 238, h: 22, label: tab === 'buy' ? 'Buy' : 'Sell', key: 'KeyB', style: 'primary', disabled: refused, sfx: SFX.coin,
-      onClick() {
-        if (!act(app, command)) return;
-        app.toasts.add(tab === 'buy' ? `Bought ${item.name}${count > 1 ? ` x${count}` : ''}.` : `Sold ${item.name}${count > 1 ? ` x${count}` : ''}.`, 'gold', item.id);
-        count = 1;
-      },
-    });
-  }
+        ui.text(def.name, x + 70, box.y + 4, { color: C.gold, w: w - 70 });
+        ui.text(`${def.size === 'L' ? 'Large' : 'Small'}, ${def.canLead ? 'can lead' : 'cannot lead'}`, x + 70, box.y + 20, { color: C.dim, w: w - 70 });
+        ui.text(MOVES[def.move][0], x + 70, box.y + 36, { color: C.dim });
+        const used = ui.block(def.text, x, box.y + 72, w);
+        rowActions(ui, app, x, box.y + 80 + used, w, def.rows);
+        const size = def.size === 'L' ? 2 : 1;
+        ui.block(slots + size <= 5 ? 'Joins this squad at once.' : 'There is no room in this squad.', x, box.y + 128 + used, w, { color: C.dim });
+        const command = { type: 'hire', squadId, classId };
+        ui.button({ id: 'hire', x, y: box.y + box.h - 48, w, h: 21, label: `Hire for ${offer.price.toLocaleString('en')}`, style: 'primary', sfx: null, disabled: why(session.check(command)), onClick: () => order(app, command, SFX.coin) });
+      }
+      purse(ui, app, x + 104, box.y + box.h - 20);
+      close(app, ui, box.x + box.w - 98, box.y + box.h - 22);
+    },
+  });
+}
 
-  /** Everybody who can wear it, those it helps first, with what it would change. */
-  function whoGains(ui, item, gains, y, price) {
-    if (!order.length) order = gains.map(({ unit }) => unit.id);
-    const list = [...gains].sort((a, b) => order.indexOf(a.unit.id) - order.indexOf(b.unit.id));
-    const helped = list.filter(({ effect }) => effect.useful).length;
-    if (!list.length) return y + ui.text('Nobody in the company can use this.', 386, y, { color: C.bad, w: 238 });
-    if (!helped) y += ui.block(list.every(({ unit }) => Object.values(unit.equip).includes(item.id)) ? 'Everyone who can use this wears it already.' : `${plural(list.length, 'troll')} could wear this, but it would change nothing for any of them.`, 386, y, 238, { color: C.bad }) + 3;
-    else y += ui.text(helped === list.length ? `Changes something for ${plural(helped, 'troll')}` : `Changes something for ${helped} of ${list.length} who can wear it`, 386, y, { font: 'small', color: C.info, w: 238 }) + 3;
-    if (tab === 'buy' && helped) y += ui.text(owned(item.id) ? 'Click a troll to give them the one you have.' : `Click a troll to buy one for them: ${price} gold.`, 386, y - 2, { font: 'small', color: C.gold, w: 238 });
-    const room = Math.max(0, Math.floor((288 - y) / 13));
-    const shown = list.length > room ? list.slice(0, room - 1) : list;
-    for (const { unit, effect } of shown) {
-      const element = effect.elements[0];
-      const says = [
-        ...Object.entries(effect.stats).map(([key, n]) => `${STATS[key][1]} ${signed(n)}`),
-        ...(element ? [`${ELEMENTS[element.to]} attacks`] : []),
-        ...Object.entries(effect.resist).map(([key, n]) => `${ELEMENTS[key]} ${signed(n)}%`),
-      ].join(' ');
-      if (tab === 'buy' && effect.useful) give(ui, item, unit, y);
-      ui.text(unit.name, 390, y, { font: 'small', w: 90, color: effect.useful ? C.text : C.faint });
-      const worn = Object.values(unit.equip).includes(item.id);
-      ui.text(worn ? 'wears it' : says || 'does nothing', 484, y, { font: 'small', color: effect.useful ? C.good : C.faint, w: 142, tip: says || undefined });
-      y += 13;
-    }
-    if (shown.length < list.length) ui.text(`and ${list.length - shown.length} more`, 390, y, { font: 'small', color: C.faint, w: 236 });
-    return y;
-  }
-
-  /** A row that puts the item straight on a troll: one from the supplies, or else one bought for them. */
-  function give(ui, item, unit, y) {
-    const buy = { type: 'buy', itemId: item.id, count: 1, ...at };
-    const wear = { type: 'equip', unitId: unit.id, slot: item.slot, itemId: item.id };
-    const have = owned(item.id) > 0;
-    const { ok, reason: code } = session.check(wear);
-    const refused = ok || code === 'not_enough_items' ? !have && why(session.check(buy)) : why({ ok, reason: code });
-    ui.hot({
-      id: `give:${unit.id}`, x: 386, y: y - 2, w: 238, h: 12, label: `Give it to ${unit.name}`, disabled: refused, sfx: SFX.equip,
-      tip: have ? `Give ${unit.name} the one in your supplies.` : `Buy one and give it to ${unit.name}. What they wear now goes to your supplies.`,
-      onClick() {
-        if ((!have && !act(app, buy)) || !act(app, wear)) return;
-        app.toasts.add(`${unit.name} now has ${item.name}.`, 'good', item.id);
-      },
-      draw: (ctx, { hover, disabled }) => { if (hover && !disabled) rect(ctx, 386, y - 2, 238, 12, C.panelLit); },
-    });
-  }
-
-  function hire(ui, list) {
-    if (!list.some((entry) => entry.classId === chosen)) pick(list[0]?.classId ?? null);
-    ui.list({
-      id: 'hires', x: 11, y: 57, w: 352, h: 292, rowH: 44, count: list.length,
-      row(i, x, y, w) {
-        const { classId, level, cost } = list[i];
-        const cls = content.classes[classId];
-        const poor = cost > session.game.gold;
-        ui.hot({
-          id: `hire:${classId}`, x, y, w, h: 43, label: cls.name, tip: cls.description, onClick: () => pick(classId),
-          draw(ctx, look) {
-            rect(ctx, x, y, w, 43, chosen === classId ? '#53331a' : look.hover ? C.panelLit : C.panel);
-            if (chosen === classId) outline(ctx, x, y, w, 43, C.edgeLit);
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(x + 1, y + 1, 60, 41);
-            ctx.clip();
-            drawUnit(ctx, { class: classId, palette: 'hearth' }, x + 30, y + 40, { time: look.hover ? ui.time : 0 });
-            ctx.restore();
-            drawLine(ctx, cls.name, x + 66, y + 7, { w: 180, color: C.text });
-            drawLine(ctx, `Level ${level}, ${plural(cls.size, 'slot')}, ${MOVES[cls.move].toLowerCase()}`, x + 66, y + 9 + lineHeight(), { font: 'small', color: C.dim, w: 200 });
-            drawLine(ctx, `${cost} g`, x + w - 74, y + 7, { color: poor ? C.bad : C.gold, w: 68, align: 'right' });
-            if (poor) drawLine(ctx, 'too dear', x + w - 74, y + 9 + lineHeight(), { font: 'small', color: C.bad, w: 68, align: 'right' });
-          },
-        });
-      },
-    });
-    if (!chosen) return;
-    const cls = content.classes[chosen];
-    const { cost } = list.find((entry) => entry.classId === chosen);
-    ui.text(cls.name, 386, 42, { color: C.gold, w: 238 });
-    let y = 46 + lineHeight();
-    y += ui.block(cls.description, 386, y, 238) + 8;
-    y += rowActions(ui, content, 386, y, 238, cls.rows) + 6;
-    y += ui.text(cls.canLead ? 'Can lead a squad.' : 'Cannot lead a squad.', 386, y, { font: 'small', color: C.info, w: 238 }) + 2;
-    y += ui.text(`${cls.cost} gold more each time their squad deploys.`, 386, y, { font: 'small', color: C.dim, w: 238 }) + 2;
-    ui.text(`Joins the reserve (${app.ask.reserve().length} there now). Place them in Army.`, 386, y, { font: 'small', color: C.info, w: 238 });
-    const command = { type: 'hire', classId: chosen, ...at };
-    ui.text(`${cost} gold`, 386, 305, { color: C.gold, w: 238, align: 'right' });
-    ui.button({ id: 'hire', x: 386, y: 326, w: 238, h: 22, label: `Hire a ${cls.name}`, key: 'KeyB', style: 'primary', disabled: why(session.check(command)), sfx: SFX.coin, onClick: () => act(app, command) });
-  }
+export function reviveScene(app, { siteId }) {
+  const { ask, session } = app;
+  return createScene(app, {
+    name: 'revive',
+    under: (ctx) => dim(ctx, 0.35),
+    back: () => app.scenes.pop(),
+    exit: () => app.flow.autosave(),
+    build(ui) {
+      const fallen = ask.fallen();
+      const box = ui.window(160, 58, 320, 244, { title: `${ask.siteDef(siteId).name}: the fallen` });
+      purse(ui, app, box.x + box.w, box.y + 3);
+      ui.list({
+        id: 'fallen', x: box.x, y: box.y + 24, w: box.w, h: box.h - 52, rowH: 32, count: fallen.length, empty: 'Nobody has fallen. The bells are quiet.',
+        row(i, x, y, w) {
+          const unit = fallen[i];
+          const command = { type: 'revive', unitId: unit.id, siteId };
+          unitRow(ui, app, unit, x, y, w, 32, { id: `revive:${unit.id}`, right: `${ask.reviveCost(unit).toLocaleString('en')} gold`, disabled: why(session.check(command)), sfx: null, onClick: () => order(app, command, SFX.revive) });
+        },
+      });
+      ui.text('Click to bring one back', box.x + 2, box.y + box.h - 18, { color: C.dim });
+      close(app, ui, box.x + box.w - 98, box.y + box.h - 22);
+    },
+  });
 }

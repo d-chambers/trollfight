@@ -160,8 +160,9 @@ test('7: Fortune pushes only the enemy after an untouched zero-damage fight', ()
   const game = onTheMarch();
   const own = game.map.deployed[mainSquad(game).id];
   game.map.tick = game.map.nextSpawn - 5;
-  for (let i = 0; i < 5; i++) sim.step(content, game);
-  const foe = Object.values(game.map.deployed).find(({ enemyId }) => enemyId === 'hounds');
+  const seen = () => Object.values(game.map.deployed).find(({ enemyId }) => enemyId === 'hounds');
+  for (let i = 0; i < 40 && !seen(); i++) sim.step(content, game);
+  const foe = seen();
   Object.assign(own, { x: 10, y: 13, siteId: null });
   Object.assign(foe, { x: 11, y: 13, siteId: null });
   startBattle(content, game, own, foe);

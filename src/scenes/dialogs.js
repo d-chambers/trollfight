@@ -1,38 +1,38 @@
-// Small windows that sit above any screen: confirmation, naming, options, saving and loading.
-import { setMuted, setVolumes } from '../audio/index.js';
+// Small windows that open over any screen: a question, the options, saving and loading, the menu and the controls.
+import { playSfx, setMuted, setVolumes } from '../audio/index.js';
 import { dim } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { blockHeight, lineHeight } from '../ui/text.js';
+import { blockHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
-import { plural, SLOT_NAMES } from '../ui/words.js';
+import { LOAD_REASONS, SLOT_NAMES } from '../ui/words.js';
 
-/** Ask before doing something that cannot be undone. */
-/** Yes or no. `other`, a third way out, has a line of its own: { label, onClick }. */
-export function confirm(app, { title, text, yes, no = 'Cancel', danger = false, onYes, other = null }) {
-  const w = 280;
-  const h = blockHeight(text, 'body', w - 24) + (other ? 88 : 64);
-  const x = (640 - w) / 2;
-  const y = Math.round((360 - h) / 2);
+/** @type {any} */
+export const DEFAULT_SETTINGS = {
+  master: 0.8, music: 0.6, sfx: 0.8, muted: false, mapSpeed: 1, battleSpeed: 1, textSpeed: 1, autoPause: true, accounts: true, showBattles: true, edgeScroll: true,
+};
+
+export function applySettings(app) {
+  const { master, music, sfx, muted } = app.settings;
+  setVolumes({ master, music, sfx });
+  setMuted(muted);
+  app.storage.saveSettings(app.settings);
+}
+
+/** A question with two answers. */
+export function confirm(app, { title, text, yes = 'Yes', no = 'No', style = 'primary', onYes }) {
+  const h = 74 + blockHeight(text, 'body', 262);
+  const y = Math.round(180 - h / 2);
   open(app, createScene(app, {
     name: 'confirm',
-    under: (ctx) => dim(ctx, 0.55),
+    under: (ctx) => dim(ctx, 0.4),
     back: () => app.scenes.pop(),
     build(ui) {
-      const box = ui.window(x, y, w, h, { title });
-      ui.block(text, box.x + 4, box.y + 2, w - 24);
-      if (other) {
-        ui.button({
-          id: 'other', x: x + 10, y: y + h - 52, w: w - 20, h: 20, label: other.label, key: 'KeyR',
-          onClick() {
-            app.scenes.pop();
-            other.onClick();
-          },
-        });
-      }
-      ui.button({ id: 'no', x: x + 10, y: y + h - 28, w: 126, h: 20, label: no, key: 'KeyN', onClick: () => app.scenes.pop() });
+      const box = ui.window(180, y, 280, h, { title });
+      ui.block(text, box.x, box.y + 4, 262);
+      ui.button({ id: 'no', x: 190, y: y + h - 30, w: 126, h: 20, label: no, onClick: () => app.scenes.pop() });
       ui.button({
-        id: 'yes', x: x + w - 136, y: y + h - 28, w: 126, h: 20, label: yes, key: 'KeyY', style: danger ? 'danger' : 'primary',
+        id: 'yes', x: 324, y: y + h - 30, w: 126, h: 20, label: yes, style,
         onClick() {
           app.scenes.pop();
           onYes();
@@ -42,234 +42,147 @@ export function confirm(app, { title, text, yes, no = 'Cancel', danger = false, 
   }));
 }
 
-/** Ask for a short name. */
-export function askName(app, { title, value, max = 16, onDone }) {
-  let text = value.slice(0, max).trim(); // some names given at the start are longer than allowed here
-  const start = text;
-  const done = () => {
-    if (!text.trim()) return;
-    app.scenes.pop();
-    if (text.trim() !== start) onDone(text.trim());
-  };
-  open(app, createScene(app, {
-    name: 'rename',
-    under: (ctx) => dim(ctx, 0.55),
-    back: () => app.scenes.pop(),
-    update(_, ui) {
-      if (!ui.recall('opened', { yes: false }).yes) {
-        ui.recall('opened', {}).yes = true;
-        ui.edit('name');
-      }
-    },
-    build(ui) {
-      const box = ui.window(190, 130, 260, 92, { title });
-      ui.input({ id: 'name', x: box.x + 4, y: box.y + 6, w: box.w - 8, value: text, max, label: 'Name', onChange: (v) => { text = v; }, onEnter: done });
-      ui.button({ id: 'cancel', x: 200, y: 194, w: 114, h: 20, label: 'Cancel', key: 'Escape', sfx: SFX.back, onClick: () => app.scenes.pop() });
-      ui.button({ id: 'ok', x: 326, y: 194, w: 114, h: 20, label: 'Done', style: 'primary', disabled: text.trim() ? false : 'Type a name first.', key: ['Enter', 'NumpadEnter'], onClick: done });
-    },
-  }));
-}
+const BATTLE_SPEEDS = [1, 2, 4].map((value) => ({ value, label: `x${value}` }));
+const TEXT_SPEEDS = [{ value: 1, label: 'Slow' }, { value: 2, label: 'Fast' }, { value: 99, label: 'At once' }];
 
-// ---------------------------------------------------------------- options
-
-export const DEFAULT_SETTINGS = {
-  master: 0.8, music: 0.7, sfx: 0.8, battleSpeed: 1, mapSpeed: 1, textSpeed: 2, autoPause: true, tips: true, screenShake: true, muted: false, voices: true,
-};
-
-export function applySettings(app) {
-  const { master, music, sfx } = app.settings;
-  setVolumes({ master, music, sfx });
-  setMuted(app.settings.muted);
-}
-
-export function options(app) {
-  const change = (key) => (value) => {
+export function openOptions(app) {
+  const set = (key) => (value) => {
     app.settings[key] = value;
-    app.storage.saveSettings(app.settings);
     applySettings(app);
+    if (key === 'sfx' || key === 'master') playSfx(SFX.move);
   };
-  const s = app.settings;
+  const { settings } = app;
   open(app, createScene(app, {
     name: 'options',
-    under: (ctx) => dim(ctx, 0.6),
+    under: (ctx) => dim(ctx, 0.4),
     back: () => app.scenes.pop(),
-    view: () => ({ settings: { ...s } }),
     build(ui) {
-      const box = ui.window(120, 14, 400, 334, { title: 'Options' });
-      const left = box.x + 6;
-      const w = box.w - 12;
-      let y = box.y + 2;
-      const heading = (text) => {
-        ui.text(text, left, y, { color: C.gold });
-        ui.rule(left, y + lineHeight() + 1, w);
-        y += lineHeight() + 6;
-      };
-      heading('Sound');
-      for (const [key, label] of [['master', 'Everything'], ['music', 'Music'], ['sfx', 'Effects']]) {
-        ui.text(label, left, y + 2, { w: 100, color: C.dim });
-        ui.slider({ id: key, x: left + 110, y, w: 200, value: s[key], onChange: change(key), label });
-        ui.text(s[key] ? `${Math.round(s[key] * 100)}%` : 'Off', left + 320, y + 2, { w: 50, align: 'right' });
-        y += 17;
-      }
-      ui.toggle({ id: 'muted', x: left, y, w: 180, value: s.muted, onChange: change('muted'), label: 'Silence everything' });
-      y += ui.toggle({ id: 'voices', x: left + 190, y, w: 180, value: s.voices, onChange: change('voices'), label: 'Mumbling voices', tip: 'The small sounds people make while their words appear.' }) + 3;
-      heading('Pace');
-      const speeds = [1, 2, 4].map((value) => ({ value, label: `${value}x` }));
-      for (const [key, label, choices] of [
-        ['mapSpeed', 'Map speed at the start', speeds],
-        ['battleSpeed', 'Battle speed', speeds],
-        ['textSpeed', 'Story text', [{ value: 1, label: 'Slow' }, { value: 2, label: 'Normal' }, { value: 4, label: 'Fast' }, { value: 99, label: 'Instant' }]],
-      ]) {
-        ui.text(label, left, y + 4, { w: 140, color: C.dim });
-        ui.choice({ id: key, x: left + 150, y, w: w - 150, options: choices, value: s[key], onChange: change(key) });
-        y += 20;
-      }
-      y += 5;
-      heading('Help');
-      for (const [key, label, tip] of [
-        ['autoPause', 'Pause the map when something needs you', 'Stops the clock for danger to a squad or a town, and for news that may change your plans.'],
-        ['tips', 'Show hints', 'A line on the map that says what you could do next.'],
-        ['screenShake', 'Shake the screen on heavy blows', 'Turn this off if movement bothers you.'],
-      ]) y += ui.toggle({ id: key, x: left, y, w, value: s[key], onChange: change(key), label, tip }) + 1;
-      ui.button({ id: 'done', x: 260, y: 321, w: 120, h: 20, label: 'Done', style: 'primary', key: ['Enter', 'NumpadEnter'], onClick: () => app.scenes.pop() });
+      const box = ui.window(140, 34, 360, 292, { title: 'Options' });
+      const row = (i) => box.y + 6 + i * 20;
+      [['master', 'All sound'], ['music', 'Music'], ['sfx', 'Effects']].forEach(([key, label], i) => {
+        ui.text(label, box.x + 6, row(i) + 1, { color: C.label });
+        ui.slider({ id: `option:${key}`, x: 270, y: row(i), w: 170, value: settings[key], label, onChange: set(key) });
+        ui.text(`${Math.round(settings[key] * 100)}%`, 446, row(i) + 1, { w: 38, align: 'right' });
+      });
+      ui.toggle({ id: 'option:muted', x: box.x + 6, y: row(3) - 2, w: 200, value: settings.muted, label: 'No sound at all', onChange: set('muted') });
+      ui.rule(box.x, row(4) - 2, box.w);
+      [['mapSpeed', 'Speed on the map', BATTLE_SPEEDS], ['battleSpeed', 'Speed in battle', BATTLE_SPEEDS], ['textSpeed', 'Writing', TEXT_SPEEDS]].forEach(([key, label, options], i) => {
+        ui.text(label, box.x + 6, row(4 + i) + 4, { color: C.label });
+        ui.choice({ id: `option:${key}`, x: 300, y: row(4 + i) + 2, w: 186, options, value: settings[key], onChange: set(key) });
+      });
+      ui.rule(box.x, row(7) + 1, box.w);
+      [
+        ['autoPause', 'Stop the clock when a decision is due', 'When a squad arrives, an enemy is sighted, a place is lost, and while you give orders.'],
+        ['accounts', 'Show the accounts every noon', 'Otherwise they are one line on the map.'],
+        ['showBattles', 'Show battles', 'Otherwise only the result is shown.'],
+        ['edgeScroll', 'Scroll when the mouse is at the edge', ''],
+      ].forEach(([key, label, tip], i) => ui.toggle({ id: `option:${key}`, x: box.x + 6, y: row(7) + 6 + i * 18, w: 330, value: settings[key], label, tip: tip || undefined, onChange: set(key) }));
+      ui.button({ id: 'close', x: 380, y: 298, w: 108, h: 20, label: 'Done', style: 'primary', onClick: () => app.scenes.pop() });
     },
   }));
 }
 
-// ---------------------------------------------------------------- saving and loading
-
-const ago = (then) => {
-  const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 60 * 24) return `${plural(Math.round(minutes / 60), 'hour')} ago`;
-  return new Date(then).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const describe = (app, { meta, ok }) => {
+  if (!ok) return 'Damaged';
+  const { maps } = app.content;
+  return `${meta.leaderName}, ${meta.mapId ? `${maps[meta.mapId]?.name ?? 'a stage'}, day ${meta.day}` : 'between stages'}`;
 };
 
-/** @param {'save'|'load'} mode */
-export function saves(app, mode) {
-  let list = [];
-  const read = () => { list = app.storage.list(); };
-  read();
+/** Saving or loading. @param {'save'|'load'} mode */
+export function openSlots(app, mode) {
   const slots = mode === 'save' ? ['1', '2', '3'] : ['auto', 'checkpoint', '1', '2', '3'];
-  const write = (slot) => {
-    if (app.flow.save(slot).ok) app.toasts.add(`Saved in ${SLOT_NAMES[slot]}.`, 'good');
-    read();
+  const h = 62 + slots.length * 34;
+  const y = Math.round(180 - h / 2);
+  const save = (slot) => {
+    const { ok } = app.flow.save(slot);
+    if (!ok) return;
+    playSfx(SFX.save);
+    app.toasts.add(`Saved in ${SLOT_NAMES[slot].toLowerCase()}`, 'good');
   };
-  function use(slot, save) {
-    if (mode === 'save') {
-      if (save) confirm(app, { title: 'Replace this save?', text: `${SLOT_NAMES[slot]} will be overwritten.`, yes: 'Replace it', danger: true, onYes: () => write(slot) });
-      else write(slot);
-    } else if (app.session.game && app.session.activity() !== 'defeat') {
-      confirm(app, { title: 'Load this game?', text: 'Anything since your last save will be lost.', yes: 'Load it', danger: true, onYes: () => app.flow.load(slot) });
-    } else app.flow.load(slot);
-  }
   open(app, createScene(app, {
     name: mode,
-    under: (ctx) => dim(ctx, 0.6),
+    toasts: {},
+    under: (ctx) => dim(ctx, 0.4),
     back: () => app.scenes.pop(),
-    uncovered: read,
     build(ui) {
-      const rowH = 40;
-      const h = 74 + slots.length * rowH;
-      const top = Math.round((360 - h) / 2);
-      const box = ui.window(130, top, 380, h, { title: mode === 'save' ? 'Save the game' : 'Load a game' });
+      const box = ui.window(140, y, 360, h, { title: mode === 'save' ? 'Save' : 'Load' });
+      const saves = Object.fromEntries(app.storage.list().map((entry) => [entry.slot, entry]));
       slots.forEach((slot, i) => {
-        const y = box.y + 2 + i * rowH;
-        const save = list.find((entry) => entry.slot === slot);
-        ui.well(box.x, y, box.w, rowH - 4);
-        ui.text(SLOT_NAMES[slot], box.x + 8, y + (save ? 5 : 10), { color: save ? C.gold : C.faint, w: 90 });
-        if (save?.ok) {
-          const { leaderName, mapId, day, reputation } = save.meta;
-          ui.text(ago(save.savedAt), box.x + 8, y + 6 + lineHeight(), { font: 'small', color: C.dim, w: 90 });
-          ui.text(leaderName, box.x + 104, y + 5, { w: 122 });
-          ui.text(mapId ? `${app.content.maps[mapId]?.name ?? mapId}, day ${day}` : 'In camp', box.x + 104, y + 6 + lineHeight(), { font: 'small', color: C.dim, w: 150 });
-          ui.icon('reputation', box.x + 230, y + 9, { size: 16, tip: `Reputation ${reputation}` });
-          ui.text(String(reputation), box.x + 249, y + 12, { w: 26 });
-        } else ui.text(save ? 'Damaged' : 'Empty', box.x + 104, y + 10, { color: C.faint });
+        const entry = saves[slot];
+        const top = box.y + 4 + i * 34;
         ui.button({
-          id: `slot:${slot}`, x: box.x + 278, y: y + 9, w: 58, h: 18, label: mode === 'save' ? 'Save' : 'Load', style: 'primary',
-          disabled: mode === 'load' && !save ? 'This slot is empty.' : false, onClick: () => use(slot, save),
+          id: `slot:${slot}`, x: box.x, y: top, w: box.w, h: 31, style: 'plain', showKey: false,
+          disabled: mode === 'load' && !entry ? LOAD_REASONS.empty : false, sfx: null,
+          onClick() {
+            if (mode === 'save') {
+              if (entry) confirm(app, { title: 'Save', text: `Write over "${describe(app, entry)}"?`, onYes: () => save(slot) });
+              else save(slot);
+            } else app.flow.load(slot);
+          },
+          label: '',
         });
-        if (save) {
-          ui.button({
-            id: `delete:${slot}`, x: box.x + 340, y: y + 9, w: 18, h: 18, icon: 'delete', style: 'plain', tip: 'Delete this save', label: '',
-            onClick: () => confirm(app, {
-              title: 'Delete this save?', text: `${SLOT_NAMES[slot]} will be gone for good.`, yes: 'Delete it', danger: true,
-              onYes() { app.storage.remove(slot); read(); },
-            }),
-          });
-        }
+        ui.text(SLOT_NAMES[slot], box.x + 8, top + 3, { color: C.gold });
+        ui.text(entry ? describe(app, entry) : 'Empty', box.x + 8, top + 16, { font: 'small', color: entry ? C.text : C.faint, w: 200 });
+        if (entry?.savedAt) ui.text(new Date(entry.savedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }), box.x + 8, top + 16, { font: 'small', color: C.dim, w: box.w - 16, align: 'right' });
       });
-      ui.button({ id: 'close', x: 260, y: top + h - 28, w: 120, h: 20, label: 'Close', key: 'Escape', sfx: SFX.back, onClick: () => app.scenes.pop() });
+      ui.button({ id: 'close', x: 384, y: y + h - 28, w: 106, h: 20, label: 'Close', onClick: () => app.scenes.pop() });
     },
   }));
 }
 
-/** Save first, so that the question tells the truth about what leaving costs. */
-function quit(app) {
-  const { ok } = app.flow.save('auto');
-  confirm(app, {
-    title: 'Leave the game?', yes: ok ? 'Leave' : 'Leave anyway', danger: !ok, onYes: app.flow.title,
-    text: ok ? 'Your progress is kept in the autosave.' : 'Your progress could not be saved. If you leave now, everything since your last save is lost.',
-  });
-}
-
-/** The pause menu, from the map or camp. */
-/** Give up an optional journey, after a word about what that means. */
-export function turnBack(app) {
-  const { opens, name } = app.ask.mapDef();
-  const next = app.content.maps[opens.before]?.name ?? 'the next map';
-  confirm(app, { title: 'Go back to camp?', text: `Everything will be as it was before you set out for ${name}, and nothing won here is kept. You can set out again until you march to ${next}.`, yes: 'Back to camp', no: 'Stay', onYes: () => app.flow.turnBack() });
-}
-
-export function menu(app) {
-  const entries = [
-    ['resume', 'Back to the game', () => app.scenes.pop()],
-    ['save', 'Save', () => saves(app, 'save')],
-    ['load', 'Load', () => saves(app, 'load')],
-    ['options', 'Options', () => options(app)],
-    ['help', 'How to play', () => help(app)],
-    ...(app.flow.canTurnBack() ? [['turnBack', 'Give up this journey', () => turnBack(app)]] : []),
-    ['quit', 'Leave for the title', () => quit(app)],
-  ];
+/** The menu of the map and the world chart. */
+export function openMenu(app) {
+  const { flow } = app;
+  const onMap = Boolean(app.session.game.map);
+  const items = [
+    ['resume', 'Go on', () => app.scenes.pop(), 'primary'],
+    ['save', 'Save', () => openSlots(app, 'save')],
+    ['load', 'Load', () => openSlots(app, 'load')],
+    ['options', 'Options', () => openOptions(app)],
+    ['controls', 'Controls', () => openControls(app)],
+    onMap && ['restart', 'Begin this stage again', () => confirm(app, { title: 'Begin again', text: 'Go back to the start of this stage? What has happened in it is lost.', style: 'danger', yes: 'Begin again', onYes: () => flow.retry() })],
+    ['title', 'Leave for the title', () => confirm(app, { title: 'Leave', text: 'The game is saved by itself. Leave for the title?', yes: 'Leave', onYes: () => flow.title() })],
+  ].filter(Boolean);
+  const h = 38 + items.length * 24;
+  const y = Math.round(180 - h / 2);
   open(app, createScene(app, {
     name: 'menu',
-    under: (ctx) => dim(ctx, 0.55),
+    under: (ctx) => dim(ctx, 0.4),
     back: () => app.scenes.pop(),
     build(ui) {
-      const h = 34 + entries.length * 26;
-      const top = Math.round((360 - h) / 2);
-      const box = ui.window(225, top, 190, h, { title: 'Paused' });
-      entries.forEach(([id, label, act], i) => ui.button({ id, x: box.x + 4, y: box.y + 3 + i * 26, w: box.w - 8, h: 22, label, style: i ? 'normal' : 'primary', onClick: act }));
+      const box = ui.window(220, y, 200, h, { title: 'The Raven Empress' });
+      items.forEach(([id, label, onClick, style], i) => ui.button({
+        id, x: box.x, y: box.y + 4 + i * 24, w: box.w, h: 21, label, style, onClick, disabled: id === 'restart' && !flow.canRetry() ? 'The start of this stage was not kept.' : false,
+      }));
     },
   }));
 }
 
-// ---------------------------------------------------------------- help
-
-const HELP = [
-  ['The goal', 'The Parade holds this land. Send squads from your base, free the towns, and beat the commander who holds the far end. If your base falls, the map is lost. If you fall, you are back on your feet in the morning.'],
-  ['The map', 'Click a base to deploy a squad. Click a squad, then a place, to send it there. Drag the map or push its edges to look around. Space pauses, and you can give orders while the clock is stopped.'],
-  ['Battle', 'Squads fight on their own when they meet. You choose whom they aim for, when to play a tarot card and when to retreat. The side that deals more damage wins and pushes the other back.'],
-  ['Rows', 'Where a unit stands decides what it does. Melee cannot reach the back row until everyone in front has fallen. Arrows and magic can. The unit sheet shows both rows for everyone.'],
-  ['Night and day', 'The risen are stronger at night. Kindly units are stronger by day.'],
-  ['The risen', 'They are weak to fire and light. Felled by anything else, most stand up again after the battle, as long as one of their squad still stands.'],
-  ['Kindness', 'Towns warm to a liberator as kind as they are. Killing the weak darkens a troll. Reputation is what people think of you, and it decides how this ends.'],
+const CONTROLS = [
+  ['Click one of your squads', 'Its window opens; the clock waits'],
+  ['Then click the ground', 'It marches there'],
+  ['Then click an enemy', 'It hunts it. Right click does as well'],
+  ['Drag, edges, arrows, WASD', 'Move the view'],
+  ['Mouse wheel, F', 'Nearer and farther; the whole land'],
+  ['Space', 'Stop and start the clock'],
+  ['1, 2, 3', 'Speed'],
+  ['Q  U  C  I  L', 'Squads, army, cards, things, log'],
+  ['T', 'How quickly the ground is crossed'],
+  ['Esc', 'Back; the menu'],
+  ['Tab, arrows, Enter', 'Everything without a mouse'],
 ];
-export function help(app) {
-  let page = 0;
+function openControls(app) {
   open(app, createScene(app, {
-    name: 'help',
-    under: (ctx) => dim(ctx, 0.6),
+    name: 'controls',
+    under: (ctx) => dim(ctx, 0.4),
     back: () => app.scenes.pop(),
     build(ui) {
-      const box = ui.window(100, 60, 440, 240, { title: 'How to play' });
-      HELP.forEach(([title], i) => ui.button({ id: `page:${i}`, x: box.x + 2, y: box.y + 4 + i * 24, w: 110, h: 20, label: title, active: i === page, onClick: () => { page = i; } }));
-      ui.well(box.x + 120, box.y + 4, box.w - 124, 160);
-      ui.text(HELP[page][0], box.x + 130, box.y + 12, { color: C.gold });
-      ui.block(HELP[page][1], box.x + 130, box.y + 16 + lineHeight(), box.w - 146);
-      ui.button({ id: 'close', x: 260, y: 272, w: 120, h: 20, label: 'Close', style: 'primary', key: ['Enter', 'NumpadEnter'], onClick: () => app.scenes.pop() });
+      const box = ui.window(110, 54, 420, 252, { title: 'Controls' });
+      CONTROLS.forEach(([what, does], i) => {
+        ui.text(what, box.x + 4, box.y + 6 + i * 17, { color: C.label, w: 170 });
+        ui.text(does, box.x + 184, box.y + 6 + i * 17, { w: 214 });
+      });
+      ui.button({ id: 'close', x: 412, y: 278, w: 108, h: 20, label: 'Close', onClick: () => app.scenes.pop() });
     },
   }));
 }

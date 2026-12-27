@@ -15,6 +15,7 @@ export { dialogueView } from './dialogue.js';
 export { freeingEffect, isVisible, siteIncome } from './mapstate.js';
 export { upkeep } from './march.js';
 export { questionView } from './newgame.js';
+export { speedAt, terrainAt } from './path.js';
 export { REASONS } from './reasons.js';
 export { validateGame } from './savecheck.js';
 export { squadInfo } from './squads.js';

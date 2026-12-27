@@ -5,12 +5,12 @@ export const rules = {
   firstMap: 'stage01',
   trialMap: 'trial',
   questionCount: 6,
-  ticksPerHour: 120, // six seconds an hour at normal speed
+  ticksPerHour: 164, // 8.2 seconds an hour at normal speed: a day of 3 minutes 17, as timed in the original
   dawnHour: 6,
   noonHour: 12,
   duskHour: 18,
 
-  startGold: 9000,
+  startGold: 30000,
   startReputation: 50,
   maxGold: 99999999,
   maxLevel: 99,
@@ -30,8 +30,8 @@ export const rules = {
   reputation: { siteLost: -5, late: -1, lingering: -1 },
 
   map: {
-    pace: 0.4, // tiles an hour for each point of the terrain number
-    pushSpeed: 6, // tiles an hour while driven back
+    pace: 1.8, // tiles an hour for each point of the terrain number; set from timed marches in the original
+    pushSpeed: 24, // tiles an hour while driven back
     stuckSpeed: 0.5, // terrain number for ground that is closed to a squad already on it
     push: 2, // tiles
     drawPush: 1,

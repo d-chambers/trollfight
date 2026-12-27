@@ -295,7 +295,7 @@ test('a leaderless squad goes home by itself', () => {
   Object.assign(on, { x: 7.5, y: 24.5, leaderless: true });
   Object.assign(game.units[other.leaderId], { dead: true, hp: 0 });
   assert.equal(issue(game, { type: 'stop', squadId: other.id }).reason, 'squad_leaderless');
-  settle(game, 1500);
+  settle(game, 200);
   assert.equal(game.map.deployed[other.id], undefined);
   assert.equal(issue(game, { type: 'deploy', squadId: other.id }).reason, 'needs_leader');
 });

@@ -87,7 +87,7 @@ export function createToasts() {
         ctx.save();
         ctx.globalAlpha = Math.min(1, toast.left * 4);
         rect(ctx, x + 2, y + slide + 2, w, h, 'rgba(0,0,0,0.5)');
-        rect(ctx, x, y + slide, w, h, C.ink);
+        rect(ctx, x, y + slide, w, h, '#10172f');
         outline(ctx, x, y + slide, w, h, color);
         rect(ctx, x + 1, y + slide + 1, 3, h - 2, color);
         if (toast.icon) icon(ctx, toast.icon, x + 6, y + slide + Math.floor((h - 16) / 2), 16);

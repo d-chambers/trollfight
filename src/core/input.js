@@ -15,6 +15,8 @@ export function createInput(screen) {
   const input = {
     x: 0,
     y: 0,
+    /** The mouse has been seen, and has not left the page. */
+    inside: false,
     /** @param {string} code KeyboardEvent.code, e.g. 'KeyW' */
     isDown: (code) => held.has(code),
     /** Events since the last call. */
@@ -29,6 +31,7 @@ export function createInput(screen) {
     const { x, y } = screen.toLogical(event.clientX, event.clientY);
     input.x = x;
     input.y = y;
+    input.inside = true;
     // Only the latest of a run of moves matters.
     if (type === 'move' && queue.at(-1)?.type === 'move') queue.pop();
     queue.push({ type, x, y, button: Math.max(0, event.button), shift: event.shiftKey, time: event.timeStamp });
@@ -42,6 +45,7 @@ export function createInput(screen) {
     canvas.setPointerCapture(event.pointerId); // keeps drags alive outside the canvas
     pointer('down', event);
   });
+  document.documentElement.addEventListener('pointerleave', () => { input.inside = false; });
   canvas.addEventListener('pointerup', (event) => pointer('up', event));
   canvas.addEventListener('pointermove', (event) => {
     // With one button held, pressing or letting go of another arrives as a move that names the button.

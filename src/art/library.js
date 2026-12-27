@@ -4,7 +4,7 @@ import { Bitmap } from './raster.js';
 import { RAMPS } from './palette.js';
 import { drawFigure, boxOf, lookId, isLarge, UNIT_IDS, LOOKS } from './figures.js';
 import { ANIMS, keyOf } from './rig.js';
-import { GROUND, groundId, renderLand } from './land.js';
+import { GROUND, renderLand } from './land.js';
 import { shadow, STANDING_IDS } from './standing.js';
 import { renderField, FIELD_IDS, TIMES } from './fields.js';
 import { PORTRAIT_IDS } from './portraits.js';
@@ -58,7 +58,6 @@ export function lookFor(unit) {
   const woman = `${cls}_f`; return female && LOOKS[woman] ? woman : cls ?? 'fighter';
 }
 /** A plain square of a terrain's colours. */
-export function renderSwatch(id) { const [ramp, lo, hi] = GROUND[groundId(id)].ramp; return { bmp: ground(16, 16, () => [ramp, (lo + hi) / 2, 1]), ax: 0, ay: 0 }; }
 /** The camp by night: tents and a fire on open ground. */
 function renderCamp() {
   const { bmp } = renderField('plain', 'night'), put = (id, x, y) => { const { bmp: b, ax, ay } = renderSprite(id, { side: 'player', facing: x > 320 ? 'front' : 'back' }), o = new Bitmap(b.w, b.h, D); for (let i = 0; i < b.px.length; i++) if (b.px[i] >>> 24 === 255) o.px[i] = b.px[i]; lay(bmp, o, Math.round((x - ax) * D), Math.round((y - ay) * D)); };

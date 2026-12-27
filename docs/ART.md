@@ -76,10 +76,6 @@ A large unit takes `col` and `col + 1`. The lower left and upper right corners a
 
 Every item has a drawing under its own id. Pass `kind` for new items: an unknown id falls back to its kind, then to a word in its name (`some_blade` shows a sword). Besides items: elements (`physical fire ice lightning dark holy`), statistics (`hp str agi int cha ali luk`), statuses (`stun sleep charm petrify kissed`), tactics (`best strong weak leader`), ways of moving, and interface names listed by `catalogue().icons` in `library.js`. `getIcon` returns the painting for card ids; `strength`, `priestess` and `devil` are cards there. Use `getCard` in new code.
 
-### Kept for the old screens
-
-`getTile`, `getScenery`, `tileEdges`, `skyTint` and `prepareBackgrounds` still exist so that the old map screen loads. They draw plain squares. Remove them with that screen. `palette` is still read as `side` (`parade` is `enemy`).
-
 ## Files
 
 `solid.js` is the modeller; `rig.js` poses people; `wardrobe.js` dresses them; `people.js` and `beasts.js` hold the cast; `figures.js` puts them together. `face.js` carves faces for `portraits.js`. `land.js`, `standing.js` and `markers.js` make the map, `fields.js` the battle grounds, `cards.js`, `icons.js`, `effects.js` and `title.js` the rest. `library.js` returns plain pixels and needs no canvas; the worker, tools and tests use it.

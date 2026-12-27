@@ -1,101 +1,105 @@
-// Story scenes inside the game: the simulation walks the script, this shows it.
-import { playMusic, stopMusic } from '../audio/index.js';
+// People talking: over the map, or over a picture of its own.
+import { getBackground } from '../art/index.js';
+import { playMusic, playSfx } from '../audio/index.js';
+import { blit } from '../core/draw.js';
+import { portrait, portraitId } from '../ui/figure.js';
+import { dim, speechFrame } from '../ui/paint.js';
 import { createScene } from '../ui/scene.js';
-import { choiceList, createSpeech } from '../ui/speech.js';
-import { prepareScene } from './ahead.js';
-import { confirm, menu } from './dialogs.js';
+import { SFX } from '../ui/sound.js';
+import { answers, createSpeech, SPEECH } from '../ui/speech.js';
 
-/** The player knows what Skip does. */
-let told = false;
-
-export function dialogueScene(app) {
+export function storyScene(app) {
+  const { ask, content, flow, session } = app;
   const speech = createSpeech(app);
-  const { session, ask, flow } = app;
-  let view = null;
-  let key = '';
-  let playing;
-  let scenery = null;
-  /** Asked once while the game is open, and only where a choice may be ahead. */
-  const asks = () => !told && Object.values(app.content.story.scenes[session.game.dialogue.sceneId].nodes).some(({ choices = [] }) => choices.length > 0);
+  /** Who has spoken in this scene, the player always on the left. */
+  let cast = [];
+  let sceneId = null;
+  let done = false;
 
-  function read() {
-    const last = view;
-    view = ask.dialogue();
-    if (!view) return;
-    const { sceneId, nodeId, line } = session.game.dialogue;
-    // While choosing, the last line that was said stays up, wherever it came from. Said twice on purpose, it is typed twice.
-    const stays = view.choices.length > 0 && last?.line.text === view.line.text && last.line.speaker === view.line.speaker;
-    if (!stays) key = `${sceneId}:${nodeId}:${line}`;
-    // A lesson has no scenery of its own. After a scene that had some, that stays up; otherwise the map shows through.
-    scenery = view.background ?? scenery;
-    speech.say({ ...view.line, key }, scenery);
-    if (view.music !== playing) {
-      playing = view.music;
-      if (playing) playMusic(playing);
-      else if (playing === null && view.background) stopMusic();
+  const unitOf = (speaker) => {
+    const { units, leaderId } = session.game;
+    if (speaker === 'leader') return units[leaderId];
+    return { character: speaker, class: content.characters[speaker]?.class ?? 'fighter' };
+  };
+  const nameOf = (speaker) => (speaker === 'leader' ? session.game.leaderName : content.characters[speaker]?.name ?? '');
+
+  /** Follows the conversation, or closes when it is over. */
+  function follow() {
+    const view = ask.dialogue();
+    if (!view) {
+      if (done) return;
+      done = true;
+      app.scenes.pop();
+      return;
+    }
+    if (view.sceneId !== sceneId) {
+      sceneId = view.sceneId;
+      cast = [];
+      if (view.music) playMusic(view.music === 'briefing' ? 'camp' : view.music);
+    }
+    const { speaker, text, mood } = view.line;
+    const { nodeId, line } = session.game.dialogue;
+    if (speaker) {
+      const others = cast.filter((one) => one.speaker !== speaker && (one.speaker === 'leader') !== (speaker === 'leader'));
+      cast = [...others, { speaker, mood }];
+    }
+    speech.say({ key: `${sceneId}:${nodeId}:${view.choices.length ? line - 1 : line}`, speaker, name: speaker ? nameOf(speaker) : undefined, text });
+  }
+  function act(command) {
+    session.issue(command);
+    flow.pump();
+    follow();
+  }
+  function goOn() {
+    if (!speech.press()) return;
+    if (ask.dialogue()?.choices.length === 0) {
+      playSfx(SFX.move);
+      act({ type: 'dialogueNext' });
     }
   }
-  function after() {
-    flow.pump();
-    if (session.activity() === 'dialogue') read();
-    else flow.sync();
-  }
-  const choosing = () => view.choices.length > 0 && speech.done && speech.lastPage;
-  function next() {
-    if (!speech.press() || view.choices.length) return;
-    session.issue({ type: 'dialogueNext' });
-    after();
-  }
+  /** To the next choice, or to the end. */
   function skip() {
-    const { sceneId } = session.game.dialogue;
-    const reading = () => session.activity() === 'dialogue' && session.game.dialogue.sceneId === sceneId;
-    while (reading() && !ask.dialogue().choices.length) session.issue({ type: 'dialogueNext' });
-    after();
-    if (reading()) while (!choosing()) speech.press();
+    while (session.activity() === 'dialogue' && ask.dialogue().sceneId === sceneId && ask.dialogue().choices.length === 0) session.issue({ type: 'dialogueNext' });
+    flow.pump();
+    follow();
   }
 
   return createScene(app, {
-    name: 'dialogue',
+    name: 'story',
     toasts: false,
-    opaque: Boolean(ask.dialogue()?.background),
-    enter() {
-      prepareScene(app.content, session.game.dialogue.sceneId);
-      read();
-    },
-    resync() {
-      if (session.activity() === 'dialogue') read();
-      else flow.sync();
-    },
-    back: () => menu(app),
+    enter: follow,
+    exit: () => flow.autosave(),
     update: (dt) => speech.update(dt),
-    under: (ctx) => speech.drawBackground(ctx),
-    build(ui) {
-      if (!view) return;
-      const choices = choosing();
-      ui.hot({ id: 'next', x: 0, y: 0, w: 640, h: 360, label: 'Continue', focusable: false, sfx: null, key: ['Space', 'Enter', 'NumpadEnter'], onClick: next });
-      speech.build(ui, { choices });
-      if (choices) {
-        choiceList(ui, view.choices, (choice) => {
-          session.issue({ type: 'dialogueChoose', choiceId: choice.id });
-          after();
-          flow.autosave();
-        }, speech.sides);
-      } else {
-        ui.button({
-          id: 'skip', x: 540, y: 336, w: 68, h: 15, label: 'Skip', key: 'KeyS', style: 'plain', font: 'small', tip: 'Skip to the next choice, or to the end of this scene.',
-          onClick() {
-            if (!asks()) return skip();
-            confirm(app, {
-              title: 'Skip this scene?', text: 'You will stop at the next choice, if there is one. This is only asked once.', yes: 'Skip', no: 'Keep reading',
-              onYes() {
-                told = true;
-                skip();
-              },
-            });
-          },
-        });
-      }
+    under(ctx) {
+      const background = ask.dialogue()?.background?.replace(/^bg_/, '');
+      if (background) blit(ctx, getBackground(background === 'opening' ? 'title_empty' : background), 0, 0);
+      else dim(ctx, 0.3);
+      const seen = cast.filter(({ speaker }) => unitOf(speaker));
+      seen.forEach(({ speaker, mood }) => {
+        const speaking = ask.dialogue()?.line.speaker === speaker;
+        const x = seen.length === 1 ? 256 : speaker === 'leader' ? 96 : 416;
+        portrait(ctx, portraitId(unitOf(speaker)), x, 84, { size: 128, side: speaker === 'leader' || speaker === 'aldous_fenn' ? 'player' : 'enemy', mood, alpha: speaking ? 1 : 0.6 });
+      });
     },
-    view: () => ({ line: view?.line.text, speaker: view?.line.speaker, scenery, choices: view?.choices ?? [], typed: speech.done && speech.lastPage }),
+    late(event) {
+      if (event.type === 'up' || (event.type === 'keydown' && ['Space', 'Enter', 'NumpadEnter'].includes(event.code) && !event.repeat)) goOn();
+    },
+    back: goOn,
+    view: () => ({ sceneId, done: speech.done, line: ask.dialogue()?.line ?? null }),
+    resync: follow,
+    build(ui) {
+      const view = session.game && ask.dialogue();
+      if (!view) return;
+      const choosing = view.choices.length > 0 && speech.done && speech.lastPage;
+      speech.build(ui, { waits: !choosing });
+      if (choosing) {
+        const h = view.choices.length * 20 + 12;
+        const y = SPEECH.y - h - 3;
+        ui.paint((ctx) => speechFrame(ctx, 140, y, 360, h));
+        answers(ui, view.choices, { x: 148, y: y + 6, w: 344, onPick: ({ id }) => act({ type: 'dialogueChoose', choiceId: id }) });
+      }
+      if (view.choices.length === 0) ui.button({ id: 'skip', x: SPEECH.x + SPEECH.w - 62, y: SPEECH.y + SPEECH.h + 4, w: 62, h: 17, label: 'Skip', style: 'plain', onClick: skip });
+      if (!choosing) ui.hot({ id: 'next', x: SPEECH.x, y: SPEECH.y, w: SPEECH.w, h: SPEECH.h, label: 'Go on', sfx: null, onClick: goOn, focusable: false });
+    },
   });
 }

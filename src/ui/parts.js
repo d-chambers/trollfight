@@ -1,280 +1,182 @@
 // Pieces of game information that several screens share.
-import { getAnim, getPortrait, getSprite, lookOf } from '../art/index.js';
-import { drawFrame } from '../core/draw.js';
-import { bar, frameIn, outline, rect, well } from './paint.js';
-import { drawLine, lineHeight, textWidth, wrap } from './text.js';
-import { C, hpColor } from './theme.js';
-import { alignmentWord, ELEMENTS, ROWS, signed, STATS, STATUSES } from './words.js';
-
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-
-/** A unit standing with its feet at (x, y). */
-export function drawUnit(ctx, unit, x, y, { anim = 'idle', time = 0, facing = 'right', size = 'battle', alpha = 1, frame } = {}) {
-  const { frames, fps, loop } = getAnim(unit.class, anim);
-  const n = Math.floor((still.matches ? 0 : time) * fps);
-  const shown = frame ?? (loop ? n % frames : Math.min(frames - 1, n));
-  drawFrame(ctx, getSprite(lookOf(unit), { palette: unit.palette, anim, frame: shown, facing, size }), x, y, { alpha });
-}
-
-const heights = new Map();
-/** Pixels from a standing unit's feet to the top of its head. */
-function heightOf(unit) {
-  const look = lookOf(unit);
-  if (!heights.has(look)) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: 200, height: 160 });
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    drawUnit(ctx, unit, 100, 150, { frame: 0 });
-    const first = ctx.getImageData(0, 0, 200, 160).data.findIndex((value, i) => i % 4 === 3 && value > 127);
-    heights.set(look, first < 0 ? 0 : 150 - Math.floor(first / 800));
-  }
-  return heights.get(look);
-}
-
-export function drawPortrait(ctx, id, x, y, size, { palette, mood, flip } = {}) {
-  well(ctx, x, y, size, size, C.shade);
-  const frame = getPortrait(id, { palette, mood });
-  const scale = frame.w > size - 2 ? 1 : Math.max(1, Math.floor((size - 2) / frame.w));
-  frameIn(ctx, frame, x + 1, y + 1, size - 2, size - 2, { flip, scale });
-  outline(ctx, x, y, size, size, C.edge);
-}
-
-export function hpBar(ui, x, y, w, now, max, { h = 5, label = false } = {}) {
-  ui.bar(x, y, w, h, now, max, hpColor(now, max));
-  if (label) ui.text(`${now}/${max}`, x, y + h + 1, { font: 'small', color: now > 0 ? C.dim : C.bad, w, align: 'right' });
-}
-
-/** A gauge from pale to bright, with a word and a number so it never relies on colour. */
-export function alignmentGauge(ui, x, y, w, value, { label = 'Alignment' } = {}) {
-  const step = lineHeight('small');
-  const rounded = Math.round(value);
-  ui.text(label, x, y, { font: 'small', color: C.faint, w: w * 0.45 });
-  ui.text(`${alignmentWord(value)} ${rounded}`, x + w * 0.45, y, { font: 'small', color: C.dim, w: w * 0.55, align: 'right' });
-  ui.paint((ctx) => {
-    const top = y + step;
-    rect(ctx, x, top, w, 5, C.ink);
-    const colors = ['#6d7089', '#8587a0', '#887862', '#bf8e30', '#f0cf6c'];
-    const part = (w - 2) / colors.length;
-    colors.forEach((color, i) => rect(ctx, x + 1 + Math.round(i * part), top + 1, Math.ceil(part) - 1, 3, color));
-    const at = x + 1 + Math.round(((w - 5) * rounded) / 100);
-    rect(ctx, at - 1, top - 1, 5, 7, C.ink);
-    rect(ctx, at, top, 3, 5, C.text);
-  });
-  ui.tip(`gauge:${label}:${x}:${y}`, x, y, w, step + 6, {
-    title: `${label}: ${alignmentWord(value)}, ${rounded} of 100`,
-    text: 'Kindly units fight better by day, grim ones by night. Towns warm to a liberator who is as kind as they are.',
-  });
-  return step + 8;
-}
+import { crownMark, figure, mini } from './figure.js';
+import { bar, icon, outline, rect } from './paint.js';
+import { drawLine, lineHeight, textWidth } from './text.js';
+import { C, hpColor, SIDE } from './theme.js';
+import { ELEMENTS, MOVES, ROWS, signed, STATS, STATUSES } from './words.js';
 
 export const statTip = (key) => ({ title: STATS[key][0], text: STATS[key][2] });
 
-/** Seven stats in two columns, with the part that comes from equipment. */
-export function statBlock(ui, x, y, w, stats, base) {
-  const step = lineHeight('body') + 2;
-  const keys = ['str', 'vit', 'int', 'men', 'agi', 'dex'];
-  const half = Math.floor((w - 10) / 2);
-  keys.forEach((key, i) => {
-    const left = x + (i % 2) * (half + 10);
-    const top = y + Math.floor(i / 2) * step;
-    ui.text(STATS[key][0], left, top + 2, { font: 'small', color: C.dim });
-    ui.text(String(stats[key]), left, top, { w: half, align: 'right' });
-    const extra = base ? stats[key] - base[key] : 0;
-    if (extra) ui.text(signed(extra), left, top + 2, { w: half - 22, align: 'right', font: 'small', color: extra > 0 ? C.good : C.bad });
-    ui.tip(`stat:${key}:${left}:${top}`, left, top, half, step, statTip(key));
-  });
-  return 3 * step;
-}
-
-export function actionTip(content, { action, count }) {
-  const def = content.actions[action];
-  if (!def) return action;
-  const area = { one: 'one target', row: 'a whole row', column: 'a whole file', all: 'everyone', self: 'itself' }[def.area];
-  const reach = {
-    melee: 'Cannot reach the back row until the front row has fallen.', ranged: 'Reaches over the front row.', magic: 'Magic. Reaches over the front row.',
-    status: 'Magic. Reaches over the front row.', raise: 'Raises a fallen squadmate, or strikes if nobody has fallen.',
-  }[def.kind];
-  return {
-    title: `${def.name}, ${count} ${count === 1 ? 'time' : 'times'} per battle`,
-    lines: [
-      { text: `${ELEMENTS[def.element]}, ${def.target === 'ally' ? 'helps' : 'hits'} ${area}` },
-      reach && { text: reach },
-      def.power > 0 && { text: `Power ${def.power}, accuracy ${def.accuracy}%` },
-      def.status && { text: `${STATUSES[def.status][0]}: ${STATUSES[def.status][1]}${def.statusChance ? ` (${def.statusChance}%)` : ''}` },
-    ],
-  };
-}
-
-/** What the unit does from each row. `current` marks where it stands. */
-export function rowActions(ui, content, x, y, w, rows, current = -1) {
-  const step = lineHeight('body') + 5;
-  ROWS.forEach((name, row) => {
-    const top = y + row * step;
-    const entry = rows[row];
-    const def = content.actions[entry.action];
-    const here = row === current;
-    ui.paint((ctx) => {
-      rect(ctx, x, top, w, step - 1, here ? C.panelLit : C.shade);
-      if (here) for (let i = 0; i < 4; i++) rect(ctx, x + 2 + i, top + 3 + i, 1, 7 - i * 2, C.gold);
-    });
-    ui.text(name, x + 9, top + 3, { color: here ? C.gold : C.dim, w: 44 });
-    ui.text(def?.name ?? entry.action, x + 54, top + 3, { w: w - 92 });
-    ui.text(entry.count === 1 ? '1 turn' : `${entry.count} turns`, x + w - 38, top + 5, { font: 'small', w: 34, align: 'right', color: entry.count ? C.gold : C.faint });
-    ui.tip(`action:${x}:${top}`, x, top, w, step - 1, () => actionTip(content, entry));
-  });
-  return ROWS.length * step;
-}
-
-/** Lines explaining a unit, for tooltips. */
+/** Lines about a unit, for tooltips. */
 export function unitTip(app, unit) {
-  const { content, ask } = app;
-  const stats = ask.stats(unit.id);
-  const cls = content.classes[unit.class];
+  const stats = app.ask.stats(unit.id);
+  const form = app.ask.formOf(unit);
   return {
     title: unit.name,
     lines: [
-      { text: `${cls.name}, level ${unit.level}` },
-      { text: unit.hp > 0 ? `Health ${unit.hp} of ${stats.hp}` : `Fallen. ${ask.wayBack()}`.trim(), color: unit.hp > 0 ? undefined : C.bad },
-      { text: `STR ${stats.str}  VIT ${stats.vit}  INT ${stats.int}` },
-      { text: `MEN ${stats.men}  AGI ${stats.agi}  DEX ${stats.dex}` },
-      { text: `${alignmentWord(unit.alignment)} ${Math.round(unit.alignment)}, charisma ${Math.round(unit.charisma)}` },
+      { text: `${form.name}, level ${unit.level}${form.size === 'L' ? ', large' : ''}` },
+      { text: unit.dead ? 'Fallen' : form.undead ? 'Undead: only holy power ends it' : `HP ${unit.hp} of ${stats.hp}`, color: unit.dead ? C.bad : undefined },
+      { text: `STR ${stats.str}   AGI ${stats.agi}   INT ${stats.int}` },
+      { text: `CHA ${stats.cha}   ALI ${stats.ali}   LUK ${stats.luk}` },
+      unit.equip && { text: app.content.items[unit.equip].name, color: C.info },
     ],
   };
 }
 
-/** Cross over a fallen unit, so death does not depend on tint. */
-export function fallenMark(ctx, x, y, size = 9) {
-  for (let i = 0; i < size; i++) {
-    rect(ctx, x + i, y + i, 2, 2, C.bad);
-    rect(ctx, x + size - 1 - i, y + i, 2, 2, C.bad);
-  }
+/** What an action does, for tooltips. */
+function actionTip(content, { action, count }) {
+  const def = content.actions[action];
+  const reach = {
+    blow: 'Reaches the front row first.', halve: 'Takes half of what the target has left. Reaches the front row first.', petrify: 'Turns to stone. Reaches the front row first.',
+    special: 'Reaches anyone, with strength.', magic: 'Reaches anyone, with intelligence.', drain: 'Reaches anyone, and heals the user by as much.', stun: 'Stuns. Reaches anyone.', charm: 'Charms. Reaches anyone.',
+    strike: 'Reaches anyone and does half as much again, but hurts the user.', heal: 'Heals the most wounded friend, or burns the undead.', kiss: 'Makes a friend\'s blows stronger.', none: 'Does nothing.',
+  }[def.type];
+  return { title: `${def.name}, ${count} a battle`, lines: [{ text: `${def.elements.map((id) => ELEMENTS[id]).join(' or ')}, ${def.all ? 'everybody' : 'one target'}` }, { text: reach }] };
 }
 
-/** A small crown over whoever leads. */
-export function leaderMark(ctx, x, y) {
-  ['#..#..#', '##.#.##', '#######', '.#####.'].forEach((line, j) => [...line].forEach((c, i) => c === '#' && rect(ctx, x + i, y + j, 1, 1, C.gold)));
+/** What a unit does in each row; `current` is where it stands. */
+export function rowActions(ui, app, x, y, w, rows, current = -1) {
+  rows.forEach((entry, row) => {
+    const top = y + row * 19;
+    const def = app.content.actions[entry.action];
+    ui.paint((ctx) => {
+      rect(ctx, x, top, w, 18, row === current ? C.panelLit : C.shade);
+      icon(ctx, def.elements.length > 1 ? 'magic' : def.type === 'heal' ? 'heal' : def.elements[0], x + 66, top + 2, 14);
+    });
+    ui.text(ROWS[row], x + 5, top + 3, { color: row === current ? C.gold : C.label, w: 60 });
+    ui.text(def.name, x + 84, top + 3, { w: w - 116 });
+    ui.text(`x${entry.count}`, x + w - 28, top + 3, { w: 24, align: 'right', color: entry.count ? C.gold : C.faint });
+    ui.tip(`action:${x}:${top}`, x, top, w, 18, () => actionTip(app.content, entry));
+  });
+  return rows.length * 19;
 }
 
-/** An arrow up on a plate: this troll can take up a better trade. */
-export function risingMark(ctx, x, y) {
-  rect(ctx, x, y, 9, 9, C.ink);
-  ['...#...', '..###..', '.#####.', '..###..', '..###..'].forEach((line, j) => [...line].forEach((c, i) => c === '#' && rect(ctx, x + 1 + i, y + 2 + j, 1, 1, C.gold)));
+/** The members of a squad as `squadPanel` wants them. */
+export const membersOf = (app, squadId) => {
+  const { ask } = app;
+  return ask.squadData(squadId).members.map(({ unitId, row, col }) => {
+    const unit = ask.unit(unitId);
+    const form = ask.formOf(unit);
+    return { id: unitId, name: unit.name, level: unit.level, look: ask.look(unit), undead: Boolean(form.undead), large: form.size === 'L', row, col, hp: unit.hp, max: unit.stats.hp, dead: unit.dead, statuses: [] };
+  });
+};
+
+/** Where a cell lies in a panel, turned as the side stands on the field: our front row is on the left, theirs on the right. */
+function cellBox({ x, y, w, lane, side }, row, col, large = false) {
+  const wide = (w - 2) / 2;
+  const mirrored = side === 'enemy' || side === 'neutral';
+  const isLeft = mirrored ? row === 1 : row === 0;
+  return { x: isLeft ? x : x + wide + 2, y: y + (mirrored ? col : 2 - col - (large ? 1 : 0)) * lane, w: wide, h: lane * (large ? 2 : 1) - 1 };
 }
 
-/** Who stands in a formation cell: name on top, gold and crowned for the leader; level and health below. */
-function nameplate(ctx, unit, left, top, w, ch, max, leads) {
-  const name = textWidth(unit.name, 'small') <= w - (leads ? 14 : 6) ? unit.name : unit.name.split(' ')[0];
-  // The crown gives way to a long name, and hangs below it.
-  const below = leads && textWidth(name, 'small') > w - 14;
-  const room = w - (leads && !below ? 14 : 6);
-  const rows = wrap(name, 'small', room); // only a word of very wide letters needs a second
-  rect(ctx, left + 1, top + 1, w - 2, 1 + rows.length * 9, leads ? '#7a4f14' : 'rgba(13,10,20,0.78)');
-  if (leads) leaderMark(ctx, left + 3, top + (below ? 4 + rows.length * 9 : 4));
-  rows.forEach((row, i) => drawLine(ctx, row, left + (leads && !below ? 11 : 3), top + 2 + i * 9, { font: 'small', color: leads ? '#ffe9a8' : C.text, align: 'center', w: room }));
-  rect(ctx, left + 1, top + ch - 17, w - 2, 10, 'rgba(13,10,20,0.78)');
-  drawLine(ctx, `Lv${unit.level}`, left + 3, top + ch - 16, { font: 'small', color: C.dim });
-  drawLine(ctx, unit.hp > 0 ? `${unit.hp}/${max}` : 'Fallen', left + w - 3, top + ch - 16, { font: 'small', color: unit.hp > 0 ? C.text : C.bad, align: 'right' });
+function plate(ctx, box, member, { side, leaderId, selected, sign, look = {}, ghostHp, struck }) {
+  const { x, y, w, h } = box;
+  const { deep, lit } = SIDE[side];
+  rect(ctx, x, y, w, h, look.drop === true ? '#2f7a4a' : typeof look.drop === 'string' ? '#8a2a2a' : selected ? '#8c5a18' : look.hover ? lit : deep);
+  outline(ctx, x, y, w, h, selected ? C.edgeLit : C.ink, 0.5);
+  if (struck > 0) rect(ctx, x, y, w, h, `rgba(255,255,255,${struck * 0.7})`);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  mini(ctx, member.look, x + (member.large ? 17 : 14), y + h - 4, { side, height: Math.min(h - 6, member.large ? 32 : 23), dead: member.dead || member.away });
+  ctx.restore();
+  const left = x + (member.large ? 34 : 29);
+  const room = x + w - 2 - left;
+  const leads = member.id === leaderId;
+  if (leads) crownMark(ctx, x + 1.5, y + 1.5);
+  drawLine(ctx, member.name, left, y + 2, { font: 'small', color: member.dead ? C.faint : leads ? C.gold : C.text, w: room - (sign ? 11 : 0) });
+  if (sign) icon(ctx, sign, x + w - 12, y + 1, 11);
+  drawLine(ctx, `Lv ${member.level}`, left, y + 11, { font: 'small', color: C.dim });
+  const state = member.dead ? 'Fallen' : member.away ? 'Away' : member.undead ? 'Undead' : `${member.hp}/${member.max}`;
+  drawLine(ctx, state, x + w - 3, y + 11, { font: 'small', color: member.dead ? C.bad : C.text, align: 'right' });
+  if (member.undead && !member.dead) rect(ctx, left, y + 21.5, room - 1, 4, '#8a78b8');
+  else bar(ctx, left, y + 21.5, room - 1, 4, member.hp, member.max, hpColor(member.hp, member.max), { ghost: ghostHp });
+  member.statuses.forEach((status, i) => icon(ctx, status, x + 1 + i * 11, y + (leads ? 8 : 1), 11));
 }
 
 /**
- * The two rows of three as the squad sees them, front row on top. With `edit`, units can be dragged and cells clicked.
- * @param {{members: any[], unitOf: (id: string) => any, leaderId: string, selected?: string|null, edit?: any, cell?: [number, number], prefix?: string}} options
+ * A squad in formation: two rows side by side, three places deep. With `edit`, units can be dragged and places clicked.
+ * @param {{x: number, y: number, w?: number, lane?: number, side?: string, members: any[], leaderId: string, selected?: string|null, signs?: (id: string) => string|null,
+ *   prefix?: string, onPick?: (id: string) => void, tip?: (id: string) => any, edit?: any, state?: (id: string) => {ghostHp?: number, struck?: number}}} options
  */
-export function formation(ui, app, x, y, { members, unitOf, leaderId, selected, edit, cell = [66, 90], prefix = 'cell', onPick }) {
-  const [cw, ch] = cell;
-  const sizeOf = (unit) => app.content.classes[unit.class].size;
-  for (let row = 0; row < ROWS.length; row++) {
+export function squadPanel(ui, options) {
+  const { x, y, w = 190, lane = 30, side = 'player', members, leaderId, selected = null, signs, prefix = 'unit', onPick, tip, edit, state } = options;
+  const at = { x, y, w, lane, side };
+  const covers = (row, col) => members.some((m) => m.row === row && (m.col === col || (m.large && m.col + 1 === col)));
+  for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 3; col++) {
-      const left = x + col * cw;
-      const top = y + row * ch;
-      const occupant = members.find((m) => m.row === row && (m.col === col || (m.col + 1 === col && sizeOf(unitOf(m.unitId)) === 2)));
-      const plate = (ctx, look = {}) => {
-        rect(ctx, left, top, cw - 2, ch - 2, C.ink);
-        rect(ctx, left + 1, top + 1, cw - 4, ch - 4, look.drop === true ? '#30553c' : typeof look.drop === 'string' ? '#5e1c22' : look.hover && edit ? C.panelLit : row === 0 ? '#2c2740' : '#201c2d');
-        if (!occupant && edit) {
-          rect(ctx, left + cw / 2 - 4, top + ch / 2 - 1, 6, 1, C.faint);
-          rect(ctx, left + cw / 2 - 2, top + ch / 2 - 3, 1, 5, C.faint);
-        }
+      if (covers(row, col)) continue;
+      const box = cellBox(at, row, col);
+      const draw = (ctx, look = {}) => {
+        rect(ctx, box.x, box.y, box.w, box.h, look.drop === true ? '#2f7a4a' : typeof look.drop === 'string' ? '#8a2a2a' : look.hover ? SIDE[side].up : 'rgba(6,10,30,0.28)');
+        if (edit) drawLine(ctx, row === 0 ? 'front' : 'back', box.x + box.w / 2, box.y + 10, { font: 'small', color: '#7488d0', align: 'center' });
       };
-      if (!edit) ui.paint(plate);
-      else if (!occupant) {
+      if (!edit) ui.paint(draw);
+      else {
         ui.hot({
-          id: `${prefix}:${row}:${col}`, x: left, y: top, w: cw - 2, h: ch - 2, label: `${ROWS[row].toLowerCase()} ${col + 1}`,
-          draw: plate, tip: edit.emptyTip?.(row, col), onClick: () => edit.onCell(row, col),
-          drop: (payload) => edit.drop(payload, row, col), onDrop: (payload) => edit.onDrop(payload, row, col),
+          id: `${prefix}:cell:${edit.squadId}:${row}:${col}`, ...box, label: `${ROWS[row]}, place ${col + 1}`, draw, disabled: false,
+          drop: (payload) => edit.drop(payload, row, col), onDrop: (payload) => edit.onDrop(payload, row, col), onClick: () => edit.onCell(row, col),
         });
-      } else ui.paint(plate);
+      }
     }
   }
   for (const member of members) {
-    const unit = unitOf(member.unitId);
-    const large = sizeOf(unit) === 2;
-    const left = x + member.col * cw;
-    const top = y + member.row * ch;
-    const w = cw * (large ? 2 : 1) - 2;
-    const max = app.ask.stats(unit.id).hp;
-    const draw = (ctx, look = {}) => {
-      const on = selected === unit.id;
-      rect(ctx, left + 1, top + 1, w - 2, ch - 4, look.drop === true ? '#30553c' : typeof look.drop === 'string' ? '#5e1c22' : on ? '#53331a' : look.hover ? C.panelLit : ['#2c2740', '#201c2d'][member.row]);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(left + 1, top + 1, w - 2, ch - 4);
-      ctx.clip();
-      // Someone too tall for the cell shows head and shoulders rather than boots.
-      drawUnit(ctx, unit, left + w / 2, top + (unit.hp > 0 ? Math.max(ch - 13, 12 + heightOf(unit)) : ch - 13), { time: ui.time + member.col * 0.3, anim: unit.hp > 0 ? 'idle' : 'dead', alpha: unit.hp > 0 ? 1 : 0.6 });
-      ctx.restore();
-      nameplate(ctx, unit, left, top, w, ch, max, unit.id === leaderId);
-      if (on) outline(ctx, left, top, w, ch - 2, C.edgeLit);
-      bar(ctx, left + 2, top + ch - 7, w - 4, 4, unit.hp, max, hpColor(unit.hp, max));
-      if (unit.hp <= 0) fallenMark(ctx, left + w / 2 - 6, top + 18, 11);
-      else if (edit && app.ask.rising().includes(unit.id)) risingMark(ctx, left + w - 11, top + 13);
-    };
-    const common = { id: `unit:${unit.id}`, x: left, y: top, w, h: ch - 2, label: unit.name, tip: () => unitTip(app, unit), draw };
+    const box = cellBox(at, member.row, member.col, member.large);
+    const draw = (ctx, look = {}) => plate(ctx, box, member, { side, leaderId, selected: selected === member.id, sign: signs?.(member.id), look, ...state?.(member.id) });
+    const spec = { id: `${prefix}:${member.id}`, ...box, label: member.name, draw, tip: tip && (() => tip(member.id)) };
     if (edit) {
       ui.hot({
-        ...common, onClick: () => edit.onUnit(unit.id), onRight: edit.onInspect && (() => edit.onInspect(unit.id)),
-        drag: () => ({ unitId: unit.id }), ghost: unitGhost(app, unit),
+        ...spec, onClick: () => edit.onUnit(member.id), onRight: () => edit.onOpen(member.id), drag: () => ({ unitId: member.id }), ghost: ghostOf(member, side),
         drop: (payload) => edit.drop(payload, member.row, member.col), onDrop: (payload) => edit.onDrop(payload, member.row, member.col),
       });
-    } else ui.hot({ ...common, passive: !onPick, onClick: onPick && (() => onPick(unit.id)) });
+    } else ui.hot({ ...spec, passive: !onPick, onClick: onPick && (() => onPick(member.id)) });
   }
+  return lane * 3;
 }
 
-export const unitGhost = (app, unit) => (ctx, x, y) => drawUnit(ctx, unit, x, y + 18, { alpha: 0.85 });
+export const ghostOf = ({ look }, side = 'player') => (ctx, x, y) => figure(ctx, look, x, y + 20, { side, alpha: 0.85 });
 
-/** Name, class, level and health in one row, with a small sprite. */
-export function unitRow(ui, app, unit, x, y, w, h, { selected, right, ...spec } = {}) {
-  const cls = app.content.classes[unit.class];
-  const max = app.ask.stats(unit.id).hp;
+/** One unit in a line: figure, name, class, level, hit points. */
+export function unitRow(ui, app, unit, x, y, w, h, { right, sign, selected, ...spec } = {}) {
+  const max = unit.stats.hp;
+  const form = app.ask.formOf(unit);
+  const tail = right ? textWidth(right, 'small') + 8 : 0;
   ui.hot({
     label: unit.name, tip: () => unitTip(app, unit), ...spec, x, y, w, h: h - 1,
     draw(ctx, look) {
-      rect(ctx, x, y, w, h - 1, selected ? '#53331a' : look.drop === true ? '#30553c' : look.hover ? C.panelLit : C.panel);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(x, y, w, h - 1);
-      ctx.clip();
-      drawUnit(ctx, unit, x + 14, y + h - 4, { size: 'map', time: look.hover ? ui.time : 0, alpha: unit.hp > 0 ? 1 : 0.5 });
-      ctx.restore();
-      if (unit.hp <= 0) fallenMark(ctx, x + 9, y + 6, 10);
-      else if (app.ask.rising().includes(unit.id)) risingMark(ctx, x + w - 56, y + 1 + lineHeight('body'));
-      const color = look.disabled ? C.faint : C.text;
-      const tail = right ? textWidth(right, 'small') + 6 : 0;
-      drawLine(ctx, unit.name, x + 30, y + 2, { color, w: w - 34 - tail });
-      drawLine(ctx, `${cls.name} Lv ${unit.level}`, x + 30, y + 2 + lineHeight('body'), { font: 'small', color: C.dim, w: w - 34 - 46 });
-      if (right) drawLine(ctx, right, x + w - tail, y + 3, { font: 'small', color: C.gold });
-      bar(ctx, x + w - 44, y + 4 + lineHeight('body'), 40, 5, unit.hp, max, hpColor(unit.hp, max));
-      if (selected) outline(ctx, x, y, w, h - 1, C.edgeLit);
+      rect(ctx, x, y, w, h - 1, selected ? '#8c5a18' : look.drop === true ? '#2f7a4a' : look.hover && !look.disabled ? C.panelLit : C.panel);
+      if (selected) outline(ctx, x, y, w, h - 1, C.edgeLit, 0.5);
+      mini(ctx, app.ask.look(unit), x + 14, y + h - 4, { height: h - 5, dead: unit.dead });
+      drawLine(ctx, unit.name, x + 30, y + 2, { color: look.disabled ? C.faint : C.text, w: w - 34 - tail - (sign ? 12 : 0) });
+      drawLine(ctx, `${form.name}  Lv ${unit.level}`, x + 30, y + 2 + lineHeight('body'), { font: 'small', color: C.dim, w: w - 34 - 72 });
+      if (right) drawLine(ctx, right, x + w - 5, y + 4, { font: 'small', color: C.gold, align: 'right' });
+      if (sign) icon(ctx, sign, x + w - tail - 14, y + 1, 12);
+      const low = y + 3 + lineHeight('body');
+      if (unit.dead) drawLine(ctx, 'Fallen', x + w - 5, low, { font: 'small', color: C.bad, align: 'right' });
+      else if (!form.undead) {
+        drawLine(ctx, String(unit.hp), x + w - 40, low, { font: 'small', color: C.text, align: 'right' });
+        bar(ctx, x + w - 38, low + 2, 34, 4, unit.hp, max, hpColor(unit.hp, max));
+      }
     },
   });
 }
 
-/** Gold and reputation, for the top right of any screen. Returns the width used. */
-export function purse(ui, app, right, y) {
+/** The black strip with the money, right-aligned at `right`. */
+export function purse(ui, app, right, y, w = 104) {
   const { gold } = app.session.game;
-  const text = String(gold);
-  const w = textWidth(text, 'body') + 20;
-  ui.icon('gold', right - w, y - 2, { size: 16 });
-  ui.text(text, right - w + 19, y + 1, { color: C.gold });
-  ui.tip('purse', right - w, y - 2, w, 16, { title: `${gold} gold`, text: 'Pays for deploying squads, hiring and supplies. Towns you hold pay you every day.' });
-  return w;
+  ui.paint((ctx) => {
+    rect(ctx, right - w, y, w, 16, C.edge);
+    outline(ctx, right - w, y, w, 16, C.edgeLit, 0.5);
+    rect(ctx, right - w + 1.5, y + 1.5, w - 3, 13, '#05060c');
+    icon(ctx, 'gold', right - w + 3, y + 1, 14);
+    drawLine(ctx, gold.toLocaleString('en'), right - 5, y + 2, { align: 'right', color: '#ffffff' });
+  });
+  ui.tip('purse', right - w, y, w, 16, () => {
+    const { income, upkeep } = app.ask.upkeep();
+    return { title: `${gold.toLocaleString('en')} gold`, lines: app.session.game.map ? [{ text: `At noon: ${signed(income)} from towns, ${signed(-upkeep)} for squads` }] : [{ text: 'Pays for squads on the map, hiring and supplies.' }] };
+  });
 }
+
+export const moveTip = (move) => ({ title: `Marches over: ${MOVES[move][0]}`, text: MOVES[move][1] });
+export const statusTip = (status) => `${STATUSES[status][0]}: ${STATUSES[status][1]}`;

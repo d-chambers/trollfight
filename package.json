@@ -1,12 +1,16 @@
 {
-  "name": "trollfight",
+  "name": "the-raven-empress",
   "version": "0.1.0",
+  "description": "A strategy game for the browser: lead squads across the land against the Raven Empress.",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node tools/serve.js",
     "test": "nice -n 15 node --test --test-concurrency=3 \"test/**/*.test.js\"",
-    "test:browser": "tools/limited.sh node --test \"test/browser/*.browser.mjs\""
+    "test:browser": "tools/limited.sh node --test \"test/browser/*.browser.mjs\"",
+    "play": "node tools/play.mjs",
+    "screen": "node tools/screen.mjs",
+    "test:screen": "node --test test/tools/screen.browser.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.1"
