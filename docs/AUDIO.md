@@ -13,7 +13,7 @@ Owner: Music. Code in `src/audio/`, tools in `tools/audio/`. The interface is se
 | `setIntensity(0..3)` | In `questionnaire`, adds timpani, then trembling strings, then a bass drum as the questions go on. Reset it to 0 afterwards. |
 | `MUSIC_IDS`, `SFX_IDS` | Every accepted id, aliases included. |
 
-- `map1`, `map2` and `camp` pick up where they left off when they return after another track.
+- Tracks with `resume: true` (`map1`, `map2`, `camp`) pick up where they left off when they return after another track.
 - `card` and `liberation` play once, pausing the current track, which then returns by itself. Calling `playMusic` for the interrupted track meanwhile does nothing.
 - Everything else loops. The opening plays once and is not repeated.
 - `playMusic('silence')` fades out.
@@ -35,8 +35,6 @@ Owner: Music. Code in `src/audio/`, tools in `tools/audio/`. The interface is se
 | `defeat` | `stage_lost` | Stage lost: a slow procession | intro + 73 s |
 | `ending` | | Ending card | intro + 102 s |
 
-Ids of the old score are aliases too, so unfinished screens keep playing something: `briefing resolve dialogue hearth` (camp), `dread grief` (questionnaire), `revelation` (card), `side1 side2` (map1), `map3 side2_broken side3` (map2), `finale king` (battle_boss), `ending_hearth ending_crown ending_ashes` (ending). Remove each one when nothing asks for it.
-
 ## Effects
 
 - Interface: `ui_move`, `ui_confirm`, `ui_cancel`, `ui_error`, `save`, `coin`, `item_found`
@@ -47,8 +45,6 @@ Ids of the old score are aliases too, so unfinished screens keep playing somethi
 - Results: `level_up`, `class_change` (`promotion`), `death` (one unit), `squad_beaten`, `knockback` (`pushback`)
 - Dialogue: `text_low`, `text_mid`, `text_high`, a pen on paper, one call per letter or two; repeats faster than 45 ms are ignored
 
-Old ids still accepted: `melee_light melee_heavy`, `hit_<element>`, `blip_<voice>`.
-
 At most 14 effects sound at once and 3 of the same kind. Extra ones replace the least important. Effects have their own bus and can never silence or thin out music.
 
 ## The score
@@ -56,6 +52,15 @@ At most 14 effects sound at once and 3 of the same kind. Extra ones replace the 
 One motif ties it together: a held note, a drop of a fifth and a step back up (`A4:3 D4:1 F4:2`). It opens the title in minor, both marches, the freed town and the class change, and returns in major at the end of the title and in `ending`.
 
 Tracks are data in `src/audio/tracks.js`: named sections, each with key, metre, tempo, chords and parts, and a `form` that orders them. The notation is described at the top of `src/audio/theory.js`. Bars that do not add up throw an error. Notes land up to 9 ms late and vary by 5% in loudness, the same way every time.
+
+## Adding a tune
+
+1. In `src/audio/tracks.js`, copy the track that is most like the new one, change its name and its notes, and add it to `TRACKS`. A looping piece needs three different sections and 60 to 120 seconds. A map tune also needs `resume: true`, so that it goes on after a battle, and every part of it inside `day(…)` or `night(…)`, with another melody instrument and no snare, crash, trumpets or trombones at night.
+2. Run `tools/limited.sh node tools/audio/check.mjs --write-levels`, which measures its loudness and writes `src/audio/levels.js`.
+3. Name it in `music` of a map or scene. Add it to the table above.
+4. Run `node --test test/audio/*.test.js test/content/*.test.js`: they name each wrong bar, note out of key and unknown id. Then listen to it in the jukebox.
+
+A new effect is an entry in `SFX` in `src/audio/sfx.js`, followed by step 2.
 
 ## The orchestra
 

@@ -7,7 +7,7 @@ import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { drawLine } from '../ui/text.js';
 import { C } from '../ui/theme.js';
-import { plural } from '../ui/words.js';
+import { plural, visitText } from '../ui/words.js';
 import { armyScene } from './army.js';
 import { cardsScene } from './cards.js';
 import { openMenu } from './dialogs.js';
@@ -77,7 +77,7 @@ export function chartScene(app) {
       if (def) {
         const isWon = game.mapsWon.includes(mapId);
         const box = ui.window(...cornerFor(mapId, game.mapsOpen), BOX.w, BOX.h, { title: def.name });
-        ui.block(isWon ? 'This land is free. Go back to hire, trade and rest. Staying past a noon costs reputation.' : def.briefing, box.x + 2, box.y + 4, box.w - 4, { lines: 5 });
+        ui.block(isWon ? `${visitText(def)} Staying past a noon costs reputation.` : def.briefing, box.x + 2, box.y + 4, box.w - 4, { lines: 5 });
         ui.button({ id: 'start', x: box.x + 64, y: box.y + box.h - 21, w: 142, h: 20, label: isWon ? 'Go back there' : 'March', style: 'primary', onClick: () => start(mapId) });
       } else ui.paint((ctx) => stone(ctx, 200, 296, 240, 26, `${game.leaderName}'s camp: ${plural(Object.keys(game.units).length, 'unit')}`));
       const done = game.flags.part_one_done || game.mapsWon.includes(content.rules.firstMap);

@@ -35,7 +35,7 @@ export function storyScene(app) {
     if (view.sceneId !== sceneId) {
       sceneId = view.sceneId;
       cast = [];
-      if (view.music) playMusic(view.music === 'briefing' ? 'camp' : view.music);
+      if (view.music) playMusic(view.music);
     }
     const { speaker, text, mood } = view.line;
     const { nodeId, line } = session.game.dialogue;
@@ -71,14 +71,14 @@ export function storyScene(app) {
     exit: () => flow.autosave(),
     update: (dt) => speech.update(dt),
     under(ctx) {
-      const background = ask.dialogue()?.background?.replace(/^bg_/, '');
-      if (background) blit(ctx, getBackground(background === 'opening' ? 'title_empty' : background), 0, 0);
+      const background = ask.dialogue()?.background;
+      if (background) blit(ctx, getBackground(background), 0, 0);
       else dim(ctx, 0.3);
       const seen = cast.filter(({ speaker }) => unitOf(speaker));
       seen.forEach(({ speaker, mood }) => {
         const speaking = ask.dialogue()?.line.speaker === speaker;
         const x = seen.length === 1 ? 256 : speaker === 'leader' ? 96 : 416;
-        portrait(ctx, portraitId(unitOf(speaker)), x, 84, { size: 128, side: speaker === 'leader' || speaker === 'aldous_fenn' ? 'player' : 'enemy', mood, alpha: speaking ? 1 : 0.6 });
+        portrait(ctx, portraitId(unitOf(speaker)), x, 84, { size: 128, side: ask.sideOf(speaker), mood, alpha: speaking ? 1 : 0.6 });
       });
     },
     late(event) {

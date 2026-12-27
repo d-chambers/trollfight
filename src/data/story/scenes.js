@@ -11,7 +11,7 @@ const list = [
     [null, 'A courier never reads the letters. Last week you read one. It said that everything had been paid back seven years ago.'],
     [null, 'Now you are in a boat, at night, with a few friends. The old woman at the oars has a pack of cards.'],
     [null, '"Six questions," she says. "It passes the time, and it tells me what I am rowing."'],
-  ], { background: 'bg_opening', music: 'questionnaire' }),
+  ], { background: 'title_empty', music: 'questionnaire' }),
   talk('departure', [
     [null, 'She turns over the last card, looks at it, and rows a little faster.'],
     [null, '"Well, {leader}," she says. "That is Landfall. Mind the step."'],
@@ -22,7 +22,7 @@ const list = [
     [null, '"To the courier who reads. I keep the toll at Greywatch, and the ledger with it. I have sworn to hold both until somebody takes them by force."'],
     [null, '"I would be obliged if you could manage it this week. Osmer. P.S. The road is good. Try the salt at Saltern."'],
     ['leader', 'Then we had better not keep him waiting. Choose the squad, choose the way, and off we go.'],
-  ], { music: 'briefing' }),
+  ], { music: 'camp' }),
   talk('saltern', [
     [null, 'The salt boilers put down their rakes. Somebody finds a flag, and somebody else finds the right way up.'],
     [null, '"A town you free pays you at noon, and you pay your squads at noon. It is best if the first is more."'],
@@ -59,12 +59,12 @@ const list = [
   talk('part_end', [
     [null, 'Greywatch is open, and the ledger is in good hands. The next town is over the hill, and the Empress has begun to count her ravens.'],
     [null, 'This is the end of the first part of The Raven Empress. You can go back to Greywatch, put your army in order, and keep this game for the next part.'],
-  ], { background: 'bg_camp', music: 'camp' }),
+  ], { background: 'camp', music: 'camp' }),
 
   talk('trial_start', [
     [null, 'The river Lenn has three fords. Marshal Ysolt Marr has an army, and sends it over all of them.'],
     [null, 'She has only so many squads. Hold your camp, take the towns, look after your wounded, and go and see her when you are ready.'],
-  ], { music: 'briefing' }),
+  ], { music: 'camp' }),
   talk('marr_meets', [
     ['ysolt_marr', 'I have read your letter, courier. I believe every word of it.'],
     ['ysolt_marr', 'But I have soldiers to feed, and she is the one who pays. Show me that you can do better.'],

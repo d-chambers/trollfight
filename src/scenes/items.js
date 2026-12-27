@@ -1,5 +1,5 @@
 // The baggage: a thing on the left, whoever or whatever it can be used on at the right.
-import { icon, rect } from '../ui/paint.js';
+import { itemIcon, rect } from '../ui/paint.js';
 import { purse, unitRow } from '../ui/parts.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
@@ -70,7 +70,7 @@ export function itemsScene(app, start = {}) {
             id: `item:${item.id}`, x, y, w, h: 21, label: item.name, sfx: SFX.tab, onClick() { itemId = item.id; news = ''; },
             draw(ctx, { hover, focus }) {
               rect(ctx, x, y, w, 21, item.id === itemId ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
-              icon(ctx, item.id, x + 4, y + 2, 16);
+              itemIcon(ctx, item, x + 4, y + 2);
               drawLine(ctx, item.name, x + 26, y + 4, { w: w - 106 });
               drawLine(ctx, item.type === 'equipment' ? 'to wear' : '', x + w - 34, y + 6, { font: 'small', align: 'right', color: C.info });
               drawLine(ctx, `x${item.count}`, x + w - 6, y + 4, { align: 'right', color: C.gold });

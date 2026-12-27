@@ -1,6 +1,6 @@
 // Units as pictures: which drawing shows whom, small figures for lists, and drawing ahead of need.
-import { getAnim, getPortrait, getSprite, lookOf } from '../art/index.js';
-import { DETAIL, drawFrame, snap } from '../core/draw.js';
+import { getAnim, getPortrait, getSprite, headOf, lookOf } from '../art/index.js';
+import { DETAIL, drawFrame } from '../core/draw.js';
 import { faded, icon, outline, rect } from './paint.js';
 import { C } from './theme.js';
 
@@ -8,27 +8,23 @@ import { C } from './theme.js';
 export const lookId = (unit, form = unit.class) => lookOf({ character: unit.character, class: form, female: unit.sex === 'f' });
 export const portraitId = lookId;
 
-const smalls = new Map();
-/** A figure shrunk to `height` logical pixels, drawn once. */
-function small(id, side, height) {
-  const key = `${id}|${side}|${height}`;
-  if (smalls.has(key)) return smalls.get(key);
-  const frame = getSprite(id, { side, facing: 'front', anim: 'idle', frame: 0 });
-  const scale = Math.min(1, height / frame.ay, (height * 1.25) / frame.w);
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(frame.w * scale * DETAIL);
-  canvas.height = Math.ceil(frame.h * scale * DETAIL);
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(frame.image, frame.sx, frame.sy, frame.sw, frame.sh, 0, 0, canvas.width, canvas.height);
-  const made = { image: canvas, sx: 0, sy: 0, sw: canvas.width, sh: canvas.height, w: canvas.width / DETAIL, h: canvas.height / DETAIL, ax: frame.ax * scale, ay: frame.ay * scale };
-  smalls.set(key, made);
-  return made;
+const heads = new Map();
+/** Head and shoulders of a figure, cut out of its picture at full size, so that no detail is lost. Drawn from the middle of its lower edge. */
+function headCut(id, side, w, h) {
+  const key = `${id}|${side}|${w}|${h}`;
+  if (!heads.has(key)) {
+    const frame = getSprite(id, { side, facing: 'front', anim: 'idle', frame: 0 });
+    const head = headOf(id);
+    // The head lies a little above the middle; a hat may lose its tip.
+    const [sx, sy] = [frame.ax + head.x - w / 2, frame.ay + head.y - h * 0.45].map((v) => Math.round(v * DETAIL));
+    heads.set(key, { image: frame.image, sx, sy, sw: w * DETAIL, sh: h * DETAIL, w, h, ax: w / 2, ay: h });
+  }
+  return heads.get(key);
 }
 
-/** A small figure with its feet at (x, y). The fallen are pale, under a skull. */
-export function mini(ctx, id, x, y, { side = 'player', height = 24, dead = false, flip = false } = {}) {
-  drawFrame(ctx, small(id, side, height), snap(x), snap(y), { alpha: dead ? 0.35 : 1, flip });
+/** Head and shoulders in a small cell, standing on its lower edge at (x, y). The fallen are pale, under a skull. */
+export function mini(ctx, id, x, y, { side = 'player', width = 26, height = 24, dead = false } = {}) {
+  drawFrame(ctx, headCut(id, side, width, height), x, y, { alpha: dead ? 0.35 : 1 });
   if (dead) icon(ctx, 'dead', x - 6, y - height / 2 - 6, 12);
 }
 

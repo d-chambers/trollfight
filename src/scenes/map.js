@@ -19,6 +19,7 @@ import { createMapView, drawDial, drawMarker, drawRoute } from './mapview.js';
 
 const EDGE = 3;
 const NEAR_SITE = 1.6; // tiles within which a click beside a town means the town
+const NEAR_BASE = 7; // tiles at which an enemy on its way to our base is called out
 const PAN = 420; // pixels a second
 const LINE_LIFE = 9;
 const MAX_STEPS = 24; // a frame never runs more of the rules than this
@@ -32,6 +33,7 @@ export function mapScene(app) {
   /** What is open: { squad }, { foe }, { site } or { list: true }; and whether the squad's window makes room for choosing. */
   let sel = null;
   let ordering = false;
+  let clicked = null; // the marker clicked last
   let tactics = false;
   let pace = false;
   let drag = null;
@@ -39,6 +41,7 @@ export function mapScene(app) {
   let route = { key: '', found: null };
   const painted = new Set(); // battle grounds asked for
   let seen = new Set(); // enemies in sight, to call out new ones
+  const threats = new Set(); // enemies called out for coming near our base
   let shown = new Map(); // where each marker is drawn, gliding between steps
 
   const game = () => session.game;
@@ -60,7 +63,9 @@ export function mapScene(app) {
     sel = next;
     if (!next.squad) return;
     playSfx(SFX.select);
-    if (own()) view.glide(shift(own()));
+    if (!own()) return;
+    const { x, y } = view.project(own());
+    if (x < 40 || x > 490 || y < 80 || y > 310) view.glide(shift(own())); // else it stays under the mouse, for the next one of a pile
   }
   /** The view is centred a little higher, so that the squad stands below its window. */
   const shift = ({ x, y }) => ({ x, y: y - (view.isFar ? 0 : 1.5) });
@@ -97,10 +102,19 @@ export function mapScene(app) {
     else clear();
   }
 
+  /** Clicked again, a pile of squads hands over the next one. */
+  function nextOf(id) {
+    const { on, pile } = markers().find((one) => one.on.id === id) ?? {};
+    const mine = pile?.filter(({ side }) => (side === 'player') === (on.side === 'player')).map((one) => one.id) ?? [id];
+    const at = mine.indexOf(sel?.squad ?? sel?.foe);
+    const again = id === clicked || id === mine[at];
+    clicked = id;
+    return at >= 0 && again ? mine[(at + 1) % mine.length] : id;
+  }
   function clickSquad(id) {
-    if (game().squads[id]) select({ squad: id });
+    if (game().squads[id]) select({ squad: nextOf(id) });
     else if (commanding()) pursue(id);
-    else select({ foe: id });
+    else select({ foe: nextOf(id) });
   }
   function clickSite(site) {
     if (commanding()) march({ x: site.x, y: site.y });
@@ -120,7 +134,7 @@ export function mapScene(app) {
     clock.speed = speed;
     app.settings.mapSpeed = speed;
     app.storage.saveSettings(app.settings);
-    if (clock.paused || flow.hold) go();
+    go();
   };
   const leave = () => {
     flow.order({ type: 'leaveMap' });
@@ -161,7 +175,8 @@ export function mapScene(app) {
     seen = new Set(now.map(({ id }) => id));
     setIntensity(now.length === 0 ? 1 : now.length < 3 ? 2 : 3);
     setNight(ask.clock().night);
-    const first = fresh.find(({ side }) => side === 'enemy');
+    guardBase(now);
+    const first = fresh.find(({ id, side }) => side === 'enemy' && !threats.has(id));
     if (first) flow.say(`Enemy in sight: ${ask.squadData(first.id).name}`, 'bad', { at: { x: first.x, y: first.y }, hold: true });
     for (const [id] of shown) if (!game().map.deployed[id]) shown.delete(id);
     // The battle grounds our squads stand on are painted ahead, so that a battle opens without a wait.
@@ -171,6 +186,20 @@ export function mapScene(app) {
       if (painted.has(key)) continue;
       painted.add(key);
       prepare({ fields: [key.split(':')] });
+    }
+  }
+
+  /** Says once for each approach that an enemy in sight comes near our base: losing it ends the stage. */
+  function guardBase(inSight) {
+    const base = ask.sites().find(({ type, now }) => type === 'base' && now.owner === 'player');
+    if (!base) return;
+    const far = (point) => Math.hypot(point.x - base.x, point.y - base.y);
+    for (const id of threats) if (!inSight.some((on) => on.id === id && far(on) < NEAR_BASE + 2)) threats.delete(id);
+    for (const on of inSight) {
+      const isComing = on.side === 'enemy' && !on.leaderless && on.path.length > 0 && far(on.path[0]) < far(on);
+      if (!isComing || far(on) > NEAR_BASE || threats.has(on.id)) continue;
+      threats.add(on.id);
+      flow.say(`${ask.squadData(on.id).name} is near our base. If it falls, all is lost`, 'bad', { at: { x: on.x, y: on.y }, hold: true });
     }
   }
 
@@ -193,29 +222,36 @@ export function mapScene(app) {
 
   // ---------------------------------------------------------------- what is on the land
 
-  /** Every squad to be drawn, from the back; those on one spot stand side by side. */
+  /** Every squad to be drawn, from the back. Those on one spot stand side by side, ours first, with room for the flag of the others. */
   function markers() {
     const all = [...ask.ours(), ...ask.others()];
-    const spots = new Map();
+    const piles = [];
     for (const on of all) {
-      const key = `${Math.round(on.x * 2)}:${Math.round(on.y * 2)}`;
-      if (!spots.has(key)) spots.set(key, []);
-      spots.get(key).push(on);
+      const p = view.project(on);
+      const pile = piles.find(({ at }) => Math.abs(at.x - p.x) < 20 && Math.abs(at.y - p.y) < 12);
+      if (pile) pile.members.push(on);
+      else piles.push({ at: p, members: [on] });
     }
     const out = [];
-    for (const group of spots.values()) {
-      group.forEach((on, i) => {
-        const p = view.project(on);
-        const x = p.x + (i - (group.length - 1) / 2) * 20;
+    for (const { members, at } of piles) {
+      const ours = members.filter(({ side }) => side === 'player').length;
+      const isMixed = ours > 0 && ours < members.length;
+      const step = Math.min(20, 90 / members.length);
+      const wide = (members.length - 1) * step + (isMixed ? 16 : 0);
+      members.forEach((on, i) => {
+        const p = members.length > 1 ? at : view.project(on);
+        const x = p.x - wide / 2 + i * step + (isMixed && i >= ours ? 16 : 0);
         if (x < -30 || x > 670 || p.y < -10 || p.y > 410) return;
         const last = shown.get(on.id);
-        const step = last && Math.abs(on.y - last.y) + Math.abs(on.x - last.x) > 0.001 ? on.y - last.y : null;
-        const heading = step === null ? last?.heading : step < -0.002 ? 'up' : 'down';
-        if (!last || step !== null) shown.set(on.id, { x: on.x, y: on.y, heading });
-        out.push({ on, x, y: p.y, moving: on.path.length ? heading ?? 'down' : null });
+        const moved = last && Math.abs(on.y - last.y) + Math.abs(on.x - last.x) > 0.001 ? on.y - last.y : null;
+        const heading = moved === null ? last?.heading : moved < -0.002 ? 'up' : 'down';
+        if (!last || moved !== null) shown.set(on.id, { x: on.x, y: on.y, heading });
+        const isLast = i === ours - 1 || i === members.length - 1;
+        out.push({ on, x, y: p.y, moving: on.path.length ? heading ?? 'down' : null, pile: members, count: isLast ? (i < ours ? ours : members.length - ours) : 1 });
       });
     }
-    return out.sort((a, b) => a.y - b.y);
+    const isOther = ({ on }) => Number(on.side !== 'player'); // on top, so that their red flags are never hidden
+    return out.sort((a, b) => isOther(a) - isOther(b) || a.y - b.y);
   }
   function health(squadId) {
     let now = 0;
@@ -263,21 +299,26 @@ export function mapScene(app) {
       }
     });
     // Places.
-    const far = view.isFar;
+    const far = view.camera.zoom < 1; // names would run into each other
     for (const site of ask.sites()) {
       const p = view.project(site);
       if (p.x < -40 || p.x > 680 || p.y < -10 || p.y > 390) continue;
       const w = (site.type === 'base' ? 54 : 44) * Math.max(0.6, p.scale / 1.6);
       const h = w * 0.75;
       const drop = list.some(({ on }) => on.siteId === site.id) ? 11 : 5; // clear of a squad's health
+      const font = far ? 'small' : 'body';
+      const name = (ctx, { hover, focus }) => outlined(ctx, site.name, p.x, p.y + drop, { font, align: 'center', color: hover || focus ? C.gold : site.now.owner === 'player' ? '#cfe2ff' : '#ffd6c8' });
       ui.hot({
         id: `site:${site.id}`, x: p.x - w / 2, y: p.y - h, w, h: h + 6, label: site.name, ground: true, focusable: true, sfx: null, onClick: () => clickSite(site), onRight: () => rightSite(site),
-        draw(ctx, { hover, focus }) {
-          if (!far || hover || focus || site.type === 'base') outlined(ctx, site.name, p.x, p.y + drop, { font: far ? 'small' : 'body', align: 'center', color: hover || focus ? C.gold : site.now.owner === 'player' ? '#cfe2ff' : '#ffd6c8' });
+        draw(ctx, look) {
+          if (!far || look.hover || look.focus || site.type === 'base') name(ctx, look);
         },
       });
+      if (far && site.type !== 'base') continue;
+      const wide = textWidth(site.name, font) + 6;
+      ui.hot({ id: `site:${site.id}:name`, x: p.x - wide / 2, y: p.y + 6, w: wide, h: drop + 6, label: site.name, ground: true, focusable: false, sfx: null, onClick: () => clickSite(site), onRight: () => rightSite(site), draw: (ctx, look) => look.hover && name(ctx, look) });
     }
-    for (const { on, x, y, moving } of list) {
+    for (const { on, x, y, moving, count } of list) {
       const isOurs = on.side === 'player';
       const leader = ask.leaderOf(on.id);
       const main = isOurs && ask.isMain(on.id);
@@ -300,6 +341,12 @@ export function mapScene(app) {
           }
           if (on.leaderless) icon(ctx, 'skull', x + 4, y - 44, 14);
           else if (boss) icon(ctx, 'boss', x + 4, y - 46, 14);
+          if (count > 1) {
+            rect(ctx, x + 7, y - 12, 14, 12, isOurs ? '#1c3270' : SIDE[on.side].deep);
+            outline(ctx, x + 7, y - 12, 14, 12, '#ffffff', 0.5);
+            outlined(ctx, String(count), x + 14, y - 11, { font: 'small', align: 'center' });
+          }
+          if (ask.readyAt(on)) icon(ctx, 'time', x - 17, y - 42, 12);
           if (hover && !far) outlined(ctx, ask.squadData(on.id).name, x, y - 56, { align: 'center', color: isOurs ? '#cfe2ff' : SIDE[on.side].color });
         },
       });
@@ -414,18 +461,23 @@ export function mapScene(app) {
   /** News, newest at the bottom. */
   function buildLines(ui) {
     if (sel?.list || sel?.site || sel?.foe) return;
-    const lines = flow.lines.filter(({ age }) => age < LINE_LIFE).slice(-4);
+    const lines = flow.lines.filter(({ age }) => age < LINE_LIFE).slice(-2);
+    // At the top, or at the bottom while squads stand behind them there.
+    const hides = (box) => markers().filter(({ x, y }) => x + 14 > box.x && x - 18 < box.x + 350 && y + 10 > box.y && y - 40 < box.y + 32).length;
+    const places = [{ x: 5, y: 5 }, { x: 6 + view.overviewSize().w + 8, y: 302 }];
+    const place = lines.length && hides(places[0]) > hides(places[1]) ? places[1] : places[0];
     lines.forEach((line, i) => {
-      const y = 5 + i * 16;
+      const x = place.x;
+      const y = place.y + i * 16;
       const w = Math.min(350, textWidth(line.text, 'body') + 24);
       ui.hot({
-        id: `line:${i}`, x: 5, y, w, h: 15, label: line.text, focusable: Boolean(line.at), passive: !line.at, sfx: SFX.tab, onClick: () => jump(line), tip: line.at ? 'Go there' : undefined,
+        id: `line:${i}`, x, y, w, h: 15, label: line.text, focusable: Boolean(line.at), passive: !line.at, sfx: SFX.tab, onClick: () => jump(line), tip: line.at ? 'Go there' : undefined,
         draw(ctx, { hover, focus }) {
           ctx.save();
           ctx.globalAlpha = Math.min(1, (LINE_LIFE - line.age) * 1.5);
-          rect(ctx, 5, y, w, 15, hover || focus ? 'rgba(44,66,150,0.92)' : 'rgba(12,20,58,0.78)');
-          rect(ctx, 5, y, 2.5, 15, { good: C.good, bad: C.hpLow }[line.kind] ?? C.info);
-          outlined(ctx, line.text, 12, y + 2, { w: w - 12, color: line.kind === 'bad' ? '#ffd0c4' : '#ffffff' });
+          rect(ctx, x, y, w, 15, hover || focus ? 'rgba(44,66,150,0.92)' : 'rgba(12,20,58,0.78)');
+          rect(ctx, x, y, 2.5, 15, { good: C.good, bad: C.hpLow }[line.kind] ?? C.info);
+          outlined(ctx, line.text, x + 7, y + 2, { w: w - 12, color: line.kind === 'bad' ? '#ffd0c4' : '#ffffff' });
           ctx.restore();
         },
       });
@@ -438,16 +490,29 @@ export function mapScene(app) {
   }
 
   function buildHold(ui) {
-    if (!flow.hold || sel || !app.settings.autoPause) return;
+    if (!flow.hold || sel || !app.settings.autoPause || session.activity() !== 'march') return;
     const { text, at, squadId } = flow.hold;
     const on = squadId && game().map.deployed[squadId];
     const p = on || at ? view.project(on ?? at) : { x: 320, y: 150 };
     const x = Math.max(30, Math.min(490, p.x));
-    const y = Math.max(100, Math.min(300, p.y - 40));
     const w = textWidth(text, 'body') + 22;
+    // Above the speaker, or wherever it hides the fewest squads and messages. The tail always points at the speaker.
+    const squads = markers();
+    const cost = (left, top) => squads.filter((one) => one.x + 12 > left && one.x - 12 < left + w && one.y > top && one.y - 34 < top + 26).length * 2 + (top < 40 && left < 200 ? 1 : 0);
+    let best = { cost: Infinity, left: 4, y: 100, below: false };
+    for (const below of [false, true]) {
+      const y = below ? Math.max(20, p.y + 26) : Math.min(300, p.y - 40);
+      if (below ? y > 290 : y < 36) continue;
+      for (const slide of [0.5, 0.85, 0.15]) {
+        const left = Math.max(4, Math.min(510 - w, x - w * slide));
+        const now = cost(left, below ? y + 6 : y - 32);
+        if (now < best.cost) best = { cost: now, left, y, below };
+      }
+    }
+    const { left, y, below } = best;
     ui.hot({
-      id: 'hold', x: Math.max(4, Math.min(510 - w, x - w / 2)), y: y - 32, w, h: 26, label: text, onClick: go, sfx: SFX.tab, tip: 'The clock has stopped. Click here to go on, or give an order.',
-      draw: (ctx) => balloon(ctx, text, x, y, 510),
+      id: 'hold', x: left, y: below ? y + 6 : y - 32, w, h: 26, label: text, onClick: go, sfx: SFX.tab, tip: 'The clock has stopped. Click here to go on, or give an order.',
+      draw: (ctx) => balloon(ctx, text, x, y, { left, below }),
     });
   }
 
@@ -470,7 +535,8 @@ export function mapScene(app) {
     music: ask.mapDef().music,
     toasts: { top: 140, overWindows: true },
     enter() {
-      view.look(home());
+      view.begin(home(), ask.sites());
+      if (game().map.tick === 0) for (const line of flow.lines) line.age = Infinity; // what was said before belongs in the log
       seen = new Set(ask.others().map(({ id }) => id));
       const { lines } = flow;
       if (!lines.length) flow.say(ask.mapDef().name, 'info', { at: home() });

@@ -102,9 +102,10 @@ export function createFlow(app) {
     /** Called by a page that has come to the top: shows what comes next, if anything. */
     next() {
       const { game } = session;
+      const isMap = ['loading', 'map'].includes(app.scenes.names[0]);
+      if (isMap && !game.map) return flow.turnTo(); // the chart asks again
       const cue = flow.cues.shift();
       if (cue) return open(app, cue.make());
-      const isMap = ['loading', 'map'].includes(app.scenes.names[0]);
       if (isMap !== Boolean(game.map)) return flow.turnTo();
       switch (session.activity()) {
         case 'dialogue': return open(app, storyScene(app));

@@ -62,11 +62,16 @@ export const membersOf = (app, squadId) => {
 };
 
 /** Where a cell lies in a panel, turned as the side stands on the field: our front row is on the left, theirs on the right. */
-function cellBox({ x, y, w, lane, side }, row, col, large = false) {
+function cellBox({ x, y, w, lane, side }, row, col, size = 1) {
   const wide = (w - 2) / 2;
   const mirrored = side === 'enemy' || side === 'neutral';
   const isLeft = mirrored ? row === 1 : row === 0;
-  return { x: isLeft ? x : x + wide + 2, y: y + (mirrored ? col : 2 - col - (large ? 1 : 0)) * lane, w: wide, h: lane * (large ? 2 : 1) - 1 };
+  return { x: isLeft ? x : x + wide + 2, y: y + (mirrored ? col : 3 - col - size) * lane, w: wide, h: lane * size - 1 };
+}
+/** The box of a unit. Two large ones in a row have half of it each. */
+function memberBox(at, member, members) {
+  const isPair = member.large && members.some((other) => other !== member && other.large && other.row === member.row);
+  return isPair ? cellBox(at, member.row, member.col * 1.5, 1.5) : cellBox(at, member.row, member.col, member.large ? 2 : 1);
 }
 
 function plate(ctx, box, member, { side, leaderId, selected, sign, look = {}, ghostHp, struck }) {
@@ -79,7 +84,7 @@ function plate(ctx, box, member, { side, leaderId, selected, sign, look = {}, gh
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
-  mini(ctx, member.look, x + (member.large ? 17 : 14), y + h - 4, { side, height: Math.min(h - 6, member.large ? 32 : 23), dead: member.dead || member.away });
+  mini(ctx, member.look, x + (member.large ? 17 : 14), y + h, { side, width: member.large ? 32 : 26, height: h - 1, dead: member.dead || member.away });
   ctx.restore();
   const left = x + (member.large ? 34 : 29);
   const room = x + w - 2 - left;
@@ -122,7 +127,7 @@ export function squadPanel(ui, options) {
     }
   }
   for (const member of members) {
-    const box = cellBox(at, member.row, member.col, member.large);
+    const box = memberBox(at, member, members);
     const draw = (ctx, look = {}) => plate(ctx, box, member, { side, leaderId, selected: selected === member.id, sign: signs?.(member.id), look, ...state?.(member.id) });
     const spec = { id: `${prefix}:${member.id}`, ...box, label: member.name, draw, tip: tip && (() => tip(member.id)) };
     if (edit) {
@@ -147,7 +152,7 @@ export function unitRow(ui, app, unit, x, y, w, h, { right, sign, selected, ...s
     draw(ctx, look) {
       rect(ctx, x, y, w, h - 1, selected ? '#8c5a18' : look.drop === true ? '#2f7a4a' : look.hover && !look.disabled ? C.panelLit : C.panel);
       if (selected) outline(ctx, x, y, w, h - 1, C.edgeLit, 0.5);
-      mini(ctx, app.ask.look(unit), x + 14, y + h - 4, { height: h - 5, dead: unit.dead });
+      mini(ctx, app.ask.look(unit), x + 14, y + h - 1, { height: h - 2, dead: unit.dead });
       drawLine(ctx, unit.name, x + 30, y + 2, { color: look.disabled ? C.faint : C.text, w: w - 34 - tail - (sign ? 12 : 0) });
       drawLine(ctx, `${form.name}  Lv ${unit.level}`, x + 30, y + 2 + lineHeight('body'), { font: 'small', color: C.dim, w: w - 34 - 72 });
       if (right) drawLine(ctx, right, x + w - 5, y + 4, { font: 'small', color: C.gold, align: 'right' });

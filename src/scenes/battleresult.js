@@ -1,10 +1,10 @@
 // After a battle: who did more, what everybody has left and has learnt, and why hearts moved.
 import { playMusic, playSfx } from '../audio/index.js';
 import { figure, lookId, mini } from '../ui/figure.js';
-import { bar, dim, icon, rect } from '../ui/paint.js';
+import { bar, dim, icon, itemIcon, rect } from '../ui/paint.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { drawLine } from '../ui/text.js';
+import { drawLine, textWidth } from '../ui/text.js';
 import { C, hpColor, SIDE } from '../ui/theme.js';
 import { explain, resultText, signed, STATS } from '../ui/words.js';
 
@@ -29,6 +29,16 @@ export function resultScene(app, fight, onDone) {
     };
   });
   const spoils = extras.filter(({ type }) => type === 'spoils');
+  /** Everything a unit has gained, in words. */
+  const gained = (levels) => {
+    const total = {};
+    for (const { gains } of levels) for (const [key, n] of Object.entries(gains)) total[key] = (total[key] ?? 0) + n;
+    return Object.entries(total).filter(([, n]) => n).map(([key, n]) => `${STATS[key][1]} ${signed(n)}`).join('  ');
+  };
+  const hasNews = spoils.length > 0 || rows.some(({ levels, changed, changes }) => levels.length || changed || changes.length);
+  const gainsW = Math.max(100, ...rows.map(({ levels }) => textWidth(gained(levels), 'small') + 8));
+  const { left, right } = result.damage;
+  const why = `${resultText(result)}${result.winner === 'draw' ? '' : ` We gave ${left} damage and took ${right}.`}`;
 
   return createScene(app, {
     name: 'result',
@@ -46,15 +56,14 @@ export function resultScene(app, fight, onDone) {
     back: done,
     view: () => ({ winner: result.winner, reason: result.reason }),
     build(ui) {
-      const rowH = 39;
+      const rowH = rows.length > 4 ? 35 : 39;
       // Without a new level or a change of heart there is nothing to put at the right, and the window is narrower.
-      const w = rows.some(({ levels, changed, changes }) => levels.length || changed || changes.length) || spoils.length ? 408 : 300;
+      const w = Math.max(hasNews ? 308 + gainsW : 330, textWidth(why, 'body') + 30);
       const span = w - 188; // of the bar
-      const h = 108 + rows.length * rowH + (spoils.length ? 18 : 0);
+      const h = 108 + (rows.length + 1) * rowH + (spoils.length ? 18 : 0);
       const y = Math.max(4, Math.round(180 - h / 2));
       const box = ui.window(320 - w / 2, y, w, h, { title, side: won ? 'player' : result.winner === 'draw' ? 'neutral' : 'enemy' });
       // Damage, ours against theirs.
-      const { left, right } = result.damage;
       const mine = left + right ? left / (left + right) : 0.5;
       ui.paint((ctx) => {
         const top = box.y + 5;
@@ -65,20 +74,36 @@ export function resultScene(app, fight, onDone) {
         rect(ctx, box.x + 81 + span * mine, top + 4, span * (1 - mine), 6, SIDE[input.right.side].color);
         rect(ctx, box.x + 80.5 + span / 2, top + 1, 1, 12, '#ffffff');
       });
-      ui.text(resultText(result), box.x, box.y + 21, { w: box.w, align: 'center', color: C.gold });
+      ui.text(why, box.x, box.y + 21, { w: box.w, align: 'center', color: C.gold });
       rows.forEach((row, i) => oneRow(ui, row, box.x, box.y + 38 + i * rowH, box.w, rowH - 1));
-      let low = box.y + 40 + rows.length * rowH;
+      theirs(ui, box.x, box.y + 40 + rows.length * rowH, box.w, rowH - 2);
+      let low = box.y + 42 + (rows.length + 1) * rowH;
       if (spoils.length) {
-        ui.paint((ctx) => spoils.forEach(({ itemId }, i) => icon(ctx, itemId, box.x + 76 + i * 130, low - 1, 16)));
+        ui.paint((ctx) => spoils.forEach(({ itemId }, i) => itemIcon(ctx, content.items[itemId], box.x + 76 + i * 130, low - 1)));
         ui.text('Left behind', box.x + 2, low, { color: C.label });
         spoils.forEach(({ itemId }, i) => ui.text(content.items[itemId].name, box.x + 96 + i * 130, low, { w: 108 }));
         low += 18;
       }
       ui.button({ id: 'continue', x: box.x + box.w - 122, y: y + h - 28, w: 122, h: 20, label: 'Go on', style: 'primary', onClick: done });
-      if (w > 300) ui.text('Point at a change to see why.', box.x + 2, y + h - 24, { font: 'small', color: C.faint, w: 158 });
+      if (hasNews) ui.text('Point at a change to see why.', box.x + 2, y + h - 24, { font: 'small', color: C.faint, w: 158 });
     },
   });
 
+  /** What the enemy has lost: everybody who fought, with what is left of them. */
+  function theirs(ui, x, y, w, h) {
+    const { units, name, side } = input.right;
+    const fallen = units.filter(({ id }) => result.dead.includes(id)).length;
+    ui.paint((ctx) => {
+      rect(ctx, x, y, w, h, SIDE[side].deep);
+      drawLine(ctx, name, x + 6, y + 3, { w: 110 });
+      drawLine(ctx, fallen ? `${fallen} of ${units.length} fallen` : 'Nobody fallen', x + 6, y + 19, { font: 'small', color: fallen ? C.good : C.dim });
+      units.forEach((unit, i) => {
+        const [left, dead] = [x + 122 + i * 37, result.dead.includes(unit.id)];
+        mini(ctx, lookId(unit), left + 16, y + h - 7, { side, width: 32, height: h - 8, dead });
+        if (!content.classes[unit.class].undead) bar(ctx, left, y + h - 6, 33, 4, result.hp[unit.id], unit.stats.hp, hpColor(result.hp[unit.id], unit.stats.hp), { ghost: unit.hp });
+      });
+    });
+  }
   function oneRow(ui, row, x, y, w, h) {
     const { unit, dead, hp, levels, changed, changes, now } = row;
     const cls = content.classes[unit.class];
@@ -86,18 +111,16 @@ export function resultScene(app, fight, onDone) {
     ui.paint((ctx) => {
       rect(ctx, x, y, w, h, dead ? '#3a1c2c' : C.shade);
       if (levels.length && !dead) figure(ctx, lookId(unit), x + 20, y + h - 3, { time: clock, scale: 0.5 });
-      else mini(ctx, lookId(unit), x + 20, y + h - 4, { height: 30, dead });
+      else mini(ctx, lookId(unit), x + 20, y + h, { width: 36, height: h - 1, dead });
       drawLine(ctx, unit.name, x + 42, y + 3, { color: unit.id === input.left.leaderId ? C.gold : C.text, w: 108 });
       drawLine(ctx, dead ? 'Fallen' : cls.undead ? 'Undead' : `${hp}/${max}`, x + 42, y + 20, { font: 'small', color: dead ? C.bad : C.text });
       if (!cls.undead && !dead) bar(ctx, x + 88, y + 22, 60, 5, hp, max, hpColor(hp, max), { ghost: Math.min(unit.hp, max) });
       if (row.exp) drawLine(ctx, `+${row.exp} exp`, x + 156, y + 4, { font: 'small', color: C.info });
-      if (now && !dead) bar(ctx, x + 156, y + 22, w > 300 ? 46 : w - 164, 4, now.exp, 100, C.exp);
+      if (now && !dead) bar(ctx, x + 156, y + 22, hasNews ? 46 : w - 164, 4, now.exp, 100, C.exp);
     });
     if (levels.length) {
-      const total = {};
-      for (const { gains } of levels) for (const [key, n] of Object.entries(gains)) total[key] = (total[key] ?? 0) + n;
       ui.text(`Level ${levels.at(-1).level}`, x + 210, y + 3, { color: C.gold });
-      ui.text(Object.entries(total).filter(([, n]) => n).map(([key, n]) => `${STATS[key][1]} ${signed(n)}`).join('  '), x + 210, y + 20, { font: 'small', color: C.good, w: 100 });
+      ui.text(gained(levels), x + 210, y + 20, { font: 'small', color: C.good, w: gainsW });
     } else if (changed) ui.text(`Now a ${content.classes[changed.to].name}`, x + 210, y + 3, { color: C.gold, w: 100 });
     ['ali', 'cha'].forEach((what, i) => {
       const mine = changes.filter((change) => change.what === what);

@@ -55,12 +55,11 @@ export function speechFrame(ctx, x, y, w, h) {
   outline(ctx, x + 3, y + 3, w - 6, h - 6, 'rgba(226,234,255,0.75)', 0.5);
 }
 
-/** A white balloon with a jagged edge, for something shouted. `x` is its middle and `y` the tip that points down. It ends before `right`. */
-export function balloon(ctx, text, x, y, right = 636) {
+/** A white balloon with a jagged edge, for something shouted. `x` is its middle and `y` the tip that points down, or up when it hangs `below`. `left` is its left edge. */
+export function balloon(ctx, text, x, y, { left, below = false }) {
   const w = textWidth(text, 'body') + 22;
   const h = 24;
-  const left = Math.max(4, Math.min(right - w, x - w / 2));
-  const top = Math.max(4, y - h - 8);
+  const top = y - h - 8;
   const shape = (grow) => {
     ctx.beginPath();
     const n = Math.max(6, Math.round(w / 12));
@@ -83,13 +82,19 @@ export function balloon(ctx, text, x, y, right = 636) {
     for (let i = 2; i >= 1; i--) ctx.lineTo(left - grow + (i % 2 ? 3 : 0), top - grow + ((h + 2 * grow) * i) / 3);
     ctx.closePath();
   };
+  ctx.save();
+  if (below) {
+    ctx.translate(0, y * 2);
+    ctx.scale(1, -1);
+  }
   shape(1);
   ctx.fillStyle = C.ink;
   ctx.fill();
   shape(0);
   ctx.fillStyle = '#fdfcf4';
   ctx.fill();
-  drawLine(ctx, text, left + w / 2, top + 6, { color: '#1a1c34', align: 'center' });
+  ctx.restore();
+  drawLine(ctx, text, left + w / 2, (below ? y + 8 : top) + 6, { color: '#1a1c34', align: 'center' });
 }
 
 /** A sunken area inside a window, for lists and grids. */
@@ -148,6 +153,9 @@ export function icon(ctx, id, x, y, size = 16, alpha = 1, options = {}) {
   const scale = Math.min(size / frame.w, size / frame.h);
   faded(ctx, alpha, () => blit(ctx, frame, snap(x + (size - frame.w * scale) / 2), snap(y + (size - frame.h * scale) / 2), frame.w * scale, frame.h * scale));
 }
+
+/** The icon of an item; one without a drawing shows its kind. @param {import('../core/types.js').ItemDef} item */
+export const itemIcon = (ctx, item, x, y, size = 16, alpha = 1) => icon(ctx, item.id, x, y, size, alpha, { kind: item.kind ?? item.type });
 
 /** One line of text in a dark outline, to be read on any picture. */
 export function outlined(ctx, text, x, y, options = {}) {

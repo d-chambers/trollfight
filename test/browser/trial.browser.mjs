@@ -11,7 +11,28 @@ test('the trial is played through several battles with a card and a hire', { tim
     for (const id of ['squads', 'deploy', 'deploy']) await g.go(id);
     await g.press('Escape');
     const { map: { deployed } } = await g.state();
-    assert.equal(Object.values(deployed).filter(({ side }) => side === 'player').length, 3, 'two more squads are on the map');
+    const ours = Object.values(deployed).filter(({ side }) => side === 'player').map(({ id }) => id);
+    assert.equal(ours.length, 3, 'two more squads are on the map');
+
+    // Clicked again and again at one point, the pile at the base hands over every squad.
+    const first = ours[1];
+    const at = await g.page.evaluate((id) => {
+      const { x, y } = window.__game.view.squads.find((one) => one.id === id);
+      return window.__game.toPage(x, y);
+    }, first);
+    const picked = [];
+    for (let i = 0; i < 4; i++) {
+      await g.page.mouse.click(at.x, at.y);
+      await g.frames(3);
+      picked.push((await g.now()).view.selected.squad);
+    }
+    assert.deepEqual([...picked.slice(0, 3)].sort(), [...ours].sort());
+    assert.equal(picked[3], picked[0]);
+
+    // A speed closes the squad's window and lets time run.
+    await g.go('speed:2');
+    const { view: running } = await g.now();
+    assert.deepEqual([running.selected, running.paused, running.holding], [null, false, false]);
 
     // A right click beside a town is meant for the town.
     await g.go('squad:s17');
@@ -29,8 +50,12 @@ test('the trial is played through several battles with a card and a hire', { tim
     if (!await g.see('hire')) await g.go('squad:s17');
     await g.go('hire');
     await g.go('hire');
-    await g.go('close');
-    assert.equal(Object.keys((await g.state()).units).length, before + 1);
+    const { units, squads } = await g.state();
+    assert.equal(Object.keys(units).length, before + 1);
+    // The squad is full now: the window has closed, and the map says who came.
+    const { scene, view } = await g.now();
+    assert.equal(scene, 'map');
+    assert.ok(view.lines.includes(`${Object.values(units).at(-1).name} joined ${squads.s17.name}`), view.lines.at(-1));
 
     let played = null;
     const seen = await g.until(async ({ scene }, { battles }) => scene === 'defeat' || (played && battles >= 4), {
@@ -59,6 +84,30 @@ test('the trial is played through several battles with a card and a hire', { tim
     });
     assert.ok(seen.battles >= 3, `${seen.battles} battles`);
     assert.ok(played, 'a card was played');
+    assert.deepEqual(g.problems, []);
+  } finally {
+    await g.close();
+  }
+});
+
+test('a base left alone is lost, but not without a warning', { timeout: 60000 }, async () => {
+  const g = await walk({ query: '&seed=7' });
+  try {
+    await g.stop();
+    await g.trial();
+    const [own] = Object.keys((await g.state()).map.deployed);
+    await g.page.evaluate((squadId) => window.__game.issue({ type: 'move', squadId, to: { x: 2.5, y: 32.5 } }), own);
+    await g.go('speed:4');
+    let warned = false;
+    await g.until(async ({ scene, view }) => {
+      if (scene === 'map') {
+        warned ||= view.lines.some((line) => line.includes('near our base'));
+        if (!view.holding && !view.paused) await g.frames(120);
+      }
+      return scene === 'defeat';
+    });
+    assert.equal((await g.state()).map.reason, 'base_lost');
+    assert.ok(warned, 'the enemy was called out on the way');
     assert.deepEqual(g.problems, []);
   } finally {
     await g.close();

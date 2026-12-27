@@ -1,6 +1,6 @@
 // One unit: every number, the classes ahead, and what it wears.
 import { figure, portrait } from '../ui/figure.js';
-import { bar, icon, rect } from '../ui/paint.js';
+import { bar, icon, itemIcon, rect } from '../ui/paint.js';
 import { membersOf, moveTip, rowActions, squadPanel, statTip, unitTip } from '../ui/parts.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
@@ -205,7 +205,7 @@ export function unitScene(app, { unitId: first, tab: firstTab = 'numbers' }) {
     ui.text('Wears', box.x + 4, box.y + 6, { color: C.label });
     ui.text(worn ? worn.name : 'Nothing', box.x + 66, box.y + 6, { color: worn ? C.gold : C.dim, w: 180 });
     if (worn) {
-      ui.icon(worn.id, box.x + 46, box.y + 4);
+      ui.icon(worn.id, box.x + 46, box.y + 4, { kind: worn.kind });
       ui.text(gives(worn), box.x + 66, box.y + 21, { font: 'small', color: C.info, w: 270 });
       ui.button({ id: 'unequip', x: box.x + 264, y: box.y + 2, w: 84, h: 19, label: 'Take off', disabled: why(session.check({ type: 'equip', unitId, itemId: null })), onClick: () => order({ type: 'equip', unitId, itemId: null }) });
     }
@@ -220,7 +220,7 @@ export function unitScene(app, { unitId: first, tab: firstTab = 'numbers' }) {
           id: `equip:${item.id}`, x, y, w, h: 30, label: item.name, tip: { title: item.name, text: item.text }, disabled: why(session.check(command)), onClick: () => order(command),
           draw(ctx, { hover, focus, disabled }) {
             rect(ctx, x, y, w, 30, hover || focus ? C.panelLit : C.panel);
-            icon(ctx, item.id, x + 4, y + 7, 16, disabled ? 0.5 : 1);
+            itemIcon(ctx, item, x + 4, y + 7, 16, disabled ? 0.5 : 1);
             drawLine(ctx, item.name, x + 26, y + 3, { color: disabled ? C.faint : C.text, w: w - 70 });
             drawLine(ctx, gives(item), x + 26, y + 18, { font: 'small', color: C.info, w: w - 34 });
             drawLine(ctx, `x${item.count}`, x + w - 6, y + 3, { align: 'right', color: C.dim });

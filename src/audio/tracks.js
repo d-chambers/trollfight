@@ -2,6 +2,7 @@
 // theory.js, the pieces in docs/AUDIO.md. One motif runs through it, a held note, a drop of a fifth
 // and a step back up (`A4:3 D4:1 F4:2`), in minor for the war and in major for our own land.
 // Layers: `lay: 'day' | 'night'` on map tracks, `i1` to `i3` for intensity.
+// `resume: true`: the track goes on where it stopped when it comes back. `loop: false`: it plays once.
 
 const FOUR = [4, 4];
 const THREE = [2, 2, 2];
@@ -155,6 +156,7 @@ const campWalk = [
   { i: 'basses', pat: 'r:4 r:4', lo: 'E1', v: 0.45, gate: 0.7 },
 ];
 const camp = {
+  resume: true,
   mood: 'Maps on the table, banners outside. Calm and noble.',
   form: ['open', 'A', 'B', 'C', 'A2'],
   loopFrom: 1,
@@ -217,6 +219,7 @@ const nightBed = (lo = 'F3') => night(
   { i: 'basses', pat: 'r:8', lo: 'E1', v: 0.42 }, { i: 'timpani', pat: 'r:8 | -:8', lo: 'E2', v: 0.22 },
 );
 const map1 = {
+  resume: true,
   mood: 'Our banners on the road: horns, then trumpets, a hymn in the middle.',
   form: ['open', 'A', 'A2', 'B', 'call', 'hymn', 'call2', 'A3'],
   loopFrom: 1,
@@ -301,6 +304,7 @@ const gallop = (v = 0.6) => [
 const driveSnare = (v = 0.36, extra) => ({ i: 'snare', d: 'X.xxx.x.X.xxx.x.|X.xxx.x.X.x.xxxx', v, ...extra });
 const driveTimpani = { i: 'timpani', pat: 'r:3 r r:2 f:2', lo: 'E2', v: 0.46 };
 const map2 = {
+  resume: true,
   mood: 'A forced march under a bad sky.',
   form: ['open', 'A', 'A2', 'B', 'C', 'D', 'A3'],
   loopFrom: 1,
@@ -662,10 +666,7 @@ const ending = {
 
 export const TRACKS = { title, questionnaire, camp, map1, map2, battle, battle_boss, card, liberation, victory, defeat, ending };
 
-/** Other names in use. The second group keeps older content playing until it is rewritten. */
+/** Other names in use. */
 export const ALIASES = {
   world: 'camp', army: 'camp', march: 'map1', march_pressing: 'map2', boss: 'battle_boss', card_drawn: 'card', town_freed: 'liberation', stage_won: 'victory', stage_lost: 'defeat',
-  briefing: 'camp', resolve: 'camp', dialogue: 'camp', hearth: 'camp', dread: 'questionnaire', grief: 'questionnaire', revelation: 'card',
-  map3: 'map2', side1: 'map1', side2: 'map1', side2_broken: 'map2', side3: 'map2', finale: 'battle_boss', king: 'battle_boss',
-  ending_hearth: 'ending', ending_crown: 'ending', ending_ashes: 'ending',
 };

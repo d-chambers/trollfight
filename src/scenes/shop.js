@@ -1,6 +1,6 @@
 // Trade over the map: a town's shop or the travelling trader, people for hire, and a temple that brings back the fallen.
 import { figure, mini } from '../ui/figure.js';
-import { dim, icon, rect } from '../ui/paint.js';
+import { dim, itemIcon, rect } from '../ui/paint.js';
 import { purse, rowActions, unitRow } from '../ui/parts.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
@@ -48,7 +48,7 @@ export function shopScene(app, { siteId } = {}) {
             id: `goods:${item.id}`, x, y, w, h: 21, label: item.name, sfx: SFX.tab, onClick() { itemId = item.id; count = 1; },
             draw(ctx, { hover, focus }) {
               rect(ctx, x, y, w, 21, item.id === itemId ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
-              icon(ctx, item.id, x + 4, y + 2, 16);
+              itemIcon(ctx, item, x + 4, y + 2);
               const dear = mode === 'buy' && price(item.id) > game.gold;
               drawLine(ctx, item.name, x + 26, y + 4, { w: 190, color: dear ? C.faint : C.text });
               if (game.items[item.id]) drawLine(ctx, `have ${game.items[item.id]}`, x + w - 90, y + 6, { font: 'small', align: 'right', color: C.dim });
@@ -78,8 +78,18 @@ export function shopScene(app, { siteId } = {}) {
 export function hireScene(app, { squadId }) {
   const { ask, content, session } = app;
   let classId = null;
+  function hire(command) {
+    const { units, squads } = session.game;
+    const before = new Set(Object.keys(units));
+    if (!order(app, command, SFX.coin)) return;
+    const text = `${Object.values(units).find(({ id }) => !before.has(id)).name} joined ${squads[squadId].name}`;
+    if (ask.squad(squadId).slots < 5) return void app.toasts.add(text, 'good');
+    app.flow.say(text, 'good');
+    app.scenes.pop(); // the squad is full
+  }
   return createScene(app, {
     name: 'hire',
+    toasts: { top: 6 },
     under: (ctx) => dim(ctx, 0.35),
     back: () => app.scenes.pop(),
     exit: () => app.flow.autosave(),
@@ -98,7 +108,7 @@ export function hireScene(app, { squadId }) {
             id: `offer:${id}`, x, y, w, h: 33, label: def.name, sfx: SFX.tab, onClick: () => { classId = id; },
             draw(ctx, { hover, focus }) {
               rect(ctx, x, y, w, 33, id === classId ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
-              mini(ctx, id, x + 18, y + 30, { height: 26 });
+              mini(ctx, id, x + 18, y + 33, { width: 32, height: 32 });
               drawLine(ctx, def.name, x + 38, y + 3, { w: w - 42 });
               drawLine(ctx, `Level ${level}`, x + 38, y + 18, { font: 'small', color: C.dim });
               drawLine(ctx, price.toLocaleString('en'), x + w - 6, y + 17, { align: 'right', color: price > session.game.gold ? C.bad : C.gold });
@@ -123,7 +133,7 @@ export function hireScene(app, { squadId }) {
         const size = def.size === 'L' ? 2 : 1;
         ui.block(slots + size <= 5 ? 'Joins this squad at once.' : 'There is no room in this squad.', x, box.y + 128 + used, w, { color: C.dim });
         const command = { type: 'hire', squadId, classId };
-        ui.button({ id: 'hire', x, y: box.y + box.h - 48, w, h: 21, label: `Hire for ${offer.price.toLocaleString('en')}`, style: 'primary', sfx: null, disabled: why(session.check(command)), onClick: () => order(app, command, SFX.coin) });
+        ui.button({ id: 'hire', x, y: box.y + box.h - 48, w, h: 21, label: `Hire for ${offer.price.toLocaleString('en')}`, style: 'primary', sfx: null, disabled: why(session.check(command)), onClick: () => hire(command) });
       }
       purse(ui, app, x + 104, box.y + box.h - 20);
       close(app, ui, box.x + box.w - 98, box.y + box.h - 22);

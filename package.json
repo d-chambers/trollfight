@@ -10,6 +10,7 @@
     "test:browser": "tools/limited.sh node --test \"test/browser/*.browser.mjs\"",
     "play": "node tools/play.mjs",
     "screen": "node tools/screen.mjs",
+    "export:art": "tools/limited.sh node tools/art/export.mjs",
     "test:screen": "node --test test/tools/screen.browser.mjs"
   },
   "devDependencies": {

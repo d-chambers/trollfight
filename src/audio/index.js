@@ -6,8 +6,6 @@ import { SFX, SFX_ALIASES, prepareSfx } from './sfx.js';
 import { ALIASES, TRACKS } from './tracks.js';
 
 const TICK_MS = 60;
-// Coming back to a map after a battle picks its music up where it left off.
-const REMEMBERED = new Set(['map1', 'map2', 'camp']);
 
 const volumes = { master: 0.8, music: 0.7, sfx: 0.8 };
 const layers = new Set(['day']);
@@ -90,7 +88,7 @@ function startMusic(id, fade, resume = false) {
   const had = current !== null;
   retire(fade);
   current = new Player(ctx, id, mixer.music, layers);
-  const from = resume || REMEMBERED.has(id) ? positions.get(id) ?? 0 : 0;
+  const from = resume || TRACKS[id].resume ? positions.get(id) ?? 0 : 0;
   // Slightly late, so the outgoing piece makes room; opening notes keep their attack from silence.
   current.start(ctx.currentTime + 0.06, { from, fade: had || from ? fade : 0 });
   current.schedule(ctx.currentTime + LOOKAHEAD);

@@ -73,9 +73,9 @@ The Simulation Engineer provides `validateContent(content) -> string[]`, listing
 
 ### Maps
 
-Terrain is authored as one string per row, one character per tile, using the `char` of each entry in `content.terrain`. `overlay` has the same size: `.` nothing, `#` road, `=` bridge. A road or bridge replaces the tile's movement cost with that of terrain `road` or `bridge`.
+Terrain is authored as one string per row, one character per tile, using the `char` of each entry in `content.terrain`. `overlay` has the same size: `.` nothing, `#` road. A road replaces the tile's movement cost with that of terrain `road`, or `snow_road` on snow.
 
-Everything that can be stood on is a **site**: `base`, `town`, `temple` or `hidden`. A hidden site is invisible until revealed; its `onReveal` effects run once. Shops and hiring are lists on a site.
+Everything that can be stood on is a **site**: `base`, `town` or `temple`. One with `hidden: true` is invisible until a squad passes over it; its `onFree` effects run once. `look` gives it another picture. The shop is a list on a site.
 
 ### Conditions and effects
 
@@ -238,27 +238,13 @@ session.replay()              // { initial: GameState, commands: [{ at, command 
 
 ## 7. Art interface (`src/art/index.js`)
 
-```js
-initArt() -> Promise<void>                     // builds sheets; call once before anything else
-getSprite(id, { palette, anim, frame, facing, size }) -> Frame
-getAnim(id, anim) -> { frames, fps, loop }     // to choose a frame from elapsed time
-lightAt(hour) -> css colour                    // laid over the map with 'multiply' for dusk and night
-prepare({ fields, maps, backgrounds }) -> Promise   // paints pictures that will soon be wanted in a worker
-getPortrait(id, { palette, mood }) -> Frame
-getIcon(id) -> Frame
-getBackground(id) -> Frame                     // 640x360, battle and dialogue backdrops; the latest 24 are kept
-drawText(ctx, text, x, y, { font, color, align, shadow, maxWidth }) -> void
-measureText(text, { font }) -> { width, height }
-```
+`docs/ART.md` lists every call with its options, sizes and anchors, and says how to add a class, character, beast, item, terrain or stage. The rules that other modules rely on:
 
-The game is laid out in 640x360 logical pixels. The canvas and every picture have `DETAIL` (2, in `src/core/draw.js`) image pixels to each, every way. Shapes, anchors and positions are always in logical pixels, so only code that sets single pixels needs to know.
-
-`Frame` is `{ image, sx, sy, sw, sh, w, h, ax, ay }`. `sw, sh` is its size in the image, `w, h` its size in logical pixels; draw it with `drawFrame` or `blit`, never with a bare `drawImage`. `ax, ay` is the anchor inside the frame (feet for sprites, 0,0 otherwise). `drawFrame(ctx, frame, x, y, { flip, alpha, scale })` in `src/core/draw.js` puts the anchor at x, y.
-
-- Every function is synchronous after `initArt`, cheap enough to call each frame, and safe to call with an unknown id: it returns a visible placeholder and warns once with `console.warn`.
-- Sprite ids are class ids. Default palettes: `hearth` (player), `parade` (enemy), `neutral`. Animations every unit has: `idle`, `walk`, `attack`, `cast`, `hurt`, `dead`. `facing` is `left` or `right`; default `right`. `size` is `battle` (default) or `map`, a token about 24 pixels tall for the 16-pixel tile map, which needs only `idle` and `walk`.
-- Portrait ids are class ids and character ids. Icon ids are item ids, card ids, element ids, site types and UI names listed in `docs/ART.md`. Battle effect sprites are `fx_<element>`, `fx_heal`, `fx_buff`, `fx_status`, `fx_raise`.
-- Backgrounds are the ids used in `src/data/story` plus each terrain's `backdrop`.
+- `initArt()` comes before anything else. After it every call is synchronous and safe with an unknown id: something visible is shown, and `console.warn` says so once. `prepare` paints large pictures ahead of need in a worker.
+- The game is laid out in 640x360 logical pixels. The canvas and every picture have `DETAIL` (2, in `src/core/draw.js`) image pixels to each, every way. Shapes, anchors and positions are always in logical pixels, so only code that sets single pixels needs to know.
+- `Frame` is `{ image, sx, sy, sw, sh, w, h, ax, ay }`. `sw, sh` is its size in the image, `w, h` its size in logical pixels; draw it with `drawFrame` or `blit`, never with a bare `drawImage`. `ax, ay` is the anchor inside the frame (feet for sprites, 0,0 for most others). `drawFrame(ctx, frame, x, y, { flip, alpha, scale })` in `src/core/draw.js` puts the anchor at x, y.
+- A picture has the id of its content: class and character ids for figures and portraits, item and card ids for icons, terrain ids for grounds. `side` is `player`, `enemy` or `neutral`. `test/art/complete.test.js` fails when content has no picture of its own.
+- The art knows nothing about the game. `lookOf(unit)` is the one place that decides which figure and portrait show a unit; for an item, use `itemIcon` in `src/ui/paint.js`.
 - Fonts are `small`, `body` and `title`. Do not use `ctx.fillText`: browser text is anti-aliased and looks wrong when scaled. In `drawText`, `y` is the top of the first line, `\n` breaks lines, and `maxWidth` wraps.
 
 ## 8. Audio interface (`src/audio/index.js`)
@@ -272,7 +258,7 @@ setVolumes({ master, music, sfx }) -> void     // each 0 to 1, omitted ones unch
 setPaused(paused) -> void                      // tab hidden
 ```
 
-Every function is safe before `initAudio`: music asked for early starts once audio does, effects are dropped. Unknown ids warn once and never throw. Audio failure must never stop the game. Ids are listed in `docs/AUDIO.md`; expected music: `title camp map1 map2 map3 finale battle boss victory defeat`, one `ending_<id>` each, and the storyboard moods used in dialogue.
+Every function is safe before `initAudio`: music asked for early starts once audio does, effects are dropped. Unknown ids warn once and never throw. Audio failure must never stop the game. Ids are listed in `docs/AUDIO.md`, which also says how to add a tune.
 
 ## 9. Platform (`src/core`)
 

@@ -15,7 +15,7 @@ import { signed, STATS } from '../ui/words.js';
 
 const FAN = 13;
 const low = ({ name }) => name.replace(/^The /, 'the ');
-const ADVISER = 'witch'; // the old woman at the oars
+const ADVISER = 'old_woman'; // at the oars, with the cards
 
 export function openingScene(app) {
   const { ask, content, flow, session } = app;

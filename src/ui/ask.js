@@ -36,6 +36,8 @@ export function createAsk(app) {
     /** The class a unit is in at this hour. */
     formOf: (unit) => app.content.classes[game().units[unit.id] ? ask.stats(unit.id).form : unit.class],
     look: (unit) => lookId(unit, ask.formOf(unit).id),
+    /** Whose colours a speaker wears: ours once they are in the army. */
+    sideOf: (speaker) => (speaker === 'leader' || Object.values(game().units).some(({ character }) => character === speaker) ? 'player' : app.content.characters[speaker]?.side ?? 'enemy'),
     leaderOf: (squadId) => ask.unit(ask.squadData(squadId).leaderId),
     squadOf: (unitId) => Object.values(game().squads).find((squad) => squad.members.some((m) => m.unitId === unitId)) ?? null,
     reserve() {
@@ -58,6 +60,13 @@ export function createAsk(app) {
     ours: () => Object.values(game().map?.deployed ?? {}).filter(({ side }) => side === 'player'),
     /** Squads of others that can be seen now. */
     others: () => Object.values(game().map?.deployed ?? {}).filter(({ id, side }) => side !== 'player' && ask.sees(id)),
+    /** When a squad has regrouped after a battle and can fight again, as `{hour, minute}`; null when it can now. */
+    readyAt(on) {
+      const { map } = game();
+      if (on.readyTick <= map.tick) return null;
+      const minutes = Math.ceil((ask.mapDef().startHour + on.readyTick / app.content.rules.ticksPerHour) * 60 - 1e-6);
+      return { hour: Math.floor(minutes / 60) % 24, minute: minutes % 60 };
+    },
     isBoss: (on) => Boolean(on.enemyId && ask.mapDef().enemies.find(({ id }) => id === on.enemyId)?.boss),
     isMain: (squadId) => game().squads[squadId]?.leaderId === game().leaderId,
     /** Whether the player knows whom a squad is made of. */

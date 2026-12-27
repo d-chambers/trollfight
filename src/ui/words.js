@@ -42,13 +42,22 @@ export const STATUSES = {
 };
 
 const RESULTS = {
-  wiped_out: 'Nobody is left standing on the other side.', leader_fallen: 'A leader has fallen.', damage: 'More damage done.', boss_stands: 'A commander who still stands is not beaten.',
-  retreat: 'One side left the field.', card: 'A card ended it.', joined: 'The creature comes along.',
+  wiped_out: ['Nobody is left standing on the other side.', 'Nobody of ours is left standing.'], leader_fallen: ['Their leader has fallen.', 'Our leader has fallen.'],
+  damage: ['We did more damage.', 'They did more damage.'], boss_stands: ['A commander who still stands is not beaten.', 'A commander who still stands is not beaten.'],
+  retreat: ['They left the field.', 'We left the field.'], card: ['A card ended it.', 'A card ended it.'], joined: ['The creature comes along.', 'The creature comes along.'],
 };
-/** The same, when nobody won. */
-export const resultText = ({ winner, reason: code }) => (winner === 'draw' ? 'Both sides did the same damage.' : RESULTS[code]);
+/** Why a battle ended as it did, from our side. */
+export const resultText = ({ winner, reason: code }) => (winner === 'draw' ? 'Both sides did the same damage.' : RESULTS[code][winner === 'left' ? 0 : 1]);
 
 export const SITES = { base: 'Base', town: 'Town', temple: 'Temple' };
+
+/** What a land that is won is still good for. @param {any} def the stage */
+export function visitText(def) {
+  const hires = !def.noHire;
+  const shops = def.sites.some(({ shop }) => shop?.length);
+  if (!hires && !shops) return 'This land is free. Nobody is for hire and nothing for sale, but your squads can rest.';
+  return `This land is free. Go back to ${hires && shops ? 'hire, trade and rest' : hires ? 'hire and rest' : 'trade and rest'}.`;
+}
 
 /** How the ground feels, by its number from 0 to 7. */
 export const paceWord = (n) => ['closed', 'very slow', 'slow', 'slow', 'fair', 'good', 'quick', 'very quick'][Math.max(0, Math.min(7, Math.round(n)))];

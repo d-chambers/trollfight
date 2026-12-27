@@ -125,6 +125,7 @@ export function validateContent(content) {
   }
   for (const def of Object.values(content.characters)) {
     words(`characters.${def.id}`, def.name, def.title);
+    if (def.side !== undefined && !['player', 'enemy', 'neutral'].includes(def.side)) say(`characters.${def.id}`, `unknown side '${def.side}'`);
     if (def.class) { need(`characters.${def.id}`, 'classes', def.class); for (const stat of STATS) number(`characters.${def.id}.${stat}`, def.stats[stat], 0); }
   }
   for (const def of Object.values(content.leaders)) {
@@ -161,7 +162,7 @@ export function validateContent(content) {
 
   function checkMap(map) {
     const at = `maps.${map.id}`;
-    words(at, map.name, map.briefing, map.theme, map.music);
+    words(at, map.name, map.briefing, map.music);
     for (const layer of ['terrain', 'overlay']) {
       if (map[layer].length !== map.height || map[layer].some((row) => row.length !== map.width)) return say(at, `${layer} has the wrong size`);
     }
@@ -178,6 +179,7 @@ export function validateContent(content) {
       words(where, site.name, site.text);
       if (!isInside(site)) { say(where, 'is off the map'); continue; }
       if (site.type !== 'temple') for (const key of ['population', 'morale', 'favour']) number(`${where}.${key}`, site[key], 0, key === 'population' ? 50000 : 100);
+      if (site.look !== undefined && !ID.test(site.look)) say(where, 'look is not an id');
       for (const id of site.shop ?? []) need(where, 'items', id);
       effects(where, site.onFree);
       // Everybody on foot must be able to go everywhere.

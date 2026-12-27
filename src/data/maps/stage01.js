@@ -57,7 +57,6 @@ export const stage01 = {
     '..................................',
     '..................................',
   ],
-  theme: 'meadow',
   music: 'march',
   startHour: 8,
   deadline: 3,

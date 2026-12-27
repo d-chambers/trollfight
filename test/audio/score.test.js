@@ -6,6 +6,7 @@ import { SFX, SFX_ALIASES } from '../../src/audio/sfx.js';
 import { SFX_LEVELS, TRACK_LEVELS } from '../../src/audio/levels.js';
 import { flatten, noteToMidi, voice, parseChord } from '../../src/audio/theory.js';
 import { ALIASES, TRACKS } from '../../src/audio/tracks.js';
+import { content } from '../../src/data/index.js';
 import * as audio from '../../src/audio/index.js';
 
 const MUSIC = ['title', 'questionnaire', 'camp', 'map1', 'map2', 'battle', 'battle_boss', 'card', 'liberation', 'victory', 'defeat', 'ending',
@@ -14,6 +15,8 @@ const EFFECTS = ['ui_move', 'ui_confirm', 'ui_cancel', 'ui_error', 'save', 'squa
   'card_draw', 'card_play', 'sword', 'blunt', 'arrow', 'claw', 'bite', 'guard', 'miss', 'critical', 'physical', 'fire', 'ice', 'lightning', 'dark', 'holy', 'heal', 'stun', 'charm', 'buff', 'debuff',
   'level_up', 'class_change', 'promotion', 'death', 'squad_beaten', 'knockback', 'text_low', 'text_mid', 'text_high'];
 const ONCE = ['card', 'liberation'];
+/** The tracks that maps ask for, and the second march, which waits for its map. */
+const MARCHES = [...new Set(['map2', ...Object.values(content.maps).map(({ music }) => ALIASES[music] ?? music)])];
 
 test('every expected id exists and has a measured level', () => {
   for (const id of MUSIC) assert.ok(audio.MUSIC_IDS.includes(id), id);
@@ -41,8 +44,9 @@ for (const [id, track] of Object.entries(TRACKS)) {
   });
 }
 
-test('every map track changes players after dark', () => {
-  for (const id of ['map1', 'map2']) {
+test('every map track changes players after dark, and goes on after a battle', () => {
+  for (const id of MARCHES) {
+    assert.equal(TRACKS[id].resume, true, `${id} needs resume: true`);
     const { events } = flatten(TRACKS[id], id);
     const heard = (lay) => events.filter((e) => e.role === 'melody' && e.lay === lay);
     assert.ok(heard('day').length > 20 && heard('night').length > 20, id);
@@ -51,7 +55,7 @@ test('every map track changes players after dark', () => {
 });
 
 test('no drums march at night', () => {
-  for (const id of ['map1', 'map2']) {
+  for (const id of MARCHES) {
     const { events } = flatten(TRACKS[id], id);
     assert.ok(events.every((e) => e.lay === 'day' || e.lay === 'night'), id);
     assert.ok(!events.some((e) => e.lay === 'night' && ['snare', 'crash', 'trumpets', 'trombones'].includes(e.i)), id);

@@ -24,12 +24,12 @@ const THEIRS = { x: 6, y: 236, w: 216, h: 118 };
 export function battleScene(app, fight) {
   const { ask, content, flow, session } = app;
   const { input } = fight;
-  const field = createField(app, input, fight.fighters);
   const boss = input.right.boss;
   let ground = null;
   let wait = 0;
   let paused = false;
   let menu = null; // 'cards' or 'tactics'
+  let last = { round: 1, rounds: input.rounds ?? 1, order: [] };
   let shown = false; // the result has been opened
   let finished = false; // and read
   const hidden = !app.settings.showBattles;
@@ -39,11 +39,12 @@ export function battleScene(app, fight) {
 
   const { hour } = session.game.map ? ask.clock() : { hour: 12 };
   const wanted = [input.terrain, timeOf(hour)];
+  const field = createField(app, input, fight.fighters, wanted[1]);
 
   /** Hands what the rules have reported to the picture. */
   function feed() {
     flow.pump();
-    if (fight.events.length) field.add(fight.events.splice(0), battle()?.fighters);
+    if (fight.events.length) field.add(fight.events.splice(0), battle()?.fighters, { ...(battle() ?? fight.ended.result).damage });
   }
   function finish() {
     if (shown) return;
@@ -109,22 +110,22 @@ export function battleScene(app, fight) {
     });
   }
   function topLine(ui) {
-    const state = battle();
-    if (!state) return;
+    const { round, rounds, order: turns } = battle() ?? last;
+    last = { round, rounds, order: [] }; // for the final blow, when the rules are through
     ui.paint((ctx) => {
       rect(ctx, 6, 6, 226, 40, 'rgba(12,20,58,0.8)');
       outline(ctx, 6, 6, 226, 40, 'rgba(238,242,255,0.7)', 0.5);
-      drawLine(ctx, `Round ${Math.max(1, state.round)} of ${state.rounds}`, 12, 9, { color: C.gold });
+      drawLine(ctx, `Round ${Math.max(1, round)} of ${rounds}`, 12, 9, { color: C.gold });
       drawLine(ctx, 'Damage', 104, 11, { font: 'small', color: C.dim });
-      drawLine(ctx, String(state.damage.left), 176, 9, { color: SIDE.player.color, align: 'right' });
+      drawLine(ctx, String(field.tally.left), 176, 9, { color: SIDE.player.color, align: 'right' });
       drawLine(ctx, ':', 186, 9, { color: C.dim, align: 'center' });
-      drawLine(ctx, String(state.damage.right), 222, 9, { color: SIDE[input.right.side].color, align: 'right' });
-      if (state.order.length) drawLine(ctx, 'Next', 12, 29, { font: 'small', color: C.dim });
-      state.order.filter((id) => field.units[id] && !field.units[id].dead && !field.units[id].away).slice(0, 8).forEach((id, i) => {
+      drawLine(ctx, String(field.tally.right), 222, 9, { color: SIDE[input.right.side].color, align: 'right' });
+      if (turns.length) drawLine(ctx, 'Next', 12, 29, { font: 'small', color: C.dim });
+      turns.filter((id) => field.units[id] && !field.units[id].dead && !field.units[id].away).slice(0, 8).forEach((id, i) => {
         const unit = field.units[id];
         rect(ctx, 40 + i * 23, 23, 22, 21, SIDE[unit.palette].panel);
         rect(ctx, 40 + i * 23, 43, 22, 1, SIDE[unit.palette].color);
-        mini(ctx, unit.look, 51 + i * 23, 42, { side: unit.palette, height: 19 });
+        mini(ctx, unit.look, 51 + i * 23, 43, { side: unit.palette, width: 22, height: 20 });
       });
     });
     ui.tip('tally', 100, 6, 132, 16, 'Damage dealt by each side, ours first. Whoever has dealt more when the rounds are over wins. Cards do not count.');
@@ -218,7 +219,10 @@ export function battleScene(app, fight) {
     music: boss ? 'battle_boss' : 'battle',
     toasts: { top: 50 },
     enter() {
-      if (fight.resumed) flow.follow(fight);
+      if (fight.resumed) {
+        flow.follow(fight);
+        field.jump(fight.fighters, { ...battle().damage });
+      }
       if (skipping) return;
       playSfx(SFX.battle);
       prepare({ fields: [wanted] }).then(() => { ground = getField(...wanted); });
@@ -235,7 +239,7 @@ export function battleScene(app, fight) {
       if (!state || state.input.left.squadId !== squadId || state.input.seed !== input.seed) return void flow.resync();
       flow.follow(fight);
       fight.events.length = 0;
-      field.jump(state.fighters);
+      field.jump(state.fighters, { ...state.damage });
       return undefined;
     },
     update(dt) {

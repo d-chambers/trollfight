@@ -19,6 +19,7 @@ export function victoryScene(app) {
   const ours = ask.sites().filter(({ now }) => now.owner === 'player').length;
   const goOn = () => {
     flow.order({ type: 'leaveMap' });
+    if (game.mode === 'trial') flow.cues.push({ kind: 'end', make: () => endCardScene(app) });
     app.scenes.pop();
   };
   return createScene(app, {
@@ -52,7 +53,7 @@ export function victoryScene(app) {
 
 const LOST = {
   leader_fallen: ({ leaderName }) => `${leaderName} has fallen, and there is nobody else to follow.`,
-  base_lost: () => 'Your base is in enemy hands, and nothing holds the squads together.',
+  base_lost: () => 'An enemy squad has taken your base. Leave a guard there next time.',
 };
 export function defeatScene(app) {
   const { ask, flow, session } = app;

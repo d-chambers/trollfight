@@ -80,12 +80,10 @@ export const SFX = {
   text_high: { prio: 2, gap: 0.045, loud: -11, vary: 160, layers: quill(340) },
 };
 
-/** Other names in use. The second group keeps older screens and content working until they are rewritten. */
+/** Other names in use. */
 export const SFX_ALIASES = {
   order: 'march_order', squad_depart: 'squad_deploy', battle_start: 'contact', town_captured: 'town_freed', promotion: 'class_change', pushback: 'knockback',
   physical: 'sword', poison: 'debuff', slash: 'sword',
-  hit_physical: 'sword', melee_light: 'sword', melee_heavy: 'blunt', hit_fire: 'fire', hit_frost: 'ice', hit_ice: 'ice', hit_storm: 'lightning', hit_lightning: 'lightning', hit_earth: 'earth', hit_light: 'holy', hit_holy: 'holy', hit_dark: 'dark',
-  blip_gruff: 'text_low', blip_warm: 'text_mid', blip_small: 'text_high', blip_old: 'text_low', blip_huge: 'text_low', blip_pale: 'text_mid',
 };
 
 const DB = (x) => 10 ** (x / 20);

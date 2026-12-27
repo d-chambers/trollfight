@@ -137,8 +137,8 @@
  * @property {Id} id
  * @property {string} name
  * @property {string} char              one character, used in MapDef.terrain
+ * @property {boolean} [snowy]           a road over it is a snow road
  * @property {Object<MoveType, number>} speed  0-7: pace on the map, and the bonus in battle; 0 cannot be entered
- * @property {Id} backdrop
  */
 
 /**
@@ -149,6 +149,7 @@
  * @property {Id} [class]               missing: appears only in dialogue
  * @property {number} [level]
  * @property {Stats} [stats]            exact, at `level`
+ * @property {Side} [side]              whose colours they wear in conversation until they join; `enemy` when missing
  * @property {boolean} [unique]         sleep, charm, death and sun cards do nothing to them; they cannot be won over
  */
 
@@ -177,7 +178,6 @@
  * @property {number} height
  * @property {string[]} terrain         `height` strings of `width` TerrainDef chars
  * @property {string[]} overlay         same size: '.' none, '#' road (a snow road on snow)
- * @property {Id} theme
  * @property {Id} music
  * @property {number} startHour
  * @property {number} deadline          noons after which each further noon costs reputation
@@ -212,6 +212,7 @@
  * @property {Id[]} [shop]
  * @property {boolean} [hidden]         not shown until a squad passes over it
  * @property {boolean} [walled]         for the picture
+ * @property {Id} [look]                the picture, instead of the one for its type: a name from `STANDING_IDS` in src/art/standing.js
  * @property {Effect[]} [onFree]        the first time
  */
 

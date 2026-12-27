@@ -8,6 +8,8 @@ const NEAR = 1.6;
 const MIDDLE = 178;
 const STEP = 1 / 8; // pictures are drawn for every eighth of a size
 const LIGHT_STEP = 0.2; // hours between two shades of the sky
+const PAST = { left: 30, right: 140, top: 130, bottom: 30 }; // pixels to scroll past the edge: the clock panel is at the top right
+const PANEL = { x: 516, y: 122, side: 34, above: 34 }; // that panel, and the room a place needs beside and above its foot
 
 const landOf = new WeakMap();
 /** A stage as the art wants it, with walls standing or broken. */
@@ -29,8 +31,8 @@ export function artMap(content, map) {
   return known[key];
 }
 
-/** The picture for a place: a camp is where the player lands, a keep where the enemy sits. */
-export const siteLook = (site) => (site.type === 'base' ? (site.owner === 'player' ? 'camp' : 'keep') : site.type === 'temple' ? 'temple' : site.walled ? 'city' : 'town');
+/** The picture for a place, the map's own choice first: a camp is where the player lands, a keep where the enemy sits. */
+export const siteLook = (site) => site.look ?? (site.type === 'base' ? (site.owner === 'player' ? 'camp' : 'keep') : site.type === 'temple' ? 'temple' : site.walled ? 'city' : 'town');
 
 export function createMapView(app) {
   const { content, session } = app;
@@ -38,6 +40,7 @@ export function createMapView(app) {
   const size = () => ({ w: map().width * TILE, h: map().height * TILE });
   let camera = makeCamera({ zoom: NEAR });
   let goal = null; // where the camera glides to
+  let marked = []; // the places to keep clear of the clock panel in the view of the whole land
   let picked = NEAR;
   let zooms = [NEAR];
 
@@ -61,6 +64,26 @@ export function createMapView(app) {
       const [top, low] = [project(next, 0, 0).y, project(next, 0, h).y];
       if (top < 0 || low > 360) break;
       next.y -= (MIDDLE - (top + low) / 2) / next.zoom / 0.72;
+    }
+    return next;
+  }
+
+  /** The same, but the view may be a little past the edge. */
+  function loose(cam, w, h) {
+    const { x, y } = frame(cam, w, h);
+    const [kx, ky] = [1 / cam.zoom, 1 / cam.zoom / 0.72];
+    return { ...cam, x: Math.max(x - PAST.left * kx, Math.min(x + PAST.right * kx, cam.x)), y: Math.max(y - PAST.top * ky, Math.min(y + PAST.bottom * ky, cam.y)) };
+  }
+  /** Looks at a point, and moves aside as far as it must so that no place asked for is behind the clock panel. */
+  function aim(cam, places) {
+    const { w, h } = size();
+    let next = frame(cam, w, h);
+    for (const place of places) {
+      const p = project(next, place.x * TILE, place.y * TILE);
+      const over = p.x + PANEL.side - PANEL.x;
+      const under = PANEL.y - (p.y - PANEL.above);
+      if (over <= 0 || under <= 0 || p.x > 700 || p.y < -60) continue;
+      next = loose(over < under ? { ...next, x: next.x + over / p.scale } : { ...next, y: next.y - under / next.zoom / 0.72 }, w, h);
     }
     return next;
   }
@@ -136,23 +159,35 @@ export function createMapView(app) {
       await prepare({ maps: [map()] });
       land = getLand(map());
     },
-    look(point, zoom = picked) {
+    look(point) {
       goal = null;
-      const { w, h } = size();
-      camera = frame({ ...camera, x: point.x * TILE, y: point.y * TILE, zoom }, w, h);
+      camera = aim({ ...camera, x: point.x * TILE, y: point.y * TILE, zoom: picked }, [point]);
+    },
+    /** The first look: at `point`, or at the whole land when one of the places would lie half behind the clock panel. */
+    begin(point, places) {
+      marked = places;
+      picked = NEAR;
+      view.look(point);
+      const isHidden = places.some((place) => {
+        const p = view.project(place);
+        return p.x > PANEL.x - PANEL.side && p.x < 700 && p.y > 0 && p.y < PANEL.y + PANEL.above;
+      });
+      if (!isHidden) return;
+      const { width, height } = map();
+      [picked] = zooms;
+      camera = aim({ ...camera, x: (width / 2) * TILE, y: (height / 2) * TILE, zoom: picked }, places);
     },
     /** Glides to a place on the map. */
     glide(point, zoom = picked) {
       picked = zoom;
-      const { w, h } = size();
-      const { x, y } = frame({ ...camera, x: point.x * TILE, y: point.y * TILE, zoom }, w, h);
+      const { x, y } = aim({ ...camera, x: point.x * TILE, y: point.y * TILE, zoom }, view.isFar ? marked : [point]);
       goal = { x, y, zoom };
     },
     /** Moves by screen pixels. */
     pan(dx, dy) {
       goal = null;
       const { w, h } = size();
-      camera = frame({ ...camera, x: camera.x + dx / camera.zoom, y: camera.y + dy / camera.zoom / 0.72 }, w, h);
+      camera = loose({ ...camera, x: camera.x + dx / camera.zoom, y: camera.y + dy / camera.zoom / 0.72 }, w, h);
     },
     /** One step nearer or farther, keeping hold of the land under the mouse. */
     zoomBy(direction, x = 320, y = 214) {
@@ -163,7 +198,7 @@ export function createMapView(app) {
       picked = next;
       const then = { ...camera, zoom: next };
       const now = unproject(then, x, y);
-      const { x: gx, y: gy } = frame({ ...then, x: camera.x + under.x - now.x, y: camera.y + under.y - now.y }, w, h);
+      const { x: gx, y: gy } = loose({ ...then, x: camera.x + under.x - now.x, y: camera.y + under.y - now.y }, w, h);
       goal = { x: gx, y: gy, zoom: next };
     },
     /** The whole land, or back to the near view. */
@@ -177,9 +212,9 @@ export function createMapView(app) {
       const { w, h } = size();
       const next = { ...camera, x: camera.x + (goal.x - camera.x) * k, y: camera.y + (goal.y - camera.y) * k, zoom: camera.zoom + (goal.zoom - camera.zoom) * k };
       if (Math.hypot(goal.x - camera.x, goal.y - camera.y) < 0.6 && Math.abs(goal.zoom - camera.zoom) < 0.01) {
-        camera = frame({ ...camera, ...goal }, w, h);
+        camera = loose({ ...camera, ...goal }, w, h);
         goal = null;
-      } else camera = frame(next, w, h);
+      } else camera = loose(next, w, h);
     },
 
     /**

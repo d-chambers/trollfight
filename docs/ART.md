@@ -13,7 +13,7 @@ Everything is made by `src/art/` and reached through `src/art/index.js`. No imag
 
 ## Interface
 
-All positions and sizes are logical pixels. A **frame** is `{ image, sx, sy, sw, sh, w, h, ax, ay }`; `drawFrame(ctx, frame, x, y, { flip, alpha, scale })` from `src/core/draw.js` puts its anchor at `x, y`. Everything is cached. An unknown id gives a magenta square and one console warning.
+All positions and sizes are logical pixels. A **frame** is `{ image, sx, sy, sw, sh, w, h, ax, ay }`; `drawFrame(ctx, frame, x, y, { flip, alpha, scale })` from `src/core/draw.js` puts its anchor at `x, y`. Everything is cached. An unknown id gives a magenta square, or the nearest thing there is, and one console warning.
 
 | Call | Gives | Size | Anchor |
 | --- | --- | --- | --- |
@@ -26,14 +26,15 @@ All positions and sizes are logical pixels. A **frame** is `{ image, sx, sy, sw,
 | `getField(terrain, time)` | a battle ground; `day`, `dusk`, `night` | 640x360 | 0, 0 |
 | `timeOf(hour)` | the `time` for an hour | | |
 | `fieldSpot(side, row, col, large)` | `{ x, y }` where a unit stands | | |
-| `getSprite(id, { side, anim, frame, facing })` | a fighter | trimmed | between the feet |
+| `getSprite(id, { side, anim, frame, facing, time })` | a fighter; with `time` `dusk` or `night`, in a third of that light | trimmed | between the feet |
+| `headOf(id)` | `{ x, y }` of its head from its feet, seen from the front | | |
 | `getSprite('fx_…', { frame })` | an effect, frames 0 to 7 | 72x80 | middle of the target |
 | `getAnim(id, anim)` | `{ frames, fps, loop }` | | |
-| `lookOf(unit)` | the sprite and portrait id of a unit | | |
+| `lookOf(unit)` | the sprite and portrait id of a unit: the character's own, else the class | | |
 | `getPortrait(id, { side, mood })` | a face | 64x64 | 0, 0 |
 | `getCard(id)` | a card painting; `card_back` | 48x80 | 0, 0 |
 | `getIcon(id, { side, kind })` | an icon | 16x16 | 0, 0 |
-| `getBackground(id)` | `title`, `title_empty`, `camp`, or `forest_night` | 640x360 | 0, 0 |
+| `getBackground(id)` | `title`, `title_empty`, `camp`, or a terrain with an optional time, as `forest_night` | 640x360 | 0, 0 |
 | `getLogo()` | the lettering | 380x154 | 190, 0 |
 | `lightAt(hour)` | a colour to multiply over the map | | |
 | `drawText`, `measureText` | text; fonts as in `src/art/font.js` | | |
@@ -76,9 +77,49 @@ A large unit takes `col` and `col + 1`. The lower left and upper right corners a
 
 Every item has a drawing under its own id. Pass `kind` for new items: an unknown id falls back to its kind, then to a word in its name (`some_blade` shows a sword). Besides items: elements (`physical fire ice lightning dark holy`), statistics (`hp str agi int cha ali luk`), statuses (`stun sleep charm petrify kissed`), tactics (`best strong weak leader`), ways of moving, and interface names listed by `catalogue().icons` in `library.js`. `getIcon` returns the painting for card ids; `strength`, `priestess` and `devil` are cards there. Use `getCard` in new code.
 
+## Adding things
+
+Content is data in `src/data/`, and its shapes are in `src/core/types.js`. A picture belongs to an id: use the same id in the data and in the art. Copy the entry that is most like the new one and change it. `npm run -s export:art -- .scratch/export figures,portraits my_id` writes a new figure and face as PNG files; the tools at the end of this page draw larger sheets.
+
+| New | Data | Picture | Also |
+| --- | --- | --- | --- |
+| Class | `classes.js`; name it in the `hires` or `from` of others, or nobody meets it | `PEOPLE` in `people.js`, `WHO` in `portraits.js` | a woman's version is `<id>_f` in both |
+| Named character | `characters.js`: `class`, `level`, `stats`; without `class` they only talk | `PEOPLE` and `WHO`, under the character's id; `role: 'boss'` in the figure of a commander | in talk they wear enemy colours until they join; `side: 'player'` or `'neutral'` changes that |
+| Beast | `classes.js`, with `size: 'L'` if it is large | `BEASTS` in `beasts.js`; a variant is one line, such as `hound({ ramp, belly, mane, breath, room })` | its portrait is a close-up of the figure: `room` is the colour behind it and must be given, `close` is `[scale, x, y]`. If its head is not where that of its `kin` is, small cells need a line in `HEADS` in `library.js` |
+| Item | `items.js` | the group in `icons.js` that fits, such as `WEAPONS`; shapes are in `shapes.js` | an item that changes a class is named in that class's `needs.item` |
+| Terrain | `terrain.js`, with a `char` no other terrain has | one record in `TERRAINS` in `terrains.js`: only `ramp`, `h` and `rough` are needed; its other fields, such as `plants` and `field`, are described at the top of that file | `snowy: true` in `terrain.js` turns roads on it snowy |
+| Thing on the map | a site's `look: 'ruin'` shows any name of `STANDING_IDS` instead of the picture for its type | `PICTURES` in `standing.js`: `[width, height, draw]` | |
+| Action or effect | `actions.js`: `fx`, `sfx`, `anim` | `effects.js` for a new `fx_…` | |
+| Tune, sound | `music` of a map or scene, `sfx` of an action | | "Adding a tune" in `docs/AUDIO.md` |
+| Stage | see below | | |
+
+Colours are the ramps in `palette.js`; `team`, `team2` and `trim` change with the side, and every figure needs some `team`.
+
+### A stage
+
+1. Copy `src/data/maps/stage01.js` to a new file, change `id`, and add it to the imports and to `maps` in `src/data/index.js`.
+2. Draw `terrain` with the letters from `terrain.js`, and `overlay` with `#` for roads; both are `height` rows of `width` letters. It needs one base for each side, one enemy with `boss: true`, and every place must be reachable on foot.
+3. Write its scenes in `src/data/story/scenes.js` and name them in `intro`, `outro` and `camp`; leave a field out if there is no scene. `background` is `title`, `title_empty`, `camp`, or a terrain with an optional time: `forest_night`. `mood` is `neutral`, `grim`, `alarmed`, `pale` or `glad`.
+4. Add its id to `unlocks` of the stage before it, and its place to `PLACE` in `src/scenes/chart.js`. Without a place it lies in the middle of the chart.
+
+### Checking
+
+Run these after every addition. They fail with the id of whatever was forgotten:
+
+```sh
+node --test test/content/*.test.js test/audio/*.test.js   # references, maps, tunes
+tools/limited.sh node --test test/art/*.test.js           # every id has a figure, face, icon, ground and background of its own
+```
+
+In the running game a missing picture does not stop anything: something else is shown and the console says once `art: unknown figure "…"`.
+
+## Using the pictures elsewhere
+
+`npm run export:art -- <folder>` writes sprite sheets as PNG files and one `art.json` with rectangles, anchors and animation timing; add kinds and ids to write fewer: `npm run export:art -- out figures,portraits knight,dragon`. The format is described at the top of `tools/art/export.mjs`. The code itself is just as free: `src/art/` needs only `src/core/draw.js`, and `src/audio/` needs nothing else.
+
 ## Files
 
-`solid.js` is the modeller; `rig.js` poses people; `wardrobe.js` dresses them; `people.js` and `beasts.js` hold the cast; `figures.js` puts them together. `face.js` carves faces for `portraits.js`. `land.js`, `standing.js` and `markers.js` make the map, `fields.js` the battle grounds, `cards.js`, `icons.js`, `effects.js` and `title.js` the rest. `library.js` returns plain pixels and needs no canvas; the worker, tools and tests use it.
+`solid.js` is the modeller; `rig.js` poses people; `wardrobe.js` dresses them; `people.js` and `beasts.js` hold the cast; `figures.js` puts them together. `face.js` carves faces for `portraits.js`. `terrains.js` says how each ground looks; `land.js`, `standing.js` and `markers.js` make the map, `fields.js` the battle grounds, `cards.js`, `icons.js`, `effects.js` and `title.js` the rest. `library.js` returns plain pixels and needs no canvas; the worker, tools and tests use it.
 
 ## Looking at it
 

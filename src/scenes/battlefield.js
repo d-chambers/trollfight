@@ -17,11 +17,16 @@ const GOOD = new Set(['kissed']);
 /** Kinds of action that need the attacker beside the target. */
 const CLOSE = new Set(['blow', 'halve', 'strike', 'petrify']);
 
-export function createField(app, input, fighters) {
+/** `time` is the light of the ground: day, dusk or night. */
+export function createField(app, input, fighters, time = 'day') {
   const { content } = app;
   /** @type {Record<string, any>} */
   const units = {};
-  const spotOf = (unit) => fieldSpot(unit.owner, unit.row, unit.col, unit.large);
+  /** Two large ones in a row stand over its outer halves, clear of each other. */
+  const spotOf = (unit) => {
+    const isPair = unit.large && input[unit.side].units.some(({ id, class: kind }) => id !== unit.id && content.classes[kind].size === 'L' && (units[id]?.row ?? fighters[id].row) === unit.row);
+    return fieldSpot(unit.owner, unit.row, unit.col + (isPair ? (unit.col ? 0.25 : -0.25) : 0), unit.large);
+  };
   for (const side of ['left', 'right']) {
     for (const unit of input[side].units) {
       const now = fighters[unit.id];
@@ -41,6 +46,7 @@ export function createField(app, input, fighters) {
   let banner = null;
   let card = null;
   let acting = null;
+  let tally = { left: 0, right: 0 }; // damage of the blows that have landed
   let dark = 0; // the floor darkens for magic
   let wantDark = 0;
 
@@ -139,10 +145,13 @@ export function createField(app, input, fighters) {
       float(unit, 'Leaves', '#dfe6ff');
     },
     moved(event, unit) {
-      const from = unit.spot;
       Object.assign(unit, { row: event.row, col: event.col });
-      unit.spot = spotOf(unit);
-      unit.slide = { x: from.x - unit.spot.x, y: from.y - unit.spot.y };
+      // Whoever shares the old or the new row may have to move over as well.
+      for (const other of Object.values(units).filter(({ side }) => side === unit.side)) {
+        const from = other.spot;
+        other.spot = spotOf(other);
+        if (from.x !== other.spot.x || from.y !== other.spot.y) other.slide = { x: from.x - other.spot.x + (other.slide?.x ?? 0), y: from.y - other.spot.y + (other.slide?.y ?? 0) };
+      }
     },
     skip: (_, unit) => float(unit, 'Waits', '#dfe6ff'),
     persuade(event, unit) {
@@ -150,9 +159,10 @@ export function createField(app, input, fighters) {
       hear(event.success ? 'charm' : 'ui_error', unit.side);
     },
   };
-  const land = (events, action) => ({
+  const land = (events, action, damage) => ({
     time: LAND,
     start() {
+      if (damage) tally = damage;
       heard.clear();
       for (const event of events) {
         const unit = units[event.target ?? event.unitId];
@@ -197,8 +207,8 @@ export function createField(app, input, fighters) {
   const ALONE = new Set(['turn', 'round', 'end', 'card', 'tactic', 'persuade']);
   return {
     units,
-    /** Cuts a run of events into beats. `after` is how the fighters stand then: cards change who may still act. */
-    add(events, after) {
+    /** Cuts the events of one turn into beats. `after` is how the fighters stand then, because cards change who may still act; `damage` is the score. */
+    add(events, after, damage) {
       for (let i = 0; i < events.length;) {
         const event = events[i++];
         if (event.type === 'round') {
@@ -210,7 +220,7 @@ export function createField(app, input, fighters) {
         while (i < events.length && !ALONE.has(events[i].type)) group.push(events[i++]);
         if (event.type === 'turn') beats.push(windup(event));
         if (event.type === 'card') beats.push(showCard(event));
-        if (group.length) beats.push(land(group, event.type === 'turn' && content.actions[event.actionId]));
+        if (group.length) beats.push(land(group, event.type === 'turn' && content.actions[event.actionId], damage));
         if (event.type === 'turn') beats.push(settle(event.unitId));
       }
       if (!after) return;
@@ -226,20 +236,24 @@ export function createField(app, input, fighters) {
     get banner() {
       return banner;
     },
+    get tally() {
+      return tally;
+    },
     get acting() {
       return acting;
     },
     /** Jumps to how things stand. @param {Record<string, any>} state fighters by id */
-    jump(state) {
+    jump(state, damage) {
+      tally = damage;
       [beats, floats, effects] = [[], [], []];
       [beat, banner, card, acting, wantDark] = [null, null, null, null, 0];
       for (const unit of Object.values(units)) {
         const now = state[unit.id];
         if (!now) continue;
         Object.assign(unit, { row: now.row, col: now.col, hp: now.hp, ghost: now.hp, dead: now.dead, away: now.away, statuses: [...now.statuses], actionsLeft: now.actionsLeft, dx: 0, dy: 0, shade: now.dead || now.away ? 0 : 1 });
-        unit.spot = spotOf(unit);
         pose(unit, now.dead ? 'dead' : 'idle');
       }
+      for (const unit of Object.values(units)) unit.spot = spotOf(unit);
     },
     update(dt) {
       for (let left = dt; left > 0;) {
@@ -298,7 +312,7 @@ export function createField(app, input, fighters) {
         const n = Math.floor(unit.since * fps);
         const frozen = unit.statuses.includes('petrify') || unit.statuses.includes('sleep') || unit.statuses.includes('stun');
         const frame = frozen && unit.anim === 'idle' ? 0 : loop ? n % frames : Math.min(frames - 1, n);
-        const picture = getSprite(unit.look, { side: unit.palette, facing: unit.side === 'left' ? 'back' : 'front', anim: unit.anim, frame });
+        const picture = getSprite(unit.look, { side: unit.palette, facing: unit.side === 'left' ? 'back' : 'front', anim: unit.anim, frame, time });
         const shaken = unit.struck > 0.2 ? Math.sin(unit.struck * 40) * 2 : 0;
         ctx.save();
         if (unit.statuses.includes('petrify')) ctx.filter = 'grayscale(1) brightness(0.85)';

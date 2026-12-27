@@ -53,6 +53,7 @@ export function createScene(app, spec) {
       covered = true;
       fade = 0; // Time stands still down here, so a half-done fade would hide the scene.
       spec.covered?.();
+      ui.rebuild(spec.build); // what is over must not lie on a window that is gone
     },
     uncovered(result) {
       covered = false;

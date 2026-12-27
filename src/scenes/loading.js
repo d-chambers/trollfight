@@ -6,6 +6,7 @@ import { bar, dim } from '../ui/paint.js';
 import { createScene } from '../ui/scene.js';
 import { drawLine } from '../ui/text.js';
 import { C } from '../ui/theme.js';
+import { visitText } from '../ui/words.js';
 import { createMapView } from './mapview.js';
 
 /** @param {() => any} next makes the map, which finds its view in `app.mapView` */
@@ -35,7 +36,7 @@ export function loadingScene(app, next) {
     }
     for (const scene of [def.intro, def.outro]) {
       for (const node of Object.values(content.story.scenes[scene]?.nodes ?? {})) {
-        for (const { speaker, mood } of node.lines) if (speaker && speaker !== 'leader') warmer.portrait(portraitId({ character: speaker, class: content.characters[speaker].class ?? 'fighter' }), speaker === 'aldous_fenn' ? 'player' : 'enemy', mood);
+        for (const { speaker, mood } of node.lines) if (speaker && speaker !== 'leader') warmer.portrait(portraitId({ character: speaker, class: content.characters[speaker].class ?? 'fighter' }), ask.sideOf(speaker), mood);
       }
     }
     most = Math.max(1, warmer.left);
@@ -70,12 +71,13 @@ export function loadingScene(app, next) {
     build(ui) {
       ui.paint((ctx) => drawLine(ctx, def.name, 320, 64, { font: 'title', align: 'center', color: '#dfe8ff', shadow: '#0b1030' }));
       const box = ui.window(130, 112, 380, 152);
-      ui.block(def.briefing, box.x + 6, box.y + 6, box.w - 12);
+      ui.block(map.revisit ? visitText(def) : def.briefing, box.x + 6, box.y + 6, box.w - 12);
       ui.rule(box.x, box.y + 50, box.w);
       ui.text('To do', box.x + 6, box.y + 58, { color: C.label });
-      ask.goals().forEach(({ text }, i) => ui.text(text, box.x + 96, box.y + 58 + i * 16, { color: C.gold, w: 260 }));
+      const goals = map.revisit ? [{ text: 'Nothing. Leave whenever you like.' }] : ask.goals();
+      goals.forEach(({ text }, i) => ui.text(text, box.x + 96, box.y + 58 + i * 16, { color: C.gold, w: 260 }));
       ui.text('In time', box.x + 6, box.y + 78, { color: C.label });
-      ui.text(map.revisit ? 'No hurry. The land is free.' : `Within ${def.deadline} noons, or reputation falls.`, box.x + 96, box.y + 78, { w: 260 });
+      ui.text(map.revisit ? 'Staying past a noon costs reputation.' : `Within ${def.deadline} noons, or reputation falls.`, box.x + 96, box.y + 78, { w: 260 });
       ui.text('Lost if', box.x + 6, box.y + 98, { color: C.label });
       ui.text(map.revisit ? 'Nothing can be lost here.' : `${session.game.leaderName} falls, or your base is taken.`, box.x + 96, box.y + 98, { w: 260 });
       ui.paint((ctx) => bar(ctx, 230, 284, 180, 6, painted ? most - app.warmer.left * 0.6 : (most - app.warmer.left) * 0.6, most * 0.79, C.exp));
