@@ -90,7 +90,7 @@ Bosses not named above are in the stage table. The eighteen recruits with a squa
 
 ## Story items
 
-`type: 'story'` in `items.js`: not usable, sold at a third like anything else, prices from `.scratch/research/gcgx/g_item.html`.
+`type: 'story'` in `items.js`: not usable, sold at half price like anything else, prices from `.scratch/research/gcgx/g_item.html`.
 
 | id | Name | Original (Japanese name in the facts) |
 | --- | --- | --- |
