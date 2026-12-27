@@ -1079,7 +1079,7 @@ const neckOf = (s, p, d) => {
   for (const [t, R, k] of [[-1.5, 6.8, 0], [1.6, 6.5, 0.05]]) s.part('onyx', { bias: k }).tube([ring(t - 2.4, R * 0.92), ring(t, R * 1.08), ring(t + 0.8, R * 0.9)], { seg: 9 });
   s.push().move(...hd).rot('x', 0.12 + p.neck * 0.16 + p.fall * 0.5).rot('z', d * 0.4 * p.fall).rot('y', -d * 0.22);
 };
-const godHead = (draw) => ({ kin: 'god', role: 'boss', huge: true, scale: GOD, room: 'shadow', close: [2.2, 30, 96], draw });
+const godHead = (draw, close) => ({ kin: 'god', role: 'boss', huge: true, scale: GOD, room: 'shadow', close, draw });
 /** A long skull with a jaw that opens; `ramp` its hide, `tooth` its teeth. Returns how far the jaw hangs. */
 const serpentSkull = (s, p, ramp, tooth, { bias = 0 } = {}) => {
   const open = 0.16 + Math.max(0, p.jaw) * 0.62;
@@ -1121,7 +1121,7 @@ const godRight = godHead((s, p) => {
   s.part('fire', { glow: 0.62, line: false }).ball(0, -1.8, 7, 2, 0.8, 4);
   if (p.blow) breathe(s, [0, -2, 15], [0, -0.42, 1], 'fire', 1.5);
   s.pop();
-});
+}, [1.9, 42, 106]);
 /** To the left, a pale one without eyes: ice has closed over the place where they were. */
 const godLeft = godHead((s, p) => {
   neckOf(s, p, 1);
@@ -1141,7 +1141,7 @@ const godLeft = godHead((s, p) => {
   }
   if (p.blow) breathe(s, [0, -2, 15], [0, -0.42, 1], 'frost', 1.5);
   s.pop();
-});
+}, [1.9, 29, 100]);
 /** Eyes sunk in bone, with a light in them. */
 const burning = (s, p, x, y, z, ramp, shut = 2) => {
   if (!s.faces([0, 0, 1], 0.05)) return;
@@ -1206,7 +1206,7 @@ const godBody = {
     s.pop();
   }),
   scale: TRUNK,
-  close: [1.5, 32, 128],
+  close: [1.5, 33, 114],
 };
 
 export const FOLK = {
