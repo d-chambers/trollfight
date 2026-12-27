@@ -6,11 +6,17 @@ import { C } from '../ui/theme.js';
 
 const NEAR = 1.6;
 const MIDDLE = 178;
+const LABEL = 24; // the room for a name under a place
 const STEP = 1 / 8; // pictures are drawn for every eighth of a size
 const LIGHT_STEP = 0.2; // hours between two shades of the sky
-const PAST = { left: 30, right: 140, top: 130, bottom: 30 }; // pixels to scroll past the edge: the clock panel is at the top right
+const PAST = { left: 130, right: 140, top: 130, bottom: 110 }; // pixels to scroll past the edge, out from under the windows
 const PANEL = { x: 516, y: 122, side: 34, above: 34 }; // that panel, and the room a place needs beside and above its foot
 
+/** What lies over the land at all times, and to which side a place gets clear of it: the clock, the news, the small land and the commands. */
+const WINDOWS = [
+  { x: PANEL.x, y: 0, right: 640, bottom: PANEL.y, toLeft: true, down: true }, { x: 0, y: 0, right: 360, bottom: 38, down: true },
+  { x: 0, y: 274, right: 116, bottom: 360 }, { x: 350, y: 316, right: 640, bottom: 360 },
+];
 const landOf = new WeakMap();
 const towns = new Map(); // the picture of each open town of the stage being shown, by its id
 let townsOf = null;
@@ -62,6 +68,8 @@ export function createMapView(app) {
   let goal = null; // where the camera glides to
   let marked = []; // the places to keep clear of the clock panel in the view of the whole land
   let picked = NEAR;
+  let home = null; // where the player's army stands at first
+  let before = null; // where the near view was, for coming back from the whole land
   let zooms = [NEAR];
 
   const canvas = document.createElement('canvas');
@@ -96,16 +104,20 @@ export function createMapView(app) {
     const [kx, ky] = [1 / cam.zoom, 1 / cam.zoom / 0.72];
     return { ...cam, x: Math.max(x - PAST.left * kx, Math.min(x + PAST.right * kx, cam.x)), y: Math.max(y - PAST.top * ky, Math.min(y + PAST.bottom * ky, cam.y)) };
   }
-  /** Looks at a point, and moves aside as far as it must so that no place asked for is behind the clock panel. */
-  function aim(cam, places) {
+  /** Looks at a point, and moves aside as far as it must so that no place asked for is behind the clock panel, and the main one behind no window. */
+  function aim(cam, places, main) {
     const { w, h } = size();
     let next = frame(cam, w, h);
-    for (const place of places) {
+    for (const place of [...places, ...(main ? [main] : [])]) {
       const p = project(next, place.x * TILE, place.y * TILE);
-      const over = p.x + PANEL.side - PANEL.x;
-      const under = PANEL.y - (p.y - PANEL.above);
-      if (over <= 0 || under <= 0 || p.x > 700 || p.y < -60) continue;
-      next = loose(over < under ? { ...next, x: next.x + over / p.scale } : { ...next, y: next.y - under / next.zoom / 0.72 }, w, h);
+      if (p.x > 700 || p.x < -60 || p.y < -60 || p.y > 420) continue;
+      const [left, right, top, low] = [p.x - PANEL.side, p.x + PANEL.side, p.y - PANEL.above, p.y + LABEL];
+      for (const { x, y, right: end, bottom, toLeft, down } of place === main ? WINDOWS : WINDOWS.slice(0, 1)) {
+        if (right <= x || left >= end || low <= y || top >= bottom) continue;
+        const [aside, away] = [toLeft ? right - x : left - end, down ? top - bottom : low - y];
+        next = loose(Math.abs(aside) < Math.abs(away) ? { ...next, x: next.x + aside / p.scale } : { ...next, y: next.y + away / next.zoom / 0.72 }, w, h);
+        break;
+      }
     }
     return next;
   }
@@ -198,12 +210,14 @@ export function createMapView(app) {
     },
     look(point) {
       goal = null;
-      camera = aim({ ...camera, x: point.x * TILE, y: point.y * TILE, zoom: picked }, [point]);
+      camera = aim({ ...camera, x: point.x * TILE, y: point.y * TILE, zoom: picked }, [], point);
     },
     /** The first look: at `point`, or at the whole land when one of the places would lie half behind the clock panel. */
     begin(point, places) {
       marked = places;
       picked = NEAR;
+      home = point;
+      before = point;
       view.look(point);
       const isHidden = places.some((place) => {
         const p = view.project(place);
@@ -212,12 +226,12 @@ export function createMapView(app) {
       if (!isHidden) return;
       const { width, height } = map();
       [picked] = zooms;
-      camera = aim({ ...camera, x: (width / 2) * TILE, y: (height / 2) * TILE, zoom: picked }, places);
+      camera = aim({ ...camera, x: (width / 2) * TILE, y: (height / 2) * TILE, zoom: picked }, places, point);
     },
     /** Glides to a place on the map. */
     glide(point, zoom = picked) {
       picked = zoom;
-      const { x, y } = aim({ ...camera, x: point.x * TILE, y: point.y * TILE, zoom }, view.isFar ? marked : [point]);
+      const { x, y } = aim({ ...camera, x: point.x * TILE, y: point.y * TILE, zoom }, view.isFar ? marked : [], view.isFar ? home : point);
       goal = { x, y, zoom };
     },
     /** Moves by screen pixels. */
@@ -240,8 +254,9 @@ export function createMapView(app) {
     },
     /** The whole land, or back to the near view. */
     toggleFar(point) {
-      if (view.isFar) view.glide(point ?? { x: camera.x / TILE, y: camera.y / TILE }, NEAR);
-      else view.glide({ x: map().width / 2, y: map().height / 2 }, zooms[0]);
+      if (view.isFar) return view.glide(point ?? before ?? { x: camera.x / TILE, y: camera.y / TILE }, NEAR);
+      before = { x: camera.x / TILE, y: camera.y / TILE };
+      return view.glide({ x: map().width / 2, y: map().height / 2 }, zooms[0]);
     },
     update(dt) {
       if (!goal) return;
@@ -460,6 +475,26 @@ export function drawDial(ctx, x, y, r, hour) {
   spot(mx, my, 6.5, '#2a2c58');
   spot(mx, my, 6, '#eef0ff');
   spot(mx + 2.5, my - 1.5, 5, '#2c3068');
+}
+
+/** Smoke over a place that is on no map. @param {{x: number, y: number, scale: number}} at */
+export function drawSmoke(ctx, { x, y, scale: size }, time) {
+  const scale = Math.max(1.15, size * 1.2); // to be seen from afar
+  const PUFFS = 14;
+  ctx.save();
+  for (let i = 0; i < PUFFS; i++) {
+    const t = (time * 0.09 + i / PUFFS) % 1;
+    const r = (3 + t * 8) * scale;
+    const [px, py] = [x + (t * t * 22 + Math.sin(t * 7 + i) * 2) * scale, y - (12 + t * 52) * scale];
+    const puff = ctx.createRadialGradient(px - r * 0.3, py - r * 0.3, 0, px, py, r);
+    const alpha = Math.min(1, t * 8) * (1 - t) * 0.95;
+    puff.addColorStop(0, `rgba(236,232,224,${alpha})`);
+    puff.addColorStop(0.6, `rgba(168,164,166,${alpha * 0.8})`);
+    puff.addColorStop(1, 'rgba(120,116,124,0)');
+    ctx.fillStyle = puff;
+    ctx.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+  ctx.restore();
 }
 
 /** A dotted way over the land. `points` are tiles. */

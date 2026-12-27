@@ -5,7 +5,7 @@ import { icon, INK, outline, parchment, rect } from '../ui/paint.js';
 import { purse } from '../ui/parts.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { drawLine, textWidth } from '../ui/text.js';
+import { blockHeight, drawLine, textWidth } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { plural, visitText } from '../ui/words.js';
 import { armyScene } from './army.js';
@@ -14,7 +14,8 @@ import { openMenu } from './dialogs.js';
 import { itemsScene } from './items.js';
 import { logScene } from './log.js';
 
-const BOX = { w: 236, h: 150 };
+const BOX = { w: 236, h: 150 }; // the lowest it is
+const INNER = BOX.w - 22; // the room for words in it
 const PAN = 360; // pixels a second
 const DRAWN = 1.6; // seconds in which a new way is inked in
 /** Corners for the stage window, the usual one first. */
@@ -54,10 +55,11 @@ export function chartScene(app) {
     return [x - Math.round(eye.x), y - Math.round(eye.y)];
   };
   /** The corner that leaves the chosen stage in sight and hides the fewest others. */
-  function cornerFor(chosen) {
-    const hides = ([x, y], id) => { const [a, b] = spot(id); return a > x - 16 && a < x + BOX.w + 16 && b > y - 16 && b < y + BOX.h + 16; };
+  function cornerFor(chosen, tall) {
+    const hides = ([x, y], id) => { const [a, b] = spot(id); return a > x - 16 && a < x + BOX.w + 16 && b > y - 16 && b < y + tall + 16; };
     const cost = (corner) => game.mapsOpen.filter((id) => hides(corner, id)).length + (hides(corner, chosen) ? 100 : 0);
-    return CORNERS.reduce((best, corner) => (cost(corner) < cost(best) ? corner : best));
+    const corners = CORNERS.map(([x, y]) => [x, y === 158 ? 308 - tall : y]);
+    return corners.reduce((best, corner) => (cost(corner) < cost(best) ? corner : best));
   }
   const choose = (id, isFar) => {
     mapId = id;
@@ -116,9 +118,12 @@ export function chartScene(app) {
 
   function stageWindow(ui) {
     const def = content.maps[mapId];
-    const box = ui.window(...cornerFor(mapId), BOX.w, BOX.h, { title: def.name });
-    const used = ui.block(isWon(mapId) ? visitText(def) : def.briefing, box.x + 2, box.y + 3, box.w - 4, { lines: 5 });
-    ui.text(isWon(mapId) ? 'The way there costs a day, and staying past a noon costs reputation.' : `Reputation holds for ${plural(def.deadline, 'noon')}.`, box.x + 2, box.y + used + 6, { font: 'small', color: C.dim, w: box.w - 4 });
+    const words = isWon(mapId) ? visitText(def) : def.briefing;
+    const note = isWon(mapId) ? 'The way there costs a day, and every noon you stay costs reputation.' : `You have ${plural(def.deadline, 'noon')} to win it. Every noon after that costs reputation.`;
+    const h = Math.max(BOX.h, blockHeight(words, 'body', INNER) + blockHeight(note, 'small', INNER) + 72);
+    const box = ui.window(...cornerFor(mapId, h), BOX.w, h, { title: def.name });
+    const used = ui.block(words, box.x + 2, box.y + 3, INNER);
+    ui.block(note, box.x + 2, box.y + used + 7, INNER, { font: 'small', color: C.dim });
     ui.button({ id: 'unpick', x: box.x, y: box.y + box.h - 21, w: 62, h: 20, label: 'Close', style: 'plain', onClick: () => { mapId = null; } });
     ui.button({ id: 'start', x: box.x + box.w - 142, y: box.y + box.h - 21, w: 142, h: 20, label: isWon(mapId) ? 'Go back there' : 'March', style: 'primary', onClick: () => start(mapId) });
   }

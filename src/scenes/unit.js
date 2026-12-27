@@ -13,6 +13,7 @@ import { confirm } from './dialogs.js';
 
 const TABS = [{ id: 'numbers', label: 'Numbers' }, { id: 'classes', label: 'Classes' }, { id: 'equipment', label: 'Equipment' }];
 const X = 262;
+const STRIKES = ['blow', 'strike', 'special', 'none']; // what is done in the back row as well as in front
 
 /** What a piece of equipment gives, in a few words. */
 export function gives(item) {
@@ -125,7 +126,7 @@ export function unitScene(app, { unitId: first, tab: firstTab = 'numbers' }) {
     });
     ui.rule(box.x, box.y + 184, box.w);
     const cost = stats.cost.toLocaleString('en');
-    [['Marches over', MOVES[stats.move][0], moveTip(stats.move)], ['Daily pay', `${cost} gold`, 'Paid when its squad is sent out, and every noon on the map.'], ['Carries', `${stats.carry}`, 'The one who carries most decides how the squad marches.'], ['Kinship', `${stats.affinity}`, 'Towns compare it with whom they like, wild creatures with their own.']].forEach(([label, value, tip], i) => {
+    [['Marches over', MOVES[stats.move][0], moveTip(stats.move)], ['Daily pay', `${cost} gold`, 'Paid when its squad is sent out, and every noon on the map.'], ['Carries', `${stats.carry}`, 'The one who carries most decides how the squad marches.'], ['Kinship', `${stats.affinity}`, 'From 0 to 100, what sort of person this is. Towns pay more, and thank you more, the nearer they feel to it. Wild creatures join those who are near their own.']].forEach(([label, value, tip], i) => {
       const x = box.x + 4 + (i % 2) * 178;
       const y = box.y + 190 + Math.floor(i / 2) * 16;
       ui.text(label, x, y, { color: C.label });
@@ -193,6 +194,12 @@ export function unitScene(app, { unitId: first, tab: firstTab = 'numbers' }) {
       ui.text(text, x + 18, top + 17 + i * 16, { w: w - 70, color: lacking ? C.bad : C.text });
       ui.text(now, x, top + 17 + i * 16, { w, align: 'right', color: C.dim });
     });
+    // On the map nobody changes places, so whoever turns to casting there stays in the front row.
+    const squad = ask.squadOf(unitId);
+    const isOut = Boolean(squad && game.map?.deployed[squad.id]);
+    if (isOut && one.ok && def.size === 'S' && squad.members.find((m) => m.unitId === unitId).row === 0 && !STRIKES.includes(content.actions[def.rows[1].action].type)) {
+      ui.block('It belongs in the back row, but stands in front, and on the map nobody changes places.', x, box.y + 250, w, { font: 'small', color: C.bad });
+    }
     const command = { type: 'promote', unitId, classId };
     ui.button({
       id: 'promote', x: x + w - 150, y: box.y + 276, w: 150, h: 21, label: one.back ? `Go back to ${def.name}` : `Become a ${def.name}`, style: 'primary', sfx: null,
@@ -214,7 +221,7 @@ export function unitScene(app, { unitId: first, tab: firstTab = 'numbers' }) {
     ui.text('One piece each, whatever it is.', box.x + 4, box.y + 36, { font: 'small', color: C.dim });
     const list = equipmentOf(app);
     ui.list({
-      id: 'equipment', x: box.x, y: box.y + 50, w: box.w, h: 246, rowH: 31, count: list.length, empty: 'There is nothing to wear in the baggage. Towns sell some, and beaten enemies leave some.',
+      id: 'equipment', x: box.x, y: box.y + 50, w: box.w, h: 246, rowH: 31, count: list.length, empty: 'There is nothing to wear in the baggage. No town sells any. It comes out of the ground, from temples and as a gift, so walk where nobody goes.',
       row(i, x, y, w) {
         const item = list[i];
         const command = { type: 'equip', unitId, itemId: item.id };

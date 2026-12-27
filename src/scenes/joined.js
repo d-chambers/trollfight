@@ -1,10 +1,11 @@
 // Somebody joins the army, or something is given to it: a panel with who or what it is.
 import { playSfx } from '../audio/index.js';
-import { figure, portrait } from '../ui/figure.js';
+import { figure, mini, portrait } from '../ui/figure.js';
 import { dim, itemIcon, rect } from '../ui/paint.js';
 import { membersOf, squadPanel, unitTip } from '../ui/parts.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
+import { blockHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { MOVES, STATS } from '../ui/words.js';
 import { gives } from './unit.js';
@@ -61,6 +62,41 @@ export function joinedScene(app, { squadId, unitId }) {
   });
 }
 
+export const PER_MUSTER = 5;
+/** Many at once: a line for each squad, or for somebody who comes alone. @param {{squadId?: string, unitId?: string}[]} come */
+export function musterScene(app, come) {
+  const { ask, session } = app;
+  const rowH = 46;
+  return notice(app, {
+    name: 'joined',
+    sound: SFX.recruit,
+    build(ui, goOn) {
+      const { units, squads } = session.game;
+      const there = come.map(({ squadId, unitId }) => ({ squad: squads[squadId], lead: units[squads[squadId]?.leaderId ?? unitId] })).filter(({ lead }) => lead);
+      const h = 62 + there.length * rowH;
+      const y = Math.round(180 - h / 2);
+      const box = ui.window(110, y, 420, h, { title: 'They join you' });
+      there.forEach(({ squad, lead }, i) => {
+        const top = box.y + 2 + i * rowH;
+        ui.paint((ctx) => {
+          rect(ctx, box.x, top, box.w, rowH - 2, C.shade);
+          portrait(ctx, ask.look(lead), box.x + 1, top + 1, { size: 42 });
+        });
+        ui.text(squad?.name ?? lead.name, box.x + 50, top + 4, { color: C.gold, w: 176 });
+        ui.text(squad ? `${lead.name}, level ${lead.level}` : 'Waits in the reserve', box.x + 50, top + 18, { w: 176 });
+        ui.text(squad ? MOVES[ask.squad(squad.id).move][0] : `${ask.formOf(lead).name}, level ${lead.level}`, box.x + 50, top + 32, { font: 'small', color: C.dim, w: 176 });
+        (squad ? membersOf(app, squad.id) : [{ id: lead.id, look: ask.look(lead) }]).forEach(({ id, look }, k) => {
+          const left = box.x + 232 + k * 33;
+          ui.paint((ctx) => mini(ctx, look, left + 16, top + rowH - 5, { width: 32, height: 36 }));
+          ui.tip(`muster:${id}`, left, top + 2, 32, rowH - 6, () => unitTip(app, ask.unit(id)));
+        });
+      });
+      ui.text('They wait at your camp and can be sent out from your base.', box.x + 2, y + h - 25, { font: 'small', color: C.dim, w: 270 });
+      goOn(box.x + box.w - 110, y + h - 29);
+    },
+  });
+}
+
 /** @param {{itemId: string, count: number}[]} given */
 export function giftScene(app, given) {
   const { content } = app;
@@ -69,18 +105,21 @@ export function giftScene(app, given) {
     name: 'gift',
     sound: SFX.found,
     build(ui, goOn) {
-      const h = 58 + things.length * 48;
+      const words = ({ itemId }) => (content.items[itemId].type === 'equipment' ? `${content.items[itemId].text} ${gives(content.items[itemId])}.` : content.items[itemId].text);
+      const heights = things.map((thing) => Math.max(48, 19 + blockHeight(words(thing), 'body', 268)));
+      const h = 58 + heights.reduce((sum, one) => sum + one, 0);
       const y = Math.round(170 - h / 2);
       const box = ui.window(150, y, 340, h, { title: 'You are given' });
-      things.forEach(({ itemId, count }, i) => {
+      things.forEach((thing, i) => {
+        const { itemId, count } = thing;
         const item = content.items[itemId];
-        const top = box.y + 3 + i * 48;
+        const top = box.y + 3 + heights.slice(0, i).reduce((sum, one) => sum + one, 0);
         ui.paint((ctx) => {
           rect(ctx, box.x + 2, top, 42, 42, C.shade);
           itemIcon(ctx, item, box.x + 7, top + 5, 32);
         });
         ui.text(count > 1 ? `${item.name}, ${count} of them` : item.name, box.x + 52, top, { color: C.gold, w: 260 });
-        ui.block(item.type === 'equipment' ? `${item.text} ${gives(item)}.` : item.text, box.x + 52, top + 15, box.w - 54, { lines: 2, color: C.dim });
+        ui.block(words(thing), box.x + 52, top + 15, 268, { color: C.dim });
       });
       goOn(box.x + box.w - 110, y + h - 29);
     },

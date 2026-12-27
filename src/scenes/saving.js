@@ -23,6 +23,8 @@ export function createSaving(app, begin) {
     leaderName: game.leaderName,
     mapId: game.map?.id ?? null,
     day: game.map ? sim.clockOf(content, game).day : 1,
+    wonId: game.mapsWon.at(-1) ?? null,
+    difficulty: game.difficulty,
     reputation: Math.round(game.reputation),
     activity: sim.activity(game),
   });

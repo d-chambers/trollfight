@@ -2,6 +2,7 @@
 //
 // At the bottom of the stack is a page: title, opening, stage loading, map or world chart. Everything else lies over it and closes
 // itself when done; the page then calls `next`, which shows whatever comes after.
+import { prepare } from '../art/index.js';
 import { playSfx } from '../audio/index.js';
 import { open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
@@ -9,9 +10,9 @@ import { hhmm, plural, signed } from '../ui/words.js';
 import { accountsScene } from './accounts.js';
 import { battleScene } from './battle.js';
 import { chartScene } from './chart.js';
-import { endingScene } from './ending.js';
+import { endingScene, SKY } from './ending.js';
 import { freedScene } from './freed.js';
-import { giftScene, joinedScene } from './joined.js';
+import { giftScene, joinedScene, musterScene, PER_MUSTER } from './joined.js';
 import { loadingScene } from './loading.js';
 import { mapScene } from './map.js';
 import { openingScene } from './opening.js';
@@ -46,6 +47,8 @@ export function createFlow(app) {
   let ordered = null; // during an order: the things that were waiting for room. What else an order brings in, as in a shop, is no news
   /** Places whose people have been heard since the stage began. */
   let heard = new Set();
+  /** Where each squad on the map was last seen, for those that are gone by the time they are spoken of. */
+  const spots = new Map();
 
   const flow = {
     /** Messages, oldest first: { when, text, kind, at?, age }. */
@@ -68,6 +71,7 @@ export function createFlow(app) {
     forget() {
       Object.assign(flow, { lines: [], cues: [], hold: null, opened: new Set() });
       heard = new Set();
+      spots.clear();
       fight = null;
       freed = null;
       toasts.clear();
@@ -82,6 +86,7 @@ export function createFlow(app) {
     /** A line on the map. `hold` stops the clock there, if the player wants that. */
     say(text, kind = 'info', { at, squadId, hold = false } = {}) {
       const { game } = session;
+      if (game.ended) return; // after the last blow only the last scene has something to say
       flow.lines.push({ text, kind, at, squadId, age: game.map ? 0 : Infinity, when: game.map ? `Day ${app.ask.clock().day}, ${hhmm(app.ask.clock())}` : 'Camp' });
       if (flow.lines.length > MAX_LINES) flow.lines.shift();
       if (hold && app.settings.autoPause) flow.hold ??= { text, at, squadId };
@@ -93,6 +98,8 @@ export function createFlow(app) {
       let keep = false;
       for (const event of events) if (react[event.type]?.(event) === 'save') keep = true;
       announce();
+      if (session.game?.ended) flow.cues = flow.cues.filter(({ kind }) => kind === 'battle');
+      for (const { id, x, y } of Object.values(session.game?.map?.deployed ?? {})) spots.set(id, { x, y });
       if (keep) flow.autosave();
       return events.length;
     },
@@ -136,8 +143,8 @@ export function createFlow(app) {
       }
       if (isMap !== Boolean(game.map)) return flow.turnTo();
       switch (session.activity()) {
-        case 'dialogue': return open(app, storyScene(app));
-        case 'battle': return open(app, battleScene(app, { input: game.map.battle.input, fighters: structuredClone(game.map.battle.fighters), events: [], ended: null, extras: [], resumed: true }));
+        case 'dialogue': return open(app, storyScene(app, { squadId: isMap ? game.dialogue.squadId : null }));
+        case 'battle': return open(app, battleScene(app, { input: game.map.battle.input, fighters: structuredClone(game.map.battle.fighters), events: [], ended: null, extras: [], cards: game.map.battle.log.filter(({ type }) => type === 'card').length, resumed: true }));
         case 'victory': return open(app, victoryScene(app));
         case 'defeat': return open(app, defeatScene(app));
         case 'ended': return flow.turnTo(endingScene(app));
@@ -165,8 +172,10 @@ export function createFlow(app) {
     const { game } = session;
     if (!game || isStart) return;
     const inSquads = new Set(squads.flatMap((id) => game.squads[id]?.members.map(({ unitId }) => unitId) ?? []));
-    for (const squadId of squads) flow.cues.push({ kind: 'joined', make: () => joinedScene(app, { squadId }) });
-    for (const unitId of units) if (!inSquads.has(unitId)) flow.cues.push({ kind: 'joined', make: () => joinedScene(app, { unitId }) });
+    const come = [...squads.map((squadId) => ({ squadId })), ...units.filter((id) => !inSquads.has(id)).map((unitId) => ({ unitId }))];
+    // One or two are met one by one. A whole army that comes at once stands in line.
+    if (come.length < 3) for (const who of come) flow.cues.push({ kind: 'joined', make: () => joinedScene(app, who) });
+    else for (let i = 0; i < come.length; i += PER_MUSTER) flow.cues.push({ kind: 'joined', make: () => musterScene(app, come.slice(i, i + PER_MUSTER)) });
     const given = gifts.filter(({ itemId }) => !found.includes(itemId));
     if (given.length) flow.cues.push({ kind: 'gift', make: () => giftScene(app, given) });
   }
@@ -263,7 +272,7 @@ export function createFlow(app) {
       });
     },
     pursuitEnded({ squadId, reason }) {
-      flow.say(`${squadName(squadId)}: ${reason === 'gone' ? 'we have lost them' : 'we cannot reach them'}`, 'info', { at: spot(squadId), squadId, hold: true });
+      flow.say(`${squadName(squadId)}: ${reason === 'gone' ? 'they are out of sight' : 'we cannot reach them'}`, 'info', { at: spot(squadId), squadId, hold: true });
     },
     recalled({ squadId, reason }) {
       if (reason !== 'ordered') flow.say(`Back at the base: ${squadName(squadId)}`, 'info');
@@ -272,9 +281,9 @@ export function createFlow(app) {
       const isOurs = side === 'player';
       flow.say(isOurs ? `${squadName(squadId)}: our leader has fallen. We are going home` : `Leaderless and going home: ${squadName(squadId)}`, isOurs ? 'bad' : 'good', { at: spot(squadId), squadId, hold: isOurs });
     },
-    squadLost({ side, name, reason }) {
-      if (side === 'player') flow.say((OUR_LOSS[reason] ?? OUR_LOSS.wiped_out)(name), 'bad', { hold: true });
-      else if (side === 'enemy' && reason !== 'joined') flow.say((THEIR_LOSS[reason] ?? THEIR_LOSS.wiped_out)(name), 'good');
+    squadLost({ squadId, side, name, reason }) {
+      if (side === 'player') flow.say((OUR_LOSS[reason] ?? OUR_LOSS.wiped_out)(name), 'bad', { at: spots.get(squadId), hold: true });
+      else if (side === 'enemy' && reason !== 'joined') flow.say((THEIR_LOSS[reason] ?? THEIR_LOSS.wiped_out)(name), 'good', { at: spots.get(squadId) });
     },
     squadJoined({ squadId }) {
       if (Object.keys(session.game.squads).length < 2) return; // the leader's own
@@ -331,12 +340,16 @@ export function createFlow(app) {
 
     battleStarted({ input }) {
       // Nothing has happened in it yet: a fight begins in the step that reports it.
-      const mine = { input, fighters: fightersOf(content, input), events: [], ended: null, extras: [] };
+      const mine = { input, fighters: fightersOf(content, input), events: [], ended: null, extras: [], cards: 0 };
       fight = mine;
       freed = null;
       flow.cues.push({ kind: 'battle', make: () => battleScene(app, mine) });
     },
-    battle: ({ event }) => void fight?.events.push(event),
+    battle({ event }) {
+      if (!fight) return;
+      if (event.type === 'card') fight.cards++;
+      fight.events.push(event);
+    },
     battleEnded(event) {
       if (!fight) return undefined;
       fight.ended = event;
@@ -345,7 +358,10 @@ export function createFlow(app) {
       return 'save';
     },
     dialogueEnded: () => 'save',
-    ended: () => 'save',
+    ended({ ended }) {
+      prepare({ backgrounds: [SKY[ended.kind]] }); // while the last talk goes on
+      return 'save';
+    },
     mapWon: () => 'save',
     mapLost: () => undefined,
   };

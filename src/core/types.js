@@ -227,6 +227,7 @@
  * @property {number} [favour]
  * @property {Id[]} [shop]
  * @property {boolean} [hidden]         not shown until a squad passes over it
+ * @property {boolean} [smoke]          smoke rises over it while it is hidden
  * @property {boolean} [walled]         for the picture
  * @property {Id} [look]                the picture, instead of the one for its type: a name from `STANDING_IDS` in src/art/standing.js
  * @property {Effect[]} [onFree]        once in a game, when the player first frees it, during the stage or on a later visit

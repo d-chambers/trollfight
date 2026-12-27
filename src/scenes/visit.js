@@ -3,7 +3,7 @@ import { getStanding } from '../art/index.js';
 import { drawFrame } from '../core/draw.js';
 import { dim, INK, parchment } from '../ui/paint.js';
 import { createScene } from '../ui/scene.js';
-import { createSpeech, SPEECH } from '../ui/speech.js';
+import { ABOVE, createSpeech, SPEECH } from '../ui/speech.js';
 import { drawLine } from '../ui/text.js';
 import { siteLook } from './mapview.js';
 
@@ -31,7 +31,7 @@ export function visitScene(app, siteId) {
         drawLine(ctx, site.name, 244, 191, { w: 152, align: 'center', color: INK });
       });
       speech.build(ui);
-      ui.button({ id: 'continue', x: SPEECH.x + SPEECH.w - 80, y: SPEECH.y + SPEECH.h + 4, w: 80, h: 18, label: 'Go on', style: 'primary', sfx: null, onClick: goOn });
+      ui.button({ id: 'continue', x: SPEECH.x + SPEECH.w - 80, y: ABOVE, w: 80, h: 18, label: 'Go on', style: 'primary', sfx: null, onClick: goOn });
     },
   });
 }

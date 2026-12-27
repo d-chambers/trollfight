@@ -8,7 +8,7 @@ test('the trial is played through several battles with a card and a hire', { tim
   try {
     await g.stop();
     await g.trial();
-    for (const id of ['squads', 'deploy', 'deploy']) await g.go(id);
+    for (const id of ['squads', 'deploy', 'squads', 'deploy']) await g.go(id); // whoever is sent out is chosen for its march
     await g.press('Escape');
     const { map: { deployed } } = await g.state();
     const ours = Object.values(deployed).filter(({ side }) => side === 'player').map(({ id }) => id);

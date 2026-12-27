@@ -358,13 +358,15 @@ export function createUi(app, { toast = () => {} } = {}) {
       if (editing?.id === id) Object.assign(editing, { value, onChange, max, onEnter });
       ui.hot({
         id, x, y, w, h, label, sfx: null, text: true,
-        onClick: () => { editing = { id, value, onChange, max, onEnter }; },
+        onClick: () => { editing = { id, value, onChange, max, onEnter, all: editing?.id !== id && value !== '' }; }, // the first letter takes the place of what was there
         draw(ctx, look) {
           const on = editing?.id === id;
           well(ctx, x, y, w, h, C.ink);
           outline(ctx, x, y, w, h, on || look.hover ? C.gold : C.edge);
+          const all = on && editing.all;
+          if (all) rect(ctx, x + 5, y + 4, Math.min(w - 12, textWidth(value, 'body') + 2), h - 8, C.chosen);
           drawLine(ctx, value, x + 6, y + 5, { color: C.text, w: w - 14 });
-          if (on && Math.floor(time * 2) % 2 === 0) rect(ctx, x + 7 + textWidth(value, 'body'), y + 4, 1, h - 8, C.gold);
+          if (on && !all && Math.floor(time * 2) % 2 === 0) rect(ctx, x + 7 + textWidth(value, 'body'), y + 4, 1, h - 8, C.gold);
         },
       });
     },
@@ -561,7 +563,8 @@ export function createUi(app, { toast = () => {} } = {}) {
     },
 
     /** Whether a box leaves every control and window uncovered. Things standing on the map may be passed under. */
-    isFree(box, { overWindows = false } = {}) {
+    isFree(box, { overWindows = false, overAll = false } = {}) {
+      if (overAll) return true;
       return !items.some((item) => {
         if (item.solid) return !overWindows && box.x < item.x + item.w && item.x < box.x + box.w && box.y < item.y + item.h && item.y < box.y + box.h;
         if (!item.hot || item.passive || item.ground || item.w * item.h > 100000) return false;
@@ -625,11 +628,16 @@ export function createUi(app, { toast = () => {} } = {}) {
       if (event.code.endsWith('Enter')) onEnter?.();
       return event.code !== 'Escape'; // Escape leaves the window as well
     }
-    if (event.code === 'Backspace') onChange(event.ctrl ? '' : value.slice(0, -1));
-    else if (event.key.length === 1 && !event.ctrl && value.length < max && /[\p{L}\p{N} '.-]/u.test(event.key)) {
+    const kept = editing.all ? '' : value;
+    if (event.code === 'Backspace') {
+      editing.all = false;
+      onChange(event.ctrl ? '' : kept.slice(0, -1));
+    } else if (event.key.length === 1 && !event.ctrl && kept.length < max && /[\p{L}\p{N} '.-]/u.test(event.key)) {
       // Letters the game's own font can draw, with or without accents.
-      if (/^[A-Za-z0-9 '.-]/.test(event.key.normalize('NFD'))) onChange(value + event.key);
-      else {
+      if (/^[A-Za-z0-9 '.-]/.test(event.key.normalize('NFD'))) {
+        editing.all = false;
+        onChange(kept + event.key);
+      } else {
         playSfx(SFX.deny);
         toast('Only Latin letters can be written here.', 'bad');
       }

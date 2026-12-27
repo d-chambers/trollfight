@@ -6,15 +6,20 @@ import { portrait, portraitId } from '../ui/figure.js';
 import { dim, speechFrame } from '../ui/paint.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { answers, createSpeech, SPEECH } from '../ui/speech.js';
+import { ABOVE, answers, createSpeech, SPEECH } from '../ui/speech.js';
 
-export function storyScene(app) {
+const FACE = { y: 84, size: 128 };
+const boxHeight = (choices) => choices.length * 20 + 12;
+
+/** @param {{squadId?: string|null}} [where] on the map: which squad the talk is with, to be brought into view */
+export function storyScene(app, { squadId = null } = {}) {
   const { ask, content, flow, session } = app;
   const speech = createSpeech(app);
   /** Who has spoken in this scene, the player always on the left. */
   let cast = [];
   let sceneId = null;
   let done = false;
+  let lift = 0; // how far the faces have moved up to make room for the answers
 
   const unitOf = (speaker) => {
     const { units, leaderId } = session.game;
@@ -67,9 +72,21 @@ export function storyScene(app) {
   return createScene(app, {
     name: 'story',
     toasts: false,
-    enter: follow,
+    enter() {
+      follow();
+      const on = squadId && ask.on(squadId);
+      if (!on) return;
+      const { x, y } = app.mapView.project(on);
+      if (Math.abs(x - 320) > 60 || y < 100 || y > 222) app.mapView.glide(on);
+    },
     exit: () => flow.autosave(),
-    update: (dt) => speech.update(dt),
+    update(dt) {
+      speech.update(dt);
+      if (squadId) app.mapView.update(dt);
+      const { choices } = ask.dialogue() ?? { choices: [] };
+      const wanted = choices.length && speech.done && speech.lastPage ? Math.max(0, FACE.y + FACE.size + 8 - (SPEECH.y - boxHeight(choices) - 3)) : 0;
+      lift += (wanted - lift) * Math.min(1, dt * 14);
+    },
     under(ctx) {
       const background = ask.dialogue()?.background;
       if (background) blit(ctx, getBackground(background), 0, 0);
@@ -77,8 +94,8 @@ export function storyScene(app) {
       const seen = cast.filter(({ speaker }) => unitOf(speaker));
       seen.forEach(({ speaker, mood }) => {
         const speaking = ask.dialogue()?.line.speaker === speaker;
-        const x = seen.length === 1 ? 256 : speaker === 'leader' ? 96 : 416;
-        portrait(ctx, portraitId(unitOf(speaker)), x, 84, { size: 128, side: ask.sideOf(speaker), mood, alpha: speaking ? 1 : 0.6 });
+        const x = seen.length === 1 && !squadId ? 256 : speaker === 'leader' ? 96 : 416;
+        portrait(ctx, portraitId(unitOf(speaker)), x, FACE.y - lift, { size: FACE.size, side: ask.sideOf(speaker), mood, alpha: speaking ? 1 : 0.6 });
       });
     },
     late(event) {
@@ -93,12 +110,12 @@ export function storyScene(app) {
       const choosing = view.choices.length > 0 && speech.done && speech.lastPage;
       speech.build(ui, { waits: !choosing });
       if (choosing) {
-        const h = view.choices.length * 20 + 12;
+        const h = boxHeight(view.choices);
         const y = SPEECH.y - h - 3;
         ui.paint((ctx) => speechFrame(ctx, 140, y, 360, h));
         answers(ui, view.choices, { x: 148, y: y + 6, w: 344, onPick: ({ id }) => act({ type: 'dialogueChoose', choiceId: id }) });
       }
-      if (view.choices.length === 0) ui.button({ id: 'skip', x: SPEECH.x + SPEECH.w - 62, y: SPEECH.y + SPEECH.h + 4, w: 62, h: 17, label: 'Skip', style: 'plain', onClick: skip });
+      if (view.choices.length === 0) ui.button({ id: 'skip', x: SPEECH.x + SPEECH.w - 62, y: ABOVE, w: 62, h: 18, label: 'Skip', style: 'plain', onClick: skip });
       if (!choosing) ui.hot({ id: 'next', x: SPEECH.x, y: SPEECH.y, w: SPEECH.w, h: SPEECH.h, label: 'Go on', sfx: null, onClick: goOn, focusable: false });
     },
   });

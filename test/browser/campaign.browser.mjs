@@ -1,18 +1,7 @@
 // Things of a long campaign, done on the real screen with mouse and keys, from games made ready beforehand.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { walk } from './walk.mjs';
+import { within } from './walk.mjs';
 
-const within = (name, run, timeout = 100000) => test(name, { timeout }, async () => {
-  const g = await walk({ query: '&seed=7' });
-  try {
-    await g.stop();
-    await run(g);
-    assert.deepEqual(g.problems, []);
-  } finally {
-    await g.close();
-  }
-});
 /** From the name to the first map. */
 const toFirstMap = async (g) => {
   await g.go('start');

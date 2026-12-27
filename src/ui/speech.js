@@ -6,6 +6,7 @@ import { drawLine, lineHeight, textWidth, wrap } from './text.js';
 import { C } from './theme.js';
 
 export const SPEECH = { x: 32, y: 234, w: 576, h: 97 };
+export const ABOVE = SPEECH.y - 21; // where the buttons of a talk lie: below it is the toolbar of the map
 const LETTERS_PER_SECOND = 34;
 
 export function createSpeech(app, box = SPEECH) {

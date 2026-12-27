@@ -17,7 +17,7 @@ const FADE = 0.25;
  * @param {boolean} [spec.opaque]       hides the scenes below
  * @param {boolean} [spec.fades]        comes in with a short fade, as opaque scenes always do
  * @param {string} [spec.music]
- * @param {{top?: number, x?: number, shown?: number, hides?: (box: any) => boolean}|false} [spec.toasts]  where messages appear; false keeps them for the next scene
+ * @param {{top?: number, x?: number, shown?: number, hides?: (box: any) => boolean, overWindows?: boolean, overAll?: boolean}|false} [spec.toasts]  where messages appear; false keeps them for the next scene
  * @param {(params: any) => void} [spec.enter]
  * @param {(dt: number, ui: any) => void} [spec.update]
  * @param {() => void} [spec.back]      right click or Escape
@@ -33,8 +33,13 @@ export function createScene(app, spec) {
   const toastSpot = spec.toasts ?? (spec.opaque ? { overWindows: true } : { only: 'bad' }); // some pages are all windows
   const fades = spec.fades ?? spec.opaque;
   const isTop = () => app.scenes.top === scene;
+  let built = -1; // the state of the game that the interface was last built from
+  const rebuild = () => {
+    built = app.session.changes;
+    ui.rebuild(spec.build);
+  };
   const refresh = () => {
-    if (isTop()) ui.rebuild(spec.build);
+    if (isTop()) rebuild();
   };
 
   const scene = {
@@ -53,7 +58,7 @@ export function createScene(app, spec) {
       covered = true;
       fade = 0; // Time stands still down here, so a half-done fade would hide the scene.
       spec.covered?.();
-      ui.rebuild(spec.build); // what is over must not lie on a window that is gone
+      rebuild(); // what is over must not lie on a window that is gone
     },
     uncovered(result) {
       covered = false;
@@ -87,6 +92,8 @@ export function createScene(app, spec) {
     },
     draw(ctx) {
       if (hidden) return;
+      // While something over this scene changes the game, as talk does, squads and people in it can vanish: never draw them from memory.
+      if (covered && built !== app.session.changes) rebuild();
       spec.under?.(ctx, ui);
       ui.draw(ctx);
       spec.over?.(ctx, ui);

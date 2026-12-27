@@ -51,7 +51,7 @@ export function victoryScene(app) {
         ['Places in your hands', `${ours} of ${ask.sites().length}`],
         ['Reward', paid().toLocaleString('en')],
         ['Money', (game.gold - bonus + paid()).toLocaleString('en')],
-        ['Fallen so far', fallen ? String(fallen) : 'Nobody'],
+        ['Fallen so far', fallen ? `${fallen}, on their feet again now` : 'Nobody'],
         ['Reputation', change ? `${signed(change.amount)}, now ${change.value}` : `${Math.round(game.reputation)}`],
       ];
       rows.forEach(([label, value], i) => {

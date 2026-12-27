@@ -85,7 +85,7 @@ export function armyScene(app, start = {}) {
   };
   /** For a squad's name or line: whoever is dropped there takes the first free place. */
   const joining = (id) => ({
-    drop: (payload) => (!payload.unitId || ask.squadOf(payload.unitId)?.id === id ? null : roomIn(id, payload.unitId) ? true : verdict({ type: 'placeUnit', unitId: payload.unitId, squadId: id, row: 1, col: 0 }) === true ? 'There is no room in this squad.' : verdict({ type: 'placeUnit', unitId: payload.unitId, squadId: id, row: 1, col: 0 })),
+    drop: (payload) => (!payload.unitId || ask.squadOf(payload.unitId)?.id === id ? null : roomIn(id, payload.unitId) ? true : verdict({ type: 'placeUnit', unitId: payload.unitId, squadId: id, row: 1, col: 0 }) === true ? reason('squad_full') : verdict({ type: 'placeUnit', unitId: payload.unitId, squadId: id, row: 1, col: 0 })),
     onDrop(payload) {
       if (order(roomIn(id, payload.unitId))) pick(payload.unitId);
     },
@@ -220,11 +220,11 @@ export function armyScene(app, start = {}) {
     } else if (squad) {
       const info = ask.squad(squadId);
       ui.text(squad.name, 8, 6, { color: C.gold, w: 150 });
-      ui.text(`${MOVES[info.move][0]}, costs ${info.cost.toLocaleString('en')}, alignment ${Math.round(info.ali)}, goes for ${tacticName(squad.tactic).toLowerCase()}`, 164, 6, { w: 350 });
-    } else ui.text(`${plural(Object.keys(game.squads).length, 'squad')}, ${plural(Object.keys(game.units).length, 'unit')}. Click a unit, then a place; or drag it. Click it twice for its numbers.`, 8, 6, { w: 500 });
+      ui.text(`${MOVES[info.move][0]}, costs ${info.cost.toLocaleString('en')}, alignment ${Math.round(info.ali)}, tactic ${tacticName(squad.tactic).toLowerCase()}`, 164, 6, { w: 350 });
+    } else ui.text(`${plural(Object.keys(game.squads).length, 'squad')}, ${plural(Object.keys(game.units).length, 'unit')}. Click a unit, then a place; or drag it. Click it twice for its class and equipment.`, 8, 6, { w: 500 });
     const lead = squad && unitId && squad.members.some((m) => m.unitId === unitId) ? { type: 'setLeader', squadId, unitId } : null;
     const buttons = [
-      ['sheet', 'Numbers', unit ? false : 'Choose a unit first.', () => sheet(unitId), 'KeyN'],
+      ['sheet', 'Unit sheet', unit ? false : 'Choose a unit first.', () => sheet(unitId), 'KeyN'],
       ['lead', 'Make leader', lead ? why(session.check(lead)) : 'Choose a member of a squad first.', () => order(lead), 'KeyM'],
       ['out', 'To reserve', unit ? why(session.check({ type: 'removeUnit', unitId })) : 'Choose a unit first.', () => order({ type: 'removeUnit', unitId }), 'KeyR'],
       ['tactic', 'Tactic', squad ? false : 'Choose a squad first.', () => { tactics = !tactics; }, 'KeyG'],
@@ -252,6 +252,7 @@ export function armyScene(app, start = {}) {
     name: 'army',
     opaque: true,
     under: drawWall,
+    toasts: { top: 336, overAll: true }, // clear of the heading, which names the squad
     enter() {
       for (const unit of Object.values(game.units)) app.warmer.portrait(ask.look(unit));
       squadId ??= Object.keys(game.squads)[0] ?? null;

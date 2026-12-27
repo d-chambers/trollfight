@@ -5,7 +5,7 @@ import { drawFrame } from '../core/draw.js';
 import { dim, outline, outlined, rect } from '../ui/paint.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { createSpeech, SPEECH } from '../ui/speech.js';
+import { ABOVE, createSpeech, SPEECH } from '../ui/speech.js';
 import { bigCard } from '../ui/tarot.js';
 import { C } from '../ui/theme.js';
 import { explain, signed, WHAT } from '../ui/words.js';
@@ -95,7 +95,7 @@ export function freedScene(app, freed) {
         ui.paint((ctx) => bigCard(ctx, card, 44, 14, { turn, lit: turn >= 1 }));
       }
       speech.build(ui);
-      ui.button({ id: 'continue', x: SPEECH.x + SPEECH.w - 110, y: SPEECH.y + SPEECH.h + 4, w: 110, h: 18, label: step === 'place' && card ? 'Draw a card' : 'Go on', style: 'primary', sfx: null, onClick: goOn });
+      ui.button({ id: 'continue', x: SPEECH.x + SPEECH.w - 110, y: ABOVE, w: 110, h: 18, label: step === 'place' && card ? 'Draw a card' : 'Go on', style: 'primary', sfx: null, onClick: goOn });
     },
   });
 }

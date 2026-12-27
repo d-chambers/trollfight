@@ -1,5 +1,6 @@
 // Plays the real game the way a person does, with the mouse, but on a clock that runs as fast as the machine allows.
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { openGame } from './harness.mjs';
 
 /** Opens the game with its loop stopped. Time passes only in `frames` and in the helpers below. */
@@ -191,3 +192,15 @@ export async function walk(options) {
   };
   return g;
 }
+
+/** A test in a game of its own, with its loop stopped, that must leave no error behind. */
+export const within = (name, run, timeout = 100000) => test(name, { timeout }, async () => {
+  const g = await walk({ query: '&seed=7' });
+  try {
+    await g.stop();
+    await run(g);
+    assert.deepEqual(g.problems, []);
+  } finally {
+    await g.close();
+  }
+});

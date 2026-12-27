@@ -7,6 +7,7 @@ import { SFX } from '../ui/sound.js';
 import { drawLine } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { MOVES, reason, why } from '../ui/words.js';
+import { confirm } from './dialogs.js';
 import { gives } from './unit.js';
 
 const close = (app, ui, x, y, w = 96) => ui.button({ id: 'close', x, y, w, h: 20, label: 'Back', onClick: () => app.scenes.pop() });
@@ -15,6 +16,13 @@ const order = (app, command, sound) => {
   if (!result.ok) app.toasts.add(reason(result.reason), 'bad');
   return result.ok;
 };
+
+/** Why somebody should think twice before selling this, or null. */
+export function regret(content, game, itemId, count = 1) {
+  if (content.items[itemId].type === 'story' || JSON.stringify(content.endings).includes(`"${itemId}"`)) return 'Somebody may ask for it one day, or the story may turn on it, and no shop will sell it back to you.';
+  const opens = Object.values(content.classes).some(({ needs }) => needs?.item === itemId);
+  return opens && count >= game.items[itemId] ? 'It opens a class that is reached in no other way, and this is the last you have.' : null;
+}
 
 /** @param {{siteId?: string}} where no site: the travelling trader */
 export function shopScene(app, { siteId } = {}) {
@@ -60,7 +68,7 @@ export function shopScene(app, { siteId } = {}) {
       const y = box.y + 164;
       if (itemId) {
         const item = content.items[itemId];
-        ui.block(item.type === 'equipment' ? `${item.text} ${gives(item)}.` : item.text, box.x + 4, y, box.w - 8, { lines: 3, color: C.dim });
+        ui.block(item.type === 'equipment' ? `${item.text} ${gives(item)}.` : item.text, box.x + 4, y, box.w - 8, { color: C.dim });
         const command = { type: mode, itemId, count, ...at };
         const more = session.check({ ...command, count: count + 1 });
         ui.text('How many', box.x + 4, y + 52, { color: C.label });
@@ -68,7 +76,12 @@ export function shopScene(app, { siteId } = {}) {
         ui.text(String(count), box.x + 96, y + 52, { w: 30, align: 'center', color: C.gold });
         ui.button({ id: 'more', x: box.x + 128, y: y + 49, w: 22, h: 19, label: '+', sfx: SFX.tab, disabled: why(more), onClick: () => { count++; } });
         ui.text(`${(price(itemId) * count).toLocaleString('en')} gold`, box.x + 160, y + 52, { w: 100, color: C.gold });
-        ui.button({ id: 'trade', x: box.x + 262, y: y + 49, w: 116, h: 20, label: mode === 'buy' ? 'Buy' : 'Sell', style: 'primary', sfx: null, disabled: why(session.check(command)), onClick: () => order(app, command, SFX.coin) && (count = 1) });
+        ui.button({ id: 'trade', x: box.x + 262, y: y + 49, w: 116, h: 20, label: mode === 'buy' ? 'Buy' : 'Sell', style: 'primary', sfx: null, disabled: why(session.check(command)), onClick() {
+          const trade = () => order(app, command, SFX.coin) && (count = 1);
+          const rue = mode === 'sell' && regret(content, game, itemId, count);
+          if (rue) confirm(app, { title: `Sell ${item.name}`, text: `For ${(price(itemId) * count).toLocaleString('en')} gold? ${rue}`, yes: 'Sell it', no: 'Keep it', style: 'danger', onYes: trade });
+          else trade();
+        } });
       }
       close(app, ui, box.x + 282, box.y + box.h - 21);
     },
@@ -131,9 +144,11 @@ export function hireScene(app, { squadId }) {
         const used = ui.block(def.text, x, box.y + 72, w);
         rowActions(ui, app, x, box.y + 80 + used, w, def.rows);
         const size = def.size === 'L' ? 2 : 1;
-        ui.block(slots + size <= 5 ? 'Joins this squad at once.' : 'There is no room in this squad.', x, box.y + 128 + used, w, { color: C.dim });
         const command = { type: 'hire', squadId, classId };
-        ui.button({ id: 'hire', x, y: box.y + box.h - 48, w, h: 21, label: `Hire for ${offer.price.toLocaleString('en')}`, style: 'primary', sfx: null, disabled: why(session.check(command)), onClick: () => hire(command) });
+        const answer = session.check(command);
+        const isBarred = !answer.ok && answer.reason !== 'not_enough_gold'; // the purse says that much
+        ui.block(slots + size > 5 ? reason('squad_full') : isBarred ? reason(answer.reason) : 'Joins this squad at once.', x, box.y + 128 + used, w, { color: isBarred ? C.bad : C.dim });
+        ui.button({ id: 'hire', x, y: box.y + box.h - 48, w, h: 21, label: `Hire for ${offer.price.toLocaleString('en')}`, style: 'primary', sfx: null, disabled: why(answer), onClick: () => hire(command) });
       }
       purse(ui, app, x + 104, box.y + box.h - 20);
       close(app, ui, box.x + box.w - 98, box.y + box.h - 22);
@@ -161,7 +176,12 @@ export function reviveScene(app, { siteId }) {
           unitRow(ui, app, unit, x, y, w, 32, { id: `revive:${unit.id}`, right: `${ask.reviveCost(unit).toLocaleString('en')} gold`, disabled: why(session.check(command)), sfx: null, onClick: () => order(app, command, SFX.revive) });
         },
       });
-      ui.text('Click to bring one back', box.x + 2, box.y + box.h - 18, { color: C.dim });
+      const price = fallen.reduce((sum, unit) => sum + ask.reviveCost(unit), 0);
+      ui.button({
+        id: 'all', x: box.x, y: box.y + box.h - 22, w: 200, h: 20, label: `Bring back all: ${price.toLocaleString('en')}`, style: 'primary', sfx: null,
+        disabled: !fallen.length ? 'Nobody here has fallen.' : price > session.game.gold ? reason('not_enough_gold') : false,
+        onClick: () => fallen.forEach((unit) => order(app, { type: 'revive', unitId: unit.id, siteId }, SFX.revive)),
+      });
       close(app, ui, box.x + box.w - 98, box.y + box.h - 22);
     },
   });

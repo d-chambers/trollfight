@@ -5,7 +5,7 @@ import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { blockHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
-import { LOAD_REASONS, SLOT_NAMES } from '../ui/words.js';
+import { DIFFICULTIES, LOAD_REASONS, SLOT_NAMES } from '../ui/words.js';
 
 /** @type {any} */
 export const DEFAULT_SETTINGS = {
@@ -85,7 +85,8 @@ export function openOptions(app) {
 const describe = (app, { meta, ok }) => {
   if (!ok) return 'Damaged';
   const { maps } = app.content;
-  return `${meta.leaderName}, ${meta.mapId ? `${maps[meta.mapId]?.name ?? 'a stage'}, day ${meta.day}` : 'between stages'}`;
+  const where = meta.mapId ? `${maps[meta.mapId]?.name ?? 'a stage'}, day ${meta.day}` : meta.wonId ? `after ${maps[meta.wonId]?.name ?? 'a stage'}` : 'at the beginning';
+  return `${meta.leaderName}, ${where}${meta.difficulty ? `, ${DIFFICULTIES[meta.difficulty].toLowerCase()}` : ''}`;
 };
 
 /** Saving or loading. @param {'save'|'load'} mode */
@@ -117,13 +118,14 @@ export function openSlots(app, mode) {
             if (mode === 'save') {
               if (entry) confirm(app, { title: 'Save', text: `Write over "${describe(app, entry)}"?`, onYes: () => save(slot) });
               else save(slot);
-            } else app.flow.load(slot);
+            } else if (app.session.game?.map) confirm(app, { title: 'Load', text: `Leave this march for "${describe(app, entry)}"? What you have done since your last save is lost.`, yes: 'Load', style: 'danger', onYes: () => app.flow.load(slot) });
+            else app.flow.load(slot);
           },
           label: '',
         });
         ui.text(SLOT_NAMES[slot], box.x + 8, top + 3, { color: C.gold });
-        ui.text(entry ? describe(app, entry) : 'Empty', box.x + 8, top + 16, { font: 'small', color: entry ? C.text : C.faint, w: 200 });
-        if (entry?.savedAt) ui.text(new Date(entry.savedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }), box.x + 8, top + 16, { font: 'small', color: C.dim, w: box.w - 16, align: 'right' });
+        ui.text(entry ? describe(app, entry) : 'Empty', box.x + 8, top + 16, { font: 'small', color: entry ? C.text : C.faint, w: 238 });
+        if (entry?.savedAt) ui.text(new Date(entry.savedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), box.x + 8, top + 16, { font: 'small', color: C.dim, w: box.w - 16, align: 'right' });
       });
       ui.button({ id: 'close', x: 384, y: y + h - 28, w: 106, h: 20, label: 'Close', onClick: () => app.scenes.pop() });
     },
@@ -150,7 +152,7 @@ export function openMenu(app) {
     under: (ctx) => dim(ctx, 0.4),
     back: () => app.scenes.pop(),
     build(ui) {
-      const box = ui.window(220, y, 200, h, { title: 'Trollfight' });
+      const box = ui.window(220, y, 200, h, { title: `Trollfight, ${DIFFICULTIES[app.session.game.difficulty].toLowerCase()}` });
       items.forEach(([id, label, onClick, style], i) => ui.button({
         id, x: box.x, y: box.y + 4 + i * 24, w: box.w, h: 21, label, style, onClick, disabled: id === 'restart' && !flow.canRetry() ? 'The start of this stage was not kept.' : false,
       }));

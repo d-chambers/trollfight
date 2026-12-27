@@ -6,7 +6,7 @@ import { balloon, bar, icon, outline, outlined, rect } from '../ui/paint.js';
 import { purse } from '../ui/parts.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { textWidth } from '../ui/text.js';
+import { lineHeight, textWidth } from '../ui/text.js';
 import { C, hpColor, SIDE } from '../ui/theme.js';
 import { hhmm, lasting, paceWord, plural, reason, SITES, why } from '../ui/words.js';
 import { armyScene } from './army.js';
@@ -14,8 +14,8 @@ import { cardsScene } from './cards.js';
 import { openMenu } from './dialogs.js';
 import { itemsScene } from './items.js';
 import { logScene } from './log.js';
-import { foeWindow, placeListWindow, siteWindow, squadListWindow, squadWindow } from './mapwindows.js';
-import { createMapView, drawDial, drawMarker, drawRoute } from './mapview.js';
+import { bandAtTop, foeWindow, placeListWindow, siteWindow, squadListWindow, squadWindow } from './mapwindows.js';
+import { createMapView, drawDial, drawMarker, drawRoute, drawSmoke } from './mapview.js';
 
 const EDGE = 3;
 const NEAR_SITE = 1.6; // tiles within which a click beside a town means the town
@@ -39,6 +39,7 @@ export function mapScene(app) {
   let tactics = false;
   let pace = false;
   let drag = null;
+  let covered = false; // something lies over the map, and the news would show through it
   let time = 0;
   let route = { key: '', found: null };
   const painted = new Set(); // battle grounds asked for
@@ -67,9 +68,9 @@ export function mapScene(app) {
     playSfx(SFX.select);
     if (!own()) return;
     const { x, y } = view.project(own());
-    if (x < 40 || x > 490 || y < 80 || y > 310) view.glide(shift(own())); // else it stays under the mouse, for the next one of a pile
+    if (x < 40 || x > 490 || y < 96 || y > 300) view.glide(own()); // else it stays under the mouse, for the next one of a pile
   }
-  /** The view is centred a little higher, so that the squad stands below its window. */
+  /** The view is centred a little higher, so that a place stands below its window. */
   const shift = ({ x, y }) => ({ x, y: y - (view.isFar ? 0 : 1.5) });
   const toggleList = (list) => (sel?.list === list ? clear() : select({ list }));
   /** Shows a place, and what is known of it. */
@@ -125,7 +126,7 @@ export function mapScene(app) {
     else select({ foe: nextOf(id) });
   }
   function clickSite(site) {
-    if (commanding()) march({ x: site.x, y: site.y });
+    if (commanding() && own().siteId !== site.id) march({ x: site.x, y: site.y });
     else select({ site: site.id });
   }
 
@@ -292,6 +293,7 @@ export function mapScene(app) {
   }
 
   function land(ctx) {
+    if (!game()?.map) return; // left while something still lies over it
     const { hour, minute, night } = ask.clock();
     const dug = ask.mapDef().buried.filter(({ id }) => game().map.dug.includes(id));
     const move = pace && (sel?.squad ? ask.squad(sel.squad).move : 'plains');
@@ -324,25 +326,31 @@ export function mapScene(app) {
         icon(ctx, 'flag', p.x - 3, p.y - 14, 16);
       }
     });
+    ui.paint((ctx) => { for (const { smoke, x, y, id } of ask.mapDef().sites) if (smoke && !game().map.sites[id].found) drawSmoke(ctx, view.project({ x: x + 0.5, y }), time); });
     // Places.
-    const far = view.camera.zoom < 1; // names would run into each other
-    for (const site of ask.sites()) {
+    const far = view.camera.zoom < 1;
+    const named = []; // the boxes of names: from afar one that would run into another is left out, and shows under the mouse
+    const isFree = (box) => !named.some((one) => box.x < one.x + one.w && one.x < box.x + box.w && box.y < one.y + one.h && one.y < box.y + box.h);
+    for (const site of ask.sites().sort((a, b) => Number(b.type === 'base') - Number(a.type === 'base'))) {
       const p = view.project(site);
       if (p.x < -40 || p.x > 680 || p.y < -10 || p.y > 390) continue;
       const w = (site.type === 'base' ? 54 : 44) * Math.max(0.6, p.scale / 1.6);
       const h = w * 0.75;
       const drop = list.some(({ on }) => on.siteId === site.id) ? 11 + BEFORE : 5; // clear of a squad's health
       const font = far ? 'small' : 'body';
+      const wide = textWidth(site.name, font) + 6;
+      const label = { x: p.x - wide / 2, y: p.y + drop - 2, w: wide, h: lineHeight(font) + 4 };
+      const isNamed = !far || isFree(label);
+      if (isNamed) named.push(label);
       const name = (ctx, { hover, focus }) => outlined(ctx, site.name, p.x, p.y + drop, { font, align: 'center', color: hover || focus ? C.gold : site.now.owner === 'enemy' ? '#ffd6c8' : '#cfe2ff' });
       ui.hot({
         id: `site:${site.id}`, x: p.x - w / 2, y: p.y - h, w, h: h + 6, label: site.name, ground: true, focusable: true, sfx: null, onClick: () => clickSite(site), onRight: () => rightSite(site),
         draw(ctx, look) {
-          if (!far || look.hover || look.focus || site.type === 'base') name(ctx, look);
+          if (isNamed || look.hover || look.focus) name(ctx, look);
         },
       });
-      if (far && site.type !== 'base') continue;
-      const wide = textWidth(site.name, font) + 6;
-      ui.hot({ id: `site:${site.id}:name`, x: p.x - wide / 2, y: p.y + 6, w: wide, h: drop + 6, label: site.name, ground: true, focusable: false, sfx: null, onClick: () => clickSite(site), onRight: () => rightSite(site), draw: (ctx, look) => look.hover && name(ctx, look) });
+      if (!isNamed) continue;
+      ui.hot({ id: `site:${site.id}:name`, ...label, label: site.name, ground: true, focusable: false, sfx: null, onClick: () => clickSite(site), onRight: () => rightSite(site), draw: (ctx, look) => look.hover && name(ctx, look) });
     }
     for (const { on, x, y, moving, count } of list) {
       const isOurs = on.side === 'player';
@@ -476,7 +484,7 @@ export function mapScene(app) {
       parts.push(way ? (way.found ? `there in ${lasting(way.found.hours)}` : 'no way there') : `${paceWord(ask.speed(move, at))} going`);
     } else if (!site) parts.push(`${paceWord(ask.speed('plains', at))} going on foot`);
     const text = parts.join(': ');
-    const w = Math.min(366 - x, textWidth(text, 'body') + 14);
+    const w = Math.min(348 - x, textWidth(text, 'body') + 14);
     ui.paint((ctx) => {
       rect(ctx, x, 337, w, 17, C.veil);
       outline(ctx, x, 337, w, 17, C.edge, 0.5);
@@ -486,11 +494,12 @@ export function mapScene(app) {
 
   /** News, newest at the bottom. */
   function buildLines(ui) {
-    if (sel?.list || sel?.site || sel?.foe) return;
+    if (covered || sel?.list || sel?.site || sel?.foe) return;
+    const top = sel?.squad && !ordering && bandAtTop(app, hooks) ? 60 : 5; // below the band of the squad
     const lines = flow.lines.filter(({ age }) => age < LINE_LIFE).slice(-2);
     // At the top, or at the bottom while squads stand behind them there.
     const hides = (box) => markers().filter(({ x, y }) => x + 14 > box.x && x - 18 < box.x + 350 && y + 10 > box.y && y - 40 < box.y + 32).length;
-    const places = [{ x: 5, y: 5 }, { x: 6 + view.overviewSize().w + 8, y: 302 }];
+    const places = [{ x: 5, y: top }, { x: 6 + view.overviewSize().w + 8, y: 302 }];
     const place = lines.length && hides(places[0]) > hides(places[1]) ? places[1] : places[0];
     lines.forEach((line, i) => {
       const x = place.x;
@@ -510,13 +519,13 @@ export function mapScene(app) {
     });
     if (!lines.length) {
       const goal = ask.goals().find(({ done }) => !done);
-      if (goal) ui.paint((ctx) => outlined(ctx, goal.text, 8, 7, { color: '#ffe9a8' }));
-      if (game().mapsWon.length === 0 && !ask.ours().some(({ path }) => path.length)) ui.paint((ctx) => outlined(ctx, sel?.squad ? 'Now click where it should go.' : 'Click one of your squads to give it an order.', 8, 23));
+      if (goal) ui.paint((ctx) => outlined(ctx, goal.text, 8, top + 2, { color: '#ffe9a8' }));
+      if (game().mapsWon.length === 0 && !ask.ours().some(({ path }) => path.length)) ui.paint((ctx) => outlined(ctx, sel?.squad ? 'Now click where it should go.' : 'Click one of your squads to give it an order.', 8, top + 18));
     }
   }
 
   function buildHold(ui) {
-    if (!flow.hold || sel || !app.settings.autoPause || session.activity() !== 'march') return;
+    if (covered || !flow.hold || sel || !app.settings.autoPause || session.activity() !== 'march') return;
     const { text, at, squadId } = flow.hold;
     const on = squadId && game().map.deployed[squadId];
     const p = on || at ? view.project(on ?? at) : { x: 320, y: 150 };
@@ -575,10 +584,12 @@ export function mapScene(app) {
     },
     exit: () => setNight(false),
     covered() {
+      covered = true;
       keys.clear();
       drag = null;
     },
     uncovered() {
+      covered = false;
       if (sel?.squad && !game()?.map?.deployed[sel.squad]) clear();
       if (sel?.foe && !ask.sees(sel.foe)) clear();
       if (game()?.map) watch();

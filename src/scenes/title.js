@@ -5,6 +5,7 @@ import { figure } from '../ui/figure.js';
 import { dim, icon, outlined, rect } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
 import { C } from '../ui/theme.js';
+import { DIFFICULTIES } from '../ui/words.js';
 import { confirm, openOptions, openSlots } from './dialogs.js';
 import { isMusicRoom, musicRoomScene } from './musicroom.js';
 
@@ -62,10 +63,10 @@ export function titleScene(app) {
   });
 }
 
-const DIFFICULTIES = [
-  { value: 'easy', label: 'Easy', text: 'Enemies are one level lower, towns pay a quarter more, and lost reputation counts half.' },
-  { value: 'normal', label: 'Normal', text: 'The game as it is meant to be.' },
-  { value: 'hard', label: 'Hard', text: 'Enemies are two levels higher and towns pay a fifth less.' },
+const LEVELS = [
+  { value: 'easy', label: DIFFICULTIES.easy, text: 'Enemies are one level lower, towns pay a quarter more, and lost reputation counts half.' },
+  { value: 'normal', label: DIFFICULTIES.normal, text: 'The game as it is meant to be.' },
+  { value: 'hard', label: DIFFICULTIES.hard, text: 'Enemies are two levels higher and towns pay a fifth less.' },
 ];
 const NAMES = { m: ['Corin', 'Edric', 'Tamas', 'Joss', 'Alaric', 'Bram'], f: ['Maren', 'Isolde', 'Wren', 'Ada', 'Sigrid', 'Linnet'] };
 
@@ -120,8 +121,8 @@ function nameScene(app, mode) {
         top += 28;
       }
       ui.text('Difficulty', box.x + 6, top + 3, { color: C.label });
-      ui.choice({ id: 'difficulty', x: box.x + 76, y: top, w: 283, h: 18, value: chosen.difficulty, options: DIFFICULTIES.map(({ value, label }) => ({ value, label })), onChange: (value) => { chosen.difficulty = value; } });
-      ui.block(DIFFICULTIES.find(({ value }) => value === chosen.difficulty).text, box.x + 76, top + 25, 283, { color: C.dim });
+      ui.choice({ id: 'difficulty', x: box.x + 76, y: top, w: 283, h: 18, value: chosen.difficulty, options: LEVELS.map(({ value, label }) => ({ value, label })), onChange: (value) => { chosen.difficulty = value; } });
+      ui.block(LEVELS.find(({ value }) => value === chosen.difficulty).text, box.x + 76, top + 25, 283, { color: C.dim });
       ui.button({ id: 'back', x: box.x, y: y + h - 30, w: 110, h: 20, label: 'Back', onClick: () => app.scenes.pop() });
       ui.button({ id: 'start', x: box.x + box.w - 140, y: y + h - 30, w: 140, h: 20, label: isTrial ? 'To battle' : 'Begin', style: 'primary', disabled: chosen.name.trim() ? false : 'You need a name.', onClick: start });
     },

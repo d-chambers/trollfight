@@ -64,7 +64,7 @@ export function itemsScene(app, start = {}) {
       if (!list.some(({ id }) => id === itemId)) itemId = list[0]?.id ?? null;
       const box = ui.window(6, 6, 290, 348, { title: `Baggage: ${plural(list.length, 'kind')}` });
       ui.list({
-        id: 'bag', x: box.x, y: box.y + 2, w: box.w, h: box.h - 2, rowH: 22, count: list.length, empty: 'The baggage is empty. Towns sell supplies.',
+        id: 'bag', x: box.x, y: box.y + 2, w: box.w, h: box.h - 2, rowH: 22, count: list.length, empty: 'The baggage is empty. Towns sell supplies; most of what can be worn is buried, or given.',
         row(i, x, y, w) {
           const item = list[i];
           ui.hot({

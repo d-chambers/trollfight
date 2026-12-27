@@ -1,9 +1,9 @@
 // How it all ended: the story told over a sky, the partings, the names of those who marched, and a last card.
-import { getBackground, prepare } from '../art/index.js';
+import { drawBirds, getBackground, prepare } from '../art/index.js';
 import { playMusic } from '../audio/index.js';
 import { blit } from '../core/draw.js';
 import { portrait, portraitId } from '../ui/figure.js';
-import { dim, faded } from '../ui/paint.js';
+import { dim, faded, rect } from '../ui/paint.js';
 import { createScene } from '../ui/scene.js';
 import { createSpeech, SPEECH } from '../ui/speech.js';
 import { bigCard, CARD } from '../ui/tarot.js';
@@ -11,7 +11,7 @@ import { drawBlock, drawLine, lineHeight, wrap } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { plural } from '../ui/words.js';
 
-const SKY = { good: 'sky_blue', middling: 'sky_sunset', bad: 'sky_blood' };
+export const SKY = { good: 'sky_blue', middling: 'sky_sunset', bad: 'sky_blood' };
 const TUNE = { good: 'ending', middling: 'ending_middle', bad: 'ending_bad' };
 const FADE = 1.2; // seconds a paragraph takes to appear
 const SCROLL = 22; // logical pixels a second
@@ -28,6 +28,7 @@ export function endingScene(app) {
   let step = 'story';
   let at = 0;
   let clock = 0;
+  let whole = 0; // the seconds of the whole scene, which the birds go by
   const roll = credits(app, end);
 
   function turnTo(next) {
@@ -66,6 +67,7 @@ export function endingScene(app) {
     update(dt) {
       if (!painted) return;
       clock += dt;
+      whole += dt;
       speech.update(dt);
       app.warmer.run(4);
       if (step === 'credits' && clock * SCROLL > roll.height + 360) turnTo('card');
@@ -76,7 +78,10 @@ export function endingScene(app) {
     back: goOn,
     view: () => ({ step, at, id: end.id }),
     under(ctx) {
-      if (painted) blit(ctx, getBackground(sky), 0, 0);
+      if (painted) {
+        blit(ctx, getBackground(sky), 0, 0);
+        drawBirds(ctx, whole);
+      } else rect(ctx, 0, 0, 640, 360, '#2c2a4e'); // dusk, never black
       if (step !== 'partings') dim(ctx, step === 'story' ? 0.35 : 0.55);
       if (step === 'story') {
         drawLine(ctx, end.title, 320, 54, { font: 'title', align: 'center', color: '#f6e6b4', shadow: '#1a1020' });

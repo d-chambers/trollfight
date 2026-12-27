@@ -69,6 +69,7 @@ export function rowActions(ui, app, x, y, w, rows, current = -1) {
   return rows.length * 19;
 }
 
+const FULL = 'A squad has five places, and a large unit takes two of them.';
 /** The members of a squad as `squadPanel` wants them. */
 export const membersOf = (app, squadId) => {
   const { ask } = app;
@@ -112,7 +113,8 @@ function plate(ctx, box, member, { side, leaderId, selected, sign, look = {}, gh
   const room = x + w - 2 - left;
   const leads = member.id === leaderId;
   if (leads) crownMark(ctx, x + 1.5, y + 1.5);
-  drawLine(ctx, member.name, left, y + 2, { font: 'small', color: member.dead ? C.faint : leads ? C.gold : C.text, w: room - (sign ? 11 : 0) });
+  const space = room - (sign ? 11 : 0);
+  drawLine(ctx, textWidth(member.name, 'small') > space ? member.name.replace(/^The /, '') : member.name, left, y + 2, { font: 'small', color: member.dead ? C.faint : leads ? C.gold : C.text, w: space });
   if (sign) icon(ctx, sign, x + w - 12, y + 1, 11);
   drawLine(ctx, `Lv ${member.level}`, left, y + 11, { font: 'small', color: C.dim });
   const state = member.dead ? 'Fallen' : member.away ? 'Away' : member.undead ? 'Undead' : `${member.hp}/${member.max}`;
@@ -130,18 +132,23 @@ function plate(ctx, box, member, { side, leaderId, selected, sign, look = {}, gh
 export function squadPanel(ui, options) {
   const { x, y, w = 190, lane = 30, side = 'player', members, leaderId, selected = null, signs, prefix = 'unit', onPick, tip, edit, state } = options;
   const at = { x, y, w, lane, side };
+  // In a full squad the empty places are closed, but its own people can still change places.
+  const isFull = members.reduce((sum, { large }) => sum + (large ? 2 : 1), 0) >= 5;
+  const mover = edit && (ui.dragging?.unitId ?? selected);
+  const isClosed = isFull && !members.some(({ id }) => id === mover);
   for (let row = 0; row < 2; row++) {
     const isGap = edit && isOpenPair(row, members);
     for (const col of isGap ? [1] : freePlaces(row, members)) {
       const box = isGap ? cellBox(at, row, 1.5 - GAP / 2, GAP) : cellBox(at, row, col);
       const draw = (ctx, look = {}) => {
-        rect(ctx, box.x, box.y, box.w, box.h, look.drop === true ? '#2f7a4a' : typeof look.drop === 'string' ? '#8a2a2a' : look.hover ? SIDE[side].up : 'rgba(4,6,16,0.35)');
-        if (edit) drawLine(ctx, isGap ? 'between' : row === 0 ? 'front' : 'back', box.x + box.w / 2, box.y + (isGap ? 2 : 10), { font: 'small', color: C.faint, align: 'center' });
+        rect(ctx, box.x, box.y, box.w, box.h, look.drop === true ? '#2f7a4a' : typeof look.drop === 'string' ? '#8a2a2a' : look.hover && !isClosed ? SIDE[side].up : isClosed ? C.ink : 'rgba(4,6,16,0.35)');
+        if (edit) drawLine(ctx, isClosed ? 'full' : isGap ? 'between' : row === 0 ? 'front' : 'back', box.x + box.w / 2, box.y + (isGap ? 2 : 10), { font: 'small', color: C.faint, align: 'center' });
       };
       if (!edit) ui.paint(draw);
       else {
         ui.hot({
           id: `${prefix}:cell:${edit.squadId}:${row}:${col}`, ...box, label: `${ROWS[row]}, place ${col + 1}`, draw, disabled: false,
+          tip: isClosed ? { title: 'The squad is full', text: FULL } : undefined,
           drop: (payload) => edit.drop(payload, row, col), onDrop: (payload) => edit.onDrop(payload, row, col), onClick: () => edit.onCell(row, col),
         });
       }

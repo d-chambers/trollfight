@@ -6,7 +6,7 @@ export const scenes = [
     [null, 'The boat grinds up on the shingle. Beyond the bay, on the far horn of the land, one window is lit in the keep of Greywatch.'],
     [null, 'An old soldier wades out to take the rope. "They told us to expect a leader," he says. "You will do until we know better."'],
     [null, '"Pick your squad, and point to where it should go. It finds the way by itself. The road is quicker than the hills, and the hills are quicker than the sea."'],
-    [null, '"Stop at Saltern on the way. They know how the world works. And there was smoke over the north wood this morning. We have no village there."'],
+    [null, '"Stop at Saltern on the way. They know how the world works. And there has been smoke over the north wood since this morning. We have no village there."'],
   ], { music: 'camp' }),
   talk('stage01_saltern', [
     [null, 'The salt boilers put down their rakes. Somebody finds the old flag of Averne, and somebody else finds the right way up.'],

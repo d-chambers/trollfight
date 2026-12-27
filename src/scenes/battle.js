@@ -23,7 +23,7 @@ const MUSTER = 1.6; // seconds at most that they stand and look at each other
 /** Some have music of their own. */
 const THEIR_TUNE = { corvane: 'villain', malvern: 'last_boss', baalgrim: 'last_boss' };
 
-/** @param {{input: any, fighters: any, events: any[], ended: any, extras: any[], resumed?: boolean}} fight collected by the flow */
+/** @param {{input: any, fighters: any, events: any[], ended: any, extras: any[], cards: number, resumed?: boolean}} fight collected by the flow */
 export function battleScene(app, fight) {
   const { ask, content, flow, session } = app;
   const { input } = fight;
@@ -44,7 +44,8 @@ export function battleScene(app, fight) {
   const squadId = input.left.squadId;
 
   const { hour } = session.game.map ? ask.clock() : { hour: 12 };
-  const wanted = [ask.battleground(session.game.map?.contact?.siteId, input.terrain), timeOf(hour)];
+  // The god beneath is fought where he was shut in.
+  const wanted = [isGod ? 'pit' : ask.battleground(session.game.map?.contact?.siteId, input.terrain), timeOf(hour)];
   const field = createField(app, input, fight.fighters, wanted[1]);
 
   /** What the fighters are going to do is painted while the armies face each other, so that no blow has to wait for its picture. */
@@ -72,6 +73,10 @@ export function battleScene(app, fight) {
   function finish() {
     if (shown) return;
     shown = true;
+    if (session.game.ended) { // nothing comes between the last blow and the last scene
+      finished = true;
+      return void app.scenes.pop();
+    }
     open(app, resultScene(app, fight, () => { finished = true; }));
   }
   /** One turn of the rules. */
@@ -224,8 +229,8 @@ export function battleScene(app, fight) {
     ui.button({ id: 'cancel', x: info.x + info.w - 108, y: info.y + 27, w: 108, h: 19, label: 'Keep it', onClick: () => { menu = null; } });
   }
   function tacticMenu(ui) {
-    const box = ui.window(130, 60, 278, 132, { title: 'Whom should they go for?' });
-    TACTICS.forEach(({ id, name }, i) => {
+    const box = ui.window(130, 60, 278, 132, { title: 'Tactic: go for' });
+    TACTICS.forEach(({ id, name, whom }, i) => {
       const y = box.y + 2 + i * 25;
       ui.hot({
         id: `tactic:${id}`, x: box.x, y, w: box.w, h: 24, label: name, key: `Digit${i + 1}`, onClick: () => (battle()?.tactics.left === id ? (menu = null) : order({ type: 'setTactic', squadId, tactic: id })),
@@ -234,7 +239,7 @@ export function battleScene(app, fight) {
           if (on || hover || focus) rect(ctx, box.x, y, box.w, 24, on ? C.chosen : C.panelLit);
           icon(ctx, id, box.x + 4, y + 4, 16);
           drawLine(ctx, tacticName(id), box.x + 26, y + 1);
-          drawLine(ctx, { best: 'the biggest threat', strong: 'most hit points; 4 less damage each way', weak: 'fewest hit points; 4 more damage each way', leader: 'their leader' }[id], box.x + 26, y + 14, { font: 'small', color: C.dim });
+          drawLine(ctx, `${whom}${{ strong: '; 4 less damage each way', weak: '; 4 more damage each way' }[id] ?? ''}`, box.x + 26, y + 14, { font: 'small', color: C.dim });
         },
       });
     });
@@ -254,6 +259,7 @@ export function battleScene(app, fight) {
       playSfx(SFX.battle);
       paintAhead();
       prepare({ fields: [wanted] }).then(() => { ground = getField(...wanted); });
+      if (input.right.units.some(({ character }) => character === 'malvern')) prepare({ fields: [['pit', wanted[1]]] }); // who comes after him is fought there
       field.announce(boss ? `${input.right.name}, the commander!` : `${input.left.name} meets ${input.right.name}`);
       feed();
     },

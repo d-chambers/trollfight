@@ -38,7 +38,9 @@ export function resultScene(app, fight, onDone) {
   const hasNews = spoils.length > 0 || rows.some(({ levels, changed, changes }) => levels.length || changed || changes.length);
   const gainsW = Math.max(100, ...rows.map(({ levels }) => textWidth(gained(levels), 'small') + 8));
   const { left, right } = result.damage;
-  const why = `${resultText(result)}${result.winner === 'draw' ? '' : ` We gave ${left} damage and took ${right}.`}`;
+  // As in the rules: what a card does is nobody's blow.
+  const why = `${resultText(result)}${result.winner === 'draw' ? '' : ` We gave ${left} damage and took ${right}.`}${fight.cards ? ' Blows by cards do not count.' : ''}`;
+  const fallen = rows.some(({ dead }) => dead);
 
   return createScene(app, {
     name: 'result',
@@ -85,7 +87,8 @@ export function resultScene(app, fight, onDone) {
         low += 18;
       }
       ui.button({ id: 'continue', x: box.x + box.w - 122, y: y + h - 28, w: 122, h: 20, label: 'Go on', style: 'primary', onClick: done });
-      if (hasNews) ui.text('Point at a change to see why.', box.x + 2, y + h - 24, { font: 'small', color: C.faint, w: 158 });
+      if (fallen) ui.block('The fallen come back when the stage is won, or in a temple for gold.', box.x + 2, y + h - 31, box.w - 134, { font: 'small', color: C.dim });
+      else if (hasNews) ui.text('Point at a change to see why.', box.x + 2, y + h - 24, { font: 'small', color: C.faint, w: 158 });
     },
   });
 

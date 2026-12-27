@@ -1,7 +1,13 @@
 // Codes from the rules, in words. Only display text; no rules.
 import { REASONS } from '../sim/index.js';
 
-export const reason = (code) => REASONS[code] ?? `That cannot be done (${code}).`;
+/** Where the player needs to hear more than the rules say. */
+const FULLER = {
+  squad_full: 'There is no room in the squad. It has five places, and a large unit takes two of them.',
+  squad_deployed: 'The squad is on the map, where nobody changes places. Take it off the map at your base first.',
+  no_squad_here: 'One of your squads has to stand here first.',
+};
+export const reason = (code) => FULLER[code] ?? REASONS[code] ?? `That cannot be done (${code}).`;
 /** For `disabled`: false when the command would work, else why not. */
 export const why = (result) => (result.ok ? false : reason(result.reason));
 
@@ -16,10 +22,10 @@ export const STATS = {
 };
 
 export const TACTICS = [
-  { id: 'best', name: 'Best', text: 'Go for whoever is the biggest threat. Healers tend their own side first.' },
-  { id: 'strong', name: 'Strong', text: 'Go for whoever has the most hit points. Easy on the attacker: 4 less damage each way.' },
-  { id: 'weak', name: 'Weak', text: 'Go for whoever has the fewest hit points. All out: 4 more damage each way.' },
-  { id: 'leader', name: 'Leader', text: 'Go for their leader.' },
+  { id: 'best', name: 'Best', whom: 'the biggest threat', text: 'Go for whoever is the biggest threat. Healers tend their own side first.' },
+  { id: 'strong', name: 'Strong', whom: 'the most hit points', text: 'Go for whoever has the most hit points. Easy on the attacker: 4 less damage each way.' },
+  { id: 'weak', name: 'Weak', whom: 'the fewest hit points', text: 'Go for whoever has the fewest hit points. All out: 4 more damage each way.' },
+  { id: 'leader', name: 'Leader', whom: 'their leader', text: 'Go for their leader.' },
 ];
 export const tacticName = (id) => TACTICS.find((t) => t.id === id)?.name ?? id;
 
@@ -104,6 +110,8 @@ export function explain(content, game, { cause, parts = {}, unitId, siteId, card
     default: return [cause, ''];
   }
 }
+
+export const DIFFICULTIES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
 export const SLOT_NAMES = { auto: 'Autosave', checkpoint: 'Start of the stage', 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3' };
 

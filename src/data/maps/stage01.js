@@ -84,7 +84,7 @@ export const stage01 = {
     { id: 'saltern', name: 'Saltern', type: 'town', x: 19, y: 20, owner: 'enemy', population: 4453, morale: 51, favour: 45,
       text: 'We boil the sea and sell what is left. Twenty-five years the Empire has taken the first sack. Have the second, and sit down.', onFree: [talk('stage01_saltern')],
       textAfter: 'Things lie buried all over this country, from the year the Empire came. Walk slowly where nobody goes. There is a sandy corner south-east of here that my dog will not leave alone.' },
-    { id: 'nethercote', name: 'Nethercote', type: 'town', x: 8, y: 8, owner: 'enemy', population: 3359, morale: 45, favour: 70, hidden: true, walled: true,
+    { id: 'nethercote', name: 'Nethercote', type: 'town', x: 8, y: 8, owner: 'enemy', population: 3359, morale: 45, favour: 70, hidden: true, smoke: true, walled: true,
       text: 'We are on no map. We were rather proud of that.', onFree: [
         { type: 'squadJoins', squad: { id: 'fenn_company', name: 'Fenn\'s Company', tactic: 'best', members: [
           { character: 'aldous_fenn', level: 4, row: 0, col: 1, leader: true }, { class: 'fighter', level: 4, row: 0, col: 0 }, { class: 'fighter', level: 4, row: 0, col: 2 },
