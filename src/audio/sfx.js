@@ -22,6 +22,15 @@ const quill = (hz, v = 0.8) => [
 const ring = (f, d = 0.25, v = 0.35, t = 0) => [1, 1.52, 2.41, 3.37].map((r, k) => ({ o: 'triangle', f: f * r, t, d: d * (1 - k * 0.18), v: v * (1 - k * 0.2) }));
 const chord = (i, notes, t, d, v) => notes.split(' ').map((m) => ({ i, m, t, d, v }));
 
+/** Feet of a squad: not quite together, with a little harness. */
+const feet = (t, v) => [0, 0.017, 0.031].flatMap((late, k) => [
+  { o: 'noise', lp: [900 - k * 160, 180], t: t + late, d: 0.075, a: 0.004, v: v * (1 - k * 0.2) },
+  { ...thump(105 + k * 14, v * 0.5, t + late), d: 0.06 },
+]).concat({ o: 'noise', bp: [5200, 4300], q: 3, t: t + 0.03, d: 0.05, a: 0.01, v: v * 0.14 });
+/** One throat in a crowd: a buzz through an open mouth, rising and falling. */
+const shout = (hz, t, d, v) => ({ o: 'sawtooth', f: [hz * 0.8, hz * 1.12, hz * 1.05, hz * 0.72], bp: [620, 1050, 980, 700], q: 1.6, t, d, a: 0.09, v, hold: true, vib: [5 + (hz % 3), 45] });
+const crowd = [147, 175, 196, 233, 262, 311, 349, 415].flatMap((hz, k) => [shout(hz, (k * 0.037) % 0.15, 0.75 + (k % 3) * 0.12, 0.3), shout(hz * 1.06, 0.62 + ((k * 0.053) % 0.17), 0.8 + (k % 3) * 0.14, 0.34)]);
+
 // prio: which voices survive when too many sound at once. gap: shortest time between repeats.
 // loud: offset from the common loudness target, in dB. vary: random pitch spread in cents.
 export const SFX = {
@@ -33,15 +42,19 @@ export const SFX = {
 
   squad_select: { prio: 3, loud: -4, layers: [{ i: 'tenordrum', v: 0.5 }, ...run('pizz', 'D4 A4', 0.05, { d: 0.25 })] },
   march_order: { prio: 4, loud: -3, layers: [{ i: 'snare', v: 0.8 }, { i: 'snare', t: 0.09, v: 0.5 }, { i: 'snare', t: 0.18, v: 0.9 }, { i: 'horns', m: 'D4', t: 0.18, d: 0.25, v: 0.7 }, { i: 'horns', m: 'A3', t: 0.18, d: 0.25, v: 0.6 }] },
+  marching: { prio: 2, gap: 0.5, loud: -9, vary: 90, layers: [...feet(0, 0.9), ...feet(0.27, 0.7), ...feet(0.54, 0.85), ...feet(0.81, 0.65)] },
+  enemy_sighted: { prio: 7, loud: 0, layers: [{ i: 'horns', m: 'A3', d: 0.14, v: 0.9 }, { i: 'horns', m: 'A3', t: 0.18, d: 0.1, v: 0.8 }, { i: 'horns', m: 'E4', t: 0.3, d: 0.85, v: 1.1 }, { i: 'horn', m: 'A3', t: 0.3, d: 0.85, v: 0.7 }, { i: 'timpani', m: 'A2', t: 0.3, v: 0.5 }] },
   squad_deploy: { prio: 5, loud: -1, layers: [{ i: 'bassdrum', v: 0.8 }, { i: 'snareroll', t: 0, d: 0.4, v: 0.4 }, ...run('horns', 'A3 D4', 0.14, { t: 0.05, d: 0.13 }), { i: 'horns', m: 'F#4', t: 0.33, d: 0.5, v: 0.9 }, { i: 'horns', m: 'D4', t: 0.33, d: 0.5, v: 0.7 }] },
   contact: { prio: 8, loud: 2, layers: [{ i: 'timpani', m: 'D2', v: 1 }, { i: 'timpani', m: 'D2', t: 0.18, v: 0.7 }, { i: 'timpani', m: 'D2', t: 0.36, v: 1 }, { i: 'crash', t: 0.36, v: 0.8 }, { i: 'trombones', m: 'D3', d: 0.12, v: 0.9 }, { i: 'trombones', m: 'D3', t: 0.18, d: 0.12, v: 0.9 }, ...chord('trombones', 'D3 A3', 0.36, 0.55, 0.9), ...chord('trumpets', 'D4 F4', 0.36, 0.55, 0.8)] },
   town_freed: { prio: 7, loud: 1, layers: [...run('trumpets', 'D4 F#4 A4', 0.11, { d: 0.11 }), { i: 'trumpets', m: 'D5', t: 0.33, d: 0.6, v: 0.9 }, ...chord('trombones', 'D3 A3 F#4', 0.33, 0.6, 0.7), { i: 'tubular', m: 'D5', t: 0.33, d: 0.9, v: 0.6 }, { i: 'snare', v: 0.6 }, { i: 'crash', t: 0.33, v: 0.5 }] },
+  cheer: { prio: 7, loud: -2, layers: [...crowd, { o: 'noise', bp: [900, 1500, 1200, 800], q: 0.8, d: 1.6, a: 0.25, v: 0.5, hold: true }] },
   town_lost: { prio: 7, loud: 0, layers: [{ i: 'tubular', m: 'D4', d: 1.2, v: 1 }, ...run('trombones', 'F3 D3', 0.24, { d: 0.22 }), { i: 'trombones', m: 'C#3', t: 0.48, d: 0.7, v: 0.9 }, { i: 'bassdrum', t: 0.48, v: 0.8 }] },
   day_break: { prio: 5, loud: -3, layers: [...run('flute', 'A4 D5', 0.25, { d: 0.25 }), { i: 'flute', m: 'F#5', t: 0.5, d: 0.8, v: 0.8 }, ...chord('violas', 'D4 A4', 0.2, 1, 0.7), { i: 'harp', m: 'D4', t: 0.5, d: 0.8, v: 0.5 }] },
   night_fall: { prio: 5, loud: -3, layers: [{ i: 'tubular', m: 'D4', d: 1.4, v: 0.8 }, ...run('clarinet', 'A4 F4', 0.3, { t: 0.1, d: 0.3, v: 0.7 }), { i: 'clarinet', m: 'D4', t: 0.7, d: 0.7, v: 0.7 }, { i: 'basses', m: 'D2', t: 0.1, d: 1.2, v: 0.5 }] },
   item_found: { prio: 7, loud: -2, layers: [...run('harp', 'A4 B4 D5 E5', 0.09, { d: 0.4 }), { i: 'harp', m: 'F#5', t: 0.4, d: 0.8, v: 0.9 }, { i: 'celesta', m: 'A5', t: 0.4, d: 0.8, v: 0.6 }] },
   coin: { prio: 4, loud: -5, layers: [...ring(1850, 0.1, 0.5), ...ring(2350, 0.3, 0.6, 0.07)] },
 
+  page: { prio: 3, loud: -8, vary: 70, layers: [swish(2200, 5200, 0.16, 0.7), swish(4200, 1700, 0.12, 0.5, 0.13), { ...crack(0.3, 0.24), d: 0.03 }] },
   card_draw: { prio: 5, loud: -3, layers: [swish(1800, 6000, 0.12, 0.8), { o: 'noise', hp: 3000, t: 0.13, d: 0.03, v: 0.8 }, ...run('celesta', 'A5 D6 E6', 0.07, { t: 0.14, d: 0.5, v: 0.5 })] },
   card_play: { prio: 7, loud: 1, layers: [{ o: 'noise', hp: 1800, d: 0.05, v: 0.9 }, thump(150, 0.7), ...run('harp', 'D4 A4 D5 E5 A5 D6', 0.045, { t: 0.05, d: 0.8, v: 0.7 }), ...chord('choir', 'D4 A4', 0.12, 0.7, 0.8), { i: 'tubular', m: 'D5', t: 0.3, d: 1, v: 0.5 }] },
 
@@ -53,6 +66,9 @@ export const SFX = {
   guard: { prio: 5, loud: -3, vary: 60, layers: [crack(0.5), ...ring(880, 0.24, 0.4), { ...thump(160, 0.6), d: 0.08 }] },
   miss: { prio: 4, loud: -7, vary: 120, layers: [swish(700, 2600, 0.2, 0.8)] },
   critical: { prio: 7, loud: 2, vary: 40, layers: [crack(1), { ...thump(140, 1), d: 0.35 }, { o: 'noise', lp: [3000, 200], d: 0.35, v: 0.8 }, ...ring(1480, 0.35, 0.3, 0.02), { i: 'crash', t: 0.01, v: 0.6 }] },
+
+  // The special attacks of bosses: a breath, then something very heavy comes down.
+  special: { prio: 9, loud: 3, layers: [{ i: 'cymbalroll', d: 0.42, v: 0.7 }, { o: 'sawtooth', f: [40, 92], lp: [160, 900], d: 0.42, a: 0.3, v: 0.5, hold: true }, { o: 'sine', f: [105, 34], t: 0.44, d: 0.9, v: 1.2 }, { i: 'bassdrum', t: 0.44, v: 1 }, { i: 'gong', t: 0.44, v: 0.8 }, { o: 'noise', lp: [2600, 110], t: 0.44, d: 0.9, v: 0.9 }, ...chord('trombones', 'D2 A2 Eb3', 0.44, 0.7, 0.9), { i: 'crash', t: 0.45, v: 0.5 }] },
 
   fire: { prio: 6, loud: 0, vary: 60, layers: [{ o: 'noise', lp: [500, 4200, 700], d: 0.7, a: 0.07, v: 1 }, { o: 'noise', bp: [2400, 3600], q: 6, t: 0.12, d: 0.4, v: 0.5 }, { ...thump(110, 0.8, 0.08), d: 0.35 }] },
   ice: { prio: 6, loud: -1, vary: 40, layers: [{ o: 'noise', hp: 5000, d: 0.4, a: 0.02, v: 0.45 }, ...run('celesta', 'D7 A6 F6 D6 A6', 0.045, { d: 0.4, v: 0.7 }), ...ring(2637, 0.4, 0.18, 0.05), { ...crack(0.7, 0.2), d: 0.07 }] },
@@ -83,6 +99,7 @@ export const SFX = {
 /** Other names in use. */
 export const SFX_ALIASES = {
   order: 'march_order', squad_depart: 'squad_deploy', battle_start: 'contact', town_captured: 'town_freed', promotion: 'class_change', pushback: 'knockback',
+  blade: 'sword', blow: 'blunt', enemy_horn: 'enemy_sighted', march_feet: 'marching', boss_special: 'special',
   physical: 'sword', poison: 'debuff', slash: 'sword',
 };
 
