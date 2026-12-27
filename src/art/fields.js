@@ -206,7 +206,7 @@ export function renderField(id, time = 'day') {
     const { x, y } = spot(u, v);
     over(made, x, y, (c, i) => {
       const a = c >>> 24;
-      if (a === 255) { px[i] = GLOWING.has(c) ? c : grade(mute(c)); return; }
+      if (a === 255) { px[i] = GLOWING.has(c) ? c : grade(made.quiet ? c : mute(c)); return; }
       if (valley[i]) return; // a shadow does not fall on air
       const d = px[i], k = 1 - a / 255;
       px[i] = ((255 << 24) | ((((d >> 16) & 255) * k) << 16) | ((((d >> 8) & 255) * k) << 8) | ((d & 255) * k)) >>> 0;

@@ -23,12 +23,19 @@ test('every standing picture for every side, and the names stages use', () => {
   assert.equal(lib.renderStanding('nothing'), null);
 });
 /** Isles in the sky, for what hangs below them. */
-const SKY = { width: 30, height: 32, seed: 5, idAt: (x, y) => (x < 0 || y < 0 || x > 29 || y > 31 ? undefined : (x * 7 + (y >> 2) * 5) % 23 < 9 ? ['plain', 'cliff', 'forest', 'volcano'][(y >> 3) % 4] : 'sky') };
-test('walls stand where the map has them, and nothing else is put in the way', () => {
-  const plan = lib.planStanding(GROUNDS); assert.ok(plan.length > 10); assert.deepEqual(plan, lib.planStanding(GROUNDS)); for (const { id, x, y } of plan) assert.equal(GROUNDS.idAt(Math.floor(x / 16), Math.floor(y / 16)), 'wall', `${id} at ${x},${y}`);
+const SKY = { sites: [{ x: 9, y: 8, type: 'temple' }, { x: 20, y: 16, walled: true }], width: 30, height: 32, seed: 5, idAt: (x, y) => (x < 0 || y < 0 || x > 29 || y > 31 ? undefined : (x * 7 + (y >> 2) * 5) % 23 < 9 ? ['plain', 'cliff', 'forest', 'volcano'][(y >> 3) % 4] : 'sky') };
+test('walls and the firs of the snow stand where the map has them, off roads and places', () => {
+  const plan = lib.planStanding(GROUNDS), ids = lib.catalogue().standing; assert.ok(plan.length > 10); assert.deepEqual(plan, lib.planStanding(GROUNDS));
+  for (const { id, x, y } of plan) { const near = [-1, 0, 1].flatMap((j) => [-1, 0, 1].map((i) => GROUNDS.idAt(Math.floor(x / 16) + i, Math.floor(y / 16) + j))); assert.ok(ids.includes(id), id); assert.ok(id.startsWith('wall') ? near[4] === 'wall' : near.some((ground) => ground?.startsWith('snow')), `${id} at ${x},${y}`); }
+  assert.ok(lib.planStanding({ width: 9, height: 9, idAt: () => 'snow_forest', busy: () => true }).length === 0);
+});
+test('a place on a tiny isle has land under all of its foot', () => {
+  const isle = { width: 12, height: 10, seed: 3, idAt: (x, y) => (x < 0 || y < 0 || x > 11 || y > 9 ? undefined : x === 6 && y === 5 ? 'plain' : 'deep') }, green = ({ bmp }, x, y) => { const c = bmp.px[y * 3 * bmp.w + x * 3]; return (c & 255) > ((c >> 16) & 255); };
+  const made = lib.renderLand({ ...isle, sites: [{ x: 6, y: 5, type: 'temple' }] }); for (const [x, y] of [[84, 90], [124, 90], [104, 100]]) assert.ok(green(made, x, y), `water at ${x},${y}`);
 });
 test('a town keeps its picture, and one by the sea is a harbour', () => {
   const inland = () => 'plain'; for (const id of ['a', 'saltern', 'millbank', 'reedham', 'x_y']) { const look = townOf({ id, x: 5, y: 5 }, inland); assert.equal(look, townOf({ id, x: 5, y: 5 }, inland)); assert.ok(lib.catalogue().standing.includes(look)); }
+  assert.ok(new Set(['averne', 'greywatch', 'saltern', 'millbank', 'reedham', 'orlo', 'thorn', 'wick'].map((id) => townOf({ id, x: 5, y: 5, walled: true }, inland))).size > 2);
   assert.equal(townOf({ id: 'a', x: 5, y: 5 }, () => 'deep'), 'harbour'); assert.equal(townOf({ id: 'a', x: 5, y: 5 }, () => 'cliff'), 'hilltown');
 });
 test('every stage of the campaign has a place of its own on the chart', () => {
