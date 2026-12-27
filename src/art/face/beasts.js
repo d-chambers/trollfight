@@ -20,10 +20,10 @@ function pelt(r, [cx, cy, cz, rx, ry, rz], { n = 90, long = 0.4, thick = 0.09, f
 /** An eye in a dark rim: `slit` for a cat or a dragon. */
 function eye(r, strokes, [x, y, z], k, ramp, { slit = false, out = 0.5, lid = 0.5, stern = 0.6, rim = 'night' } = {}) {
   const d = Math.sign(x) || 1; r.of(rim, { kind: 'cloth', bias: -0.2 }).ball(x, y, z - k * 0.4, k * 1.45, k * 1.05, k, -d * 0.25);
-  r.of(ramp, { kind: 'glow', grain: 0 }).ball(x, y, z, k);
-  const at = (a, b, c = 1.1) => r.spot([x + d * out * k * 0.8 + a * k, y + b * k, z + k * c]);
-  strokes.push({ points: slit ? [at(0, 0.7), at(0, -0.7)] : [at(-0.12, 0.02), at(0.12, 0.02)], width: slit ? 1.5 : k * r.scale * 0.8, ramp: 'night', step: 0.02, taper: false, deep: 0.5 });
-  if (lid) strokes.push({ points: [at(-d * 1.7, 0.75 - stern * 0.9), at(0, 0.85), at(d * 1.4, 0.75 + stern * 0.4)], width: 2.6, ramp: 'night', step: 0.05, taper: false, deep: 0.6 });
+  r.of(ramp, { kind: 'glow', grain: 0, bias: -0.22 }).ball(x, y, z, k);
+  const at = (a, b) => r.spot([x + d * out * k + a * k, y + b * k, z + k * 1.15 * Math.sqrt(1 - out * out)]);
+  strokes.push({ points: slit ? [at(0, 0.6), at(0, -0.8)] : [at(-0.12, 0.02), at(0.12, 0.02)], width: slit ? 1.5 : k * r.scale * 0.6, ramp: 'night', step: 0.02, taper: false, deep: 0.5 });
+  if (lid) strokes.push({ points: [at(-d * 1.5, 0.9 - stern * 0.5), at(0, 0.95), at(d * 1.1, 0.95 + stern * 0.2)], width: 2.2, ramp: 'night', step: 0.05, taper: false, deep: 0.6 });
 }
 const line = (r, points, width = 1.6, more = {}) => ({ points: points.map((p) => r.spot(p)), width, ramp: 'night', step: 0.05, deep: 0.3, ...more });
 const fangs = (r, list) => { for (const [x, y, z, long, k = 0.045] of list) r.of('bone', { kind: 'cloth', bias: 0.12 }).lock([[x, y, z, k], [x * 1.02, y - long * 0.6, z + 0.03, k * 0.8], [x, y - long, z, 0.008]], { flat: 0.9 }); };
@@ -37,7 +37,7 @@ export const wolf = ({ ramp = 'ashen', belly = 'silver', iris = 'glow', open = 0
   r.pop(); r.of('night', { kind: 'metal' }).ball(0, -0.01, 1.25, 0.12, 0.09, 0.09); fangs(r, [[-0.15, -0.24, 1.06, 0.18], [0.15, -0.24, 1.06, 0.18], [-0.06, -0.26, 1.16, 0.07, 0.03], [0.06, -0.26, 1.16, 0.07, 0.03], [-0.2, -0.24, 0.8, 0.09, 0.035], [0.2, -0.24, 0.8, 0.09, 0.035]]);
   for (const d of both) {
     r.of(ramp, { kind: 'skin', mark: (u, v) => (abs(u) < 0.45 && v < 0.75 ? { ramp: 'umber', add: -0.12 } : { add: (noise(u * 6, v * 16, 2) - 0.5) * 0.14 }) }).lock([[d * 0.38, 0.52, -0.1, 0.2], [d * 0.48, 0.86, -0.12, 0.17], [d * 0.54, 1.22, -0.16, 0.015]], { flat: 0.4 });
-    eye(r, S, [d * 0.27, 0.16, 0.48], 0.085, iris, { stern: 0.8 });
+    eye(r, S, [d * 0.28, 0.15, 0.53], 0.1, iris, { stern: 0.8 });
     S.push(line(r, [[d * 0.03, -0.12, 1.3], [d * 0.14, -0.27, 1.1], [d * 0.24, -0.25, 0.7], [d * 0.32, -0.2, 0.42]], 1.8));
   }
   r.of(mane ?? ramp, { kind: 'hair', mass: r.at([0, -0.1, -0.2]), massy: 0.35 }); pelt(r, [0, -0.15, -0.2, 0.68, 0.72, 0.6], { n: 150, long: 0.65, front: 0.25, thick: 0.08, lift: 0.12 }); pelt(r, [0, -1.2, -0.35, 0.95, 0.9, 0.7], { n: 130, long: 0.6, front: 2, thick: 0.11, lift: 0.08, down: 1.2, seed: 4 });
@@ -45,18 +45,18 @@ export const wolf = ({ ramp = 'ashen', belly = 'silver', iris = 'glow', open = 0
   return S;
 };
 export const cat = ({ ramp = 'tiger', belly = 'linen', iris = 'venom' } = {}) => (r, m) => {
-  const S = [], mark = (x, y) => {
+  const S = [], mark = (x, y, l) => {
     const a = abs(x), pale = a < 0.34 && y < -0.16 ? 1 : a > 0.16 && a < 0.42 && y > 0.22 && y < 0.36 ? 1 : a > 0.5 && y < -0.3 ? 1 : 0, w = noise(a * 5, y * 5, 7) * 1.6;
-    const bar = y > 0.3 ? sin(a * 17 + (a < 0.07 ? 2.2 : 0) + w + y * 2) > 0.45 && y > 0.4 - a * 0.2 : a > 0.42 && sin(y * 17 + a * 6 + w) > 0.35;
-    return bar ? { ramp: 'night', add: 0.02 } : { ramp: pale ? belly : ramp, add: coat(x, y, 0.08) };
+    const bar = y > 0.3 ? sin(a * 23 + (a < 0.07 ? 2.2 : 0) + w + y * 2) > 0.3 && y > 0.4 - a * 0.2 : a > 0.42 && sin(y * 24 + a * 6 + w) > 0.3;
+    return bar ? { ramp: 'night', set: 0.1 + l * 0.22 } : { ramp: pale ? belly : ramp, add: coat(x, y, 0.08) };
   };
   r.of(ramp, { kind: 'skin', mark });
   r.clay([[0, 0.24, -0.12, 0.7, 0.58, 0.62], [-0.46, -0.16, 0.02, 0.36, 0.42, 0.4], [0.46, -0.16, 0.02, 0.36, 0.42, 0.4], [0, 0.04, 0.5, 0.17, 0.36, 0.3], [-0.16, -0.36, 0.62, 0.23, 0.19, 0.25], [0.16, -0.36, 0.62, 0.23, 0.19, 0.25], [0, -0.66, 0.46, 0.21, 0.15, 0.24], [-0.27, 0.3, 0.36, 0.2, 0.11, 0.18, 0.2], [0.27, 0.3, 0.36, 0.2, 0.11, 0.18, -0.2]], { soft: 0.05 });
   if ((m.gape ?? 0) || m.stern > 0.5) r.of('blood', { kind: 'cloth' }).ball(0, -0.56, 0.62, 0.17, 0.1, 0.14); fangs(r, [[-0.15, -0.47, 0.8, 0.2, 0.045], [0.15, -0.47, 0.8, 0.2, 0.045]]);
   r.of('rose', { kind: 'cloth', gloss: 0.3 }).lock([[-0.09, -0.17, 0.82, 0.05], [0.09, -0.17, 0.82, 0.05]]).lock([[0, -0.18, 0.84, 0.07], [0, -0.26, 0.86, 0.02]]);
   for (const d of both) {
-    r.of(ramp, { kind: 'skin', mark: (u, v) => (abs(u) < 0.5 ? { ramp: belly, add: -0.2 } : v > 0.6 ? { ramp: 'night' } : null) }).lock([[d * 0.5, 0.58, -0.12, 0.2], [d * 0.62, 0.86, -0.16, 0.19], [d * 0.66, 0.98, -0.18, 0.1]], { flat: 0.4 });
-    eye(r, S, [d * 0.3, 0.12, 0.46], 0.1, iris, { slit: true, stern: 0.7 });
+    r.of(ramp, { kind: 'skin', mark: (u, v) => (abs(u) < 0.5 ? { ramp: belly, add: -0.2 } : v > 0.6 ? { ramp: 'night', set: 0.18 } : null) }).lock([[d * 0.5, 0.58, -0.12, 0.2], [d * 0.62, 0.86, -0.16, 0.19], [d * 0.66, 0.98, -0.18, 0.1]], { flat: 0.4 });
+    eye(r, S, [d * 0.29, 0.12, 0.5], 0.115, iris, { slit: true, stern: 0.7, out: 0.3 });
     S.push(line(r, [[0, -0.28, 0.9], [d * 0.05, -0.46, 0.88], [d * 0.22, -0.52, 0.8], [d * 0.36, -0.44, 0.6]], 1.7)); for (const k of range(3)) S.push(line(r, [[d * 0.26, -0.32 - k * 0.06, 0.86], [d * 0.8, -0.24 - k * 0.14, 0.7], [d * 1.12, -0.3 - k * 0.2, 0.4]], 1, { ramp: 'white', step: 0.8, deep: 9 }));
   }
   r.of(ramp, { kind: 'hair', mass: r.at([0, -0.2, -0.2]), massy: 0.35 }); pelt(r, [0, -0.2, -0.2, 0.8, 0.76, 0.6], { n: 130, long: 0.5, front: 0.12, thick: 0.08, lift: 0.08, high: 0.6 });
@@ -94,7 +94,7 @@ export const dragon = ({ ramp = 'scale', belly = 'sand', horn = 'horn', horns = 
   if (beard) { r.of(horn, { kind: 'cloth' }); for (const i of range(5)) r.lock([[0, -0.2, 0.9 - i * 0.16, 0.06], [0, -0.5 + i * 0.04, 0.8 - i * 0.2, 0.01]]); } r.pop();
   for (const d of both) {
     fangs(r, range(7).map((i) => [d * (0.26 - i * 0.02) * k, -0.13, 0.22 + i * 0.13, i === 5 ? 0.24 : i % 2 ? 0.1 : 0.14, 0.04]));
-    eye(r, S, [d * 0.3 * k, 0.19, 0.1], 0.1, iris, { slit: true, stern: 1.1, out: 0.7 }); S.push(line(r, [[d * 0.14, 0.12, 1.1], [d * 0.18, 0.09, 1.04]], 2.2, { deep: 0.3 }), line(r, [[d * 0.2 * k, -0.1, 1.02], [d * 0.3 * k, -0.13, 0.5], [d * 0.4 * k, -0.2, 0]], 1.6));
+    eye(r, S, [d * 0.29 * k, 0.17, 0.14], 0.115, iris, { slit: true, stern: 1.1, out: 0.7 }); S.push(line(r, [[d * 0.14, 0.12, 1.1], [d * 0.18, 0.09, 1.04]], 2.2, { deep: 0.3 }), line(r, [[d * 0.2 * k, -0.1, 1.02], [d * 0.3 * k, -0.13, 0.5], [d * 0.4 * k, -0.2, 0]], 1.6));
     horns.forEach((h, i) => r.of(horn, { kind: 'cloth', gloss: 0.35, mark: (u, v) => (sin(v * 52) > 0.5 ? { add: -0.1 } : null) }).push().move(0, -i * 0.16, -i * 0.05).lock(HORNS[h](d, tall * (1 - i * 0.2)), { flat: 1 }).pop());
     if (frill) r.of(frill, { kind: 'cloth', mark: (u, v) => ({ add: abs(((u * 6) % 1) - 0.5) < 0.16 ? 0.12 : -0.05 * v }) }).sheet(24, 10, (s, t) => { const a = mix(0.9, 3, s), R = 0.35 + t * (0.75 + 0.14 * abs(sin(s * 6 * Math.PI))); return [d * sin(a) * R * 0.95, 0.12 + cos(a) * R * 0.9, -0.5 - t * 0.35]; });
     else r.of(horn, { kind: 'cloth' }).lock([[d * 0.42 * k, -0.2, -0.4, 0.1], [d * 0.6, -0.3, -0.75, 0.05], [d * 0.7, -0.28, -1, 0.01]]);
