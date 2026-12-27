@@ -567,6 +567,7 @@ export function mapScene(app) {
   return createScene(app, {
     name: 'map',
     opaque: true,
+    moving: () => view.moving,
     music: ask.tune(),
     toasts: { top: 140, overWindows: true },
     enter() {

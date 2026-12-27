@@ -13,6 +13,7 @@ const FADE = 0.25;
  * @param {(ui: ReturnType<typeof createUi>) => void} spec.build     the whole interface, rebuilt constantly
  * @param {(ctx: CanvasRenderingContext2D, ui: any) => void} [spec.under]  drawn first
  * @param {(ctx: CanvasRenderingContext2D, ui: any) => void} [spec.over]   drawn above the widgets
+ * @param {() => boolean} [spec.moving]  whether it moves although something lies over it
  * @param {boolean} [spec.steady]       a double click that closed something above does nothing here
  * @param {boolean} [spec.opaque]       hides the scenes below
  * @param {boolean} [spec.fades]        comes in with a short fade, as opaque scenes always do
@@ -93,7 +94,7 @@ export function createScene(app, spec) {
     draw(ctx) {
       if (hidden) return;
       // While something over this scene changes the game, as talk does, squads and people in it can vanish: never draw them from memory.
-      if (covered && built !== app.session.changes) rebuild();
+      if (covered && (built !== app.session.changes || spec.moving?.())) rebuild();
       spec.under?.(ctx, ui);
       ui.draw(ctx);
       spec.over?.(ctx, ui);

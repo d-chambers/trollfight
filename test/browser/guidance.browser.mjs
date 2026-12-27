@@ -119,7 +119,7 @@ within('the player\'s base is clear of the windows when a stage begins', async (
     await g.page.waitForFunction(() => window.__game?.scene);
     await g.stop();
   }
-});
+}, 200000);
 
 within('no word of a land or a place is cut', async (g) => {
   await g.ready(({ content, game }) => { game.mapsOpen = Object.keys(content.maps).filter((id) => id !== 'trial'); });

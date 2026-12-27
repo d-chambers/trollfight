@@ -4,7 +4,7 @@ import { figure, lookId, mini } from '../ui/figure.js';
 import { bar, dim, icon, itemIcon, rect } from '../ui/paint.js';
 import { createScene } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
-import { drawLine, textWidth } from '../ui/text.js';
+import { blockHeight, drawLine, textWidth } from '../ui/text.js';
 import { C, hpColor, SIDE } from '../ui/theme.js';
 import { explain, resultText, signed, STATS } from '../ui/words.js';
 
@@ -38,9 +38,10 @@ export function resultScene(app, fight, onDone) {
   const hasNews = spoils.length > 0 || rows.some(({ levels, changed, changes }) => levels.length || changed || changes.length);
   const gainsW = Math.max(100, ...rows.map(({ levels }) => textWidth(gained(levels), 'small') + 8));
   const { left, right } = result.damage;
-  // As in the rules: what a card does is nobody's blow.
-  const why = `${resultText(result)}${result.winner === 'draw' ? '' : ` We gave ${left} damage and took ${right}.`}${fight.cards ? ' Blows by cards do not count.' : ''}`;
+  const why = `${resultText(result)}${result.winner === 'draw' ? '' : ` We gave ${left} damage and took ${right}.`}`;
   const fallen = rows.some(({ dead }) => dead);
+  // As in the rules: what a card does is nobody's blow.
+  const notes = [fight.cards && 'Blows by cards do not count.', fallen ? 'The fallen come back when the stage is won, or in a temple for gold.' : hasNews && 'Point at a change to see why.'].filter(Boolean).join(' ');
 
   return createScene(app, {
     name: 'result',
@@ -87,8 +88,7 @@ export function resultScene(app, fight, onDone) {
         low += 18;
       }
       ui.button({ id: 'continue', x: box.x + box.w - 122, y: y + h - 28, w: 122, h: 20, label: 'Go on', style: 'primary', onClick: done });
-      if (fallen) ui.block('The fallen come back when the stage is won, or in a temple for gold.', box.x + 2, y + h - 31, box.w - 134, { font: 'small', color: C.dim });
-      else if (hasNews) ui.text('Point at a change to see why.', box.x + 2, y + h - 24, { font: 'small', color: C.faint, w: 158 });
+      ui.block(notes, box.x + 2, y + h - 19 - blockHeight(notes, 'small', box.w - 134) / 2, box.w - 134, { font: 'small', color: C.dim });
     },
   });
 

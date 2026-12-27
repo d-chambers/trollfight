@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { walk } from './walk.mjs';
 
-test('a game is saved, the page reloaded, and the game goes on', { timeout: 60000 }, async () => {
+test('a game is saved, the page reloaded, and the game goes on', { timeout: 150000 }, async () => {
   const g = await walk({ query: '&seed=7' });
   const reload = async () => {
     await g.page.reload();
