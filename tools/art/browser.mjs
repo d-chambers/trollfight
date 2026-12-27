@@ -1,0 +1,28 @@
+// tools/limited.sh node tools/art/browser.mjs: draws a map, a battle and portraits through src/art/index.js in a real
+// browser, times a frame and saves .scratch/art/scene_map.png, scene_battle.png and scene_portraits.png.
+import { createServer } from 'node:http';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from 'playwright';
+const root = process.cwd(), types = { '.js': 'text/javascript', '.html': 'text/html' };
+const server = createServer(async (req, res) => { try { const p = new URL(req.url, 'http://x').pathname; if (p === '/') { res.setHeader('content-type', 'text/html'); return res.end('<canvas></canvas>'); } const f = normalize(join(root, p)); if (!f.startsWith(root)) throw new Error('outside root'); const b = await readFile(f); res.setHeader('content-type', types[extname(f)] || 'text/plain'); res.end(b); } catch { res.statusCode = 404; res.end(); } }).listen(0, '127.0.0.1');
+await new Promise((r) => server.once('listening', r)); const browser = await chromium.launch(); let bad = 0;
+try {
+  const page = await browser.newPage(); page.on('pageerror', (e) => { bad++; console.log('ERROR', e.message); }); page.on('console', (m) => { if (m.type() !== 'log' && !m.text().includes('willReadFrequently')) { bad++; console.log(m.type(), m.text()); } });
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  const out = await page.evaluate(async () => {
+    const art = await import('/src/art/index.js'), { SAMPLE } = await import('/tools/art/samplemap.js'), { drawFrame, blit } = await import('/src/core/draw.js'), c = document.querySelector('canvas'); c.width = 1280; c.height = 720;
+    const ctx = c.getContext('2d', { willReadFrequently: false }); ctx.imageSmoothingEnabled = false; const base = () => ctx.setTransform(2, 0, 0, 2, 0, 0); base(); await art.initArt(); const times = {}, shots = {}, map = { id: 'sample', ...SAMPLE };
+    let t = performance.now(); await art.prepare({ maps: [map], fields: [['plain', 'day']], backgrounds: ['title'] }); times.prepared = performance.now() - t;
+    const cam = art.clampCamera(art.makeCamera({ x: 340, y: 300 }), SAMPLE.width * 16, SAMPLE.height * 16);
+    const scene = (hour, step) => { ctx.globalCompositeOperation = 'source-over'; art.drawLand(ctx, art.getLand(map), cam); base(); const stands = [...art.getStandingPlan(map), ...SAMPLE.sites].sort((a, b) => a.y - b.y); for (const q of stands) { const p = art.project(cam, q.x, q.y); if (p.x > -60 && p.x < 700 && p.y > -10 && p.y < 430) drawFrame(ctx, art.getStanding(q.id, { side: q.side, scale: p.scale }), p.x, p.y); } if (hour !== 12) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = art.lightAt(hour); ctx.fillRect(0, 0, 640, 360); ctx.globalCompositeOperation = 'source-over'; } for (const q of SAMPLE.squads) { const p = art.project(cam, q.x, q.y); drawFrame(ctx, art.getMarker(q.id, { ...q, frame: step }), p.x, p.y); } };
+    const time = (fn) => { const list = []; for (let i = 0; i < 60; i++) { t = performance.now(); fn(i); ctx.getImageData(0, 0, 1, 1); list.push(performance.now() - t); } list.sort((a, b) => a - b); return [list[30], list[57]]; };
+    t = performance.now(); scene(12, 0); times.firstMap = performance.now() - t; for (let i = 0; i < 4; i++) scene(12, i); times.mapFrame = time((i) => scene(18, i >> 3)); scene(12, 0); shots.map = c.toDataURL();
+    const units = []; ['fighter', 'knight', 'fighter', 'wizard', 'witch'].forEach((id, i) => units.push(['enemy', id, i])); ['knight', 'lord_sword', 'amazon', 'wizard', 'cleric'].forEach((id, i) => units.push(['player', id, i])); const placed = units.map(([side, id, i]) => ({ side, id, ...art.fieldSpot(side, i < 3 ? 0 : 1, i < 3 ? i : (i - 3) * 2) })).sort((a, b) => a.y - b.y);
+    const battle = (n) => { blit(ctx, art.getField('plain', 'day'), 0, 0); for (const u of placed) drawFrame(ctx, art.getSprite(u.id, { side: u.side, facing: u.side === 'player' ? 'back' : 'front', anim: 'idle', frame: n }), u.x, u.y); }; t = performance.now(); battle(0); times.firstBattle = performance.now() - t; for (let i = 0; i < 4; i++) battle(i); times.battleFrame = time((i) => battle(i >> 3)); battle(0); const foe = placed.find((u) => u.side === 'enemy' && u.id === 'knight'); drawFrame(ctx, art.getSprite('fx_physical', { frame: 3 }), foe.x, foe.y - 28); shots.battle = c.toDataURL();
+    ctx.fillStyle = '#1b1830'; ctx.fillRect(0, 0, 640, 360); ['leader', 'leader_f', 'osmer', 'aldous_fenn', 'fighter', 'knight', 'amazon', 'wizard', 'cleric', 'valkyrie', 'witch', 'beast_tamer', 'swordsman', 'puppeteer', 'brawler', 'ninja', 'hellhound', 'giant', 'golem', 'griffin', 'octopus', 'dragon', 'wyrm', 'cockatrice', 'hawkman', 'skeleton', 'ghost', 'lord_dark', 'lord_ice_f', 'lord_beast', 'princess', 'vampire', 'lich', 'angel', 'squash_head', 'demon', 'titan', 'black_knight', 'dragon_master', 'high_priestess'].forEach((id, i) => { const x = 28 + (i % 8) * 74, y = 6 + Math.floor(i / 8) * 71; drawFrame(ctx, art.getPortrait(id), x, y); }); shots.portraits = c.toDataURL();
+    art.getSprite('nobody'); art.getIcon('nobody'); art.getPortrait('nobody'); art.getTile('plain'); return { times, shots };
+  });
+  await mkdir('.scratch/art', { recursive: true }); for (const [k, url] of Object.entries(out.shots)) await writeFile(`.scratch/art/scene_${k}.png`, Buffer.from(url.split(',')[1], 'base64')); console.log(JSON.stringify(out.times, (k, v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v))); console.log('warnings and errors:', bad, '(three unknown names are asked for on purpose)');
+} finally { await browser.close(); server.close(); }
+process.exitCode = bad > 3 ? 1 : 0;

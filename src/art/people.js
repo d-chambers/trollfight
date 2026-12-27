@@ -1,192 +1,112 @@
-// Named people on the battlefield. Each wears the head from their own portrait, so the two always agree, on the body of their trade or on one of their own.
-import { leg, arm, torso, belt, head } from './body.js';
-import { robe, cloak } from './dress.js';
-import { weapons as W } from './gear.js';
-import { chain } from './units_parade.js';
-import { NAMED, LOOKS, UNITS } from './units.js';
-import { CAST } from './portraits.js';
+// The human classes and characters: what each wears and carries. `kin` groups them for markers and fallbacks.
+import * as w from './wardrobe.js';
+import { V } from './solid.js';
 
-const near = (S, j, fn, ang = j.ang) => S.at(j.nearH[0], j.nearH[1], ang, fn);
-const legs = (S, j, o) => { leg(S, j, false, o); leg(S, j, true, o); };
-/** The portrait's face, as options for a sprite's head. */
-const faceOf = (id) => { const { skin, nose, ear, jaw, wide, tusk, wart, cheek, eye = 'normal' } = CAST[id]; return { skin, nose, ear, jaw, wide, tusk: Math.round(tusk), wart, cheek, eye }; };
-const wear = (id) => (s) => CAST[id].over(s);
-/** Somebody of a trade, with their own head and whatever `o` adds. */
-const dressed = (id, trade, o = {}, unit = {}) => { const u = UNITS[trade]; NAMED[id] = { ...u, ...unit, build: { ...u.build, ...unit.build }, of: trade, draw: (S, j, p) => u.draw(S, j, p, { skin: CAST[id].skin, head: faceOf(id), hat: wear(id), ...o }) }; };
-/** Somebody dressed from the skin out. */
-const own = (id, trade, unit) => { const u = UNITS[trade]; NAMED[id] = { ...u, ...unit, of: trade }; };
+const ring = (y, R, turn = 0, part = 1) => Array.from({ length: 13 }, (_, i) => { const a = turn + (i / 12) * Math.PI * 2 * part; return [Math.sin(a) * R, y - Math.cos(a) * R, 0, 0.6]; });
+const crook = (gem = 'light') => (s, y) => { s.part('wood').tube([[0, y, 0, 0.9], [1.8, y + 1.6, 0, 0.8], [1.4, y + 4, 0, 0.6], [-0.8, y + 4.4, 0, 0.4]], { seg: 7 }); s.part(gem, { bias: 0.25 }).ball(0, y + 2.2, 0, 1.2); };
+const halo = (metal = 'trim', gem = 'light') => (s, y) => { s.part(metal, { metal: true }).tube(ring(y + 2.6, 2.3), { seg: 6 }); s.part(gem, { bias: 0.2 }).ball(0, y + 2.6, 0, 0.9); };
+const moon = (metal = 'gold') => (s, y) => s.part(metal, { metal: true }).tube(Array.from({ length: 11 }, (_, i) => { const a = 0.7 + (i / 10) * 4.9; return [Math.sin(a) * 2.8, y + 3 - Math.cos(a) * 2.8, 0, 0.15 + 0.75 * Math.sin((i / 10) * Math.PI)]; }), { seg: 6 });
+const orb = (gem, claw = 'iron') => (s, y) => { for (const a of [0, 2.1, 4.2]) s.part(claw, { metal: true }).tube([[0, y, 0, 0.6], [Math.sin(a) * 2, y + 1.4, Math.cos(a) * 2, 0.6], [Math.sin(a) * 1.9, y + 4, Math.cos(a) * 1.9, 0.15]], { seg: 6 }); s.part(gem, { bias: 0.22 }).ball(0, y + 2.6, 0, 1.7); };
+const skullHead = (s, y) => { s.part('bone').ball(0, y + 2.4, 0, 2, 2, 2.2).ball(0, y + 0.8, 0.8, 1.2, 1, 1.2); s.stamp([0, y + 2.4, 2], ['k.k'], { k: ['ink', 0] }, { dx: -1 }); };
+const raven = (s) => { s.part('charcoal', { line: false }).ball(0, 0.4, 1.6, 1.1, 1.5, 0.5).fan([[0, 1, 2.2], [-3, 2.6, 1.8], [-2.4, -0.6, 1.8]]).fan([[0, 1, 2.2], [3, 2.6, 1.8], [2.4, -0.6, 1.8]]).fan([[-0.9, -0.6, 2], [0.9, -0.6, 2], [0, -3, 1.8]]); };
+const sash = (f, ramp) => w.trunk(f, (s, T) => s.part(ramp).tube([[4, T - 0.8, 1.4, 1], [0.4, T - 4.4, 3.8, 1.2, 0.5], [-3.4, 1.8, 2.8, 1.1, 0.6]], { seg: 7 }));
+/** Puppet strings from each hand to a small jointed doll. */
+const doll = (f, big = 1) => {
+  const { s, j, p } = f, at = V.add(V.lerp(j.hR, j.hL, 0.5), j.dir([0, -7.5 * big - (p.key === 3 ? -5 : 0) * (p.anim === 'attack' ? 1 : 0), p.anim === 'attack' && p.key > 2 && p.key < 6 ? 8 : 3])), k = big;
+  if (at[1] < 5 * k) at[1] = 5 * k;
+  const q = (x, y, z = 0) => V.add(at, [x * k, y * k, z * k]), a = p.sway * 0.6;
+  s.part('cream').ball(...q(0, 3), 1.7 * k); s.part('team').limb(q(0, 1), 1.2 * k, q(0, -1.4), 1.4 * k); s.part('wood').limb(q(-1.2, 0.8), 0.5 * k, q(-3.2, 0.2 + a), 0.45 * k).limb(q(1.2, 0.8), 0.5 * k, q(3.2, 0.4 - a), 0.45 * k).limb(q(-0.6, -2), 0.55 * k, q(-1.2 - a * 0.4, -5), 0.5 * k).limb(q(0.6, -2), 0.55 * k, q(1.3, -5), 0.5 * k);
+  s.stamp(q(0, 3, 1.4), ['k.k'], { k: ['ink', 0] }, { dx: -1 });
+  for (const [h, e] of [[j.hR, q(-3.2, 0.2 + a)], [j.hR, q(-0.6, 4.4)], [j.hL, q(3.2, 0.4 - a)], [j.hL, q(0.6, 4.4)]]) s.stroke([h, e], 'cream', 4, { over: 1, soft: true });
+};
+const beads = (f, ramp) => w.trunk(f, (s, T) => { for (let i = -3; i <= 3; i++) s.part(ramp, { line: false, bias: 0.1 }).ball(i * 1.1, T - 3.4 + Math.abs(i) * 0.6, 3.6 * f.b.bulk + 0.3 - Math.abs(i) * 0.3, 0.75); });
+const furCollar = (f, ramp = 'fur') => w.trunk(f, (s, T) => { s.part(ramp); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; s.ball(Math.sin(a) * (f.b.sh + 0.2), T - 0.7 - Math.abs(Math.cos(a)) * 0.8, Math.cos(a) * 3.4, 1.7, 1.4, 1.5, 7); } });
+const mask = (f, ramp) => w.headAt(f, (s) => s.part(ramp).loft([{ y: -0.7, z: 0.6, rx: 3.5, rz: 3.6 }, { y: -2.4, z: 0.7, rx: 3, rz: 3.3 }, { y: -4.2, z: 0.4, rx: 2.4, rz: 2.4 }], { from: -1.8, to: 1.8, seg: 14 }));
 
-dressed('grumma', 'souptender');
-dressed('dob', 'bridgehand', { empty: true }); // the pot is drawn by whoever draws the picture
-// Everything Hodd has ever charged, still attached to the book.
-dressed('hodd', 'tollwarden', { roof: 'teal', extra: (S, j, p) => {
-  const c = j.chest, h = j.hip, w = p.sway; S.part('linen', (s) => s.chain([[c[0] - 3, c[1] + 6, 1.9], [h[0] - 8, h[1] - 4, 1.9], [h[0] - 13 + w, h[1] + 4, 1.9], [h[0] - 12 + w, h[1] + 8, 1.9], [h[0] - 20 + w * 1.6, h[1] + 9, 1.9]]), { max: 5 });
-  for (const [x, y] of [[-6, -6], [-9, -2], [-12 + w, 2], [-13 + w, 6], [-17 + w, 8]]) S.line(h[0] + x - 1, h[1] + y, h[0] + x + 1, h[1] + y, 'ash', 3, { over: true });
-} });
-dressed('nettle', 'slinger', { torn: true });
-// Eleven spoons and a door handle.
-dressed('pell', 'hedgewitch', { staff: (s) => {
-  W.staff(s, { up: 17, down: 13, top: (q, y) => { q.part('wood', (r) => r.chain([[-8, y + 1, 0.8], [0, y - 1, 1], [8, y + 1, 0.8]]), { shade: false }); q.dots([[0, y - 4], [0, y - 5], [1, y - 4], [1, y - 5]], 'shadow', 5); } });
-  for (const [x, l, r] of [[-8, 7, 'steel'], [-4.6, 9, 'brass'], [4, 8, 'steel'], [7.6, 6, 'brass']]) s.at(x, -15.4, 0, (q) => { q.part(r, (t) => { t.limb(0, 0, 0.6, 0, l - 2, 0.6); t.ball(0, l, 1.5, 1.9); }, { shade: false }); });
-} });
-dressed('tansy', 'beastkeeper');
-dressed('isk', 'gravedancer');
-dressed('mump', 'dollwright', { extra: (S, j, p) => S.at(j.chest[0] - 5, j.chest[1] - 3, 0.1 + p.sway * 0.05, (s) => { // the one that is not for sale
-  s.part('mushroom', (q) => { q.limb(0, -1, 2, 0, 2, 2); q.limb(-1, 0, 1, -4, 2, 0.9); q.limb(1, 0, 1, 4, -2, 0.9); q.ball(0, -5, 2.8); }); s.dots([[0, -6], [2, -6]], 'dark', 0);
-}) });
-dressed('rush', 'stonefist', { bare: true, extra: (S, j) => { const h = j.hip; for (const [a, x] of [[-0.5, -4], [-0.9, -3]]) S.at(h[0] + x, h[1] - 1, a, (s) => { s.part('bone', (q) => { q.limb(0, 4, 0.8, 0, -9, 0.8); q.ball(0, -10, 1.8); }, { shade: false }); }); } }, { build: { hand: 4, chest: 6.4 } });
-// Her war-banner is a shawl now. One sleeve of it has nothing in it.
-dressed('ottoline', 'banneret', { shawl: true, onearm: true, extra: (S, j, p) => {
-  const c = j.chest, h = j.hip, w = p.sway; S.part('russet', (s) => s.poly([[c[0] - 7, c[1] - 1], [c[0] + 1, c[1] - 2.4], [c[0] + 8.4, c[1] + 0.6], [c[0] + 9, c[1] + 7], [c[0] + 3, c[1] + 9], [h[0] - 1, h[1] + 3], [h[0] - 5, h[1] + 6], [h[0] - 12 + w, -1], [h[0] - 15 + w, -5], [h[0] - 20 + w * 1.5, -2], [h[0] - 16 + w, h[1] - 2]], { bevel: 3 }));
-  S.line(c[0] - 4, c[1] + 4, h[0] - 12 + w, -4, 'russet', 1, { over: true }).line(c[0] + 1, c[1] + 2, h[0] - 6, h[1] + 4, 'russet', 1, { over: true }); S.at(c[0] - 6, c[1] + 11, 0.3, (s) => s.grid(['..aaaa..', '.a....a.', 'a......a', 'a.wwww.a'], -5, -2, { a: ['mustard', 5], w: ['linen', 4] })); S.part('brass', (s) => s.ball(c[0] + 5, c[1] + 4, 1.4), { shade: false });
-} });
-NAMED.olm = { ...UNITS.barrow_giant, of: 'barrow_giant', draw: (S, j, p) => UNITS.barrow_giant.draw(S, j, p, { hat: wear('olm'), head: { nose: CAST.olm.nose, ear: CAST.olm.ear } }) };
+const lord = (kind, female) => {
+  const hair = { sword: 'chestnut', dark: 'raven', ice: 'silver', beast: 'auburn' }[kind], skin = { sword: 'fair', dark: 'fair', ice: 'fair', beast: 'tan' }[kind];
+  return { kin: 'lord', role: 'lord', style: { sword: 'sword', dark: 'great', ice: 'dual', beast: 'spear' }[kind], female, skin, hair, dress(f) {
+    if (kind === 'sword') { w.legs(f, 'white', { armor: null, boot: 'umber', high: 0.72 }); w.torso(f, 'steel', { metal: true, belt: 'umber' }); w.skirt(f, 'team', { len: 6.5, flare: 1.8, hem: 'trim' }); w.arms(f, 'white', { armor: 'steel', pauldron: 'gold' }); w.cape(f, 'team', { len: 25, hem: 'gold', lining: 'wine' }); w.sword(f, { len: 15, hilt: 'gold' }); }
+    if (kind === 'dark') { w.legs(f, 'charcoal', { armor: 'iron' }); w.torso(f, 'iron', { metal: true, belt: 'wine' }); w.skirt(f, 'charcoal', { len: 9, flare: 2, hem: 'violet' }); w.arms(f, 'charcoal', { armor: 'iron', pauldron: 'iron' }); w.cape(f, 'violet', { len: 26, lining: 'wine', rag: 2.4 }); w.sword(f, { len: 18, wide: 1.6, ramp: 'steel', hilt: 'violet', guard: 3.2, grip: 3.4 }); }
+    if (kind === 'ice') { w.legs(f, 'slate', { boot: 'white', high: 0.7 }); w.torso(f, 'frost', { belt: 'white' }); w.skirt(f, 'white', { len: 12, flare: 2.6, hem: 'team', from: 0.5, to: Math.PI * 2 - 0.5 }); w.arms(f, 'white', { glove: 'slate', pauldron: 'steel' }); w.cape(f, 'white', { len: 21, hem: 'team', lining: 'frost' }); furCollar(f, 'white'); w.sword(f, { len: 14, wide: 0.9, ramp: 'frost', hilt: 'steel' }); w.sword(f, { len: 10, wide: 0.8, ramp: 'frost', hilt: 'steel', side: 'L' }); }
+    if (kind === 'beast') { w.legs(f, 'umber', { boot: 'fur', high: 0.7 }); w.torso(f, 'leather', { belt: 'umber' }); w.skirt(f, 'tawny', { len: 7, flare: 1.8, folds: 7, deep: 0.14 }); w.arms(f, 'umber', { bare: 'tan', armor: 'bronze' }); w.cape(f, 'team', { len: 21, rag: 3 }); furCollar(f, 'tawny'); w.spear(f, { len: 18, prongs: true, ramp: 'bronze' }); }
+    w.face(f, { look: kind === 'dark' ? 'fierce' : 'grim', beard: null }); w.hair(f, hair, female ? { sword: 'long', dark: 'bob', ice: 'long', beast: 'tail' }[kind] : { sword: 'short', dark: 'wild', ice: 'bob', beast: 'wild' }[kind], 0.8); if (kind === 'sword' || kind === 'ice') w.circlet(f, kind === 'ice' ? 'steel' : 'gold', kind === 'ice' ? 'frost' : 'azure');
+  } };
+};
+const plate = (f, main, { cloth = 'team', visor = true, capeLen = 20, horns = null, wings = null, plume = 'team', cape = cloth, trim = 'trim', shape = 'heater', sign = null } = {}) => {
+  w.legs(f, 'iron', { armor: main }); w.torso(f, main, { metal: true }); w.skirt(f, main, { len: 4.5, flare: 1.4, folds: 0, metal: true, hem: trim }); w.arms(f, 'iron', { armor: main, pauldron: main }); w.tabard(f, cloth, { len: 8, wide: 2.3, edge: trim, sign });
+  if (!visor) w.face(f, { look: 'grim' }); w.helm(f, main, { visor, plume, horns, wings, brim: trim }); if (cape) w.cape(f, cape, { len: capeLen }); void shape;
+};
+const undeadSkin = 'ashen';
 
-// The schoolteacher: a slate as big as a door, today's sum on it, and the bell that ends the day.
-own('marrable', 'parade_marshal', {
-  build: { ...UNITS.parade_marshal.build, reach: 1.2, chest: 5.6 },
-  draw(S, j, p) {
-    const f = faceOf('marrable'), c = j.chest, h = j.hip, skin = f.skin;
-    cloak(S, j, 'shroud', { w: 4, len: 0, sweep: 6, folds: 3 }); arm(S, j, false, { skin, sleeve: 'ash', long: true }); legs(S, j, { skin, cloth: 'ash', boot: 'dark' });
-    robe(S, j, 'ash', { flare: 1.6, lift: 4, folds: 2 }); S.part('shroud', (s) => s.poly([[c[0] - 2, c[1] + 0.6], [c[0] + 5, c[1] + 1], [c[0] + 1.6, c[1] + 6]], { bevel: 1 }), { shade: false }); S.dots([[c[0] - 3, c[1] + 8], [h[0] - 4, h[1]], [h[0] + 2, h[1] + 3]], 'shroud', 5);
-    head(S, j, { ...f, over: wear('marrable') });
-    if (!p.fall) S.at(j.farH[0] + 2.4, j.farH[1] + 4, 0.06 + j.lean * 0.4, (s) => { s.part('wood', (q) => q.poly([[-7.6, -14], [8, -14], [8, 14], [-7.6, 14]], { bevel: 1.4 })); s.part('ash', (q) => q.poly([[-5.4, -11.8], [5.8, -11.8], [5.8, 11.8], [-5.4, 11.8]], { bevel: 0.8 }), { flat: 1, shade: false });
-      s.line(-3, -8, 3, -8, 'shroud', 5).line(-3, -5, 1, -5, 'shroud', 4).line(0, -1, 0, 3, 'shroud', 5).line(-2, 1, 2, 1, 'shroud', 5).line(-3, 6, 4, 6, 'shroud', 5).line(-1, 9, 3, 9, 'shroud', 4); });
-    near(S, j, (s) => { s.part('wood', (q) => q.limb(0, 3, 1.1, 0, -5, 1.1), { shade: false }); s.part('gold', (q) => q.poly([[-1.8, -5], [1.8, -5], [3, -10], [5.6, -15], [-5.6, -15], [-3, -10]], { bevel: 2 }), { shade: false }); s.part('gold', (q) => q.ball(0, -16, 1.7), { shade: false }); }, j.ang + Math.PI * (p.smear ? 1 : 0.92));
-    arm(S, j, true, { skin, sleeve: 'ash', long: true, cuff: 'shroud' });
-  },
-});
-// The farmer: a haystack with a man in it.
-own('harrow', 'parade_marshal', {
-  style: 'pole', build: { leg: 11, torso: 13, chest: 9.4, hip: 7.6, legR: 3.6, armR: 3.2, hand: 4, headX: 2, headY: -6, head: 1.08, stance: 5.4, upper: 7.6, fore: 7.6, reach: 1.7 },
-  draw(S, j, p) {
-    const f = faceOf('harrow'), c = j.chest, h = j.hip, skin = f.skin, w = p.sway;
-    arm(S, j, false, { skin, sleeve: 'shroud' }); legs(S, j, { skin, cloth: 'ash', boot: 'dark' }); torso(S, j, 'shroud', { belly: 2, hem: 3 }); belt(S, j, 'leather', { buckle: 'gold' });
-    for (const [y, r, l, n] of [[7, 15, 13, 7], [2, 12.6, 11, 6], [-2, 9, 9, 5]]) { S.part('mustard', (s) => { for (let i = 0; i < n; i++) { const t = i / (n - 1) - 0.5, x = c[0] - 2 + t * r * 1.7; s.poly([[c[0] - 2 + t * r - 3, c[1] + y - 4], [c[0] - 2 + t * r + 3, c[1] + y - 4], [x + 1 - w * 0.5, c[1] + y + l - Math.abs(t) * 6]], { bevel: 1.6 }); } }); }
-    for (let i = 0; i < 9; i++) S.line(c[0] - 12 + i * 2.6, c[1] + 1 + (i % 3) * 3, c[0] - 13 + i * 2.8, c[1] + 6 + (i % 3) * 3, 'mustard', i % 2 ? 5 : 1, { over: true });
-    head(S, j, { ...f, over: wear('harrow') });
-    S.at(j.nearH[0], j.nearH[1] + (p.fall ? 14 : 0), j.ang, (s) => { s.part('wood', (q) => q.limb(0, 15, 1, 0, -22, 1), { shade: false }); s.part('steel', (q) => { q.limb(-6, -22, 1, 6, -22, 1); for (const x of [-6, -2, 2, 6]) q.limb(x, -22, 1, x * 1.05, -34, 0.6); }, { shade: false }); });
-    arm(S, j, true, { skin, sleeve: 'shroud', r: 0.3 });
-  },
-});
-// The first to answer: a red coat gone pink, made for somebody broader, and nothing where the medals were.
-own('linnet', 'parade_marshal', {
-  build: { leg: 14, torso: 11.4, chest: 5, hip: 3.4, legR: 2, armR: 1.8, hand: 2.6, headX: 0.6, headY: -6.4, head: 0.92, stance: 3.4, upper: 7.4, fore: 7.4 },
-  draw(S, j, p) {
-    const f = faceOf('linnet'), c = j.chest, h = j.hip, skin = f.skin, w = p.sway;
-    arm(S, j, false, { skin, sleeve: 'turnip', long: 'bell' }); legs(S, j, { skin, cloth: 'dark', boot: 'dark' });
-    S.part('turnip', (s) => { s.poly([[c[0] - 6, c[1] + 2], [h[0] - 5, h[1] - 2], [h[0] - 16 + w * 1.6, -3], [h[0] - 11 + w, -1], [h[0] - 7 + w, -4], [h[0] - 1, h[1] + 3]], { bevel: 2.6 }); s.poly([[h[0] - 2, h[1] - 2], [h[0] + 5, h[1] - 2], [h[0] + 9, -6], [h[0] + 3, -5]], { bevel: 2 }); });
-    torso(S, j, 'turnip', { w: 0.8 }); S.line(c[0] + 1, c[1] + 1, h[0] + 1, h[1] - 2, 'turnip', 1, { over: true }); S.dots([[c[0] + 3, c[1] + 4], [c[0] + 5, c[1] + 4], [c[0] + 4, c[1] + 6]], 'dark', 0).dots([[c[0] - 1, c[1] + 4], [c[0] - 1, c[1] + 7]], 'gold', 5); belt(S, j, 'leather', { buckle: 'gold' });
-    S.part('turnip', (s) => { s.poly([[c[0] - 7, c[1] + 2], [c[0] - 9, c[1] - 7], [c[0] - 3, c[1] - 2], [c[0], c[1] + 2]], { bevel: 1.6 }); });
-    head(S, j, { ...f, over: (s) => { CAST.linnet.over(s); s.part('shroud', (q) => q.chain([[-6, 1, 2.2], [-9, 6, 2.2], [-10 + w, 12, 2], [-13 + w * 1.6, 18, 1.2]])); for (const y of [5, 9, 13]) s.line(-11.4, y, -8, y + 1, 'shroud', 2, { over: true }); } });
-    for (const n of [false, true]) S.part('gold', (s) => { const a = n ? j.nearS : j.farS; s.ball(a[0], a[1], 2.8, 1.8); }, { flat: 3, shade: false });
-    near(S, j, (s) => { s.part('steel', (q) => q.chain([[0, -2, 1.1], [0.6, -14, 1.1], [3, -27, 0.6]]), { shade: false }); s.part('gold', (q) => { q.limb(-2, -1.6, 0.8, 2.4, -1.6, 0.8); q.chain([[2.4, -1.6, 0.8], [3, 1, 0.8], [0, 3, 0.8]]); }, { shade: false }); });
-    arm(S, j, true, { skin, sleeve: 'turnip', long: 'bell' });
-  },
-});
-// The Keeper of the Hour: narrow as a candle, with the hour on their back.
-own('prim', 'parade_marshal', {
-  style: 'staff', focus: 'near', top: 19, build: { leg: 14, torso: 11, chest: 4, hip: 2.8, legR: 1.7, armR: 1.6, hand: 2.4, headX: 1.4, headY: -5.8, head: 0.86, stance: 2.8, upper: 7, fore: 7, reach: 1.3 },
-  draw(S, j, p) {
-    const f = faceOf('prim'), c = j.chest, skin = f.skin;
-    S.at(c[0] - 10, c[1] + 8, -0.1 + j.lean, (s) => {
-      for (const x of [-7, 6]) s.part('gold', (q) => q.limb(x, -20, 0.9, x, 15, 0.9), { shade: false });
-      s.part('frost', (q) => q.poly([[-5.6, -19], [5, -19], [4.6, -10], [0.6, -2.6], [4.6, 5], [5, 14], [-5.6, 14], [-5, 5], [-1, -2.6], [-5, -10]], { bevel: 2.4 }), { max: 4 }); s.part('wax', (q) => { q.poly([[-4.4, -10], [4, -10], [0.4, -3.4], [-0.8, -3.4]], { bevel: 1 }); q.poly([[-4.6, 13], [-2, 8], [0, 5.6], [2, 8], [4.2, 13]], { bevel: 1.2 }); }, { shade: false }); s.line(0, -3, 0, 6, 'wax', 5); s.line(-4, -17, -4, -11, 'shroud', 5);
-      for (const y of [-20.4, 15]) s.part('gold', (q) => q.limb(-8, y, 1.6, 7, y, 1.6));
-    });
-    arm(S, j, false, { skin, sleeve: 'shroud', long: 'bell' }); robe(S, j, 'shroud', { flare: 1.4, lift: 0, folds: 2, trim: 'gold' }); S.line(c[0] - 3, c[1] + 1, c[0] + 4, c[1] + 8, 'gold', 4, { over: true });
-    head(S, j, { ...f, over: wear('prim') });
-    near(S, j, (s) => { s.part('gold', (q) => { q.limb(0, 8, 0.8, 0, -14, 0.8); q.ball(0, -16, 3.4, 3.4); }, { shade: false }); s.part('shroud', (q) => q.ball(0, -16, 2.2), { shade: false, line: false, flat: 5 }); s.line(0, -16, 0, -18, 'dark', 0).line(0, -16, 1, -16, 'dark', 0); });
-    arm(S, j, true, { skin, sleeve: 'shroud', long: 'bell' });
-  },
-});
-
-// The side roads.
-// The ferry troll: her boat is on her head, because it is raining.
-dressed('sib', 'hedgewitch', { coat: 'teal', staff: (s) => { s.part('wood', (q) => q.limb(0, 14, 1, 0, -14, 1), { shade: false }); s.part('wood', (q) => q.poly([[-1.4, -12], [-3.6, -17], [-3.4, -28], [0, -30], [3.4, -28], [3.6, -17], [1.4, -12]], { bevel: 1.6 }), { shade: false, bias: 0.1 }); s.line(0, -14, 0, -27, 'wood', 2); } });
-// Everything she has stolen back and not yet returned.
-dressed('mags', 'duskblade', { back: (S, j, p) => S.at(j.chest[0] - 9, j.chest[1] + 3, -0.3 + j.lean, (s) => {
-  s.part('brass', (q) => { q.limb(-5, -6, 0.9, -7, -16, 0.9); q.limb(-10, -16, 0.9, -4, -17, 0.9); q.limb(-10, -16, 0.8, -10, -19, 0.8); q.limb(-4, -17, 0.8, -4, -20, 0.8); }, { shade: false }); s.part('gold', (q) => q.ball(2, -11, 4.4)); s.part('shroud', (q) => q.ball(2, -11, 3), { flat: 5, shade: false }); s.line(2, -11, 2, -13, 'dark', 0).line(2, -11, 4, -11, 'dark', 0);
-  s.part('wool', (q) => { q.ball(-2, 1, 9, 8); q.poly([[-5, -5], [-3, -10], [3, -9], [3, -5]], { bevel: 1.4 }); }); s.part('mustard', (q) => q.poly([[-6, 0], [-2, -1], [-1, 4], [-5, 5]], { bevel: 1 }), { shade: false }); s.line(-5, -5.4, 3, -5.4, 'linen', 4);
-}) });
-// Keeper of the chain house: some of the chain, and the hook that brings in what the water has.
-own('lull', 'parade_marshal', {
-  style: 'pole', build: { leg: 12, torso: 12, chest: 7.4, hip: 5.4, legR: 3, armR: 2.6, hand: 3.4, headX: 1.2, headY: -6.2, stance: 4.2, reach: 1.6 },
-  draw(S, j, p) {
-    const f = faceOf('lull'), c = j.chest, h = j.hip, skin = f.skin, w = p.sway;
-    chain(S, [[c[0] - 7, c[1] + 4], [h[0] - 11 + w, h[1] - 2], [h[0] - 13 + w, -3], [h[0] - 22 + w * 1.6, -1.6]], 'iron'); arm(S, j, false, { skin, sleeve: 'ash', long: true }); legs(S, j, { skin, cloth: 'dark', boot: 'dark' });
-    robe(S, j, 'ash', { flare: 3, lift: 4, folds: 3 }); belt(S, j, 'dark', { buckle: 'gold' });
-    S.part('linen', (s) => s.poly([[h[0] - 1, h[1] + 1], [h[0] + 6.6, h[1] + 1], [h[0] + 6.8, h[1] + 7], [h[0] - 1, h[1] + 7]], { bevel: 1 })); S.line(h[0], h[1] + 2, h[0] + 3, h[1] + 4, 'linen', 1).line(h[0] + 3, h[1] + 4, h[0] + 6, h[1] + 2, 'linen', 1);
-    chain(S, [[c[0] - 7, c[1] + 2], [c[0] - 1, c[1] + 7], [c[0] + 7, c[1] + 3]], 'iron'); chain(S, [[c[0] - 7, c[1] + 4], [c[0], c[1] + 11], [c[0] + 7, c[1] + 6]], 'iron');
-    head(S, j, { ...f, over: wear('lull') });
-    S.at(j.nearH[0], j.nearH[1] + (p.fall ? 14 : 0), j.ang, (s) => { s.part('wood', (q) => q.limb(0, 15, 1, 0, -22, 1), { shade: false }); s.part('iron', (q) => { q.poly([[-1.4, -21], [0, -32], [1.4, -21]], { bevel: 1 }); q.chain([[0, -22, 1], [5, -24, 1.1], [7.4, -20, 1], [5, -16.6, 0.8]]); }, { shade: false }); });
-    arm(S, j, true, { skin, sleeve: 'ash', long: true });
-  },
-});
-// The copyist: a pincushion of quills, one of them as long as she is.
-own('verity', 'candlebearer', {
-  top: 22, draw(S, j, p) {
-    const f = faceOf('verity'), c = j.chest, h = j.hip, skin = f.skin, w = p.sway;
-    S.part('linen', (s) => s.chain([[h[0] - 3, h[1] + 2, 2.2], [h[0] - 9 + w, h[1] + 8, 2.2], [h[0] - 12 + w, -2, 2.2], [h[0] - 21 + w * 1.4, -2.4, 2.2]]), { max: 5 }); for (const [x, y] of [[-7, 5], [-11, 9], [-15, 11], [-19, 11]]) S.line(h[0] + x - 1 + w, h[1] + y, h[0] + x + 1 + w, h[1] + y, 'dark', 2, { over: true });
-    arm(S, j, false, { skin, sleeve: 'shroud', long: 'bell' }); robe(S, j, 'shroud', { flare: 3, lift: 0, folds: 3, trim: 'ash' }); S.part('dark', (s) => s.poly([[c[0] - 1, c[1] + 4], [c[0] + 5, c[1] + 4], [h[0] + 6, -6], [h[0] - 1, -6]], { bevel: 1.4 }), { shade: false }); S.dots([[c[0] - 3, c[1] + 6], [h[0] - 4, h[1] + 3]], 'dark', 2);
-    head(S, j, { ...f, under: (s) => { for (const [x, a, l] of [[-6, -1.3, 13], [-5, -0.9, 15], [-3, -0.5, 15], [-1, -0.1, 13]]) s.at(x * 0.7, -6, a, (q) => { q.part('shroud', (r) => r.poly([[-0.5, 0], [-2, -l * 0.5], [-1.2, -l], [1.4, -l * 0.8], [1.8, -l * 0.4], [0.5, 0]], { bevel: 1 })); q.line(0, 0, 0, -l * 0.9, 'ash', 2, { over: true }); }); }, over: wear('verity') });
-    near(S, j, (s) => { s.part('bone', (q) => q.limb(0, 15, 0.7, 0, -14, 0.9), { shade: false }); s.part('dark', (q) => q.poly([[-1, 14], [1, 14], [0, 18]], { bevel: 0.6 }), { shade: false }); s.part('shroud', (q) => q.poly([[-1, -4], [-5, -12], [-4.4, -22], [0, -31], [3.6, -24], [3, -16], [4.4, -12], [1, -4]], { bevel: 2 }), { shade: false }); s.line(0, -5, 0, -27, 'ash', 2); });
-    arm(S, j, true, { skin, sleeve: 'shroud', long: 'bell' });
-  },
-});
-// The stonecutter: bent double under the maul, with a stone held up that she would rather you did not read.
-own('orla', 'tollwarden', {
-  parade: true, lower: false, wick: 0, build: { ...UNITS.tollwarden.build, leg: 8, torso: 9.6, chest: 6.6, hip: 5, headX: 5.4, headY: -2.4, head: 1.04 },
-  draw(S, j, p) {
-    const f = faceOf('orla'), c = j.chest, h = j.hip, skin = f.skin;
-    arm(S, j, false, { skin, sleeve: 'linen' }); legs(S, j, { skin, cloth: 'ash', boot: 'dark' }); torso(S, j, 'linen', { hem: 3 }); S.part('leather', (s) => s.poly([[c[0] - 1, c[1] + 3], [c[0] + 6, c[1] + 3], [h[0] + 7, h[1] + 5], [h[0] - 2, h[1] + 5]], { bevel: 1.8 }), { shade: false }); belt(S, j, 'leather', { buckle: null });
-    for (const x of [-4, -1, 2]) S.part('steel', (s) => s.limb(h[0] + x, h[1] - 3, 0.7, h[0] + x, h[1] + 3, 0.6), { shade: false }); S.part('shroud', (s) => { s.ball(c[0] - 5, c[1], 4, 1.5); s.ball(c[0], c[1] - 0.6, 3, 1.2); }, { shade: false });
-    head(S, j, { ...f, over: wear('orla') });
-    if (!p.fall) S.at(j.farH[0] + 1, j.farH[1] + 3, 0.05 + j.lean * 0.4, (s) => { s.part('stone', (q) => q.poly([[-7, 11], [-7, -7], [-3.6, -12], [3.6, -12], [7, -7], [7, 11]], { bevel: 2 })); s.line(-4, -6, 3, -6, 'stone', 1).line(-4, -3, 1, -3, 'stone', 1).line(-3, 2, 3, 2, 'stone', 1); s.part('shroud', (q) => q.ball(0, -11.6, 4.6, 1.5), { shade: false }); });
-    near(S, j, (s) => W.hammer(s, { len: 21, size: 1.5 })); arm(S, j, true, { skin, sleeve: 'linen', cuff: 'leather' });
-  },
-});
-
-// Asleep under a village for so long that they forgot. The whole bridge came along: the lamp, the bench, and somebody's washing.
-NAMED.patience = { ...UNITS.bridgewyrm, of: 'bridgewyrm', draw: (S, p, info) => UNITS.bridgewyrm.draw(S, p, info, {
-  skin: 'slate',
-  span(s, b, w) {
-    for (const x of [-38, -17, 7]) s.part('stone', (q) => q.poly([[x - 5, x < -30 ? 3 : 10], [x - 3.6, -9], [x + 3.6, -9], [x + 5, x < -30 ? 3 : 10]], { bevel: 2 }), { bias: -0.08 });
-    s.part('stone', (q) => { q.poly([[-47, -13], [-18, -18], [18, -13], [18, -7], [10, -7], [3, -11], [-5, -12], [-12, -7], [-22, -7], [-27, -12], [-34, -11], [-42, -7], [-47, -7]], { bevel: 2 }); });
-    for (let x = -43; x < 17; x += 6) s.line(x, -13.6 - (1 - Math.abs(x + 17) / 34) * 4, x, -10 - (1 - Math.abs(x + 17) / 34) * 4, 'stone', 1, { over: true });
-    s.part('stone', (q) => { q.chain([[-47, -15.4, 1.7], [-18, -20.4, 1.7], [18, -15.4, 1.7]]); for (const x of [-47, 18]) q.limb(x, -8, 2.6, x, -19, 2.4); });
-    s.part('mosstuft', (q) => { q.ball(-40, -11, 5, 2); q.limb(-42, -11, 1.6, -43, -3, 0.8); q.ball(2, -14, 4, 1.7); q.limb(4, -13, 1.4, 4, -7, 0.7); }, { shade: false });
-    s.part('wood', (q) => { q.limb(-38, -22.6, 1, -28, -23.8, 1); q.limb(-38, -27, 0.9, -28, -28.2, 0.9); q.limb(-37, -18, 0.8, -37, -27, 0.8); q.limb(-29, -19, 0.8, -29, -28, 0.8); }, { shade: false }); // the bench
-    s.part('iron', (q) => { q.limb(-16, -20, 1.2, -16, -40, 1); q.poly([[-20, -41], [-12, -41], [-13, -50], [-19, -50]], { bevel: 1 }); q.poly([[-21, -49], [-16, -54], [-11, -49]], { bevel: 1 }); }, { shade: false }); s.part(b.shut ? 'dark' : 'fire', (q) => q.ball(-16, -45, 2.6, 3.4), { flat: b.shut ? 1 : 5, shade: false }); // still lit
-    s.part('wood', (q) => { q.limb(-46, -17, 0.9, -46, -38, 0.8); q.limb(15, -15, 0.9, 15, -34, 0.8); }, { shade: false }); s.line(-46, -37, -30, -34, 'linen', 5).line(-30, -34, -16, -37, 'linen', 5).line(-16, -37, 0, -32, 'linen', 5).line(0, -32, 15, -33, 'linen', 5);
-    for (const [x, y, r, l] of [[-41, -36, 'russet', 7], [-24, -35, 'linen', 9], [-9, -34, 'mustard', 7], [5, -32, 'indigo', 10]]) s.part(r, (q) => q.poly([[x - 3, y], [x + 3, y], [x + 3.4 + w * 0.6, y + l], [x + w * 0.6, y + l - 1.6], [x - 3 + w * 0.6, y + l]], { bevel: 1 }), { shade: false }); // nobody has taken it in
-  },
-  over(s, b, w) {
-    s.part('mosstuft', (q) => q.chain([[-1, -4, 1.2], [2.6, -5.6, 1.5], [7, -6.4, 1]]), { shade: false }); if (b.shut) s.line(2, -2, 5.6, -2, 'slate', 0); else { s.part('shroud', (q) => q.ball(4, -2.2, 1.9, 1.6), { shade: false, flat: 5 }); s.part('dark', (q) => q.ball(4.8, -1.9, 0.8, 0.9), { shade: false, line: false }); } // sorry to have kept you
-    s.part('turnip', (q) => { q.chain([[-8, 4, 2.4], [-4, 7.6, 2.6], [1, 7, 2.2]]); q.poly([[-6, 7], [-1.6, 8], [-2 + w * 0.5, 17], [-6 + w * 0.5, 16]], { bevel: 1.2 }); }); s.line(-6, 12, -2, 13, 'turnip', 5, { over: true }).line(-6, 5, -4, 9, 'turnip', 5, { over: true }); // knitted by several generations
-    s.part('leather', (q) => q.ball(-4, -6.6, 5.6, 2.4)); s.line(-9, -7, 1, -6, 'mustard', 4, { over: true }); if (!b.shut) { s.part('linen', (q) => { q.ball(-4, -9.4, 3.6, 2.4); q.ball(-1, -12.4, 1.9); }, { shade: false }); s.dot(-0.4, -13, 'dark', 0).dots([[1.4, -12], [2.4, -12]], 'mustard', 4); } else s.part('linen', (q) => { q.ball(-5, -8.4, 1.6, 1.4); q.ball(-2, -8.4, 1.6, 1.4); }, { shade: false });
-  },
-}) };
-
-// The Surveyor of Bridges: a builder in an undyed apron, with a spirit level where others carry a sword.
-own('plumb', 'parade_marshal', {
-  build: { leg: 9, torso: 12, chest: 9, hip: 8, legR: 3.4, armR: 3.2, hand: 3.8, headX: 2, headY: -6, head: 1.06, stance: 5, upper: 7, fore: 7 },
-  draw(S, j, p) {
-    const f = faceOf('plumb'), c = j.chest, h = j.hip, skin = f.skin, w = p.sway;
-    arm(S, j, false, { skin, sleeve: 'ash', long: true, cuff: 'shroud' }); legs(S, j, { skin, cloth: 'ash', boot: 'dark' }); torso(S, j, 'ash', { belly: 3, hem: 2 });
-    S.part('linen', (s) => s.poly([[c[0] - 2, c[1] + 1], [c[0] + 7, c[1] + 1], [h[0] + 10, h[1] - 1], [h[0] + 9 + w, -5], [h[0] - 4 + w, -5], [h[0] - 5, h[1] - 1]], { bevel: 2.4 }), { shade: false }); belt(S, j, 'leather', { buckle: 'gold' }); S.line(h[0] - 1, h[1] + 3, h[0] + 6, h[1] + 3, 'linen', 1);
-    S.part('mustard', (s) => { s.poly([[h[0] + 1, h[1] + 3], [h[0] + 1, h[1] - 3], [h[0] + 3, h[1] - 3], [h[0] + 3, h[1] + 3]], { bevel: 0.6 }); }, { shade: false }); S.line(h[0] - 8, h[1] + 1, h[0] - 9 + w, h[1] + 9, 'linen', 5); S.part('brass', (s) => s.poly([[h[0] - 11 + w, h[1] + 9], [h[0] - 7 + w, h[1] + 9], [h[0] - 9 + w, h[1] + 14]], { bevel: 1 })); // his plumb line
-    head(S, j, { ...f, over: wear('plumb') });
-    near(S, j, (s) => { s.part('wood', (q) => q.poly([[-2.4, 5], [-2.4, -26], [2.4, -26], [2.4, 5]], { bevel: 1.2 })); for (const y of [4, -25]) s.part('brass', (q) => q.limb(-2, y, 1, 2, y, 1), { shade: false }); s.part('sap', (q) => q.poly([[-1.2, -8], [-1.2, -15], [1.2, -15], [1.2, -8]], { bevel: 0.6 }), { flat: 4, shade: false }); s.dot(0, -12, 'shroud', 5); });
-    arm(S, j, true, { skin, sleeve: 'ash', long: true });
-  },
-});
-
-export const NAMED_IDS = Object.keys(NAMED);
-const hash = (text) => { let h = 7; for (const ch of String(text)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0; return h ^ (h >>> 7); };
-/** The picture id of a unit, the same every time: a named person while they keep their trade, otherwise one of the looks of their class. */
-export function lookOf({ id, class: trade, character }) {
-  if (character) return NAMED[character]?.of === trade ? character : trade;
-  const u = UNITS[trade], n = u?.build && !u.large ? hash(id) % LOOKS : 0;
-  return n ? `${trade}~${n}` : trade;
+export const PEOPLE = {
+  // Swords and shields
+  fighter: { style: 'sword', skin: 'tan', hair: 'chestnut', dress(f) { w.legs(f, 'umber', { boot: 'leather' }); w.torso(f, 'leather'); w.skirt(f, 'team', { len: 6, flare: 1.2 }); w.arms(f, 'team2', { glove: 'leather' }); w.tabard(f, 'team', { len: 5 }); w.face(f, { look: 'grim' }); w.helm(f, 'iron', { nasal: true, cheeks: false, gorget: false }); w.sword(f, { len: 12 }); w.shield(f, 'team', { shape: 'round', k: 0.95 }); } },
+  knight: { style: 'spear', skin: 'fair', hair: 'blond', dress(f) { plate(f, 'steel'); w.spear(f, { len: 20 }); w.shield(f, 'team'); } },
+  paladin: { style: 'sword', skin: 'fair', hair: 'blond', dress(f) { plate(f, 'steel', { cloth: 'white', visor: false, cape: 'team', capeLen: 25, plume: null, wings: 'white', trim: 'gold' }); w.sword(f, { len: 15, hilt: 'gold' }); w.shield(f, 'white', { shape: 'kite', edge: 'gold', k: 0.95 }); } },
+  black_knight: { style: 'great', skin: 'fair', hair: 'raven', dress(f) { plate(f, 'iron', { cloth: 'team', horns: 'iron', plume: null, cape: 'charcoal', capeLen: 25 }); w.axe(f, { len: 13, back: 7, ramp: 'steel', big: 1.15 }); } },
+  brawler: { style: 'fist', skin: 'tan', hair: 'raven', build: { bulk: 1.14, sh: 6 }, dress(f) { w.legs(f, 'team2', { boot: 'leather', high: 0.3, loose: 0.7 }); w.torso(f, 'tan', { belt: 'team' }); sash(f, 'leather'); w.skirt(f, 'team', { len: 5, flare: 1, from: 0.7, to: 5.6 }); w.arms(f, 'tan', { bare: 'tan', glove: 'leather', big: 1.25 }); w.face(f, { look: 'fierce' }); w.hair(f, 'raven', 'tail'); w.circlet(f, 'team', null); } },
+  swordsman: { style: 'great', skin: 'fair', hair: 'raven', dress(f) { w.legs(f, 'slate', { boot: 'umber', high: 0.35, loose: 1 }); w.torso(f, 'team', { center: 'cream', puff: 0.3, belt: 'umber' }); w.skirt(f, 'slate', { len: 13, flare: 2.6, folds: 12, deep: 0.08, from: 0.25, to: 6.03 }); w.arms(f, 'team', { sleeve: 1.8 }); w.face(f, { look: 'grim' }); w.hair(f, 'raven', 'tail'); w.sword(f, { len: 16, wide: 0.8, curve: 1.8, hilt: 'bronze', guard: 1.4, grip: 3.4 }); } },
+  swordmaster: { style: 'great', skin: 'tan', hair: 'silver', dress(f) { w.legs(f, 'charcoal', { boot: 'umber', high: 0.35, loose: 1 }); w.torso(f, 'charcoal', { center: 'cream', puff: 0.3, belt: 'trim' }); w.skirt(f, 'team', { len: 13.5, flare: 3, folds: 12, deep: 0.08, hem: 'trim', from: 0.25, to: 6.03 }); w.arms(f, 'charcoal', { sleeve: 2, cuff: 'trim', pauldron: 'bronze' }); w.face(f, { look: 'grim', beard: 'silver', old: true }); w.hair(f, 'silver', 'tail'); w.sword(f, { len: 18, wide: 0.85, curve: 2.4, hilt: 'gold', guard: 1.5, grip: 3.4 }); } },
+  ninja: { style: 'dual', skin: 'fair', hair: 'raven', build: { bulk: 0.92 }, dress(f) { w.legs(f, 'charcoal', { boot: 'slate', high: 0.6 }); w.torso(f, 'charcoal', { belt: 'team', center: 'slate' }); w.skirt(f, 'charcoal', { len: 4.6, flare: 0.8 }); w.arms(f, 'charcoal', { armor: null, glove: 'slate' }); w.face(f, { look: 'fierce' }); w.hood(f, 'charcoal', { mantle: false }); mask(f, 'charcoal'); scarf(f, 'team'); w.sword(f, { len: 9, wide: 0.75, guard: 1.2 }); w.sword(f, { len: 9, wide: 0.75, guard: 1.2, side: 'L' }); } },
+  ninja_master: { style: 'dual', skin: 'fair', hair: 'raven', build: { bulk: 0.95 }, dress(f) { w.legs(f, 'charcoal', { boot: 'wine', high: 0.6, armor: null }); w.torso(f, 'charcoal', { belt: 'trim', center: 'wine', mail: true }); w.skirt(f, 'wine', { len: 6, flare: 1.2, hem: 'trim' }); w.arms(f, 'charcoal', { armor: 'iron', pauldron: 'iron' }); w.face(f, { look: 'fierce' }); w.helm(f, 'iron', { gorget: false, cheeks: false, horns: 'gold' }); mask(f, 'wine'); scarf(f, 'team', 1.5); w.sword(f, { len: 12, wide: 0.8, curve: 1.4, guard: 1.2 }); w.sword(f, { len: 12, wide: 0.8, curve: 1.4, guard: 1.2, side: 'L' }); } },
+  // Learning
+  wizard: { style: 'staff', kin: 'mage', skin: 'fair', hair: 'silver', dress(f) { w.shoes(f); w.robe(f, 'team', { hem: 'trim', belt: 'trim' }); w.arms(f, 'team', { sleeve: 2.2, cuff: 'team2' }); w.cape(f, 'slate', { len: 14, collar: 'slate' }); w.face(f, { beard: 'silver', long: 3.6, old: true, look: 'grim' }); w.hair(f, 'silver', 'bob'); w.pointedHat(f, 'team'); w.staff(f, { head: crook() }); } },
+  mage: { style: 'staff', kin: 'mage', skin: 'fair', hair: 'chestnut', dress(f) { w.shoes(f); w.robe(f, 'violet', { hem: 'gold', belt: 'gold', center: 'team', flare: 3 }); w.arms(f, 'violet', { sleeve: 2.4, cuff: 'gold' }); w.cape(f, 'team', { len: 22, collar: 'team', hem: 'gold' }); w.face(f, { look: 'grim', beard: 'chestnut' }); w.hair(f, 'chestnut', 'bob'); w.circlet(f, 'gold', 'scarlet'); w.staff(f, { len: 14, head: orb('scarlet', 'gold') }); } },
+  sorcerer: { style: 'staff', kin: 'mage', skin: 'ashen', hair: 'raven', dress(f) { w.shoes(f, 'charcoal'); w.robe(f, 'charcoal', { hem: 'wine', belt: 'gold', center: 'wine', flare: 3.4 }); w.arms(f, 'charcoal', { sleeve: 2.6, cuff: 'wine' }); w.cape(f, 'team', { len: 26, collar: 'charcoal', lining: 'wine', rag: 1.6 }); w.face(f, { look: 'fierce' }); w.hood(f, 'charcoal', { deep: 0.8, point: 1.4 }); w.staff(f, { len: 14, ramp: 'umber', head: skullHead }); } },
+  lich: { style: 'staff', kin: 'undead', skin: 'bone', hair: 'silver', build: { bulk: 0.8 }, dress(f) { w.robe(f, 'violet', { hem: 'gold', belt: 'gold', flare: 3.2 }); w.arms(f, 'violet', { sleeve: 2.6, cuff: 'gold' }); w.cape(f, 'charcoal', { len: 26, rag: 3.4, collar: 'violet' }); beads(f, 'gold'); skull(f, { glow: 'venom' }); w.circlet(f, 'gold', 'venom', 3.2); w.staff(f, { len: 15, ramp: 'iron', head: orb('venom', 'bone') }); } },
+  witch: { style: 'staff', kin: 'mage', female: true, skin: 'fair', hair: 'violet', dress(f) { w.shoes(f, 'charcoal'); w.robe(f, 'charcoal', { belt: 'team', flare: 2.2, hem: 'violet' }); w.arms(f, 'violet', { sleeve: 1.5 }); beads(f, 'gold'); w.cape(f, 'team', { len: 16, rag: 2 }); w.face(f, { look: 'grim' }); w.hair(f, 'violet', 'long', 0.85); w.pointedHat(f, 'charcoal', { brim: 7.2, tall: 9.6, band: 'violet', bend: 1.3 }); w.staff(f, { len: 10, head: orb('storm', 'wood') }); } },
+  puppeteer: { style: 'hands', kin: 'mage', skin: 'fair', hair: 'auburn', dress(f) { w.legs(f, 'slate', { boot: 'umber', high: 0.5 }); w.torso(f, 'team', { center: 'cream', belt: 'umber' }); w.skirt(f, 'team', { len: 8, flare: 1.8, from: 0.6, to: 5.7, hem: 'trim' }); w.arms(f, 'cream', { cuff: 'team', wide: 1.1 }); w.cape(f, 'umber', { len: 15 }); w.face(f, { look: 'grim' }); w.hair(f, 'auburn', 'bob'); wideHat(f, 'umber'); doll(f); } },
+  puppet_master: { style: 'hands', kin: 'mage', skin: 'fair', hair: 'silver', dress(f) { w.legs(f, 'charcoal', { boot: 'charcoal', high: 0.5 }); w.torso(f, 'wine', { center: 'gold', belt: 'gold' }); w.skirt(f, 'wine', { len: 12, flare: 2.6, from: 0.5, to: 5.8, hem: 'gold' }); w.arms(f, 'charcoal', { cuff: 'gold', wide: 1.1 }); w.cape(f, 'team', { len: 22, hem: 'gold', collar: 'charcoal' }); w.face(f, { look: 'fierce', beard: 'silver' }); w.hair(f, 'silver', 'bob'); wideHat(f, 'charcoal', 'gold'); doll(f, 1.35); } },
+  // Beasts and dragons
+  beast_tamer: { style: 'whip', kin: 'tamer', skin: 'brown', hair: 'raven', build: { bulk: 1.05 }, dress(f) { w.legs(f, 'umber', { boot: 'fur', high: 0.6 }); w.torso(f, 'leather', { belt: 'umber' }); w.skirt(f, 'tawny', { len: 5.5, flare: 1.4, folds: 7, deep: 0.14 }); w.arms(f, 'brown', { bare: 'brown', glove: 'leather' }); furCollar(f, 'fur'); w.face(f, { look: 'grim', beard: 'raven' }); w.hair(f, 'raven', 'wild'); w.circlet(f, 'team', null); sash(f, 'team'); w.whip(f); } },
+  beast_master: { style: 'whip', kin: 'tamer', skin: 'brown', hair: 'raven', build: { bulk: 1.15, sh: 5.8 }, dress(f) { w.legs(f, 'umber', { boot: 'tawny', high: 0.65 }); w.torso(f, 'brown', { belt: 'gold' }); w.skirt(f, 'team', { len: 7, flare: 1.6, hem: 'trim' }); w.arms(f, 'brown', { bare: 'brown', armor: 'bronze' }); w.cape(f, 'tawny', { len: 23, rag: 3 }); furCollar(f, 'tawny'); beads(f, 'bone'); w.face(f, { look: 'fierce', beard: 'raven' }); w.helm(f, 'tawny', { gorget: false, cheeks: false, horns: 'bone' }); w.whip(f, 'wine'); } },
+  dragon_tamer: { style: 'spear', kin: 'tamer', skin: 'tan', hair: 'blond', dress(f) { w.legs(f, 'umber', { boot: 'jade', high: 0.65 }); w.torso(f, 'jade', { belt: 'leather', mail: true }); w.skirt(f, 'team', { len: 6, flare: 1.4 }); w.arms(f, 'umber', { glove: 'jade', pauldron: 'jade' }); w.face(f, { look: 'grim' }); w.hair(f, 'blond', 'short'); scarf(f, 'team'); w.spear(f, { len: 17, prongs: true }); } },
+  dragon_master: { style: 'spear', kin: 'tamer', skin: 'tan', hair: 'blond', dress(f) { w.legs(f, 'iron', { armor: 'jade' }); w.torso(f, 'jade', { metal: true, belt: 'gold' }); w.skirt(f, 'team', { len: 8, flare: 1.8, hem: 'gold' }); w.arms(f, 'iron', { armor: 'jade', pauldron: 'jade' }); w.cape(f, 'team', { len: 24, hem: 'gold' }); w.face(f, { look: 'fierce' }); w.helm(f, 'jade', { cheeks: true, horns: 'bone', brim: 'gold' }); w.spear(f, { len: 20, tip: 7, wide: 1.8, prongs: true, ramp: 'gold' }); } },
+  // Women at arms
+  amazon: { style: 'bow', kin: 'archer', female: true, skin: 'tan', hair: 'auburn', dress(f) { w.legs(f, 'tan', { bare: 'tan', boot: 'leather', high: 0.62 }); w.torso(f, 'team2', { low: 'tan', belt: 'leather' }); w.skirt(f, 'team', { len: 5.5, flare: 1.5, folds: 11, deep: 0.1, hem: 'trim' }); w.arms(f, 'tan', { bare: 'tan', cuff: 'leather' }); w.face(f, { look: 'grim' }); w.hair(f, 'auburn', 'tail'); w.circlet(f, 'team', null); w.quiver(f); w.bow(f); } },
+  valkyrie: { style: 'spear', female: true, skin: 'fair', hair: 'blond', dress(f) { w.legs(f, 'cream', { boot: 'steel', high: 0.62 }); w.torso(f, 'steel', { metal: true, belt: 'leather' }); w.skirt(f, 'team', { len: 7, flare: 1.8, hem: 'trim' }); w.arms(f, 'cream', { armor: 'steel', pauldron: 'steel' }); w.face(f, { look: 'grim' }); w.hair(f, 'blond', 'long', 0.8); w.helm(f, 'steel', { cheeks: false, gorget: false, wings: 'white' }); w.spear(f, { len: 19 }); } },
+  battle_maiden: { style: 'spear', female: true, skin: 'fair', hair: 'blond', dress(f) { w.legs(f, 'cream', { armor: 'gold' }); w.torso(f, 'gold', { metal: true, belt: 'team' }); w.skirt(f, 'white', { len: 10, flare: 2.6, hem: 'gold', from: 0.45, to: 5.83 }); w.arms(f, 'cream', { armor: 'gold', pauldron: 'gold' }); w.cape(f, 'team', { len: 25, hem: 'gold' }); w.face(f, { look: 'grim' }); w.hair(f, 'blond', 'long'); w.helm(f, 'gold', { cheeks: false, gorget: false, wings: 'white', plume: 'team' }); w.spear(f, { len: 20, tip: 7, wide: 1.9, flag: 'team' }); w.shield(f, 'team', { shape: 'kite', edge: 'gold', k: 0.8 }); } },
+  cleric: { style: 'staff', kin: 'cleric', female: true, skin: 'fair', hair: 'blond', dress(f) { w.shoes(f); w.robe(f, 'white', { hem: 'team', belt: 'team', flare: 2.6 }); w.arms(f, 'white', { sleeve: 1.7, cuff: 'team' }); w.tabard(f, 'team', { len: 12, wide: 1.4 }); w.face(f); w.hood(f, 'white', { mantle: true }); w.staff(f, { len: 11, ramp: 'trim', thick: 0.6, head: halo() }); } },
+  priestess: { style: 'staff', kin: 'cleric', female: true, skin: 'fair', hair: 'chestnut', dress(f) { w.shoes(f); w.robe(f, 'team', { hem: 'white', belt: 'gold', flare: 3 }); w.arms(f, 'white', { sleeve: 2, cuff: 'gold' }); w.tabard(f, 'white', { len: 13, wide: 1.8, edge: 'gold' }); w.face(f); w.hair(f, 'chestnut', 'long', 0.9); mitre(f, 'white', 'team', 3); w.staff(f, { len: 12, ramp: 'gold', thick: 0.6, head: moon() }); } },
+  high_priestess: { style: 'staff', kin: 'cleric', female: true, skin: 'fair', hair: 'silver', dress(f) { w.shoes(f); w.robe(f, 'white', { hem: 'gold', belt: 'gold', flare: 3.6 }); w.arms(f, 'white', { sleeve: 2.6, cuff: 'gold' }); w.tabard(f, 'team', { len: 14, wide: 2, edge: 'gold' }); w.cape(f, 'team', { len: 26, hem: 'gold', collar: 'white' }); w.face(f); w.hair(f, 'silver', 'long'); mitre(f, 'white', 'gold', 6); w.staff(f, { len: 13, ramp: 'gold', thick: 0.65, head: (s, y) => { halo('gold', 'light')(s, y); for (const d of [-1, 1]) s.part('white').plate([[d * 2.2, y + 2], [d * 5.6, y + 5.6], [d * 4.8, y + 2.2], [d * 5, y + 0.8]], { thick: 0.4 }); } }); } },
+  princess: { style: 'staff', kin: 'cleric', role: 'lord', female: true, skin: 'fair', hair: 'blond', dress(f) { w.shoes(f, 'white'); w.robe(f, 'coral', { hem: 'gold', belt: 'gold', flare: 4, folds: 10, deep: 0.1 }); w.arms(f, 'white', { sleeve: 1.6, cuff: 'gold' }); w.cape(f, 'team', { len: 25, hem: 'gold' }); beads(f, 'gold'); w.face(f); w.hair(f, 'blond', 'long', 1.15); w.circlet(f, 'gold', 'crimson', 2.2); w.staff(f, { len: 8, back: 5, ramp: 'gold', thick: 0.55, head: orb('coral', 'gold') }); } },
+  // The leader
+  lord_sword: lord('sword'), lord_dark: lord('dark'), lord_ice: lord('ice'), lord_beast: lord('beast'), lord_sword_f: lord('sword', true), lord_dark_f: lord('dark', true), lord_ice_f: lord('ice', true), lord_beast_f: lord('beast', true),
+  // Shape changers by day, and the pale lord
+  werewolf_day: { style: 'fist', skin: 'tan', hair: 'chestnut', dress(f) { w.legs(f, 'umber', { boot: 'leather' }); w.torso(f, 'team', { center: 'cream', belt: 'leather' }); w.skirt(f, 'team', { len: 5, flare: 1.2 }); w.arms(f, 'cream', {}); furCollar(f, 'slate'); w.face(f, { look: 'fierce', beard: 'chestnut' }); w.hair(f, 'chestnut', 'wild'); } },
+  weretiger_day: { style: 'fist', skin: 'brown', hair: 'auburn', build: { bulk: 1.12, sh: 5.8 }, dress(f) { w.legs(f, 'team2', { boot: 'umber' }); w.torso(f, 'brown', { belt: 'team' }); w.skirt(f, 'tawny', { len: 6, flare: 1.4 }); w.arms(f, 'brown', { bare: 'brown', cuff: 'gold' }); sash(f, 'tawny'); beads(f, 'bone'); w.face(f, { look: 'fierce' }); w.hair(f, 'auburn', 'wild'); } },
+  vampire_day: { style: 'hands', kin: 'undead', skin: undeadSkin, hair: 'raven', dress(f) { coffin(f); } },
+  vampire: { style: 'hands', kin: 'undead', skin: undeadSkin, hair: 'raven', dress(f) { w.legs(f, 'charcoal', { boot: 'charcoal' }); w.torso(f, 'charcoal', { center: 'white', belt: 'wine' }); w.skirt(f, 'charcoal', { len: 9, flare: 1.8, from: 0.7, to: 5.6 }); w.arms(f, 'charcoal', { cuff: 'white' }); w.cape(f, 'charcoal', { len: 27, lining: 'blood', arc: 2.35, wide: 1.25, rag: 2 }); w.trunk(f, (s, T) => { for (const d of [-1, 1]) s.part('blood').fan([[d * 1.6, T - 1, 3], [d * 5.4, T + 0.4, 1.4], [d * 6, T + 6, -2], [d * 3, T + 5, -3.6]]); }); w.face(f, { look: 'fierce', eye: 'fire' }); w.hair(f, 'raven', 'crop'); } },
+  // Small and strange folk drawn on the human frame
+  skeleton: { style: 'sword', kin: 'undead', skin: 'bone', dress(f) { bones(f); skull(f); w.helm(f, 'bronze', { cheeks: false, gorget: false, nasal: false }); w.skirt(f, 'team', { len: 5.4, flare: 0.6, folds: 7, deep: 0.16 }); w.sword(f, { len: 11, ramp: 'bronze' }); w.shield(f, 'bronze', { shape: 'round', k: 0.85, edge: 'umber' }); } },
+  wraith: { style: 'sword', kin: 'undead', skin: 'bone', dress(f) { bones(f); w.torso(f, 'iron', { metal: true }); w.cape(f, 'team', { len: 24, rag: 4 }); skull(f, { glow: 'fire' }); w.helm(f, 'iron', { cheeks: true, horns: 'bone' }); w.skirt(f, 'charcoal', { len: 9, flare: 1.4, folds: 7, deep: 0.2 }); w.arms(f, 'bone', { armor: 'iron', pauldron: 'iron' }); w.sword(f, { len: 16, wide: 1.5, ramp: 'iron' }); } },
+  ghost: { style: 'hands', kin: 'undead', skin: 'spirit', floats: 3, dress(f) { shade(f, 'spirit', 'spirit'); } },
+  phantom: { style: 'hands', kin: 'undead', skin: 'violet', floats: 3, dress(f) { shade(f, 'violet', 'shadow'); w.circlet(f, 'gold', 'fire', 2.4); } },
+  // People of the story
+  osmer: { style: 'staff', kin: 'mage', role: 'boss', skin: 'tan', hair: 'silver', dress(f) { w.shoes(f); w.robe(f, 'forest', { hem: 'gold', belt: 'gold', flare: 3 }); w.arms(f, 'forest', { sleeve: 2.6, cuff: 'gold' }); w.cape(f, 'umber', { len: 24, collar: 'umber', rag: 1.5 }); beads(f, 'bone'); w.face(f, { beard: 'silver', long: 5.6, old: true, look: 'grim' }); w.hair(f, 'silver', 'bob'); w.circlet(f, 'gold', 'teal'); w.staff(f, { len: 14, head: moon() }); } },
+  aldous_fenn: { style: 'spear', skin: 'tan', hair: 'chestnut', dress(f) { plate(f, 'steel', { visor: false, plume: null, cloth: 'forest', cape: 'umber' }); w.spear(f, { len: 20 }); w.shield(f, 'forest', { sign: raven }); } },
+};
+function scarf(f, ramp, k = 1) { w.trunk(f, (s, T) => { const q = f.p.sway; s.part(ramp).loft([{ y: T + 1.4, rx: 2.8, rz: 2.8 }, { y: T - 0.9, rx: 3.8, rz: 3.4 }], {}); s.part(ramp).tube([[1, T + 0.4, -3, 1.2, 0.5], [2.4, T - 0.6, -5.6 * k, 1.5, 0.4], [2.6, T - 3 + q * 0.4, -9 * k - q, 1.4, 0.4], [3.4, T - 3 + q, -12 * k - q * 1.6, 0.9, 0.2]], { seg: 8 }); }); }
+function wideHat(f, ramp, band = 'team') { w.headAt(f, (s) => { s.push().move(0, 1.9, -0.2).rot('x', -0.1).rot('z', 0.1).part(ramp).loft([{ y: 1, rx: 4 }, { y: 0.4, rx: 7 }, { y: 0.8, rx: 7.2 }, { y: 1.2, rx: 4 }], { folds: 2, deep: 0.06, seg: 28 }); s.part(ramp).loft([{ y: 5, rx: 0.2 }, { y: 4.7, rx: 3 }, { y: 1, rx: 4 }], { seg: 20 }); s.part(band, { line: false }).loft([{ y: 2.2, rx: 4.05 }, { y: 0.9, rx: 4.2 }], { seg: 20 }); s.part('team2').limb([-3.4, 1.6, -1], 0.7, [-5, 5.4, -5], 0.3); s.pop(); }); }
+function mitre(f, ramp, edge, tall) { w.headAt(f, (s) => { s.part(ramp).loft([{ y: 3.6 + tall, z: -0.4, rx: 0.3, rz: 0.5 }, { y: 2.8 + tall * 0.6, z: -0.4, rx: 3.2, rz: 2 }, { y: 2.2, z: -0.2, rx: 4.1, rz: 4.2 }], { seg: 20 }); s.part(edge, { line: false }).loft([{ y: 3, z: -0.2, rx: 4.15, rz: 4.2 }, { y: 1.8, z: -0.2, rx: 4.25, rz: 4.35 }], { seg: 20 }); s.part(ramp).fan([[-3.8, 1.8, -1.6], [-1, 1.8, -4], [-1.4, -8, -5], [-4.4, -7.4, -3.4]]).fan([[3.8, 1.8, -1.6], [1, 1.8, -4], [1.4, -8, -5], [4.4, -7.4, -3.4]]); s.part(edge, { metal: true }).ball(0, 4 + tall * 0.2, 3.6, 0.9); }); }
+export function skull(f, { glow = null } = {}) { w.headAt(f, (s) => { s.part('bone', { bias: 0.06 }).ball(0, 1, -0.3, 3.6, 3.7, 3.9).ball(0, -1.4, 1.2, 2.5, 1.7, 2.2).ball(0, -3.2, 1, 2, 1.1, 1.9); if (!s.faces([0, 0, 1], 0.1)) return; const k = glow ? [glow, 4] : ['ink', 0]; s.stamp([-1.5, -0.1, 3.1], ['kkk', 'kgk', 'kkk'], { k: ['ink', 0], g: k }, { dx: -1, dy: -1 }).stamp([1.6, -0.1, 3], ['kk', 'gk', 'kk'], { k: ['ink', 0], g: k }, { dx: -1, dy: -1 }).stamp([0, -1.5, 3.4], ['k'], { k: ['ink', 1] }).stamp([0, -2.7, 3], ['k.k.k'], { k: ['bone', 1] }, { dx: -2 }); }); }
+/** A bare frame: ribs, spine, long bones. */
+function bones(f) {
+  const { s, j } = f; s.part('bone').limb(V.add(j.hips, [0, 0, -0.4]), 1, V.add(j.neck, [0, 2, -0.4]), 0.9); w.trunk(f, (q, T) => { q.part('ink').ball(0, T * 0.62, 0, 2.9, 3.6, 2); for (let i = 0; i < 4; i++) { const y = T - 1.6 - i * 1.8, R = 4.2 - Math.abs(i - 1) * 0.4; q.part('bone', { line: true }).loft([{ y: y + 0.5, rx: R, rz: 2.9 }, { y: y - 0.45, rx: R, rz: 2.9 }], { seg: 16 }); } q.part('bone').ball(0, 0.4, 0, 3.4, 1.5, 2); });
+  for (const [a, b, c] of [[j.shR, j.eR, j.hR], [j.shL, j.eL, j.hL], [j.hipR, j.kR, j.fR], [j.hipL, j.kL, j.fL]]) { s.part('bone').limb(a, 0.95, b, 0.7).ball(...b, 1.15).limb(b, 0.75, c, 0.65).ball(...c, 1.2); s.ball(...a, 1.4); }
+  for (const a of [j.fR, j.fL]) s.part('bone').limb(a, 0.9, V.add(a, [0, -0.6, 2.6]), 0.8);
 }
+/** A drifting shape: a hood with nothing under it, thinning toward the ground. */
+function shade(f, ramp, glow) {
+  const { s, j, p } = f, x = j.hips[0], z = j.hips[2], sw = p.sway; s.part(ramp, { soft: true, bias: 0.08 }).loft([{ y: j.neck[1] + 0.5, x: j.neck[0], z: j.neck[2], rx: 3, rz: 2.8, fold: 0 }, { y: j.neck[1] - 3, x: j.neck[0], z: j.neck[2], rx: 5.4, rz: 4, fold: 0.2 }, { y: j.hips[1], x, z, rx: 4.6, rz: 3.6, fold: 0.4 }, { y: 8, x: x - sw * 0.4, z: z - 2, rx: 4.4, rz: 3.4, fold: 0.8 }, { y: 4, x: x - sw, z: z - 4.4, rx: 2.8, rz: 2.4, fold: 1.4 }, { y: 1.4, x: x - sw * 1.4, z: z - 7, rx: 0.6, rz: 0.6, fold: 0 }], { seg: 30, folds: 7, deep: 0.12 });
+  for (const [a, b, c] of [[j.shR, j.eR, j.hR], [j.shL, j.eL, j.hL]]) s.part(ramp, { soft: true, bias: 0.12 }).limb(a, 2, b, 2.2).limb(b, 2.2, c, 1.4).tube([[...b, 1.4], [...V.add(c, [0, -2, 0]), 1.4], [c[0], c[1] - 6, c[2] - 2, 0.2]]);
+  w.hood(f, ramp, { deep: 0.6, mantle: false }); w.headAt(f, (q) => { q.part('ink', { line: false }).ball(0, 0, 1, 3.4, 3.6, 3); if (q.faces([0, 0, 1], 0.1)) q.stamp([-1.4, 0, 4], ['gg', 'gg'], { g: [glow === 'spirit' ? 'light' : 'fire', 4] }, { over: 3 }).stamp([1.5, 0, 4], ['gg', 'gg'], { g: [glow === 'spirit' ? 'light' : 'fire', 4] }, { over: 3 }); });
+}
+/** The pale lord sleeps through the day standing in his box. */
+function coffin(f) {
+  const { s, p } = f, hurt = p.anim === 'hurt' ? 0.12 : 0, C = (k) => [[-4.4, 0], [-6.6, 24], [-3.6, 34], [3.6, 34], [6.6, 24], [4.4, 0]].map(([x, y]) => [x * k, 17 + (y - 17) * k]);
+  s.push().move(0, 0.5, 0).rot('z', hurt); s.part('wood').plate(C(1), { thick: 7 }); s.part('umber', { line: false }).plate(C(0.86), { thick: 7.8 }); s.part('team', { bias: 0.15, metal: true }).tube(Array.from({ length: 11 }, (_, i) => { const a = 0.7 + (i / 10) * 4.9; return [Math.sin(a) * 3, 23 - Math.cos(a) * 3, 4, 0.2 + 0.9 * Math.sin((i / 10) * Math.PI)]; }), { seg: 6 }); for (const [x, y] of [[-5, 23], [5, 23], [-3.6, 3], [3.6, 3], [-2.8, 32], [2.8, 32]]) s.part('trim', { metal: true }).ball(x, y, 3.8, 0.8); s.pop();
+}
+/** Who else a character is, for anything that only knows classes. */
+export const CHARACTER = { leader: 'lord_sword', leader_f: 'lord_sword_f', osmer: 'osmer', aldous_fenn: 'aldous_fenn' };

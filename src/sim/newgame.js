@@ -102,11 +102,11 @@ export function joinSquad(content, game, template) {
   emit(game, { type: 'squadJoined', squadId });
 }
 
-/** All three squads of the highest type, two of the second and one of the third, and the reserve of the highest. */
+/** All three squads of the highest type, two of the second and one of the third, and the reserve. */
 export function joinStartingSquads(content, game) {
   game.typeOrder.slice(0, 3).forEach((typeId, place) => {
     for (const id of content.leaders[typeId].squads.slice(0, 3 - place)) joinSquad(content, game, content.squads[id]);
   });
-  for (const classId of content.leaders[game.leaderType].reserve) enlist(content, game, { class: classId, level: 1 });
+  for (const classId of content.leaders[game.leaderType].reserve) enlist(content, game, { class: classId, level: 2 });
 }
 

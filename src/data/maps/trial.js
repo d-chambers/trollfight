@@ -80,54 +80,54 @@ export const trial = {
   theme: 'meadow',
   music: 'march',
   startHour: 6,
-  deadline: 6,
+  deadline: 3,
   enemyLimit: 6,
   spawnHours: 3,
   sites: [
-    { id: 'west_camp', name: 'Harrow Hill', type: 'base', x: 4, y: 24, owner: 'player', population: 1200, morale: 40, favour: 50,
+    { id: 'west_camp', name: 'Harrow Hill', type: 'base', x: 4, y: 24, owner: 'player', population: 9962, morale: 76, favour: 77,
       text: 'Tents, smoke and porridge.' },
-    { id: 'millbank', name: 'Millbank', type: 'town', x: 9, y: 13, owner: 'enemy', population: 1650, morale: 40, favour: 55,
-      text: 'Our wheel turned for the Empress and never for us.', shop: ['herb_poultice', 'field_kit', 'phoenix_ash', 'bridge_whistle', 'iron_sword', 'ash_spear', 'willow_staff', 'hedge_bow', 'boiled_leather', 'oak_shield', 'padded_cap'] },
-    { id: 'reedham', name: 'Reedham', type: 'town', x: 18, y: 27, owner: 'enemy', population: 1350, morale: 35, favour: 40,
+    { id: 'millbank', name: 'Millbank', type: 'town', x: 9, y: 13, owner: 'enemy', population: 11016, morale: 41, favour: 48,
+      text: 'Our wheel turned for the Empress and never for us.', shop: ['herb_poultice', 'strong_poultice', 'bridge_whistle', 'phoenix_ash', 'rally_drum'] },
+    { id: 'reedham', name: 'Reedham', type: 'town', x: 18, y: 27, owner: 'enemy', population: 11219, morale: 51, favour: 37,
       text: 'You came over the ford with dry boots. We are impressed.' },
     { id: 'quiet_well', name: 'The Quiet Well', type: 'temple', x: 17, y: 5, owner: 'enemy',
       text: 'The sisters say nothing. They bring soup.' },
-    { id: 'eastwick', name: 'Eastwick', type: 'town', x: 30, y: 24, owner: 'enemy', population: 1950, morale: 45, favour: 60,
-      text: 'The marshal paid for her bread. We would like that noted.', shop: ['strong_poultice', 'field_kit', 'phoenix_ash', 'rally_drum', 'storm_spear', 'quarry_axe', 'ring_mail', 'crested_helm', 'copper_ring', 'bait_bell', 'rotten_squash'] },
-    { id: 'stonebow', name: 'Stonebow', type: 'town', x: 34, y: 16, owner: 'enemy', population: 1800, morale: 50, favour: 50,
+    { id: 'eastwick', name: 'Eastwick', type: 'town', x: 30, y: 24, owner: 'enemy', population: 10431, morale: 46, favour: 56,
+      text: 'The marshal paid for her bread. We would like that noted.' },
+    { id: 'stonebow', name: 'Stonebow', type: 'town', x: 34, y: 16, owner: 'enemy', population: 10810, morale: 51, favour: 69,
       text: 'A bridge town without a bridge. It is a long story.' },
     { id: 'high_lantern', name: 'The High Lantern', type: 'temple', x: 41, y: 26, owner: 'enemy',
       text: 'We keep one lamp for everybody who is out late. It was yours tonight.' },
-    { id: 'fennel_end', name: 'Fennel End', type: 'town', x: 10, y: 6, owner: 'enemy', population: 900, morale: 30, favour: 65, hidden: true,
+    { id: 'fennel_end', name: 'Fennel End', type: 'town', x: 10, y: 6, owner: 'enemy', population: 14597, morale: 11, favour: 26, hidden: true,
       text: 'How did you find us? Never mind. Sit down.' },
-    { id: 'east_camp', name: 'Marr\'s Camp', type: 'base', x: 43, y: 6, owner: 'enemy', population: 2250, morale: 45, favour: 45, walled: true,
+    { id: 'east_camp', name: 'Marr\'s Camp', type: 'base', x: 43, y: 6, owner: 'enemy', population: 15777, morale: 38, favour: 84, walled: true,
       text: 'The banners are down, and folded properly.' },
   ],
   buried: [
     { id: 'waste_pit', x: 12, y: 30 },
-    { id: 'hill_cairn', x: 13, y: 20, item: 'bull_horn' },
-    { id: 'marsh_chest', x: 33, y: 19, item: 'tide_ring' },
   ],
   wild: [
-    { class: 'hellhound', level: 3, terrain: 'hill' },
-    { class: 'griffin', level: 3, terrain: 'plain' },
-    { class: 'fairy', level: 3, terrain: 'forest' },
+    { class: 'hawkman', level: 3, terrain: 'deep' },
+    { class: 'dragon', level: 1, terrain: 'hill' },
+    { class: 'golem', level: 3, terrain: 'forest' },
   ],
   enemies: [
-    { id: 'marshal', name: 'Marshal Marr', tactic: 'best', times: 1, order: 'hold', boss: true, members: [
-      { character: 'ysolt_marr', row: 0, col: 1, leader: true }, { class: 'cleric', level: 4, row: 1, col: 0 }, { class: 'wizard', level: 4, row: 1, col: 2 }] },
-    { id: 'pikes', name: 'Fordway Foot', tactic: 'best', times: 3, order: 'capture', members: [
-      { class: 'knight', level: 3, row: 0, col: 1, leader: true }, { class: 'fighter', level: 2, row: 0, col: 0 }, { class: 'fighter', level: 2, row: 0, col: 2 }, { class: 'amazon', level: 2, row: 1, col: 1 }] },
-    { id: 'archers', name: 'Lenn Archers', tactic: 'weak', times: 3, order: 'capture', members: [
-      { class: 'valkyrie', level: 3, row: 0, col: 1, leader: true }, { class: 'amazon', level: 2, row: 1, col: 0 }, { class: 'amazon', level: 2, row: 1, col: 2 }] },
-    { id: 'hounds', name: 'Kennel Watch', tactic: 'strong', times: 3, order: 'hunt', members: [
-      { class: 'beast_tamer', level: 3, row: 1, col: 1, leader: true }, { class: 'hellhound', level: 2, row: 0, col: 0 }] },
-    { id: 'wings', name: 'Marr\'s Kites', tactic: 'best', times: 2, order: 'capture', members: [
-      { class: 'eagleman', level: 3, row: 0, col: 1, leader: true }, { class: 'hawkman', level: 2, row: 0, col: 0 }, { class: 'hawkman', level: 2, row: 0, col: 2 }] },
-    { id: 'graves', name: 'The Unpaid', tactic: 'weak', times: 2, order: 'capture', members: [
-      { class: 'wizard', level: 3, row: 1, col: 1, leader: true }, { class: 'skeleton', level: 2, row: 0, col: 0 }, { class: 'skeleton', level: 2, row: 0, col: 2 }] },
-    { id: 'bruisers', name: 'Quarrymen', tactic: 'leader', times: 2, order: 'hunt', members: [
-      { class: 'brawler', level: 3, row: 0, col: 0, leader: true }, { class: 'giant', level: 2, row: 0, col: 1 }] },
+    { id: 'marshal', name: 'Marshal Marr', tactic: 'weak', times: 1, order: 'hold', boss: true, members: [
+      { character: 'ysolt_marr', row: 0, col: 1, leader: true }, { class: 'wizard', level: 4, row: 1, col: 0 }, { class: 'wizard', level: 4, row: 1, col: 2 }] },
+    { id: 'hounds', name: 'Kennel Watch', tactic: 'leader', times: 2, order: 'hunt', members: [
+      { class: 'hellhound', level: 3, row: 0, col: 1 }, { class: 'wizard', level: 4, row: 1, col: 1, leader: true }] },
+    { id: 'pikes', name: 'Fordway Foot', tactic: 'best', times: 2, order: 'capture', members: [
+      { class: 'fighter', level: 3, row: 0, col: 1 }, { class: 'fighter', level: 3, row: 1, col: 0 }, { class: 'knight', level: 4, row: 1, col: 2, leader: true }] },
+    { id: 'bruisers', name: 'Quarrymen', tactic: 'strong', times: 2, order: 'capture', members: [
+      { class: 'giant', level: 3, row: 0, col: 0 }, { class: 'wizard', level: 4, row: 1, col: 1, leader: true }] },
+    { id: 'archers', name: 'Lenn Archers', tactic: 'best', times: 2, order: 'capture', members: [
+      { class: 'amazon', level: 3, row: 0, col: 0 }, { class: 'amazon', level: 3, row: 0, col: 1 }, { class: 'cleric', level: 4, row: 1, col: 1, leader: true }] },
+    { id: 'whips', name: 'Marr\'s Drovers', tactic: 'leader', times: 2, order: 'hunt', members: [
+      { class: 'hellhound', level: 3, row: 0, col: 1 }, { class: 'beast_tamer', level: 3, row: 1, col: 1, leader: true }] },
+    { id: 'wings', name: 'Marr\'s Kites', tactic: 'weak', times: 2, order: 'capture', members: [
+      { class: 'griffin', level: 3, row: 0, col: 0 }, { class: 'valkyrie', level: 4, row: 0, col: 2, leader: true }] },
+    { id: 'waders', name: 'The Waders', tactic: 'strong', times: 2, order: 'capture', members: [
+      { class: 'witch', level: 4, row: 1, col: 0, leader: true }, { class: 'octopus', level: 3, row: 1, col: 1 }] },
   ],
   events: [
     { id: 'marshal_meets', once: true, when: { type: 'inBattle', enemyId: 'marshal' }, effects: [{ type: 'dialogue', sceneId: 'marr_meets' }] },

@@ -177,7 +177,7 @@ export function validateContent(content) {
       const where = `${at}.${site.id}`;
       words(where, site.name, site.text);
       if (!isInside(site)) { say(where, 'is off the map'); continue; }
-      if (site.type !== 'temple') for (const key of ['population', 'morale', 'favour']) number(`${where}.${key}`, site[key], 0, key === 'population' ? 10000 : 100);
+      if (site.type !== 'temple') for (const key of ['population', 'morale', 'favour']) number(`${where}.${key}`, site[key], 0, key === 'population' ? 50000 : 100);
       for (const id of site.shop ?? []) need(where, 'items', id);
       effects(where, site.onFree);
       // Everybody on foot must be able to go everywhere.

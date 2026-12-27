@@ -1,12 +1,14 @@
-// Troll skeleton: poses in, joints out. All coordinates are pixels from the ground point between the feet, y up is negative.
-// Sprites are authored facing right; Sculpt mirrors the light when the result will be flipped.
+// The human skeleton: a pose in, joints out. Units are logical pixels; x to the figure's left, y up, z forward.
+// Hands and weapon directions are given in the frame of the chest, which leans and twists on the hips.
+import { V } from './solid.js';
 
 export const ANIMS = {
   idle: { frames: 4, fps: 5, loop: true },
-  walk: { frames: 4, fps: 8, loop: true },
+  walk: { frames: 6, fps: 10, loop: true },
   // The blow lands 0.3 s in: dip, wind up, hold, strike, then a long heavy follow-through.
   attack: { frames: 16, fps: 20, loop: false, keys: [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 5, 5, 6, 6, 7, 7] },
-  cast: { frames: 7, fps: 10, loop: false, keys: [0, 1, 2, 3, 3, 3, 4] },
+  // The spell leaves the hands 0.3 s in.
+  cast: { frames: 8, fps: 10, loop: false, keys: [0, 1, 2, 3, 3, 3, 4, 4] },
   hurt: { frames: 4, fps: 10, loop: false, keys: [0, 0, 1, 2] },
   dead: { frames: 4, fps: 9, loop: false },
 };
@@ -15,232 +17,180 @@ export const keyOf = (anim, frame) => ANIMS[anim].keys?.[frame] ?? frame;
 /** How many different drawings an animation has. */
 export const keyCount = (anim) => (ANIMS[anim].keys ? Math.max(...ANIMS[anim].keys) + 1 : ANIMS[anim].frames);
 
-const BUILD = { leg: 10, legR: 2.7, stance: 4.4, torso: 10.5, chest: 5.5, hip: 4, upper: 6.5, fore: 6.5, armR: 2.2, hand: 3, foot: 3, headX: 3, headY: -5, head: 1 };
+/** Four heads tall. */
+export const MAN = { hip: 17, hipW: 2.5, torso: 11, sh: 5.3, neck: 2.6, head: 1, up: 6.2, fore: 6, thigh: 8.6, shin: 8.4, bulk: 1 };
+export const WOMAN = { hip: 16.8, hipW: 2.5, torso: 10, sh: 4.4, neck: 2.5, head: 0.95, up: 5.7, fore: 5.6, thigh: 8.5, shin: 8.3, bulk: 0.82, female: true };
 
-// Hand positions are relative to the chest; ang is the weapon angle, 0 straight up, positive leaning toward the foe.
+// R and L are the hands, w the way the weapon points, wl the same for the left hand. grip puts the left hand on the shaft.
 const STYLES = {
-  // One weapon in the near hand, the far hand free or holding a shield.
-  swing: {
-    idle: { near: [-6, 7], far: [8, 6], ang: -0.42 },
+  sword: {
+    idle: { R: [-6.5, -7.5, 5], L: [6.5, -7, 4.5], w: [0.05, 0.86, 0.5] },
     attack: [
-      { near: [-8, 3], far: [8, 5], ang: -0.6, lean: -0.06, crouch: 1.5, x: -1 },
-      { near: [-10, -3], far: [9, 4], ang: -1.0, lean: -0.2, crouch: 2.5, x: -4 },
-      { near: [-9, -7], far: [10, 3], ang: -1.2, lean: -0.27, crouch: 2, x: -5 },
-      { near: [8, -4], far: [2, 7], ang: 0.9, lean: 0.3, x: 6, crouch: 1, smear: 1, step: 1 },
-      { near: [11, 5], far: [0, 8], ang: 1.95, lean: 0.42, x: 9, crouch: 3, smear: 2, step: 1.2 },
-      { near: [8, 10], far: [-1, 8], ang: 2.4, lean: 0.4, x: 9, crouch: 4, step: 1.2 },
-      { near: [3, 10], far: [3, 8], ang: 1.6, lean: 0.2, x: 5, crouch: 1.5, step: 0.6 },
-      { near: [-3, 8], far: [7, 7], ang: 0.3, x: 1 },
+      { R: [-7, -6, 3], L: [6, -6, 5], w: [-0.1, 0.9, 0.2], twist: -0.2, drop: 1 },
+      { R: [-6.5, 2, -2], L: [5, -6, 6], w: [-0.2, 0.8, -0.6], twist: -0.55, drop: 1.6, z: -2, lean: -0.08 },
+      { R: [-5.5, 5, -3], L: [5, -5, 7], w: [-0.1, 0.55, -0.85], twist: -0.7, drop: 1.4, z: -2.5, lean: -0.14 },
+      { R: [-2, 1, 9], L: [6, -7, 1], w: [0.2, 0.45, 0.9], twist: 0.35, lean: 0.22, z: 4, step: 1 },
+      { R: [2, -7, 9], L: [6.5, -8, -2], w: [0.7, -0.45, 0.65], twist: 0.6, lean: 0.34, z: 6, drop: 2, step: 1.2 },
+      { R: [3, -8.5, 7.5], L: [6.5, -8, -2], w: [0.85, -0.5, 0.35], twist: 0.6, lean: 0.34, z: 6, drop: 2.6, step: 1.2 },
+      { R: [-3, -8, 7], L: [6.5, -7, 3], w: [0.35, 0.2, 0.9], twist: 0.2, lean: 0.14, z: 3, drop: 1, step: 0.6 },
+      { R: [-6, -7.6, 5.5], L: [6.5, -7, 4.5], w: [0.1, 0.75, 0.6], z: 0.6 },
     ],
   },
-  // Both hands on a heavy weapon.
-  two: {
-    idle: { near: [-4, 8], ang: -0.75, grip: 5 },
+  // Two hands on a long blade or a great axe.
+  great: {
+    idle: { R: [-4, -8.5, 5], w: [0.35, 0.85, 0.35], grip: -2.4 },
     attack: [
-      { near: [-5, 5], ang: -0.95, grip: 5, lean: -0.05, crouch: 2, x: -1 },
-      { near: [-6, -4], ang: -1.15, grip: 5, lean: -0.2, crouch: 1, x: -3 },
-      { near: [-5, -9], ang: -1.4, grip: 4, lean: -0.28, crouch: -1, x: -4 },
-      { near: [7, -4], ang: 0.9, grip: 5, lean: 0.32, x: 6, crouch: 1, smear: 1, step: 1 },
-      { near: [9, 6], ang: 2.05, grip: 5, lean: 0.5, x: 9, crouch: 4, smear: 2, step: 1.3 },
-      { near: [8, 9], ang: 2.2, grip: 5, lean: 0.46, x: 9, crouch: 5, step: 1.3 },
-      { near: [5, 9], ang: 1.6, grip: 5, lean: 0.25, x: 5, crouch: 2, step: 0.7 },
-      { near: [-1, 9], ang: 0.1, grip: 5.5, x: 1 },
+      { R: [-5, -7, 4], w: [0.1, 0.9, 0.1], grip: -2.4, twist: -0.25, drop: 1.2 },
+      { R: [-4, 2, 0], w: [-0.15, 0.8, -0.55], grip: -2.4, twist: -0.5, drop: 1, z: -2 },
+      { R: [-3, 5, -1], w: [-0.1, 0.4, -0.9], grip: -2.4, twist: -0.6, z: -2.5, lean: -0.16 },
+      { R: [-1, 1, 9], w: [0.15, 0.5, 0.85], grip: -2.4, twist: 0.25, lean: 0.25, z: 4, step: 1 },
+      { R: [0, -8, 9], w: [0.25, -0.55, 0.8], grip: -2.4, twist: 0.4, lean: 0.42, z: 6, drop: 3, step: 1.3 },
+      { R: [0, -9, 8], w: [0.3, -0.7, 0.65], grip: -2.4, twist: 0.4, lean: 0.44, z: 6, drop: 3.4, step: 1.3 },
+      { R: [-2, -8.5, 7], w: [0.3, 0.2, 0.9], grip: -2.4, twist: 0.1, lean: 0.18, z: 3, drop: 1.4, step: 0.6 },
+      { R: [-4, -8.5, 5], w: [0.35, 0.8, 0.45], grip: -2.4, z: 0.6 },
     ],
   },
-  // Long pole, thrust.
-  pole: {
-    idle: { near: [-5, 7], far: [6, 4], ang: 0.12, grip: 0 },
+  spear: {
+    idle: { R: [-8.2, -6.4, 2.6], w: [-0.1, 0.98, 0.1], L: [6, -8, 3.5] },
     attack: [
-      { near: [-7, 6], ang: 0.9, grip: 7, lean: -0.05, crouch: 1.5, x: -2 },
-      { near: [-10, 4], ang: 1.3, grip: 9, lean: -0.18, crouch: 2.5, x: -4 },
-      { near: [-11, 3], ang: 1.45, grip: 10, lean: -0.24, crouch: 3, x: -6 },
-      { near: [6, 3], ang: 1.55, grip: 7, lean: 0.36, x: 7, crouch: 1, thrust: 1, step: 1.1 },
-      { near: [9, 3], ang: 1.58, grip: 7, lean: 0.46, x: 10, crouch: 3, thrust: 2, step: 1.4 },
-      { near: [8, 4], ang: 1.62, grip: 7, lean: 0.42, x: 9, crouch: 3, thrust: 1, step: 1.3 },
-      { near: [0, 5], ang: 1.35, grip: 8, lean: 0.15, x: 4, crouch: 1, step: 0.5 },
-      { near: [-4, 6], ang: 0.5, grip: 4, x: 1 },
+      { R: [-6, -6, 1], w: [0.25, 0.35, 0.9], grip: 7, twist: -0.4, drop: 1.4 },
+      { R: [-6, -4, -4], w: [0.3, 0.12, 0.95], grip: 8, twist: -0.7, drop: 2.2, z: -3 },
+      { R: [-6, -4, -5], w: [0.3, 0.08, 0.95], grip: 8, twist: -0.8, drop: 2.5, z: -3.6, lean: -0.1 },
+      { R: [-4, -4, 5], w: [0.12, 0.02, 1], grip: 5, twist: 0.1, lean: 0.24, z: 5, drop: 1.6, step: 1.2 },
+      { R: [-3, -4, 9], w: [0.06, -0.06, 1], grip: 3, twist: 0.4, lean: 0.36, z: 7.5, drop: 2.6, step: 1.5 },
+      { R: [-3, -4.4, 8.4], w: [0.06, -0.08, 1], grip: 3, twist: 0.4, lean: 0.36, z: 7.4, drop: 2.8, step: 1.5 },
+      { R: [-5, -6, 4], w: [0.2, 0.3, 0.9], grip: 6, twist: -0.1, lean: 0.12, z: 3, drop: 1, step: 0.6 },
+      { R: [-8, -6.6, 3], w: [-0.05, 0.96, 0.25], L: [6, -8, 3.5], z: 0.6 },
     ],
   },
-  fist: {
-    idle: { near: [-3, 6], far: [8, 3], ang: 0 },
-    attack: [
-      { near: [-6, 4], far: [8, 2], lean: -0.06, crouch: 2, x: -1 },
-      { near: [-10, 2], far: [9, 1], lean: -0.2, crouch: 3, x: -4 },
-      { near: [-11, 0], far: [10, 0], lean: -0.26, crouch: 3, x: -5 },
-      { near: [13, -2], far: [-2, 5], lean: 0.35, x: 7, crouch: 1, thrust: 1, step: 1.1 },
-      { near: [16, -1], far: [-4, 5], lean: 0.44, x: 10, crouch: 2, thrust: 2, step: 1.3 },
-      { near: [14, 2], far: [-3, 5], lean: 0.42, x: 9, crouch: 3, thrust: 1, step: 1.2 },
-      { near: [6, 4], far: [3, 5], lean: 0.2, x: 4, crouch: 1, step: 0.5 },
-      { near: [0, 5], far: [7, 4], x: 1 },
-    ],
-  },
-  // Arms held out, reaching: the risen.
-  grasp: {
-    idle: { near: [6, 5], far: [11, 3], ang: 0 },
-    attack: [
-      { near: [3, 5], far: [8, 3], lean: -0.05, x: -1 },
-      { near: [0, -2], far: [5, -4], lean: -0.14, x: -2, crouch: 1 },
-      { near: [-2, -8], far: [4, -10], lean: -0.22, x: -3, crouch: -1 },
-      { near: [12, -4], far: [14, -6], lean: 0.32, x: 7, crouch: 1, step: 0.9, thrust: 1 },
-      { near: [14, 4], far: [16, 3], lean: 0.46, x: 10, crouch: 3, step: 1.1, thrust: 2 },
-      { near: [9, 8], far: [12, 7], lean: 0.44, x: 9, crouch: 4, step: 1.1, thrust: 1 },
-      { near: [8, 6], far: [12, 5], lean: 0.2, x: 4, crouch: 1, step: 0.4 },
-      { near: [7, 5], far: [11, 3], x: 1 },
-    ],
-  },
-  drum: {
-    idle: { near: [4, 6], far: [13, 4], ang: 0.9 },
-    attack: [
-      { near: [2, 2], far: [12, 3], ang: 0.5, crouch: 1 },
-      { near: [-1, -6], far: [11, 0], ang: -0.2, lean: -0.1, x: -1 },
-      { near: [-3, -10], far: [8, -9], ang: -0.6, lean: -0.18, x: -2, crouch: -1 },
-      { near: [6, 5], far: [14, 4], ang: 1.6, lean: 0.14, x: 2, crouch: 1, beat: 1 },
-      { near: [6, 8], far: [14, 7], ang: 1.8, lean: 0.24, x: 3, crouch: 3, beat: 2 },
-      { near: [5, 1], far: [13, 7], ang: 1.0, lean: 0.16, x: 2, crouch: 1, beat: 2 },
-      { near: [6, 7], far: [12, -1], ang: 1.7, lean: 0.06, crouch: 1, beat: 1 },
-      { near: [4, 5], far: [13, 4], ang: 0.9 },
-    ],
-  },
+  // The bow is in the left hand; the right draws.
   bow: {
-    idle: { near: [-4, 8], far: [7, 5], ang: 0.25 },
+    idle: { R: [-6, -8, 3.5], L: [5, -7, 6], wl: [-0.25, 0.9, 0.2], w: [0, 0, 1] },
     attack: [
-      { near: [3, 4], far: [8, 3], ang: 0.5, draw: 0, crouch: 1 },
-      { near: [1, -1], far: [11, -1], ang: 0.1, draw: 0.35, lean: -0.05, crouch: 1 },
-      { near: [-4, -1], far: [12, -1], ang: 0, draw: 1, lean: -0.14, x: -2, crouch: 1.5 },
-      { near: [-7, -2], far: [12, -1], ang: 0, draw: 0, lean: -0.08, x: -1, loose: 1, thrust: 1 },
-      { near: [-9, -1], far: [12, 0], ang: 0.1, draw: 0, lean: -0.2, x: -3, crouch: 1 },
-      { near: [-9, 2], far: [12, 1], ang: 0.25, draw: 0, lean: -0.16, x: -3, crouch: 1 },
-      { near: [-6, 4], far: [10, 3], ang: 0.25, draw: 0, x: -1 },
-      { near: [-4, 7], far: [8, 5], ang: 0.25, draw: 0 },
-    ],
-  },
-  sling: {
-    idle: { near: [-9, -3], far: [8, 5], ang: -0.5, whirl: 0.45 },
-    attack: [
-      { near: [-7, -3], far: [8, 3], ang: -1.6, lean: -0.08, x: -1, crouch: 1 },
-      { near: [-4, -10], far: [9, 2], ang: 0.4, lean: -0.14, x: -2, crouch: 1 },
-      { near: [-7, -8], far: [10, 1], ang: -1.3, lean: -0.24, x: -4, crouch: 2 },
-      { near: [8, -7], far: [2, 6], ang: 1.0, lean: 0.28, x: 4, loose: 1, step: 0.9 },
-      { near: [11, 0], far: [0, 7], ang: 2.0, lean: 0.38, x: 6, crouch: 2, step: 1.1, spent: 1 },
-      { near: [7, 7], far: [0, 8], ang: 2.5, lean: 0.36, x: 6, crouch: 3, step: 1.1, spent: 1 },
-      { near: [1, 8], far: [3, 7], ang: 1.6, lean: 0.15, x: 3, crouch: 1, step: 0.5, spent: 1 },
-      { near: [-5, 5], far: [6, 7], ang: 0.4, x: 1 },
+      { R: [-2, -5, 7], L: [4, -4, 8.5], wl: [-0.1, 0.95, 0.1], w: [0, 0, 1], twist: -0.5, nock: 1 },
+      { R: [-3.5, -1, 5], L: [4, -0.5, 10], wl: [0, 1, 0], w: [0.5, 0, 1], twist: -0.8, nock: 1, drop: 0.6 },
+      { R: [-6, 0.4, 0.5], L: [4, 0, 10.5], wl: [0, 1, 0], w: [0.6, 0, 1], twist: -1, nock: 1, lean: -0.06, drop: 1 },
+      { R: [-7.5, 0.6, -1], L: [4, 0, 10.5], wl: [0, 1, 0.05], w: [0.6, 0, 1], twist: -1, loose: 1, lean: -0.06, drop: 1 },
+      { R: [-8, 0, -2], L: [4, -0.5, 10.5], wl: [0, 0.97, 0.2], w: [0.6, 0, 1], twist: -0.95, lean: -0.04, drop: 0.8 },
+      { R: [-8, -1, -1.6], L: [4, -1.5, 10], wl: [0, 0.95, 0.3], w: [0.6, 0, 1], twist: -0.85, drop: 0.6 },
+      { R: [-7, -5, 2], L: [4.6, -4, 8], wl: [-0.1, 0.95, 0.2], w: [0, 0, 1], twist: -0.4 },
+      { R: [-6, -8, 3.5], L: [5, -7, 6.2], wl: [-0.2, 0.9, 0.2], w: [0, 0, 1] },
     ],
   },
   staff: {
-    idle: { near: [-5, 6], far: [7, 6], ang: 0.06 },
+    idle: { R: [-8.4, -5.5, 2.6], w: [-0.05, 1, 0.02], L: [5.5, -8, 4] },
     attack: [
-      { near: [-6, 4], far: [7, 5], ang: -0.2, lean: -0.05, crouch: 1, x: -1 },
-      { near: [-8, -2], far: [9, 3], ang: -0.6, lean: -0.16, crouch: 1, x: -3 },
-      { near: [-7, -6], far: [10, 1], ang: -0.8, lean: -0.22, x: -4 },
-      { near: [8, -2], far: [2, 6], ang: 0.9, lean: 0.25, x: 4, smear: 1, step: 0.9 },
-      { near: [10, 5], far: [0, 7], ang: 1.8, lean: 0.34, x: 6, crouch: 2, smear: 2, step: 1 },
-      { near: [8, 8], far: [0, 8], ang: 2.0, lean: 0.32, x: 6, crouch: 3, step: 1 },
-      { near: [3, 8], far: [4, 7], ang: 1.2, lean: 0.14, x: 3, crouch: 1, step: 0.4 },
-      { near: [-4, 7], far: [7, 6], ang: 0.25, x: 1 },
+      { R: [-6, -5, 3], w: [-0.1, 0.95, -0.1], L: [4, -6, 5], twist: -0.2, drop: 0.8 },
+      { R: [-6, 1, -1], w: [-0.2, 0.8, -0.6], grip: -5, twist: -0.5, z: -1.5 },
+      { R: [-5, 3, -2], w: [-0.2, 0.6, -0.8], grip: -5, twist: -0.6, z: -2, lean: -0.1 },
+      { R: [-2, 0, 8], w: [0.1, 0.5, 0.86], grip: -5, twist: 0.3, lean: 0.2, z: 3, step: 0.9 },
+      { R: [0, -6, 9], w: [0.3, -0.35, 0.9], grip: -5, twist: 0.45, lean: 0.32, z: 4.5, drop: 2, step: 1.1 },
+      { R: [0, -6.6, 8.6], w: [0.3, -0.45, 0.85], grip: -5, twist: 0.45, lean: 0.32, z: 4.5, drop: 2.2, step: 1.1 },
+      { R: [-4, -6, 6], w: [0.1, 0.6, 0.7], L: [5, -7, 4], twist: 0.1, lean: 0.12, z: 2, step: 0.5 },
+      { R: [-8, -5.5, 3], w: [-0.03, 0.98, 0.12], L: [5.5, -8, 4], z: 0.4 },
     ],
   },
-  // A tree, both hands, straight down.
-  fell: {
-    idle: { near: [-6, 7], far: [8, 6], ang: -0.42 },
+  fist: {
+    idle: { R: [-5, -4.5, 6], L: [4.5, -3.5, 7.5], w: [0, 0.2, 1], wl: [0, 0.2, 1], drop: 1 },
     attack: [
-      { near: [-6, 4], ang: -0.6, grip: 9, lean: -0.05, crouch: 5, x: -2 },
-      { near: [-4, -5], ang: -0.7, grip: 9, lean: -0.14, crouch: 2, x: -4 },
-      { near: [-3, -9], ang: -1.1, grip: 9, lean: -0.24, crouch: -2, x: -6 },
-      { near: [6, -6], ang: 0.8, grip: 9, lean: 0.24, x: 6, smear: 1, step: 1 },
-      { near: [8, 6], ang: 2.05, grip: 9, lean: 0.46, x: 9, crouch: 9, smear: 2, step: 1.6 },
-      { near: [8, 7], ang: 2.1, grip: 9, lean: 0.46, x: 9, crouch: 10, step: 1.6 },
-      { near: [5, 7], ang: 1.5, grip: 9, lean: 0.24, x: 5, crouch: 5, step: 0.8 },
-      { near: [-3, 8], far: [6, 8], ang: 0.2, x: 1 },
+      { R: [-6, -5, 4], L: [4, -3, 8], drop: 2, twist: -0.3 },
+      { R: [-7, -4, -1], L: [3, -2, 8.5], drop: 2.4, twist: -0.7, z: -2 },
+      { R: [-7, -4, -2.4], L: [3, -2, 9], drop: 2.6, twist: -0.9, z: -2.6, lean: -0.05 },
+      { R: [-2, -1, 9.5], L: [6, -5, 1], twist: 0.6, lean: 0.24, z: 4.5, step: 1.1, drop: 1 },
+      { R: [-1, -1, 11.6], L: [6.5, -5, -1], twist: 0.95, lean: 0.34, z: 7, step: 1.4, drop: 2 },
+      { R: [-1, -1.4, 11.2], L: [6.5, -5, -1], twist: 0.95, lean: 0.34, z: 7, step: 1.4, drop: 2.2 },
+      { R: [-4, -4, 7], L: [5, -4, 5], twist: 0.3, lean: 0.14, z: 3, step: 0.6, drop: 1.4 },
+      { R: [-5, -4.5, 6], L: [4.5, -3.5, 7.5], drop: 1, z: 0.6 },
     ],
   },
-  // Both fists, for things made of boulders. Hands are placed on the golem's own scale.
-  pound: {
-    idle: { near: [-3, 6], far: [8, 3], ang: 0 },
+  whip: {
+    idle: { R: [-6.5, -6.5, 5], L: [6.5, -8, 2.5], w: [0, 0.4, 0.9], lash: 0 },
     attack: [
-      { near: [-3, 7], far: [8, 5], lean: 0.08, crouch: 3 },
-      { near: [-3, -4], far: [6, -10], lean: -0.12, crouch: 1, x: -3 },
-      { near: [1.6, -13.4], far: [2.8, -19], lean: -0.24, crouch: -1, x: -5 },
-      { near: [11, -4], far: [15, -5], lean: 0.24, x: 5, step: 0.8 },
-      { near: [14, 8.6], far: [19, 7], lean: 0.42, x: 8, crouch: 3, step: 1 },
-      { near: [14, 8.4], far: [19, 6.8], lean: 0.42, x: 8, crouch: 3.4, step: 1 },
-      { near: [6, 8], far: [12, 6], lean: 0.2, x: 4, crouch: 2, step: 0.4 },
-      { near: [-2, 6], far: [8, 4], x: 1 },
+      { R: [-7, -3, 2], L: [5, -7, 5], w: [-0.2, 0.9, 0], twist: -0.3, lash: 0, drop: 0.8 },
+      { R: [-6.5, 4, -2], L: [5, -6, 6], w: [-0.1, 0.7, -0.7], twist: -0.6, lash: 1, z: -1.6 },
+      { R: [-5.5, 6, -3], L: [5, -5, 7], w: [0, 0.5, -0.8], twist: -0.7, lash: 1, z: -2, lean: -0.12 },
+      { R: [-3, 3, 8], L: [6, -7, 1], w: [0.1, 0.4, 0.9], twist: 0.3, lash: 2, lean: 0.2, z: 3, step: 1 },
+      { R: [-1, -2, 10], L: [6.5, -8, -1], w: [0.1, -0.05, 1], twist: 0.5, lash: 3, lean: 0.3, z: 4.5, step: 1.2, drop: 1.4 },
+      { R: [-1, -4, 9], L: [6.5, -8, -1], w: [0.1, -0.3, 1], twist: 0.5, lash: 3, lean: 0.3, z: 4.5, step: 1.2, drop: 1.6 },
+      { R: [-4, -6, 7], L: [6.5, -8, 2], w: [0, 0, 1], twist: 0.2, lash: 0, lean: 0.1, z: 2, step: 0.5 },
+      { R: [-6.4, -6.5, 5], L: [6.5, -8, 2.5], w: [0, 0.35, 0.9], lash: 0 },
     ],
   },
-  // The King does not hurry. The chain on his staff does.
-  lash: {
-    idle: { near: [-5, 6], far: [7, 6], ang: 0.06 },
+  // Empty hands that shape something in the air: puppets, charms, breath.
+  hands: {
+    idle: { R: [-5, -5.5, 6.5], L: [5, -5.5, 6.5], w: [0, 0, 1], wl: [0, 0, 1] },
     attack: [
-      { near: [-6, 4], far: [7, 6], ang: -0.1, lean: -0.02 },
-      { near: [-7, 0], far: [7, 5], ang: -0.6, lean: -0.08, x: -2 },
-      { near: [-7, -2], far: [7, 4], ang: -0.9, lean: -0.12, x: -3 },
-      { near: [3, 0], far: [5, 7], ang: 0.7, lean: 0.12, x: 3, step: 0.4 },
-      { near: [7, 3], far: [4, 8], ang: 1.7, lean: 0.2, x: 5, crouch: 1, step: 0.6 },
-      { near: [7, 4], far: [4, 8], ang: 1.9, lean: 0.2, x: 5, crouch: 1, step: 0.6 },
-      { near: [2, 5], far: [6, 7], ang: 1.0, lean: 0.08, x: 2, step: 0.2 },
-      { near: [-4, 6], far: [7, 6], ang: 0.2 },
+      { R: [-5, -5, 5], L: [5, -5, 5], drop: 0.8 },
+      { R: [-7, 0, 2], L: [7, 0, 2], lean: -0.08 },
+      { R: [-7.5, 4, 1], L: [7.5, 4, 1], lean: -0.14 },
+      { R: [-4, 1, 9.5], L: [4, 1, 9.5], lean: 0.2, z: 2.5, step: 0.7 },
+      { R: [-3, -2, 10.5], L: [3, -2, 10.5], lean: 0.28, z: 4, step: 1, drop: 1.2 },
+      { R: [-3.5, -3, 10], L: [3.5, -3, 10], lean: 0.26, z: 3.8, step: 1, drop: 1.4 },
+      { R: [-4.6, -4.6, 7.6], L: [4.6, -4.6, 7.6], lean: 0.1, z: 1.6, step: 0.4 },
+      { R: [-5, -5.5, 6.5], L: [5, -5.5, 6.5] },
     ],
   },
 };
+STYLES.dual = { idle: { ...STYLES.sword.idle, L: [6.5, -7.5, 5], wl: [0.05, 0.5, 0.86] }, attack: STYLES.sword.attack.map((p, i) => ({ ...p, wl: [[0, 0.6, 0.8], [0.2, 0.4, 0.9], [0.2, 0.3, 0.95], [0.4, 0.1, 0.5], [0.5, 0.2, -0.5], [0.5, 0.2, -0.5], [0.2, 0.5, 0.8], [0.05, 0.5, 0.86]][i] })) };
+
 const CAST = [
-  { near: [-6, 5], far: [5, 5], ang: 0, lean: 0.08, crouch: 1 },
-  { near: [-6, 0], far: [7, 0], ang: -0.1, lean: -0.05, charge: 1 },
-  { near: [-6, -7], far: [8, -9], ang: -0.2, lean: -0.2, x: -2, crouch: -1, charge: 2 },
-  { near: [3, -3], far: [13, -2], ang: 0.5, lean: 0.26, x: 4, crouch: 2, charge: 3, step: 0.8 },
-  { near: [-3, 4], far: [8, 4], ang: 0.15, charge: 0 },
+  { R: [-7.6, -6, 4], L: [5, -6, 5], w: [0, 1, 0.1], lean: 0.08, drop: 1 },
+  { R: [-8.4, -1, 3], L: [6, -1, 5], w: [-0.06, 1, 0], lean: -0.05, charge: 1 },
+  { R: [-8, 4, 2], L: [7, 5, 2.5], w: [-0.12, 1, 0], lean: -0.14, charge: 2 },
+  { R: [-4, 2, 9], L: [4, 1.5, 9.5], w: [0.05, 0.85, 0.5], lean: 0.2, z: 2.6, step: 0.7, charge: 3 },
+  { R: [-8, -4.6, 3.4], L: [5.5, -6, 5], w: [-0.03, 1, 0.08], lean: 0.04, z: 0.6 },
 ];
-const lerp = (a, b, t) => a + (b - a) * t;
 
-/** Resolves an animation frame to a pose. Dead frames use `fall`, a whole-body rotation. */
-export function poseFor(style, anim, frame, seed = 0) {
-  const st = STYLES[style] || STYLES.swing, idle = st.idle;
-  const base = { anim, key: frame, x: 0, crouch: 0, lean: 0, ang: 0, step: 0, smear: 0, head: [0, 0], fall: 0, eyes: 1, sway: 0, ...idle };
+const REST = { anim: 'idle', key: 0, x: 0, z: 0, drop: 0, lean: 0, roll: 0, twist: 0, step: 0, head: [0, 0, 0], sway: 0, fall: 0, lift: 0, eyes: 1, w: [0, 1, 0], wl: [0, 1, 0] };
+
+/** What a figure does in one drawing. */
+export function poseFor(style, anim, key) {
+  const st = STYLES[style] || STYLES.sword, idle = st.idle, base = { ...REST, ...idle, anim, key };
   if (anim === 'walk') {
-    const s = [1, 0, -1, 0][frame], up = [0, -1, 0, -1][frame];
-    return { ...base, near: [idle.near[0] + s * 1.5, idle.near[1]], far: idle.far && [idle.far[0] - s * 1.5, idle.far[1]], crouch: up, lean: 0.07, stride: s, lift: frame === 1 ? 'far' : frame === 3 ? 'near' : null, sway: s };
+    const a = (key / 6) * Math.PI * 2, s = Math.sin(a), swing = (q, k) => q && [q[0], q[1], q[2] + k * s];
+    return { ...base, stride: a, lean: 0.07, twist: s * 0.12, R: swing(idle.R, 1.4), L: swing(idle.L, -1.4), drop: 0.7 * Math.abs(Math.cos(a)), sway: 1.2 + 0.4 * s };
   }
-  if (anim === 'attack') { const p = st.attack[frame]; return { ...base, far: null, ...p, far: p.far || null, mouth: frame > 2 && frame < 6, sway: [0, 1, 1.5, -2, -3, -1, 1, 0.5][frame] }; }
-  if (anim === 'cast') return { ...base, grip: 0, ...CAST[frame], mouth: frame === 2 || frame === 3, sway: [0, 1, 2, -2, -1][frame] };
-  if (anim === 'hurt') return { ...base, grip: 0, near: [[-9, -2], [-8, 2], [-6, 5]][frame], far: [[8, -4], [6, 1], [7, 4]][frame], ang: idle.ang - 0.5, lean: [-0.42, -0.3, -0.08][frame], x: [-5, -4, -1][frame], crouch: [2, 3, 1][frame], head: [[-3, 2], [-1, 2], [0, 1]][frame], eyes: 0, mouth: frame < 2, sway: [3, 1, 0][frame] };
+  if (anim === 'attack') { const p = st.attack[key]; return { ...base, L: null, grip: 0, ...p, w: p.w || idle.w, L: p.L || (p.grip ? null : idle.L), grip: p.grip || 0, wl: p.wl || idle.wl, cry: key > 2 && key < 6, sway: [0.2, -0.6, -1, 2, 2.6, 1.4, -0.4, 0][key] }; }
+  if (anim === 'cast') return { ...base, grip: 0, ...CAST[key], w: style === 'sword' || style === 'great' || style === 'dual' ? CAST[key].w : style === 'spear' || style === 'staff' ? CAST[key].w : idle.w, wl: idle.wl, cry: key === 2 || key === 3, sway: [0, 0.8, 2, 2.4, 0.4][key] };
+  if (anim === 'hurt') return { ...base, grip: 0, R: [[-8, -3, 1], [-7.5, -5, 2], [-6.5, -7, 4]][key], L: [[7, -1, 6], [6.5, -4, 6], [6, -6, 5]][key], w: [[-0.6, 0.5, 0.5], [-0.4, 0.6, 0.6], idle.w][key], lean: [-0.34, -0.22, -0.06][key], z: [-3, -2.4, -0.6][key], drop: [1.4, 2, 0.8][key], twist: [-0.3, -0.2, 0][key], head: [[-0.3, 0.3, 0.1], [-0.2, 0.1, 0], [0, 0, 0]][key], eyes: key < 2 ? 0 : 1, cry: key < 1, sway: [2.4, 1.2, 0][key] };
   if (anim === 'dead') {
-    // The knees go, then the rest; the last drawing is a body at rest, one knee up, one arm flung out.
-    return { ...base, grip: 0, near: [[-6, 6], [-8, -5], [-8, -9], [-9, -7]][frame], far: [[5, 5], [7, -7], [8, -5], [2, 9]][frame], ang: 0, fall: -[0.24, 0.95, 1.62, 1.5][frame], eyes: 0, mouth: frame < 3, crouch: [6, 3, 0, 0][frame], lean: [0.2, -0.1, -0.1, 0.06][frame], head: [[2, 2], [1, 2], [-4, 0], [-3, 1.6]][frame], limp: frame, sway: 1 };
+    // The knees go, the body turns and falls on its side, and lies there with one arm out.
+    return [
+      { ...base, grip: 0, R: [-6, -8, 3], L: [3, -5, 5], w: [-0.6, 0.2, 0.8], lean: 0.3, drop: 5, head: [0, 0.4, 0.1], eyes: 0, cry: true, sway: 0.4 },
+      { ...base, grip: 0, R: [-7, -7, 3], L: [4, -6, 5], w: null, drop: 7.6, lean: 0.35, fall: 0.5, head: [0.2, 0.4, 0.2], eyes: 0, sway: -0.6 },
+      { ...base, grip: 0, R: [-7, -1, 4], L: [5, -5, 6], w: null, drop: 1.4, lean: 0.06, fall: 1.18, head: [0.2, 0.1, 0.2], eyes: 0, lie: 0.6 },
+      { ...base, grip: 0, R: [-6, 5, 4], L: [5, -6, 6], w: null, drop: 0.6, lean: 0.04, fall: 1.5, head: [0.3, 0.1, 0.1], eyes: 0, lie: 1 },
+    ][key];
   }
-  // Idle: chest settles, then the head follows a frame later.
-  const b = [0, 0.5, 1, 0.5][frame], h = [0, 0, 1, 1][frame];
-  return { ...base, near: [idle.near[0], idle.near[1] + b * 0.6], far: idle.far && [idle.far[0], idle.far[1] + b * 0.6], breath: b, head: [0, h * 0.6], blink: false, sway: (frame - 1.5) / 3, ang: idle.ang + (idle.whirl ? idle.whirl * [-1, 0, 1, 0][frame] : 0) };
+  const b = [0, 0.35, 0.7, 0.35][key];
+  return { ...base, breath: b, drop: base.drop + b * 0.6, R: [idle.R[0], idle.R[1] - b * 0.4, idle.R[2]], L: idle.L && [idle.L[0], idle.L[1] - b * 0.4, idle.L[2]], sway: [0, 0.25, 0.4, 0.2][key] };
 }
 
-function elbow(ax, ay, bx, by, l1, l2, side) {
-  const dx = bx - ax, dy = by - ay, d = Math.min(Math.hypot(dx, dy), l1 + l2 - 0.2) || 0.1;
-  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
-  return { e: [ax + ux * a - uy * h * side, ay + uy * a + ux * h * side], w: [ax + ux * d, ay + uy * d] };
+/** Two bones from a to b, bent toward `pole`. Returns the middle joint and where the end really is. */
+function bend(a, b, l1, l2, pole) {
+  const d = V.sub(b, a), full = V.len(d), len = Math.min(full, l1 + l2 - 0.05), dir = V.norm(d), k = (l1 * l1 - l2 * l2 + len * len) / (2 * len), h = Math.sqrt(Math.max(0, l1 * l1 - k * k));
+  const side = V.norm(V.sub(pole, V.mul(dir, V.dot(pole, dir))));
+  return [V.add(V.add(a, V.mul(dir, k)), V.mul(side, h)), V.add(a, V.mul(dir, len))];
 }
+const spin = (p, lean, roll, twist) => { // chest frame to world: twist about y, then roll, then lean
+  let [x, y, z] = p; let c = Math.cos(twist), s = Math.sin(twist); [x, z] = [x * c + z * s, -x * s + z * c]; c = Math.cos(roll); s = Math.sin(roll); [x, y] = [x * c - y * s, x * s + y * c]; c = Math.cos(lean); s = Math.sin(lean); return [x, y * c - z * s, y * s + z * c];
+};
 
 /** Joint positions for a build and a pose. */
-export function solve(build, p) {
-  const b = { ...BUILD, ...build }, s = p.step * 5, st = b.stance;
-  const hip = [p.x, -b.leg + p.crouch * 0.7], sn = Math.sin(p.lean), cs = Math.cos(p.lean);
-  const T = b.torso - (p.breath || 0) * 0.7;
-  const chest = [hip[0] + sn * T, hip[1] - cs * T];
-  const nearS = [chest[0] - b.chest * 0.85, chest[1] + 2], farS = [chest[0] + b.chest * 0.75, chest[1] + 1.5];
-  let nf = [-st + p.x * 0.4 - s * 0.2, 0], ff = [st + p.x * 0.7 + s, -1];
-  if (p.stride !== undefined) {
-    nf = [-st * 0.5 + p.stride * st * 0.9, p.lift === 'near' ? -2 : 0]; ff = [st * 0.5 - p.stride * st * 0.9, p.lift === 'far' ? -2.5 : -1];
-  }
-  if (p.limp > 1) { nf = [-st - 1.4, -b.leg * 0.45]; ff = [st * 0.2, p.limp === 2 ? -3 : -0.6]; }
-  const near = [chest[0] + p.near[0] * (b.reach || 1), chest[1] + p.near[1] * (b.reachY || 1)];
-  let far = p.far ? [chest[0] + p.far[0] * (b.reach || 1), chest[1] + p.far[1] * (b.reachY || 1)] : null;
-  const N = elbow(...nearS, ...near, b.upper, b.fore, 1);
-  if (p.grip || !far) far = [N.w[0] + Math.sin(p.ang) * (p.grip || 4), N.w[1] - Math.cos(p.ang) * (p.grip || 4)];
-  const F = elbow(...farS, ...far, b.upper, b.fore, -1);
-  const nHip = [hip[0] - b.hip * 0.6, hip[1]], fHip = [hip[0] + b.hip * 0.6, hip[1]];
-  const knee = (h, f) => { const k = elbow(...h, f[0], f[1] - 1.5, b.leg * 0.55, b.leg * 0.55, 1); return k.e; };
-  return {
-    b, p, hip, chest, nearS, farS, nearE: N.e, nearH: N.w, farE: F.e, farH: F.w, nHip, fHip, nf, ff,
-    nK: knee(nHip, nf), fK: knee(fHip, ff), lean: p.lean,
-    head: [chest[0] + b.headX + sn * 4 + p.head[0], chest[1] + b.headY + p.head[1]], ang: p.ang,
-  };
+export function solve(b, p) {
+  const chest = (q) => V.add(neck, spin(q, p.lean, p.roll, p.twist)), dir = (q) => spin(q, p.lean * 0.5, p.roll, p.twist);
+  const hips = [p.x, b.hip - p.drop + (p.lift || 0), p.z], up = spin([0, b.torso, 0], p.lean, p.roll, 0), neck = V.add(hips, up);
+  const hipTurn = p.twist * 0.35, hc = Math.cos(hipTurn), hs = Math.sin(hipTurn), hw = b.hipW;
+  const hR = V.add(hips, [-hw * hc, -0.4, hw * hs]), hL = V.add(hips, [hw * hc, -0.4, -hw * hs]);
+  const shR = chest([-b.sh, -0.6, 0]), shL = chest([b.sh, -0.6, 0]);
+  const R = chest(p.R), wd = p.w ? V.norm(dir(p.w)) : null, L = p.grip ? V.add(R, V.mul(wd, p.grip)) : chest(p.L || [6, -8, 4]);
+  const [eR, wR] = bend(shR, R, b.up, b.fore, spin([-0.7, -0.8, -0.75], 0, 0, p.twist)), [eL, wL] = bend(shL, L, b.up, b.fore, spin([0.7, -0.8, -0.75], 0, 0, p.twist));
+  // Feet stay where they are put; a stride moves them in turn, a step sends the left one forward.
+  let fR = [-hw - 1.3 + p.x * 0.5, p.lift || 0, -1.8 + p.z * 0.35], fL = [hw + 1.1 + p.x * 0.5, p.lift || 0, 2 + p.z * 0.7 + p.step * 3.4];
+  if (p.stride !== undefined) { const foot = (a, s) => [s * (hw + 0.2), Math.max(0, Math.cos(a)) * 2.6 * (Math.sin(a) > -0.9 ? 1 : 0), Math.sin(a) * 4.6]; fR = foot(p.stride, -1); fL = foot(p.stride + Math.PI, 1); }
+  if (p.anim === 'dead') { fR = p.lie ? [-hw - 0.6, 0, -0.5] : [-hw - 1.4, 0, -5]; fL = p.lie ? [hw + 0.6, 1.6, 2.4] : [hw + 1.4, 0, 2.4]; }
+  const ankle = (f) => [f[0], f[1] + 1.4, f[2]], ahead = [0, 0.1, 1];
+  const [kR, aR] = bend(hR, ankle(fR), b.thigh, b.shin, [-0.3, 0.1, 1]), [kL, aL] = bend(hL, ankle(fL), b.thigh, b.shin, [0.35, 0.1, 1]);
+  const head = V.add(neck, spin([0, b.neck + 4.1 * b.head, 0.7 + 0.8 * p.lean], p.lean * 0.6, p.roll + p.head[2], p.twist * 0.5));
+  return { b, p, hips, neck, shR, shL, eR, eL, hR: wR, hL: wL, w: wd, wl: V.norm(dir(p.wl || [0, 1, 0])), hipR: hR, hipL: hL, kR, kL, fR: aR, fL: aL, head, headYaw: p.twist * 0.5 + p.head[0], headPitch: p.lean * 0.5 + p.head[1], headRoll: p.roll + p.head[2], hipTurn, ahead, chest, dir };
 }
-export { lerp };

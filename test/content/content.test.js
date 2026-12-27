@@ -8,7 +8,7 @@ test('the content holds together', () => assert.deepEqual(validateContent(conten
 test('the validator notices what is broken', () => {
   const broken = (change) => { const copy = structuredClone(content); change(copy); return validateContent(copy).length > 0; };
   assert.ok(broken((copy) => { copy.classes.knight.rows[0].action = 'moo'; }));
-  assert.ok(broken((copy) => { copy.maps.trial.sites[1].x = 24; copy.maps.trial.sites[1].y = 1; copy.maps.trial.terrain[1] = 'w'.repeat(48); copy.maps.trial.terrain[0] = 'w'.repeat(48); copy.maps.trial.terrain[2] = 'w'.repeat(48); }));
+  assert.ok(broken((copy) => { copy.maps.trial.sites[1].x = 24; copy.maps.trial.sites[1].y = 1; copy.maps.trial.terrain[1] = 'o'.repeat(48); copy.maps.trial.terrain[0] = 'o'.repeat(48); copy.maps.trial.terrain[2] = 'o'.repeat(48); }));
   assert.ok(broken((copy) => { delete copy.story.questions.sun; }));
   assert.ok(broken((copy) => { copy.story.scenes.osmer_meets.nodes.a.choices[0].next = 'nowhere'; }));
 });

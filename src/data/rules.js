@@ -48,11 +48,11 @@ export const rules = {
   battle: { kiss: 5, cardPower: 75 },
   reviveFactor: 3,
   hireLevelsBelow: 2,
-  trader: { hours: 3, goods: ['herb_poultice', 'field_kit', 'phoenix_ash', 'bridge_whistle', 'oak_shield', 'boiled_leather', 'iron_sword', 'ash_spear'] },
+  trader: { hours: 3, goods: ['bull_horn', 'owl_primer', 'hare_foot', 'oat_loaf', 'crooked_penny'] },
 
   exp: { battle: 1, byGap: { 4: 99, 3: 66, 2: 49, 1: 33, 0: 24, '-1': 19, '-2': 14, '-3': 11, '-4': 9, '-5': 1 } },
   spoilsPercent: 10,
-  spoils: ['herb_poultice', 'herb_poultice', 'field_kit', 'phoenix_ash', 'bridge_whistle', 'worn_card', 'noon_candle', 'dusk_candle'],
+  spoils: ['herb_poultice', 'strong_poultice', 'field_kit', 'phoenix_ash', 'old_diary', 'oat_loaf', 'bull_horn', 'hare_foot', 'owl_primer', 'silver_comb', 'prayer_ribbon', 'crooked_penny', 'drake_stone', 'grave_staff', 'grave_ring', 'blood_charter', 'dream_circlet', 'rotten_squash', 'worn_card', 'bridge_whistle', 'rally_drum', 'ferry_token', 'noon_candle', 'dusk_candle', 'hazel_fork', 'smudged_map', 'miners_powder', 'bait_bell', 'paid_in_full', 'hiring_fair', 'tiger_claw', 'peddler_flag'],
   templeFind: [[10, 10], [25, 20], [40, 30], [50, 40], [60, 50], [75, 60], [90, 70], [Infinity, 80]].map(([upTo, percent]) => ({ upTo, percent })),
   wild: [[-48, 0], [-32, 1], [-16, 3], [0, 5], [16, 10], [32, 15], [48, 20], [Infinity, 25]].map(([upTo, percent]) => ({ upTo, percent })),
   persuade: [[0, 0], [16, 20], [32, 35], [48, 50], [64, 60], [80, 75], [96, 90], [Infinity, 100]].map(([upTo, percent]) => ({ upTo, percent })),

@@ -180,12 +180,14 @@ test('hiring, buying, selling, equipping and reviving', () => {
   goTo('millbank');
   assert.equal(issue(game, { type: 'buy', itemId: 'dawn_blade', count: 1, siteId: 'millbank' }).reason, 'not_sold_here');
   const { str } = sim.unitStats(content, game, game.leaderId);
-  assert.ok(issue(game, { type: 'buy', itemId: 'iron_sword', count: 2, siteId: 'millbank' }).ok);
+  assert.ok(issue(game, { type: 'buy', itemId: 'herb_poultice', count: 2, siteId: 'millbank' }).ok);
+  assert.equal(game.items.herb_poultice, 2);
+  game.items.iron_sword = 2;
   assert.ok(issue(game, { type: 'equip', unitId: game.leaderId, itemId: 'iron_sword' }).ok);
   assert.equal(sim.unitStats(content, game, game.leaderId).str, str + 3);
   const { gold } = game;
   assert.ok(issue(game, { type: 'sell', itemId: 'iron_sword', count: 1, siteId: 'millbank' }).ok);
-  assert.equal(game.gold, gold + 200);
+  assert.equal(game.gold, gold + 150);
   const [victim] = squad.members.map(({ unitId }) => game.units[unitId]).filter(({ id }) => id !== game.leaderId);
   Object.assign(victim, { dead: true, hp: 0 });
   assert.equal(issue(game, { type: 'revive', unitId: victim.id, siteId: 'millbank' }).reason, 'not_at_site');
@@ -203,7 +205,7 @@ test('hiring, buying, selling, equipping and reviving', () => {
   assert.deepEqual(issue(game, { type: 'hire', squadId: knights.id, classId: 'cleric' }).reason, 'cannot_hire');
   assert.ok(issue(game, { type: 'hire', squadId: knights.id, classId: 'fighter' }).ok);
   assert.equal(knights.members.length, count + 1);
-  assert.equal(issue(game, { type: 'hire', squadId: knights.id, classId: 'fighter' }).ok, knights.members.length <= 5);
+  assert.equal(issue(game, { type: 'hire', squadId: knights.id, classId: 'fighter' }).ok, false, 'five is all a squad holds');
 });
 
 test('things to use', () => {
@@ -230,7 +232,9 @@ test('things to use', () => {
   assert.equal(game.map.deployed[squad.id].siteId, 'west_camp');
   assert.ok(use('peddler_flag').ok);
   game.gold = 9000;
-  assert.ok(issue(game, { type: 'buy', itemId: 'phoenix_ash', count: 1 }).ok);
+  assert.ok(issue(game, { type: 'buy', itemId: 'phoenix_ash', count: 1 }).reason, 'not_sold_here');
+  game.gold = 15000;
+  assert.ok(issue(game, { type: 'buy', itemId: 'bull_horn', count: 1 }).ok);
   assert.equal(use('drake_stone', { unitId: unit.id }).reason, 'wrong_target');
   assert.ok(use('bait_bell', { squadId: squad.id }).ok);
   assert.equal(sim.activity(game), 'battle');

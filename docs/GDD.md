@@ -1,6 +1,6 @@
 # The rules as built
 
-The Raven Empress is an original game in a familiar genre: squads marching in real time, short automatic battles, alignment and reputation. Its name, people, places, story, questions, items, maps, starting squads and terrain numbers are its own. General rules and formulas come from `REFERENCE_FORMULAS.md`. Numbers live in `src/data/`; this page explains them. **Chosen** marks a value picked for this game.
+The Raven Empress follows the rules and numbers of March of the Black Queen (`REFERENCE_FORMULAS.md`), with art, music, names, people, story, question wording and map drawings of its own. Values marked **chosen** are guesses, because no source gives them.
 
 ## 1. Units
 
@@ -26,7 +26,7 @@ Five places in two rows of three; a large unit takes two side by side. The main 
 
 ## 4. The map
 
-- An hour is 120 ticks, six seconds at normal speed. Pace is the terrain number x 0.4 tiles an hour (**chosen**), as are the terrain numbers.
+- An hour is 120 ticks, six seconds at normal speed. Pace is the terrain number x 0.4 tiles an hour (**chosen**).
 - The leader's squad starts on the base for nothing. Up to ten squads; each pays its cost at deployment and every noon.
 - **Chosen:** sight 7 tiles; the loser is driven back 2 tiles, both 1 after a draw; an hour without another battle; healing 4 an hour in towns, 8 in temples and at the base; a temple gives +1 alignment every 12 hours; hidden and buried things turn up within 1.2 tiles.
 - A squad without its leader walks home and takes no orders.
@@ -53,11 +53,11 @@ Freeing a place for the first time draws one of 22 cards; the same card can come
 
 ## 8. The opening
 
-Six cards ask one question each. Every answer gives 1 to 5 points to each of the four leader types; the highest decides, and a tie goes to sword, dark, ice, beast in that order. A seventh card moves the leader's stats by up to its `bonus`. All seven go into the hand. After the first map all three squads of the highest type join, two of the second, one of the third, and the reserve. **Chosen:** questions, points, bonuses, squads.
+Six cards ask one question each. Every answer gives 1 to 5 points to each of the four leader types; the highest decides, and a tie goes to sword, dark, ice, beast in that order. A seventh card moves the leader's stats by up to its `bonus`. All seven go into the hand. After the first map all three squads of the highest type join, two of the second, one of the third, and the reserve. Question wording is ours; the points of the World card are **chosen**, because the original's are a known fault. **Chosen:** where the hound stands in a squad with a giant.
 
 ## 9. Things
 
-One piece of equipment each; its element goes into blows. Consumables are used with `useItem`; `target` says which field it needs. 63 kinds fit in the bag, and things sell for half. All items and prices are **chosen**. The travelling trader stays three hours.
+One piece of equipment each; its element goes into blows. Consumables are used with `useItem`; `target` says which field it needs. 63 kinds fit in the bag, and things sell for half. Prices and effects are the original's; so far about a third of its equipment is in, and the rest comes with later stages. The travelling trader stays three hours.
 
 ## 10. Commands
 
