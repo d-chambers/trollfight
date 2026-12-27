@@ -48,7 +48,7 @@ export function planSell(content, game, { itemId, count = 1, siteId }) {
 // ---------------------------------------------------------------- people
 
 /** The classes a leader can hire. */
-const hiresOf = (content, leader) => [...(content.classes[leader.class].hires ?? []), ...(leader.class === 'witch' && leader.squash ? ['squash_head'] : [])];
+const hiresOf = (content, leader) => [...(content.characters[leader.character]?.hires ?? content.classes[leader.class].hires ?? []), ...(leader.class === 'witch' && leader.squash ? ['squash_head'] : [])];
 
 /** Whom a squad could hire where it stands: class, level and price. Empty when nobody can be hired there. */
 export function hiringOffers(content, game, squadId) {

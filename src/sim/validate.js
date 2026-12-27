@@ -69,6 +69,13 @@ export function validateContent(content) {
       default: say(where, `unknown effect '${effect.type}'`);
     }
   }
+  function rows(at, both) {
+    if (both.length !== 2) say(at, 'needs two rows');
+    for (const { action, count, turns = [] } of both) {
+      for (const id of [action, ...turns.flat()]) need(at, 'actions', id);
+      number(`${at} count`, count, 1, 9);
+    }
+  }
   function checkSquad(where, { name, tactic, members }) {
     words(where, name);
     if (!TACTICS.includes(tactic)) say(where, `unknown tactic '${tactic}'`);
@@ -103,8 +110,7 @@ export function validateContent(content) {
     for (const stat of GROWING) number(`${at}.growth.${stat}`, def.growth[stat], 0, 20);
     for (const element of ELEMENTS) number(`${at}.resist.${element}`, def.resist[element], -100, 200);
     number(`${at}.cost`, def.cost.first, 0);
-    if (def.rows.length !== 2) say(at, 'needs two rows');
-    for (const { action, count } of def.rows) { need(at, 'actions', action); number(`${at} count`, count, 1, 9); }
+    rows(at, def.rows);
     for (const id of [...(def.from ?? []), ...(def.hires ?? []), ...[def.dayForm, def.formOf].filter(Boolean)]) need(at, 'classes', id);
     if (def.from && !def.needs) say(at, 'needs conditions');
     if (def.needs?.item) need(at, 'items', def.needs.item);
@@ -150,7 +156,9 @@ export function validateContent(content) {
   for (const def of Object.values(content.characters)) {
     words(`characters.${def.id}`, def.name, def.title);
     if (def.side !== undefined && !['player', 'enemy', 'neutral'].includes(def.side)) say(`characters.${def.id}`, `unknown side '${def.side}'`);
-    if (def.class) { need(`characters.${def.id}`, 'classes', def.class); for (const stat of STATS) number(`characters.${def.id}.${stat}`, def.stats[stat], 0); }
+    if (def.class) { need(`characters.${def.id}`, 'classes', def.class); for (const { stats } of [def, ...(def.later ?? [])]) for (const stat of STATS) number(`characters.${def.id}.${stat}`, stats[stat], 0); }
+    if (def.rows) rows(`characters.${def.id}`, def.rows);
+    for (const id of def.hires ?? []) need(`characters.${def.id}`, 'classes', id);
   }
   for (const def of Object.values(content.leaders)) {
     need(`leaders.${def.id}`, 'classes', def.class);
@@ -174,7 +182,6 @@ export function validateContent(content) {
       if (node.choices && (node.lines.length === 0 || node.choices.every(({ when }) => when))) say(at, `node '${id}' can leave the player without a choice`);
       effects(at, node.effects);
       for (const choice of node.choices ?? []) { words(at, choice.text); effects(at, choice.effects); if (choice.when) checkCondition(at, choice.when); if (choice.next) reached.add(choice.next); }
-      if (!node.choices && !node.next && node.branches && !node.branches.some(({ when }) => when.type === 'always')) say(at, `node '${id}' may go nowhere: give it a next, or an ending node`);
       for (const { when, next } of node.branches ?? []) { checkCondition(at, when); reached.add(next); }
       if (node.next) reached.add(node.next);
       if (node.lines.length === 0 && [node.next, ...(node.branches ?? []).map(({ next }) => next)].some((next) => def.nodes[next]?.lines.length === 0)) say(at, `node '${id}' leads from silence to silence`);

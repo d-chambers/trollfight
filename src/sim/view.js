@@ -75,8 +75,8 @@ function battleView(content, game) {
     damage: battle.damage, tactics: battle.tactics, order: battle.order,
     persuade: input.wild && !battle.persuaded ? persuasionNow(content, game) : null,
     fighters: Object.entries(battle.fighters).map(([id, fighter]) => {
-      const { class: classId, name, level, stats } = dataOf(battle, id);
-      return { id, class: classId, name, level, maxHp: stats.hp, leader: id === input[fighter.side].leaderId, ...fighter };
+      const { class: classId, character = null, name, level, stats } = dataOf(battle, id);
+      return { id, class: classId, character, name, level, maxHp: stats.hp, leader: id === input[fighter.side].leaderId, ...fighter };
     }),
   };
 }

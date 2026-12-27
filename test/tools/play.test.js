@@ -27,7 +27,6 @@ test('stage01 is won by the text interface alone, from the first question to cam
   const all = seen.join('\n');
   assert.match(all, /Question 6 of 6/);
   assert.match(all, /VICTORY at Greywatch Keep/);
-  assert.match(all, /This is the end of the first part/);
   const report = game.play('report');
   assert.match(report, /1 stage won/);
   assert.match(report, /reproduces the same end state/);

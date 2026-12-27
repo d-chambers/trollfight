@@ -69,7 +69,10 @@
  * @property {number} [leaderBonus]     more actions for everybody in a squad it leads
  */
 
-/** @typedef {{action: Id, count: number}} RowAction */
+/**
+ * `turns`: instead of the same thing every time, one of the first list first, one of the second next, and so on round again.
+ * @typedef {{action: Id, count: number, turns?: Id[][]}} RowAction
+ */
 
 /**
  * @typedef {Object} ActionDef
@@ -80,6 +83,8 @@
  *   strike: a blow that reaches anyone, does more, and hurts the striker.
  * @property {Element[]} elements       more than one: whichever hurts the first target most
  * @property {boolean} all              the whole enemy squad
+ * @property {boolean} [death]          fells whoever is at half their hit points or less, and does nothing to others
+ * @property {boolean} [joint]          needs another of the same class, who strikes too
  * @property {'attack'|'cast'} anim
  * @property {Id} fx
  * @property {Id} sfx
@@ -150,6 +155,11 @@
  * @property {Id} [class]               missing: appears only in dialogue
  * @property {number} [level]
  * @property {Stats} [stats]            exact, at `level`
+ * @property {Object<Element, number>} [resist]  this and the next three take the place of what the class has
+ * @property {number} [affinity]
+ * @property {[RowAction, RowAction]} [rows]
+ * @property {Id[]} [hires]
+ * @property {(Partial<CharacterDef> & {level: number})[]} [later]  what they are when met again at a higher level
  * @property {Side} [side]              whose colours they wear in conversation until they join; `enemy` when missing
  * @property {boolean} [unique]         sleep, charm, death and sun cards do nothing to them; they cannot be won over
  */
@@ -525,7 +535,7 @@
  * @property {BattleResult|null} result
  */
 
-/** @typedef {{side: 'left'|'right', row: number, col: number, hp: number, dead: boolean, away: boolean, actionsLeft: number, statuses: Status[]}} Fighter away: sent out of the battle by a card */
+/** @typedef {{side: 'left'|'right', row: number, col: number, hp: number, dead: boolean, away: boolean, actionsLeft: number, done: number, statuses: Status[]}} Fighter away: sent out of the battle by a card. done: turns taken in this battle */
 
 /**
  * @typedef {Object} BattleResult

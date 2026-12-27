@@ -105,12 +105,22 @@ function tell(game, events, names) {
       case 'dusk': say(`Dusk. Units with low alignment fight better at night, those with high alignment worse.`); break;
       case 'noon': say(`Noon: towns pay ${event.income}, squads cost ${event.upkeep}. Gold is now ${game.gold}.`); break;
       case 'deployed': say(`${event.side === 'player' ? '' : 'Enemy '}${names.squad(event.squadId)} enters the map at tile ${tileOf(event)}.`); break;
+      case 'visited': {
+        const { text } = sim.playerView(content, game).map.sites.find(({ id }) => id === event.siteId);
+        say(`${names.squad(event.squadId)} visits ${siteName(game, event.siteId)}: "${text}"`);
+        break;
+      }
+      case 'gateOpened': say(`*** The Raven Gate opens. The way to ${content.maps[event.mapId].name} is free.`); break;
+      case 'mapOpened': say(`A new stage is open: ${content.maps[event.mapId].name} (${event.mapId}).`); break;
+      case 'armyFull': say(`!! ${event.name} would join, but the army is full. Dismiss somebody, and come back.`); break;
+      case 'taken': say(`Given away: ${itemOf(event.itemId)}${event.count > 1 ? ` x${event.count}` : ''}.`); break;
+      case 'ended': say('*** THE GAME IS OVER. This is how it ends.'); break;
       case 'arrived': say(`${game.map?.deployed[event.squadId]?.side === 'enemy' ? 'Enemy ' : ''}${names.squad(event.squadId)} arrives${event.siteId ? ` at ${siteName(game, event.siteId)}` : ''}.`); break;
       case 'halted': say(`${names.squad(event.squadId)}, driven back, comes to a halt at tile ${tileOf(event.at)} and waits for orders.`); break;
       case 'pursuitEnded': say(`${names.squad(event.squadId)} gives up the chase: ${event.reason === 'gone' ? 'its quarry is gone or out of sight' : 'there is no way there'}.`); break;
       case 'recalled': say(`${names.squad(event.squadId)} is off the map${{ no_leader: ': it had lost its leader', no_base: ': there is no base', item: '', ordered: ', back at the base' }[event.reason]}.`); break;
       case 'leaderless': say(`${event.side === 'player' ? '' : 'Enemy '}${names.squad(event.squadId)} has lost its leader. It walks home and takes no orders.`); break;
-      case 'squadLost': say(`${event.side === 'player' ? '' : event.side === 'enemy' ? 'Enemy ' : 'Wild '}${event.name} (${event.squadId}) ${{ wiped_out: 'is wiped out', went_home: 'has gone home', joined: 'has joined us', boss_fallen: 'is beaten: its leader has fallen', left: 'has left' }[event.reason]}.`); break;
+      case 'squadLost': say(`${event.side === 'player' ? '' : event.side === 'enemy' ? 'Enemy ' : 'Wild '}${event.name} (${event.squadId}) ${{ wiped_out: 'is wiped out', went_home: 'has gone home', joined: 'has joined us', boss_fallen: 'is beaten: its leader has fallen', left: 'has left', fell: 'has fallen into the open sky', surrendered: 'has surrendered, and is gone for good', killed: 'is killed to the last' }[event.reason]}.`); break;
       case 'siteFreed': say(`${siteName(game, event.siteId)} is ours, taken by ${names.squad(event.squadId)}${event.first ? `. "${content.maps[game.map.id].sites.find(({ id }) => id === event.siteId).text}"` : ' again.'}`); break;
       case 'siteLost': say(`!! ${siteName(game, event.siteId)} is lost to the enemy.`); break;
       case 'siteFound': say(`A hidden place is found: ${siteName(game, event.siteId)} (${event.siteId}).`); break;
@@ -388,7 +398,7 @@ const ARMY = ['march', 'camp'];
 /** How each command is written. `?` marks what may be left out. `where` is for the words of a refusal only. */
 const ORDERS = {
   start: { type: 'startMap', args: ['map'], where: ['camp'], text: 'begin a stage' },
-  leave: { type: 'leaveMap', args: [], where: ['victory', 'march'], text: 'leave a stage that is won, for camp' },
+  leave: { type: 'leaveMap', args: [], where: ['victory', 'march', 'defeat'], text: 'go to camp, when the stage is won, or the base has fallen' },
   answer: { type: 'answer', args: ['answer'], where: ['questionnaire'], text: 'answer the question' },
   next: { type: 'dialogueNext', args: [], where: ['dialogue'], text: 'read on, to the next choice or the end' },
   choose: { type: 'dialogueChoose', args: ['choice'], where: ['dialogue'], text: 'choose what to say' },
@@ -418,7 +428,7 @@ const ORDERS = {
   'name-unit': { type: 'renameUnit', args: ['unit', 'words'], where: ARMY, text: 'rename a unit' },
   dismiss: { type: 'dismiss', args: ['unit'], where: ARMY, text: 'send a unit away for good' },
 };
-const ACTIVITY = { dialogue: 'somebody is talking', questionnaire: 'a question is waiting', battle: 'a battle is going on', march: 'the map is running', victory: 'the stage is won', defeat: 'the stage is lost', camp: 'you are in camp' };
+const ACTIVITY = { dialogue: 'somebody is talking', questionnaire: 'a question is waiting', battle: 'a battle is going on', march: 'the map is running', victory: 'the stage is won', defeat: 'the stage is lost', camp: 'you are in camp', ended: 'the game is over' };
 const ORDER_OF = Object.fromEntries(Object.entries(ORDERS).map(([word, { type }]) => [type, word]));
 const usage = (word) => `do ${word}${ORDERS[word].args.map((arg) => (arg === 'cell' ? ' <front|back> <left|middle|right>' : arg === 'to' ? ' <place or x,y>' : arg.endsWith('?') ? ` [${arg.slice(0, -1)}]` : ` <${arg}>`)).join('')}`;
 
@@ -658,7 +668,7 @@ function squadLine(view, squad) {
 }
 
 function siteLine(view, site) {
-  const parts = [`${site.id}: ${site.name}, ${site.type}, ${OWNER[site.owner]}, tile ${tileOf(site)}`];
+  const parts = [`${site.id}: ${site.name}, ${site.type === 'gate' ? 'Raven Gate' : site.type}, ${site.type === 'gate' ? (site.opens ? `open, to ${content.maps[site.opens].name}` : 'closed') : OWNER[site.owner]}, tile ${tileOf(site)}${site.needsFlight ? ', ONLY FLIERS CAN GET THERE' : ''}`];
   if (site.income) parts.push(`${site.owner === 'player' ? 'pays' : 'would pay'} ${site.income} a noon`);
   if (site.goods) parts.push('SHOP open to you');
   return parts.join(', ');
@@ -677,7 +687,7 @@ function battleLines(view) {
     const id = battle.fighters.find((one) => one.side === side && one.row === row && !one.away && (one.col === col || (content.classes[one.class].size === 'L' && one.col === col - 1)));
     if (!id) return '-';
     if (id.col !== col) return `(${id.id} too)`;
-    const { action } = content.classes[id.class].rows[row];
+    const { action } = sim.rowsOf(content, id)[row];
     const state = id.dead ? 'DEAD' : `${id.maxHp === 0 ? 'undead' : `${id.hp}/${id.maxHp}`} ${content.actions[action].name} x${id.actionsLeft}${id.statuses.length ? ` [${id.statuses.join(', ')}]` : ''}`;
     return `${id.name} ${id.id}${id.leader ? '*' : ''} L${id.level} ${state}`;
   };
@@ -731,10 +741,28 @@ function waitingLines(view) {
       return offer(list);
     }
     case 'victory': return ['The stage is won.', ...offer([['do leave', 'to camp; everybody is healed'], ['report', 'result and replay']])];
-    case 'defeat': return ['The stage is lost, and no order is left.', ...offer([['undo', 'take the last call back (undo 5 for five)'], ['retry', 'begin this stage again'], ['report', 'result and replay']])];
-    case 'camp': return ['You are in camp. Put the army in order (look army, can), then begin a stage.', ...offer([...view.mapsOpen.map((id) => [`do start ${id}`, `${content.maps[id].name}${view.mapsWon.includes(id) ? ', won before: a visit without enemies' : ''}`]), ['look army', 'who is who'], ['can', 'every order']])];
+    case 'ended': return [...endedLines(view), '', ...offer([['report', 'result and replay'], ['undo', 'take the last call back']])];
+    case 'defeat': if (view.map.reason === 'base_lost') return ['The stage is lost, but not the war.', ...offer([['do leave', 'to camp; everybody is healed, and the stage can be tried again'], ['retry', 'begin this stage again as if nothing had happened'], ['report', 'result and replay']])];
+      return ['Your main leader is dead, and no order is left.', ...offer([['undo', 'take the last call back (undo 5 for five)'], ['retry', 'begin this stage again'], ['report', 'result and replay']])];
+    case 'camp': return ['You are in camp. Put the army in order (look army, can), then begin a stage.', ...offer([...chartOf(view).filter(({ won }) => !won || view.mapsOpen.length < 5).map(({ id, name, won }) => [`do start ${id}`, `${name}${won ? ', won before: a visit without the enemy\'s army' : ''}`]), ...(view.mapsWon.length > 0 ? [['look chart', 'all stages, and what is left to find in them']] : []), ['look army', 'who is who'], ['can', 'every order']])];
     default: return offer(marchIdeas(view));
   }
+}
+
+/** The stages that are open, those still to be won first. Of the unfreed places only those already found are counted. */
+const chartOf = (view) => view.mapsOpen.map((id) => {
+  const def = content.maps[id];
+  const { sites } = now.game.places[id] ?? {};
+  return { id, name: def.name, won: view.mapsWon.includes(id), unfreed: sites ? def.sites.filter((site) => site.type !== 'gate' && sites[site.id].found && !sites[site.id].freed).map(({ name }) => name) : [] };
+}).sort((a, b) => a.won - b.won);
+
+const chartLines = (view) => [
+  `Stages open: ${view.mapsOpen.length}, won: ${view.mapsWon.length}. ${plural(view.days, 'day')} gone.`,
+  ...chartOf(view).map(({ id, name, won, unfreed }) => `  ${id} ${name}: ${won ? 'won; a visit costs a day, and reputation at each noon' : 'still to be won'}${unfreed.length ? `; not yet freed: ${unfreed.join(', ')}` : ''}`),
+];
+
+function endedLines({ ended }) {
+  return [`${ended.title.toUpperCase()} (${cardOf(ended.card)})`, ...ended.text, ...ended.partings.map(({ text }) => text), '', `Reputation ${ended.reputation}. ${plural(ended.days, 'day')} of war. Ending: ${ended.id}, a ${{ good: 'good', middling: 'middling', bad: 'bad' }[ended.kind]} one, with ${plural(ended.points, 'point')}.`];
 }
 
 /** A squad sent out shortly before noon is paid twice. */
@@ -748,9 +776,9 @@ function marchIdeas(view) {
   const ideas = [];
   const { map } = view;
   const foes = map.others.filter(({ side }) => side === 'enemy');
-  const towns = map.sites.filter(({ owner, type }) => owner === 'enemy' && type !== 'base');
+  const towns = map.sites.filter(({ owner, type }) => owner !== 'player' && type !== 'gate' && type !== 'base');
   // The boss's base comes last, and the main leader only goes when nobody else is out: their fall loses the stage.
-  const wanted = towns.length > 0 ? towns : map.sites.filter(({ owner }) => owner === 'enemy');
+  const wanted = towns.length > 0 ? towns : map.sites.filter(({ owner, type }) => owner !== 'player' && type !== 'gate');
   const isAlone = view.squads.filter(({ on }) => on).length === 1;
   const headedFor = new Set(view.squads.filter(({ on }) => on?.path.length > 0).map(({ on }) => siteAt(view, on.path.at(-1))?.id));
   if (map.revisit) ideas.push(['do leave', 'leave when you like']);
@@ -775,6 +803,7 @@ function marchIdeas(view) {
 
 function overview(view) {
   const lines = [statusLine(view)];
+  if (view.ended) return [...lines, '', ...waitingLines(view)];
   const { map } = view;
   if (!map) {
     if (view.activity !== 'camp') return [...lines, '', ...waitingLines(view)];
@@ -857,6 +886,8 @@ const DETAILS = {
   place(view, id) {
     const site = view.map.sites.find((one) => one.id === id);
     const lines = [siteLine(view, site)];
+    if (site.text && (site.owner === 'player' || site.type === 'gate')) lines.push(`"${site.text}"`);
+    if (site.type === 'gate') return [...lines, 'Nobody can hold it. It opens for a squad that comes near while the right sword is in the bag, not worn.'];
     if (site.type === 'temple') lines.push('A temple heals 8 an hour, lifts alignment, revives the dead for three times their pay, and may hold a find.');
     else lines.push(`Population ${site.population}, morale ${site.morale}, favour ${site.favour}. A squad heals ${site.type === 'base' ? 8 : 4} an hour here once it is ours.`);
     if (site.owner !== 'player' && site.type !== 'temple') {
@@ -882,7 +913,7 @@ const DETAILS = {
   },
   item(view, id) {
     const { name, text, type, price, element, stats, resist, target, kind } = content.items[id];
-    const does = type === 'equipment' ? `Equipment, ${kind}${element ? `, ${element}` : ''}.${stats ? ` ${Object.entries(stats).map(([key, value]) => `${key} ${signed(value)}`).join(', ')}.` : ''}${resist ? ` Resists: ${Object.entries(resist).map(([key, value]) => `${key} ${signed(value)}`).join(', ')}.` : ''}` : `Used on: ${{ unit: 'a unit', squad: 'a squad', site: 'a squad, which goes to a town of yours', enemy: 'an enemy squad', none: 'nobody' }[target]}. ${useText(content.items[id])}`;
+    const does = type === 'equipment' ? `Equipment, ${kind}${element ? `, ${element}` : ''}.${stats ? ` ${Object.entries(stats).map(([key, value]) => `${key} ${signed(value)}`).join(', ')}.` : ''}${resist ? ` Resists: ${Object.entries(resist).map(([key, value]) => `${key} ${signed(value)}`).join(', ')}.` : ''}` : type === 'story' ? 'It cannot be used, but somebody may ask for it.' : `Used on: ${{ unit: 'a unit', squad: 'a squad', site: 'a squad, which goes to a town of yours', enemy: 'an enemy squad', none: 'nobody' }[target]}. ${useText(content.items[id])}`;
     return [`${name} (${id}), ${view.items[id] ?? 0} in the bag, price ${price}, sells for ${sim.sellPrice(content, id)}. ${text}`, does];
   },
   card(view, id) {
@@ -912,6 +943,7 @@ function useText({ use }) {
 }
 
 const TOPICS = {
+  chart: (view) => chartLines(view),
   battle: (view) => (view.battle ? battleLines(view) : ['There is no battle now.']),
   army: (view) => armyLines(view),
   items: (view) => (Object.keys(view.items).length ? Object.entries(view.items).flatMap(([id]) => DETAILS.item(view, id)) : ['The bag is empty.']),
@@ -934,7 +966,7 @@ function hiddenLines(game) {
     ...def.sites.filter(({ shop }) => shop).map(({ id, shop }) => `  shop at ${id}: ${shop.join(', ')}`),
     ...def.buried.filter(({ id }) => !map.dug.includes(id)).map(({ id, x, y, item }) => `  buried ${id} at tile ${x},${y}: ${item ?? 'random equipment'}`),
     ...Object.values(map.deployed).filter(({ id, side }) => side === 'enemy' && !sim.isVisible(content, game, id)).map(({ id, x, y }) => `  unseen ${id} at tile ${tileOf({ x, y })}: ${map.squads[id].members.map(({ unitId }) => `${map.units[unitId].class} L${map.units[unitId].level} ${map.units[unitId].hp}hp`).join(', ')}`),
-    `  still to come: ${def.enemies.filter(({ boss, id, times }) => !boss && (map.waves[id] ?? 0) < times).map(({ id, times }) => `${id} x${times - (map.waves[id] ?? 0)}`).join(', ') || 'nobody'}`,
+    `  still to come: ${map.revisit ? '' : def.enemies.filter(({ boss, id, times }) => !boss && (times >= 255 || (map.waves[id] ?? 0) < times)).map(({ id, times }) => `${id} x${times >= 255 ? 'without end' : times - (map.waves[id] ?? 0)}`).join(', ') || 'nobody'}`,
   ];
 }
 
@@ -999,9 +1031,9 @@ function startNew(file) {
   writeWhole(file, book);
   const view = sim.playerView(content, now.game);
   return answer([
-    `A new game: ${trial ? 'the trial battle' : 'the campaign'}, ${difficulty}, seed ${seed}, kept in ${file}.`,
+    `A new game: ${{ trial: 'the trial battle', campaign: 'the campaign', bonus: 'Wyrmrock, a battle of its own' }[now.game.mode]}, ${difficulty}, seed ${seed}, kept in ${file}.`,
     'You lead squads of up to five over a map in real time. Free towns for gold, cards and a good name; beat the enemy leader on his base to win.',
-    'You lose if your main leader falls or an enemy takes your base, so leave a guard. Time only runs when you say `wait`. More: help, docs/PLAYING.md.',
+    'You lose if your main leader falls, and must begin the stage again if an enemy takes your base, so leave a guard. Time only runs when you say `wait`. More: help, docs/PLAYING.md.',
     '', ...overview(view),
   ], { seed, options, view });
 }
@@ -1117,7 +1149,7 @@ function doneText(command, planned, view, text) {
 }
 
 /** Events that end `wait event`, beside everything that needs an answer. */
-const NEWS = ['siteFreed', 'siteLost', 'siteFound', 'cardDrawn', 'pursuitEnded', 'recalled', 'message', 'noon', 'sighted', 'dug', 'trader', 'battleEnded', 'halted'];
+const NEWS = ['visited', 'gateOpened', 'siteFreed', 'siteLost', 'siteFound', 'cardDrawn', 'pursuitEnded', 'recalled', 'message', 'noon', 'sighted', 'dug', 'trader', 'battleEnded', 'halted'];
 /** Events that end `wait 3` early. */
 const ALARMS = ['siteLost', 'sighted'];
 
@@ -1336,7 +1368,7 @@ function doReport(play) {
   const record = { ...recordOf(book), ...(flags.note && { note: flags.note }) };
   const { same, ...rest } = checkReplay(record);
   writeWhole(to, record);
-  const result = { victory: 'won', defeat: 'lost' }[view.activity] ?? (view.map ? 'still going on' : `in camp, ${plural(view.mapsWon.length, 'stage')} won`);
+  const result = { victory: 'won', defeat: 'lost', ended: `the game is over: ${view.ended?.title}` }[view.activity] ?? (view.map ? 'still going on' : `in camp, ${plural(view.mapsWon.length, 'stage')} won`);
   const dead = view.units.filter((unit) => unit.dead);
   return answer([
     `Result: ${result}${view.map?.reason ? ` (${view.map.reason.replace('_', ' ')})` : ''}. ${statusLine(view)}`,
@@ -1362,7 +1394,7 @@ const HELP = () => [
   'Trollfight in words. One command a call:  node tools/play.mjs <game file> <command>',
   '  new [--map trial] [--seed n] [--difficulty easy|normal|hard] [--answers abcabc] [--name Wren] [--sex m|f] [--leader sword|dark|ice|beast] [--force]',
   '                   begin: the campaign (stage01), or the trial battle; --answers skips the opening questions, --leader is for the trial',
-  '  look [thing]     what you can see; or a squad, unit, place, enemy, item, card or class; or army, items, cards, shop',
+  '  look [thing]     what you can see; or a squad, unit, place, enemy, item, card or class; or army, items, cards, shop, chart',
   '  can [order]      what is legal now, as commands to copy; `can move`, `can move s6`',
   '  do <order>       give an order: do move s6 millbank; do tactic s6 leader; do card sun',
   '  wait [event]     run time until something happens, at most a day; wait 2 for two hours, less if an enemy appears or an answer is needed',
@@ -1377,7 +1409,8 @@ const HELP = () => [
   'How the game goes:',
   '- Time stands still between calls. Give every squad its order, then `wait event`. Stop, look, decide, repeat.',
   '- Squads that touch fight by themselves in up to a few rounds. More damage wins; the loser is driven back. You choose the tactic, cards, or to run.',
-  '- Win by beating the boss on the enemy base. Lose if your main leader falls, or if an enemy takes your base: leave a guard there.',
+  '- Win by beating the boss on the enemy base. If your main leader falls, all is over; if an enemy takes your base, the stage must be tried again: leave a guard there.',
+  '- Stages that are won can be entered again: people have news, the wild creatures are still there, and what was missed can be freed. It costs a day.',
   '- Noon: towns pay you, squads on the map cost you. After the deadline each noon costs reputation.',
   '- Standing in a place of yours heals: 4 an hour in towns, 8 in temples and at the base.',
 ];
