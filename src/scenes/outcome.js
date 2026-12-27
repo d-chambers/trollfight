@@ -1,4 +1,4 @@
-// The end of a stage, won or lost, and the end of the first part.
+// The end of a stage, won or lost, and the end of the trial.
 import { getBackground } from '../art/index.js';
 import { playMusic } from '../audio/index.js';
 import { blit } from '../core/draw.js';
@@ -53,7 +53,7 @@ export function victoryScene(app) {
 
 const LOST = {
   leader_fallen: ({ leaderName }) => `${leaderName} has fallen, and there is nobody else to follow.`,
-  base_lost: () => 'An enemy squad has taken your base. Leave a guard there next time.',
+  base_lost: () => 'An enemy squad has taken your base. The army falls back to camp.',
 };
 export function defeatScene(app) {
   const { ask, flow, session } = app;
@@ -67,20 +67,29 @@ export function defeatScene(app) {
       ui.paint((ctx) => {
         heading(ctx, 'The stage is lost', 74, '#ffc0b0');
         outlined(ctx, (LOST[game.map.reason] ?? LOST.leader_fallen)(game), 320, 126, { align: 'center' });
-        outlined(ctx, `Day ${ask.clock().day} at ${ask.mapDef().name}. Your autosave is from before this.`, 320, 146, { align: 'center', color: C.dim });
+        outlined(ctx, `Day ${ask.clock().day} at ${ask.mapDef().name}.${game.map.reason === 'base_lost' ? '' : ' Your autosave is from before this.'}`, 320, 146, { align: 'center', color: C.dim });
       });
-      ui.button({ id: 'retry', x: 230, y: 186, w: 180, h: 24, label: 'Begin the stage again', style: 'primary', disabled: flow.canRetry() ? false : 'The start of this stage was not kept.', onClick: () => flow.retry() });
-      ui.button({ id: 'load', x: 230, y: 216, w: 180, h: 22, label: 'Load', onClick: () => openSlots(app, 'load') });
-      ui.button({ id: 'title', x: 230, y: 244, w: 180, h: 22, label: 'Leave for the title', onClick: () => confirm(app, { title: 'Leave', text: 'Leave for the title? You can continue from the autosave.', yes: 'Leave', onYes: () => flow.title() }) });
+      // As long as the leader lives, a lost base costs no more than the way back.
+      const canFallBack = session.check({ type: 'leaveMap' }).ok;
+      const fallBack = () => {
+        flow.order({ type: 'leaveMap' });
+        app.scenes.pop();
+      };
+      const buttons = [
+        canFallBack && { id: 'chart', label: 'Fall back to the chart', tip: 'The army gathers again, healed, and the stage stays open.', onClick: fallBack },
+        { id: 'retry', label: 'Begin the stage again', disabled: flow.canRetry() ? false : 'The start of this stage was not kept.', onClick: () => flow.retry() },
+        { id: 'load', label: 'Load', onClick: () => openSlots(app, 'load') },
+        { id: 'title', label: 'Leave for the title', onClick: () => confirm(app, { title: 'Leave', text: 'Leave for the title? You can continue from the autosave.', yes: 'Leave', onYes: () => flow.title() }) },
+      ].filter(Boolean);
+      buttons.forEach((button, i) => ui.button({ x: 230, y: 186 + i * 28, w: 180, h: 23, style: i === 0 ? 'primary' : undefined, ...button }));
     },
   });
 }
 
-/** After the first stage, or after the trial. */
+/** After the trial. */
 export function endCardScene(app) {
   const { ask, flow, session } = app;
   const { game } = session;
-  const isTrial = game.mode === 'trial';
   const leader = game.units[game.leaderId];
   return createScene(app, {
     name: 'end',
@@ -89,12 +98,12 @@ export function endCardScene(app) {
     under(ctx) {
       blit(ctx, getBackground('title_empty'), 0, 0);
       dim(ctx, 0.35);
-      rect(ctx, 0, 44, 640, 58, 'rgba(8,12,40,0.55)');
+      rect(ctx, 0, 44, 640, 58, C.veil);
     },
     build(ui) {
       ui.paint((ctx) => {
-        heading(ctx, isTrial ? 'The trial is over' : 'End of part one', 52);
-        outlined(ctx, isTrial ? 'The fords are yours. The real road begins with a new game.' : 'The toll at Greywatch is paid. The road inland is open.', 320, 82, { align: 'center', color: '#ffe9a8' });
+        heading(ctx, 'The trial is over', 52);
+        outlined(ctx, 'The fords are yours. The real road begins with a new game.', 320, 82, { align: 'center', color: '#ffe9a8' });
       });
       const box = ui.window(130, 118, 380, 150);
       ui.paint((ctx) => portrait(ctx, ask.look(leader), box.x + 6, box.y + 6, { size: 96 }));

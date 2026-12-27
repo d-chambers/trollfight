@@ -14,7 +14,7 @@ import { cardsScene } from './cards.js';
 import { openMenu } from './dialogs.js';
 import { itemsScene } from './items.js';
 import { logScene } from './log.js';
-import { squadListWindow, foeWindow, siteWindow, squadWindow } from './mapwindows.js';
+import { foeWindow, placeListWindow, siteWindow, squadListWindow, squadWindow } from './mapwindows.js';
 import { createMapView, drawDial, drawMarker, drawRoute } from './mapview.js';
 
 const EDGE = 3;
@@ -30,7 +30,7 @@ export function mapScene(app) {
   const view = app.mapView ?? createMapView(app);
   app.mapView = view;
   const keys = new Set();
-  /** What is open: { squad }, { foe }, { site } or { list: true }; and whether the squad's window makes room for choosing. */
+  /** What is open: { squad }, { foe }, { site } or { list: 'squads' | 'places' }; and whether the squad's window makes room for choosing. */
   let sel = null;
   let ordering = false;
   let clicked = null; // the marker clicked last
@@ -69,6 +69,12 @@ export function mapScene(app) {
   }
   /** The view is centred a little higher, so that the squad stands below its window. */
   const shift = ({ x, y }) => ({ x, y: y - (view.isFar ? 0 : 1.5) });
+  const toggleList = (list) => (sel?.list === list ? clear() : select({ list }));
+  /** Shows a place, and what is known of it. */
+  function goTo(site) {
+    select({ site: site.id });
+    view.glide(shift(site), 1.6);
+  }
   function jump({ at, squadId }) {
     const on = squadId && game().map.deployed[squadId];
     if (on || at) view.glide(on ?? at, 1.6);
@@ -307,7 +313,7 @@ export function mapScene(app) {
       const h = w * 0.75;
       const drop = list.some(({ on }) => on.siteId === site.id) ? 11 : 5; // clear of a squad's health
       const font = far ? 'small' : 'body';
-      const name = (ctx, { hover, focus }) => outlined(ctx, site.name, p.x, p.y + drop, { font, align: 'center', color: hover || focus ? C.gold : site.now.owner === 'player' ? '#cfe2ff' : '#ffd6c8' });
+      const name = (ctx, { hover, focus }) => outlined(ctx, site.name, p.x, p.y + drop, { font, align: 'center', color: hover || focus ? C.gold : site.now.owner === 'enemy' ? '#ffd6c8' : '#cfe2ff' });
       ui.hot({
         id: `site:${site.id}`, x: p.x - w / 2, y: p.y - h, w, h: h + 6, label: site.name, ground: true, focusable: true, sfx: null, onClick: () => clickSite(site), onRight: () => rightSite(site),
         draw(ctx, look) {
@@ -342,7 +348,7 @@ export function mapScene(app) {
           if (on.leaderless) icon(ctx, 'skull', x + 4, y - 44, 14);
           else if (boss) icon(ctx, 'boss', x + 4, y - 46, 14);
           if (count > 1) {
-            rect(ctx, x + 7, y - 12, 14, 12, isOurs ? '#1c3270' : SIDE[on.side].deep);
+            rect(ctx, x + 7, y - 12, 14, 12, isOurs ? C.shade : SIDE[on.side].deep);
             outline(ctx, x + 7, y - 12, 14, 12, '#ffffff', 0.5);
             outlined(ctx, String(count), x + 14, y - 11, { font: 'small', align: 'center' });
           }
@@ -364,7 +370,7 @@ export function mapScene(app) {
     const { map, reputation } = game();
     purse(ui, app, 634, 5, 112);
     ui.paint((ctx) => {
-      rect(ctx, 516, 21, 124, 78, 'rgba(10,16,46,0.62)'); // names of places run under the instruments
+      rect(ctx, 516, 21, 124, 78, C.veil); // names of places run under the instruments
       drawDial(ctx, 606, 52, 27, now.hour + now.minute / 60);
       outlined(ctx, `Day ${now.day}`, 574, 28, { align: 'right' });
       outlined(ctx, hhmm(now), 574, 42, { align: 'right', color: C.gold });
@@ -393,9 +399,10 @@ export function mapScene(app) {
     const waiting = Object.values(game().squads).filter(({ id }) => !map.deployed[id]).length;
     const rising = ask.rising().size;
     ui.tiles({
-      x: 372, y: 333, w: 33, h: 22, above: true, align: 'right',
+      x: 354, y: 333, w: 31, h: 22, above: true, align: 'right',
       tiles: [
-        { id: 'squads', icon: 'deploy', label: waiting ? 'Send out a squad' : 'Squads', key: 'KeyQ', badge: waiting || null, active: Boolean(sel?.list), onClick: () => (sel?.list ? clear() : select({ list: true })) },
+        { id: 'squads', icon: 'deploy', label: waiting ? 'Send out a squad' : 'Squads', key: 'KeyQ', badge: waiting || null, active: sel?.list === 'squads', onClick: () => toggleList('squads') },
+        { id: 'places', icon: 'flag', label: 'Places', key: 'KeyP', active: sel?.list === 'places', onClick: () => toggleList('places') },
         { id: 'army', icon: 'army', label: rising ? `Army: ${plural(rising, 'new class', 'new classes')} open` : 'Army', key: 'KeyU', badge: rising || null, onClick: () => page(armyScene(app)) },
         { id: 'cards', icon: 'cards', label: 'Cards', key: 'KeyC', badge: game().cards.length || null, onClick: () => page(cardsScene(app)) },
         { id: 'items', icon: 'field_kit', label: 'Things', key: 'KeyI', onClick: () => page(itemsScene(app)) },
@@ -421,7 +428,7 @@ export function mapScene(app) {
           rect(ctx, dx - size / 2, dy - size / 2, size, size, color);
           if (round) rect(ctx, dx - 0.5, dy - 0.5, 1, 1, '#ffffff');
         };
-        for (const site of ask.sites()) dot(site, site.type === 'base' ? 5 : 3.5, site.now.owner === 'player' ? '#5c94f0' : '#d8584a');
+        for (const site of ask.sites()) dot(site, site.type === 'base' ? 5 : 3.5, { player: '#5c94f0', enemy: '#d8584a' }[site.now.owner] ?? '#8ce070');
         for (const on of ask.others()) dot(on, 2.5, on.side === 'enemy' ? '#e8e8f0' : '#8ce070', true);
         for (const on of ask.ours()) dot(on, 2.5, C.gold);
       },
@@ -443,7 +450,7 @@ export function mapScene(app) {
     const ground = content.terrain[ask.terrain(at)];
     const site = ask.sites().find((one) => Math.hypot(one.x - at.x, one.y - at.y) < 1);
     const move = sel?.squad ? ask.squad(sel.squad).move : null;
-    const parts = [site ? `${site.name}, ${SITES[site.type].toLowerCase()}, ${site.now.owner === 'player' ? 'ours' : 'the enemy\'s'}` : ground.name];
+    const parts = [site ? `${site.name}, ${SITES[site.type].toLowerCase()}${{ player: ', ours', enemy: ', the enemy\'s' }[site.now.owner] ?? ''}` : ground.name];
     if (move) {
       const way = commanding() ? preview(ui) : null;
       parts.push(way ? (way.found ? `there in ${lasting(way.found.hours)}` : 'no way there') : `${paceWord(ask.speed(move, at))} going`);
@@ -451,8 +458,8 @@ export function mapScene(app) {
     const text = parts.join(': ');
     const w = Math.min(366 - x, textWidth(text, 'body') + 14);
     ui.paint((ctx) => {
-      rect(ctx, x, 337, w, 17, 'rgba(12,20,58,0.82)');
-      outline(ctx, x, 337, w, 17, 'rgba(238,242,255,0.7)', 0.5);
+      rect(ctx, x, 337, w, 17, C.veil);
+      outline(ctx, x, 337, w, 17, C.edge, 0.5);
       outlined(ctx, text, x + 7, 340, { w: w - 12 });
     });
   }
@@ -474,7 +481,7 @@ export function mapScene(app) {
         draw(ctx, { hover, focus }) {
           ctx.save();
           ctx.globalAlpha = Math.min(1, (LINE_LIFE - line.age) * 1.5);
-          rect(ctx, x, y, w, 15, hover || focus ? 'rgba(44,66,150,0.92)' : 'rgba(12,20,58,0.78)');
+          rect(ctx, x, y, w, 15, hover || focus ? C.panelLit : C.veil);
           rect(ctx, x, y, 2.5, 15, { good: C.good, bad: C.hpLow }[line.kind] ?? C.info);
           outlined(ctx, line.text, x + 7, y + 2, { w: w - 12, color: line.kind === 'bad' ? '#ffd0c4' : '#ffffff' });
           ctx.restore();
@@ -516,7 +523,7 @@ export function mapScene(app) {
   }
 
   const hooks = {
-    view, clear, select, send, page,
+    view, clear, select, send, page, goTo,
     get sel() {
       return sel;
     },
@@ -544,7 +551,7 @@ export function mapScene(app) {
       if (game().map.tick > 0) return;
       const main = ask.ours()[0];
       if (main) flow.hold = { text: 'Where to?', squadId: main.id };
-      else if (first.length) sel = { list: true };
+      else if (first.length) sel = { list: 'squads' };
     },
     exit: () => setNight(false),
     covered() {
@@ -616,7 +623,8 @@ export function mapScene(app) {
       if (!game()?.map) return;
       buildWorld(ui);
       buildFrame(ui);
-      if (sel?.list) squadListWindow(app, ui, hooks);
+      if (sel?.list === 'places') placeListWindow(app, ui, hooks);
+      else if (sel?.list) squadListWindow(app, ui, hooks);
       else if (sel?.site) siteWindow(app, ui, hooks);
       else if (sel?.foe) foeWindow(app, ui, hooks);
       else if (sel?.squad && !ordering) squadWindow(app, ui, hooks);

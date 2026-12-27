@@ -93,7 +93,7 @@ export function answers(ui, options, { x, y, w, onPick }) {
       id: `answer:${option.id}`, x, y: top, w, h: 19, label: option.text, key: `Digit${i + 1}`, onClick: () => onPick(option),
       draw(ctx, look) {
         const lit = look.hover || look.focus;
-        if (lit) rect(ctx, x, top, w, 19, 'rgba(120,150,255,0.28)');
+        if (lit) rect(ctx, x, top, w, 19, 'rgba(207,174,102,0.22)');
         if (lit) icon(ctx, 'right', x + 2, top + 2, 14);
         outlined(ctx, `${i + 1}.`, x + 32, top + 3, { align: 'right', color: lit ? C.gold : C.label });
         outlined(ctx, option.text, x + 38, top + 3, { color: lit ? C.gold : C.text });

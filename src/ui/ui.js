@@ -13,6 +13,7 @@ import { C } from './theme.js';
 const TIP_DELAY = 0.45;
 const DRAG_DISTANCE = 4;
 const DOUBLE_CLICK = 400; // ms
+const EDGE = 16; // of a list, where a thing being dragged scrolls it
 
 /**
  * @typedef {Object} Hot
@@ -93,6 +94,17 @@ export function createUi(app, { toast = () => {} } = {}) {
     if (!item.onClick) return;
     if (item.sfx !== null) playSfx(item.sfx ?? SFX.click);
     item.onClick();
+  }
+
+  /** Something held at the upper or lower edge of a list moves it along. */
+  function scrollWhileDragging(dt) {
+    const { x, y } = app.input;
+    for (const [id, state] of memory) {
+      if (!id.startsWith('scroll:') || !state.box || !inside(state.box, x, y) || !items.some((item) => item.listId && `scroll:${item.listId}` === id)) continue;
+      const { box } = state;
+      const push = y < box.y + EDGE ? -1 : y > box.y + box.h - EDGE ? 1 : 0;
+      state.at = Math.max(0, Math.min(state.most, state.at + push * 260 * dt));
+    }
   }
 
   // ---------------------------------------------------------------- building
@@ -398,6 +410,7 @@ export function createUi(app, { toast = () => {} } = {}) {
     update(dt) {
       time += dt;
       hoverFor += dt;
+      if (drag) scrollWhileDragging(dt);
     },
 
     /**

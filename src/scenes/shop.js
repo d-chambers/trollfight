@@ -47,7 +47,7 @@ export function shopScene(app, { siteId } = {}) {
           ui.hot({
             id: `goods:${item.id}`, x, y, w, h: 21, label: item.name, sfx: SFX.tab, onClick() { itemId = item.id; count = 1; },
             draw(ctx, { hover, focus }) {
-              rect(ctx, x, y, w, 21, item.id === itemId ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
+              rect(ctx, x, y, w, 21, item.id === itemId ? C.chosen : hover || focus ? C.panelLit : C.panel);
               itemIcon(ctx, item, x + 4, y + 2);
               const dear = mode === 'buy' && price(item.id) > game.gold;
               drawLine(ctx, item.name, x + 26, y + 4, { w: 190, color: dear ? C.faint : C.text });
@@ -107,7 +107,7 @@ export function hireScene(app, { squadId }) {
           ui.hot({
             id: `offer:${id}`, x, y, w, h: 33, label: def.name, sfx: SFX.tab, onClick: () => { classId = id; },
             draw(ctx, { hover, focus }) {
-              rect(ctx, x, y, w, 33, id === classId ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
+              rect(ctx, x, y, w, 33, id === classId ? C.chosen : hover || focus ? C.panelLit : C.panel);
               mini(ctx, id, x + 18, y + 33, { width: 32, height: 32 });
               drawLine(ctx, def.name, x + 38, y + 3, { w: w - 42 });
               drawLine(ctx, `Level ${level}`, x + 38, y + 18, { font: 'small', color: C.dim });
@@ -145,6 +145,7 @@ export function reviveScene(app, { siteId }) {
   const { ask, session } = app;
   return createScene(app, {
     name: 'revive',
+    music: 'temple',
     under: (ctx) => dim(ctx, 0.35),
     back: () => app.scenes.pop(),
     exit: () => app.flow.autosave(),

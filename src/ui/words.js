@@ -49,7 +49,7 @@ const RESULTS = {
 /** Why a battle ended as it did, from our side. */
 export const resultText = ({ winner, reason: code }) => (winner === 'draw' ? 'Both sides did the same damage.' : RESULTS[code][winner === 'left' ? 0 : 1]);
 
-export const SITES = { base: 'Base', town: 'Town', temple: 'Temple' };
+export const SITES = { base: 'Base', town: 'Town', temple: 'Temple', gate: 'Ring of stones' };
 
 /** What a land that is won is still good for. @param {any} def the stage */
 export function visitText(def) {

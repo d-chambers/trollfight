@@ -1,5 +1,6 @@
 // The army: squads as panels in columns, the reserve beside them. Units are dragged, or clicked and then put down.
 import { icon, outline, rect } from '../ui/paint.js';
+import { mini } from '../ui/figure.js';
 import { ghostOf, membersOf, purse, squadPanel, unitRow, unitTip } from '../ui/parts.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
@@ -12,6 +13,14 @@ import { tacticList } from './mapwindows.js';
 import { unitScene } from './unit.js';
 
 const PANEL = { w: 206, h: 97, lane: 26 };
+/** Ways to put the reserve in order; the fallen always come last. */
+const SORTS = {
+  level: { label: 'Level', by: (a, b) => b.level - a.level },
+  class: { label: 'Class', by: (a, b, name) => name(a).localeCompare(name(b)) || b.level - a.level },
+  name: { label: 'Name', by: (a, b) => a.name.localeCompare(b.name) },
+};
+const PLACES = [[0, 1], [0, 0], [0, 2], [1, 1], [1, 0], [1, 2]];
+let sorted = 'level'; // stays while the game runs
 
 /** @param {{squadId?: string, unitId?: string}} [start] what is chosen at first */
 export function armyScene(app, start = {}) {
@@ -21,6 +30,7 @@ export function armyScene(app, start = {}) {
   let signs = false;
   let tactics = false;
   let naming = null;
+  let isList = false; // all squads at a glance, a line each
   const { game } = session;
 
   const pick = (id) => {
@@ -60,7 +70,49 @@ export function armyScene(app, start = {}) {
     drop: (payload) => (payload.unitId ? verdict({ type: 'removeUnit', unitId: payload.unitId }) : null),
     onDrop: (payload) => order({ type: 'removeUnit', unitId: payload.unitId }),
   };
+  /** The first place in a squad where somebody fits. */
+  const roomIn = (id, one) => (ask.squadOf(one)?.id === id ? null : PLACES.map(([row, col]) => ({ type: 'placeUnit', unitId: one, squadId: id, row, col })).find((command) => {
+    const taken = game.squads[id].members.some((m) => m.row === command.row && m.col === command.col);
+    return !taken && session.check(command).ok;
+  }));
+  /** For a squad's name or line: whoever is dropped there takes the first free place. */
+  const joining = (id) => ({
+    drop: (payload) => (!payload.unitId || ask.squadOf(payload.unitId)?.id === id ? null : roomIn(id, payload.unitId) ? true : verdict({ type: 'placeUnit', unitId: payload.unitId, squadId: id, row: 1, col: 0 }) === true ? 'There is no room in this squad.' : verdict({ type: 'placeUnit', unitId: payload.unitId, squadId: id, row: 1, col: 0 })),
+    onDrop(payload) {
+      if (order(roomIn(id, payload.unitId))) pick(payload.unitId);
+    },
+  });
   const found = (payload) => ({ type: 'createSquad', unitId: payload.unitId, row: 0, col: 1 });
+
+  /** Goes to a squad's panel. */
+  function show(ui, id) {
+    squadId = id;
+    isList = false;
+    ui.recall('scroll:panels', { at: 0 }).at = Math.floor(Object.keys(game.squads).indexOf(id) / 2) * (PANEL.h + 2);
+  }
+  function buildList(ui) {
+    const squads = Object.values(game.squads);
+    ui.list({
+      id: 'lines', x: 6, y: 54, w: 432, h: 300, rowH: 25, count: squads.length, empty: 'You have no squads yet.',
+      row(i, x, y, w) {
+        const squad = squads[i];
+        const info = ask.squad(squad.id);
+        const isOut = Boolean(game.map?.deployed[squad.id]);
+        const members = membersOf(app, squad.id);
+        ui.hot({
+          id: `line:${squad.id}`, x, y, w, h: 24, label: squad.name, sfx: SFX.tab, onClick: () => show(ui, squad.id), ...joining(squad.id),
+          draw(ctx, look) {
+            rect(ctx, x, y, w, 24, look.drop === true ? '#2f7a4a' : typeof look.drop === 'string' ? '#8a2a2a' : squad.id === squadId ? C.chosen : look.hover || look.focus ? C.panelLit : C.panel);
+            drawLine(ctx, squad.name, x + 5, y + 5, { color: C.gold, w: 128 });
+            members.forEach((member, k) => mini(ctx, member.look, x + 152 + k * 27, y + 24, { width: 26, height: 23, dead: member.dead }));
+            drawLine(ctx, `Lv ${Math.round(members.reduce((sum, { level }) => sum + level, 0) / members.length)}`, x + 294, y + 7, { font: 'small', color: C.dim });
+            drawLine(ctx, MOVES[info.move][0], x + 328, y + 7, { font: 'small', color: C.label });
+            drawLine(ctx, isOut ? 'on the map' : info.cost.toLocaleString('en'), x + w - 5, y + 7, { font: 'small', align: 'right', color: isOut ? C.good : C.text });
+          },
+        });
+      },
+    });
+  }
 
   function buildSquads(ui) {
     const squads = Object.values(game.squads);
@@ -85,11 +137,11 @@ export function armyScene(app, start = {}) {
     const chosen = squad.id === squadId;
     const info = ask.squad(squad.id);
     ui.hot({
-      id: `panel:${squad.id}`, x, y, w: PANEL.w, h: 16, label: squad.name, sfx: SFX.tab, onClick() { squadId = squad.id; tactics = false; },
-      draw(ctx, { hover }) {
+      id: `panel:${squad.id}`, x, y, w: PANEL.w, h: 16, label: squad.name, sfx: SFX.tab, onClick() { squadId = squad.id; tactics = false; }, ...joining(squad.id),
+      draw(ctx, { hover, drop }) {
         rect(ctx, x, y, PANEL.w, PANEL.h, C.ink);
-        rect(ctx, x + 1, y + 1, PANEL.w - 2, PANEL.h - 2, isOut ? '#3a4668' : C.panel);
-        rect(ctx, x + 1, y + 1, PANEL.w - 2, 15, chosen ? '#8c5a18' : hover ? C.panelLit : C.panelUp);
+        rect(ctx, x + 1, y + 1, PANEL.w - 2, PANEL.h - 2, isOut ? C.panelLit : C.panel);
+        rect(ctx, x + 1, y + 1, PANEL.w - 2, 15, drop === true ? '#2f7a4a' : chosen ? C.chosen : hover ? C.panelLit : C.panelUp);
         outline(ctx, x, y, PANEL.w, PANEL.h, chosen ? C.edgeLit : C.edge, chosen ? 1.5 : 1);
         drawLine(ctx, squad.name, x + 5, y + 2, { color: C.gold, w: 116 });
         drawLine(ctx, isOut ? 'on the map' : info.cost.toLocaleString('en'), x + PANEL.w - 5, y + 4, { font: 'small', align: 'right', color: isOut ? C.good : C.text });
@@ -106,7 +158,7 @@ export function armyScene(app, start = {}) {
       id: 'new', x, y, w: PANEL.w, h: PANEL.h, label: 'New squad', disabled: command ? why(session.check(command)) : 'Choose who should lead it, or drag a unit here.',
       drop: (payload) => (payload.unitId ? verdict(found(payload)) : null), onDrop: (payload) => make(payload), onClick: () => make({ unitId }),
       draw(ctx, look) {
-        rect(ctx, x, y, PANEL.w, PANEL.h, look.drop === true ? 'rgba(47,122,74,0.8)' : look.hover ? 'rgba(71,103,189,0.5)' : 'rgba(10,14,40,0.5)');
+        rect(ctx, x, y, PANEL.w, PANEL.h, look.drop === true ? 'rgba(47,122,74,0.8)' : look.hover ? C.panelLit : C.veil);
         outline(ctx, x, y, PANEL.w, PANEL.h, 'rgba(240,202,98,0.5)', 0.5);
         drawLine(ctx, 'New squad', x + PANEL.w / 2, y + 34, { align: 'center', color: C.gold });
         drawLine(ctx, 'Drag somebody here who can lead', x + PANEL.w / 2, y + 52, { font: 'small', align: 'center', color: C.dim });
@@ -118,7 +170,7 @@ export function armyScene(app, start = {}) {
   }
 
   function buildReserve(ui) {
-    const units = ask.reserve().sort((a, b) => Number(a.dead) - Number(b.dead) || b.level - a.level);
+    const units = ask.reserve().sort((a, b) => Number(a.dead) - Number(b.dead) || SORTS[sorted].by(a, b, (unit) => ask.formOf(unit).name));
     const rising = ask.rising();
     ui.hot({
       id: 'reserve', x: 444, y: 54, w: 190, h: 300, label: 'Reserve', focusable: false, passive: !ui.dragging, ...reserveDrop,
@@ -129,8 +181,9 @@ export function armyScene(app, start = {}) {
         drawLine(ctx, 'costs nothing', 628, 59, { font: 'small', align: 'right', color: C.dim });
       },
     });
+    ui.choice({ id: 'sort', x: 447, y: 71, w: 184, h: 15, font: 'small', value: sorted, options: Object.entries(SORTS).map(([value, { label }]) => ({ value, label, tip: `Puts the reserve in order: ${label.toLowerCase()}` })), onChange: (value) => { sorted = value; } });
     ui.list({
-      id: 'reserve', x: 447, y: 72, w: 184, h: 279, rowH: 30, count: units.length, empty: 'Everybody is in a squad.',
+      id: 'reserve', x: 447, y: 88, w: 184, h: 263, rowH: 30, count: units.length, empty: 'Everybody is in a squad.',
       row(i, x, y, w) {
         const unit = units[i];
         const form = ask.formOf(unit);
@@ -165,22 +218,23 @@ export function armyScene(app, start = {}) {
     const buttons = [
       ['sheet', 'Numbers', unit ? false : 'Choose a unit first.', () => sheet(unitId), 'KeyN'],
       ['lead', 'Make leader', lead ? why(session.check(lead)) : 'Choose a member of a squad first.', () => order(lead), 'KeyM'],
-      ['out', 'To the reserve', unit ? why(session.check({ type: 'removeUnit', unitId })) : 'Choose a unit first.', () => order({ type: 'removeUnit', unitId }), 'KeyR'],
+      ['out', 'To reserve', unit ? why(session.check({ type: 'removeUnit', unitId })) : 'Choose a unit first.', () => order({ type: 'removeUnit', unitId }), 'KeyR'],
       ['tactic', 'Tactic', squad ? false : 'Choose a squad first.', () => { tactics = !tactics; }, 'KeyG'],
       ['rename', 'Rename', squad ? false : 'Choose a squad first.', () => {
         naming = squad.name;
       }],
       ['disband', 'Disband', squad ? why(session.check({ type: 'disbandSquad', squadId })) : 'Choose a squad first.', () => confirm(app, { title: 'Disband', text: `Send everybody in ${squad.name} to the reserve?`, onYes: () => order({ type: 'disbandSquad', squadId }) })],
     ];
-    buttons.forEach(([id, label, disabled, onClick, key], i) => ui.button({ id, x: 8 + i * 84, y: 25, w: 82, h: 19, label, disabled, onClick, key, showKey: false }));
+    buttons.forEach(([id, label, disabled, onClick, key], i) => ui.button({ id, x: 8 + i * 74, y: 25, w: 72, h: 19, label, disabled, onClick, key, showKey: false }));
     ui.hot({
-      id: 'signs', x: 516, y: 25, w: 30, h: 19, label: 'Show who has another class ahead', tip: 'Marks everybody who has another class ahead. An arrow upwards: it can be taken up now.', onClick: () => { signs = !signs; },
+      id: 'signs', x: 456, y: 25, w: 30, h: 19, label: 'Show who has another class ahead', tip: 'Marks everybody who has another class ahead. An arrow upwards: it can be taken up now.', onClick: () => { signs = !signs; },
       draw(ctx, { hover }) {
-        rect(ctx, 516, 25, 30, 19, signs ? '#8c5a18' : hover ? C.panelLit : C.panelUp);
-        outline(ctx, 516, 25, 30, 19, C.edge, 0.5);
-        icon(ctx, 'up', 523, 27, 15);
+        rect(ctx, 456, 25, 30, 19, signs ? C.chosen : hover ? C.panelLit : C.panelUp);
+        outline(ctx, 456, 25, 30, 19, C.edge, 0.5);
+        icon(ctx, 'up', 463, 27, 15);
       },
     });
+    ui.button({ id: 'lines', x: 490, y: 25, w: 56, h: 19, label: isList ? 'Panels' : 'List', tip: isList ? 'The squads in formation' : 'All squads at a glance', key: 'KeyL', showKey: false, sfx: SFX.tab, onClick: () => { isList = !isList; } });
   }
   function rename() {
     if (order({ type: 'renameSquad', squadId, name: naming.trim() })) naming = null;
@@ -202,11 +256,12 @@ export function armyScene(app, start = {}) {
       else if (unitId && !start.unitId) unitId = null;
       else app.scenes.pop();
     },
-    view: () => ({ squadId, unitId }),
+    view: () => ({ squadId, unitId, isList, sorted }),
     build(ui) {
       if (unitId && !game.units[unitId]) unitId = null;
       if (squadId && !game.squads[squadId]) squadId = null;
-      buildSquads(ui);
+      if (isList) buildList(ui);
+      else buildSquads(ui);
       buildReserve(ui);
       buildHeader(ui);
       if (tactics && squadId) {

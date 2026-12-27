@@ -103,7 +103,7 @@ function nameScene(app, mode) {
           },
           draw(ctx, { hover }) {
             const on = chosen.sex === sex;
-            rect(ctx, left, box.y + 32, 136, 74, on ? '#8c5a18' : hover ? C.panelLit : C.shade);
+            rect(ctx, left, box.y + 32, 136, 74, on ? C.chosen : hover ? C.panelLit : C.shade);
             if (on) for (const edge of [[left, box.y + 32, 136, 1], [left, box.y + 105, 136, 1], [left, box.y + 32, 1, 74], [left + 135, box.y + 32, 1, 74]]) rect(ctx, ...edge, C.edgeLit);
             figure(ctx, sex === 'f' ? `${look()}_f` : look(), left + 32, box.y + 98, { time: on ? ui.time : 0 });
             outlined(ctx, sex === 'm' ? 'Man' : 'Woman', left + 66, box.y + 62);

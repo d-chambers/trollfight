@@ -5,7 +5,7 @@ import { playSfx } from '../audio/index.js';
 import { blit } from '../core/draw.js';
 import { mini } from '../ui/figure.js';
 import { dim, icon, outline, outlined, rect } from '../ui/paint.js';
-import { squadPanel, statusTip } from '../ui/parts.js';
+import { doingName, squadPanel, statusTip } from '../ui/parts.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { smallCard } from '../ui/tarot.js';
@@ -19,6 +19,8 @@ import { storyScene } from './story.js';
 
 const MINE = { x: 418, y: 6, w: 216, h: 118 };
 const THEIRS = { x: 6, y: 236, w: 216, h: 118 };
+/** Some have music of their own. */
+const THEIR_TUNE = { corvane: 'villain', baalgrim: 'last_boss' };
 
 /** @param {{input: any, fighters: any, events: any[], ended: any, extras: any[], resumed?: boolean}} fight collected by the flow */
 export function battleScene(app, fight) {
@@ -100,7 +102,7 @@ export function battleScene(app, fight) {
         lines: [
           { text: `${content.classes[unit.class].name}, level ${unit.level}` },
           { text: `STR ${data.stats.str}   AGI ${data.stats.agi}   INT ${data.stats.int}   ALI ${data.stats.ali}` },
-          { text: `${content.actions[content.classes[unit.class].rows[unit.row].action].name}, ${unit.actionsLeft} left` },
+          { text: `${doingName(content, ask.rows(data)[unit.row])}, ${unit.actionsLeft} left` },
           ...unit.statuses.map((status) => ({ text: statusTip(status), color: C.info })),
         ],
       };
@@ -114,8 +116,8 @@ export function battleScene(app, fight) {
     const { round, rounds, order: turns } = battle() ?? last;
     last = { round, rounds, order: [] }; // for the final blow, when the rules are through
     ui.paint((ctx) => {
-      rect(ctx, 6, 6, 226, 40, 'rgba(12,20,58,0.8)');
-      outline(ctx, 6, 6, 226, 40, 'rgba(238,242,255,0.7)', 0.5);
+      rect(ctx, 6, 6, 226, 40, C.veil);
+      outline(ctx, 6, 6, 226, 40, C.edge, 0.5);
       drawLine(ctx, `Round ${Math.max(1, round)} of ${rounds}`, 12, 9, { color: C.gold });
       drawLine(ctx, 'Damage', 104, 11, { font: 'small', color: C.dim });
       drawLine(ctx, String(field.tally.left), 176, 9, { color: SIDE.player.color, align: 'right' });
@@ -205,7 +207,7 @@ export function battleScene(app, fight) {
         id: `tactic:${id}`, x: box.x, y, w: box.w, h: 24, label: name, key: `Digit${i + 1}`, onClick: () => (battle()?.tactics.left === id ? (menu = null) : order({ type: 'setTactic', squadId, tactic: id })),
         draw(ctx, { hover, focus }) {
           const on = battle()?.tactics.left === id;
-          if (on || hover || focus) rect(ctx, box.x, y, box.w, 24, on ? '#8c5a18' : C.panelLit);
+          if (on || hover || focus) rect(ctx, box.x, y, box.w, 24, on ? C.chosen : C.panelLit);
           icon(ctx, id, box.x + 4, y + 4, 16);
           drawLine(ctx, tacticName(id), box.x + 26, y + 1);
           drawLine(ctx, { best: 'the biggest threat', strong: 'most hit points; 4 less damage each way', weak: 'fewest hit points; 4 more damage each way', leader: 'their leader' }[id], box.x + 26, y + 14, { font: 'small', color: C.dim });
@@ -217,7 +219,7 @@ export function battleScene(app, fight) {
   return createScene(app, {
     name: 'battle',
     opaque: !hidden,
-    music: boss ? 'battle_boss' : 'battle',
+    music: input.right.units.map(({ character }) => THEIR_TUNE[character]).find(Boolean) ?? (boss ? 'battle_boss' : 'battle'),
     toasts: { top: 50 },
     enter() {
       if (fight.resumed) {

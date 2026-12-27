@@ -27,7 +27,7 @@ export function loadingScene(app, next) {
       for (let frame = 0; frame < 4; frame++) for (const facing of ['front', 'back']) warmer.add(`marker:${look}:${facing}:${frame}`, () => getMarker(look, { side: 'player', role: ask.isMain(squad.id) ? 'leader' : null, facing, frame }));
       for (const { unitId } of squad.members) warmer.fighter(ask.look(ask.unit(unitId)), 'player');
     }
-    for (const { members, boss } of def.enemies) {
+    for (const { members, boss } of ask.foes()) {
       for (const { class: id, character, leader } of members) {
         const look = character ? portraitId({ character, class: content.characters[character].class }) : id;
         if (leader) for (let frame = 0; frame < 4; frame++) warmer.add(`foe:${look}:${frame}`, () => getMarker(look, { side: 'enemy', role: boss ? 'boss' : null, facing: 'front', frame }));
@@ -51,7 +51,7 @@ export function loadingScene(app, next) {
   return createScene(app, {
     name: 'loading',
     opaque: true,
-    music: 'camp',
+    music: 'chart',
     enter: drawAhead,
     update() {
       app.warmer.run(12);
@@ -70,16 +70,19 @@ export function loadingScene(app, next) {
     },
     build(ui) {
       ui.paint((ctx) => drawLine(ctx, def.name, 320, 64, { font: 'title', align: 'center', color: '#dfe8ff', shadow: '#0b1030' }));
-      const box = ui.window(130, 112, 380, 152);
-      ui.block(map.revisit ? visitText(def) : def.briefing, box.x + 6, box.y + 6, box.w - 12);
-      ui.rule(box.x, box.y + 50, box.w);
-      ui.text('To do', box.x + 6, box.y + 58, { color: C.label });
-      const goals = map.revisit ? [{ text: 'Nothing. Leave whenever you like.' }] : ask.goals();
-      goals.forEach(({ text }, i) => ui.text(text, box.x + 96, box.y + 58 + i * 16, { color: C.gold, w: 260 }));
-      ui.text('In time', box.x + 6, box.y + 78, { color: C.label });
-      ui.text(map.revisit ? 'Staying past a noon costs reputation.' : `Within ${def.deadline} noons, or reputation falls.`, box.x + 96, box.y + 78, { w: 260 });
-      ui.text('Lost if', box.x + 6, box.y + 98, { color: C.label });
-      ui.text(map.revisit ? 'Nothing can be lost here.' : `${session.game.leaderName} falls, or your base is taken.`, box.x + 96, box.y + 98, { w: 260 });
+      const box = ui.window(130, 106, 380, 164);
+      const used = ui.block(map.revisit ? visitText(def) : def.briefing, box.x + 6, box.y + 4, box.w - 12);
+      const top = box.y + Math.max(50, used + 10);
+      ui.rule(box.x, top, box.w);
+      const goals = map.revisit ? 'Nothing. Leave whenever you like.' : ask.goals().map(({ text }) => text).join('. ');
+      [
+        ['To do', goals, C.gold],
+        ['In time', map.revisit ? 'Staying past a noon costs reputation.' : `Within ${def.deadline} noons, or reputation falls.`],
+        ['Lost if', map.revisit ? 'Nothing can be lost here.' : `${session.game.leaderName} falls, or your base is taken.`],
+      ].forEach(([label, text, color = C.text], i) => {
+        ui.text(label, box.x + 6, top + 8 + i * 20, { color: C.label });
+        ui.text(text, box.x + 86, top + 8 + i * 20, { w: box.w - 92, color });
+      });
       ui.paint((ctx) => bar(ctx, 230, 284, 180, 6, painted ? most - app.warmer.left * 0.6 : (most - app.warmer.left) * 0.6, most * 0.79, C.exp));
       ui.button({ id: 'begin', x: 250, y: 300, w: 140, h: 22, label: ready() ? 'Begin' : 'Drawing the land', style: 'primary', disabled: ready() ? false : 'The land is still being drawn.', onClick: begin });
     },

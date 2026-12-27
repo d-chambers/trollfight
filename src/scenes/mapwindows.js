@@ -5,7 +5,7 @@ import { mini } from '../ui/figure.js';
 import { bar, icon, rect } from '../ui/paint.js';
 import { membersOf, moveTip, squadPanel, unitTip } from '../ui/parts.js';
 import { SFX } from '../ui/sound.js';
-import { drawLine } from '../ui/text.js';
+import { drawLine, lineHeight, wrap } from '../ui/text.js';
 import { C, hpColor, SIDE } from '../ui/theme.js';
 import { lasting, MOVES, plural, reason, signed, SITES, TACTICS, tacticName, why } from '../ui/words.js';
 import { armyScene } from './army.js';
@@ -101,7 +101,7 @@ export function tacticList(app, ui, squadId, x, y, onDone) {
         onDone();
       },
       draw(ctx, { hover, focus }) {
-        if (id === tactic || hover || focus) rect(ctx, box.x, top, box.w, 17, id === tactic ? '#8c5a18' : C.panelLit);
+        if (id === tactic || hover || focus) rect(ctx, box.x, top, box.w, 17, id === tactic ? C.chosen : C.panelLit);
         icon(ctx, id, box.x + 2, top + 1, 15);
         drawLine(ctx, { best: 'The biggest threat', strong: 'The strongest', weak: 'The weakest', leader: 'Their leader' }[id], box.x + 22, top + 2);
       },
@@ -138,14 +138,28 @@ export function foeWindow(app, ui, map) {
   else ui.text(on.side === 'neutral' ? 'Wild. Their leader might be talked round.' : 'Whom it leads shows once you have fought.', box.x, box.y + 46, { font: 'small', color: C.dim });
 }
 
+/** A ring of stones that has opened: only where it leads matters. */
+function gateWindow(app, ui, map, site) {
+  const { ask, content } = app;
+  const [w, h] = [236, 84];
+  const [x, y] = spotFor(app, map, site, w, h);
+  const box = ui.window(x, y, w, h, { title: site.name });
+  ui.block(ask.siteText(site.id) ?? '', box.x + 2, box.y + 2, box.w - 4, { lines: 2 });
+  ui.text(`It opens the way to ${content.maps[ask.siteDef(site.id).opens].name}.`, box.x + 2, box.y + 34, { color: C.gold, w: box.w - 4 });
+}
+
 /** A town, temple or base. */
 export function siteWindow(app, ui, map) {
   const { ask } = app;
   const site = ask.sites().find(({ id }) => id === map.sel.site);
+  if (site.type === 'gate') return void gateWindow(app, ui, map, site);
   const isOurs = site.now.owner === 'player';
   const isTemple = site.type === 'temple';
   const w = 236;
-  const h = isTemple ? 96 : 154;
+  // What its people say, once they are free to say it.
+  const words = isOurs ? ask.siteText(site.id) : null;
+  const says = words ? Math.min(3, wrap(words, 'small', w - 22).length) * lineHeight('small') + 6 : 0;
+  const h = (isTemple ? 82 : 128) + (isOurs ? says : isTemple ? 0 : 14);
   const [x, y] = spotFor(app, map, site, w, h + 30);
   const box = ui.window(x, y, w, h, { title: site.name, side: isOurs ? 'player' : 'enemy' });
   ui.paint((ctx) => {
@@ -174,15 +188,54 @@ export function siteWindow(app, ui, map) {
       if (best) ui.text(`Freed by ${ask.squadData(best.id).name}: reputation ${signed(best.amount)}`, box.x + 2, box.y + 107, { font: 'small', color: best.amount < 0 ? C.bad : C.good, w: box.w - 4 });
     }
   }
+  if (words) ui.block(words, box.x + 2, box.y + box.h - says + 2, box.w - 4, { font: 'small', color: C.dim, lines: 3 });
   const here = ask.ours().filter(({ siteId }) => siteId === site.id);
   const tiles = [
-    isOurs && site.type === 'base' && { id: 'send', icon: 'deploy', label: 'Send out a squad', onClick: () => map.select({ list: true }) },
+    isOurs && site.type === 'base' && { id: 'send', icon: 'deploy', label: 'Send out a squad', onClick: () => map.select({ list: 'squads' }) },
     isOurs && site.shop?.length > 0 && { id: 'shop', icon: 'shop', label: 'Shop', disabled: ask.goods(site.id) ? false : reason('not_at_site'), onClick: () => map.page(shopScene(app, { siteId: site.id })) },
     isOurs && isTemple && { id: 'revive', icon: 'heal', label: 'Bring back the fallen', disabled: !here.length ? reason('not_at_site') : ask.fallen().length ? false : 'Nobody has fallen.', onClick: () => map.page(reviveScene(app, { siteId: site.id })) },
     here.length > 0 && { id: 'here', icon: 'army', label: plural(here.length, 'squad here', 'squads here'), onClick: () => map.select({ squad: here[0].id }) },
     ask.goods() && { id: 'trader', icon: 'gold', label: 'Travelling trader', onClick: () => map.page(shopScene(app, {})) },
   ];
   if (tiles.some(Boolean)) ui.tiles({ tiles, x: Math.round(x + w / 2 - (tiles.filter(Boolean).length * 34) / 2), y: y + h + 3, w: 34, h: 22 });
+  return undefined;
+}
+
+/** Squads and places share a window, each on its own key. */
+function listFrame(app, ui, map, current, title) {
+  const box = ui.window(6, 5, 230, 264, { title });
+  ui.tabs({
+    id: 'list', x: box.x, y: box.y + 1, w: box.w, h: 17, current, onSelect: (id) => map.select({ list: id }),
+    tabs: [{ id: 'squads', label: 'Squads' }, { id: 'places', label: 'Places' }],
+  });
+  return { ...box, y: box.y + 20, h: box.h - 20 };
+}
+
+/** Every place we know of; a click goes there. */
+export function placeListWindow(app, ui, map) {
+  const { ask } = app;
+  const order = { base: 0, town: 1, temple: 2, gate: 3 };
+  const sites = ask.sites().sort((a, b) => order[a.type] - order[b.type] || (a.now.owner === 'player') - (b.now.owner === 'player'));
+  const ours = sites.filter(({ now }) => now.owner === 'player').length;
+  const box = listFrame(app, ui, map, 'places', `Places: ${ours} of ${sites.length} ours`);
+  ui.list({
+    id: 'places', x: box.x, y: box.y + 1, w: box.w, h: box.h - 2, rowH: 22, count: sites.length,
+    row(i, x, y, w) {
+      const site = sites[i];
+      const isOurs = site.now.owner === 'player';
+      const crowd = ask.ours().filter(({ siteId }) => siteId === site.id).length;
+      ui.hot({
+        id: `place:${site.id}`, x, y, w, h: 21, label: site.name, sfx: SFX.tab, onClick: () => map.goTo(site),
+        draw(ctx, { hover, focus }) {
+          rect(ctx, x, y, w, 21, hover || focus ? C.panelLit : C.panel);
+          rect(ctx, x, y, 3, 21, site.type === 'gate' ? C.label : SIDE[isOurs ? 'player' : 'enemy'].color);
+          drawLine(ctx, site.name, x + 8, y + 4, { w: w - 98, color: isOurs ? C.text : C.gold });
+          drawLine(ctx, `${SITES[site.type].split(' ')[0]}${site.type === 'gate' ? '' : isOurs ? ', ours' : ', theirs'}`, x + w - 5, y + 2, { font: 'small', align: 'right', color: isOurs || site.type === 'gate' ? C.good : C.bad });
+          if (crowd) drawLine(ctx, plural(crowd, 'squad'), x + w - 5, y + 11, { font: 'small', align: 'right', color: C.dim });
+        },
+      });
+    },
+  });
 }
 
 /** Every squad: those that can be sent out, and where the others are. */
@@ -190,12 +243,12 @@ export function squadListWindow(app, ui, map) {
   const { ask, session, flow } = app;
   const { game } = session;
   const squads = Object.values(game.squads).sort((a, b) => Boolean(game.map.deployed[a.id]) - Boolean(game.map.deployed[b.id]));
-  const box = ui.window(6, 5, 230, 246, { title: `Squads: ${ask.ours().length} of ${app.content.rules.maxDeployed} on the map` });
+  const box = listFrame(app, ui, map, 'squads', `Squads: ${ask.ours().length} of ${app.content.rules.maxDeployed} on the map`);
   const { income, upkeep } = ask.upkeep();
   const picked = ui.recall('list:picked', { id: null });
   if (!game.squads[picked.id]) picked.id = squads[0]?.id ?? null;
   ui.list({
-    id: 'squads', x: box.x, y: box.y + 1, w: box.w, h: 186, rowH: 37, count: squads.length, empty: 'You have no squads. Make one in the army window.',
+    id: 'squads', x: box.x, y: box.y + 1, w: box.w, h: 184, rowH: 37, count: squads.length, empty: 'You have no squads. Make one in the army window.',
     row(i, x, y, w) {
       const squad = squads[i];
       const on = game.map.deployed[squad.id];
@@ -208,7 +261,7 @@ export function squadListWindow(app, ui, map) {
           if (on) map.select({ squad: squad.id });
         },
         draw(ctx, { hover, focus }) {
-          rect(ctx, x, y, w, 36, picked.id === squad.id ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
+          rect(ctx, x, y, w, 36, picked.id === squad.id ? C.chosen : hover || focus ? C.panelLit : C.panel);
           drawLine(ctx, squad.name, x + 4, y + 2, { color: C.gold, w: w - 78 });
           drawLine(ctx, on ? 'On the map' : `Costs ${info.cost.toLocaleString('en')}`, x + w - 4, y + 3, { font: 'small', align: 'right', color: on ? C.good : C.text });
           members.forEach((member, j) => mini(ctx, member.look, x + 14 + j * 24, y + 36, { width: 23, height: 20, dead: member.dead }));

@@ -25,6 +25,7 @@ export function itemsScene(app, start = {}) {
       return Object.values(game.units).sort((a, b) => Number(near.has(b.id)) - Number(near.has(a.id)));
     };
     if (item.type === 'equipment') return units().map((unit) => ({ id: unit.id, unit, command: { type: 'equip', unitId: unit.id, itemId: item.id } }));
+    if (item.type === 'story') return [];
     const command = { type: 'useItem', itemId: item.id };
     switch (item.target) {
       case 'unit': return units().map((unit) => ({ id: unit.id, unit, command: { ...command, unitId: unit.id } }));
@@ -69,10 +70,10 @@ export function itemsScene(app, start = {}) {
           ui.hot({
             id: `item:${item.id}`, x, y, w, h: 21, label: item.name, sfx: SFX.tab, onClick() { itemId = item.id; news = ''; },
             draw(ctx, { hover, focus }) {
-              rect(ctx, x, y, w, 21, item.id === itemId ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
+              rect(ctx, x, y, w, 21, item.id === itemId ? C.chosen : hover || focus ? C.panelLit : C.panel);
               itemIcon(ctx, item, x + 4, y + 2);
               drawLine(ctx, item.name, x + 26, y + 4, { w: w - 106 });
-              drawLine(ctx, item.type === 'equipment' ? 'to wear' : '', x + w - 34, y + 6, { font: 'small', align: 'right', color: C.info });
+              drawLine(ctx, { equipment: 'to wear', story: 'to keep' }[item.type] ?? '', x + w - 34, y + 6, { font: 'small', align: 'right', color: C.info });
               drawLine(ctx, `x${item.count}`, x + w - 6, y + 4, { align: 'right', color: C.gold });
             },
           });
@@ -86,9 +87,9 @@ export function itemsScene(app, start = {}) {
       const used = ui.block(item.type === 'equipment' ? `${item.text}\n${gives(item)}` : item.text, right.x + 4, right.y + 5, right.w - 8);
       const all = aims(item);
       const top = right.y + used + 13;
-      ui.text(news || (item.type === 'equipment' ? 'Who should wear it?' : item.target === 'none' || !item.target ? 'It needs no target.' : 'On whom?'), right.x + 4, top, { color: news ? C.good : C.label, w: right.w - 8 });
+      ui.text(news || (item.type === 'equipment' ? 'Who should wear it?' : item.type === 'story' ? 'Nothing to use: it matters to somebody, or to the story.' : item.target === 'none' || !item.target ? 'It needs no target.' : 'On whom?'), right.x + 4, top, { color: news ? C.good : C.label, w: right.w - 8 });
       ui.list({
-        id: 'aims', x: right.x, y: top + 18, w: right.w, h: right.y + right.h - top - 18, rowH: 30, count: all.length, empty: 'There is nothing in sight to use it on.',
+        id: 'aims', x: right.x, y: top + 18, w: right.w, h: right.y + right.h - top - 18, rowH: 30, count: all.length, empty: item.type === 'story' ? 'Keep it, and see who asks for it. A shop would pay half its worth.' : 'There is nothing in sight to use it on.',
         row(i, x, y, w) {
           const aim = all[i];
           const spec = { id: `aim:${aim.id}`, disabled: why(session.check(aim.command)), onClick: () => use(item, aim), sfx: null };

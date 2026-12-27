@@ -21,6 +21,8 @@ export function createAsk(app) {
     upkeep: bind('upkeep'),
     goals: bind('goals'),
     income: bind('siteIncome'),
+    siteText: bind('siteText'),
+    ending: bind('endingView'),
     freeing: bind('freeingEffect'),
     sees: bind('isVisible'),
     persuasion: bind('persuasionNow'),
@@ -35,6 +37,8 @@ export function createAsk(app) {
     classOf: (unit) => app.content.classes[unit.class],
     /** The class a unit is in at this hour. */
     formOf: (unit) => app.content.classes[game().units[unit.id] ? ask.stats(unit.id).form : unit.class],
+    /** What a fighter does in each row. @param {{class: string, character?: string|null}} unit */
+    rows: (unit) => app.content.characters[unit.character]?.rows ?? app.content.classes[unit.class].rows,
     look: (unit) => lookId(unit, ask.formOf(unit).id),
     /** Whose colours a speaker wears: ours once they are in the army. */
     sideOf: (speaker) => (speaker === 'leader' || Object.values(game().units).some(({ character }) => character === speaker) ? 'player' : app.content.characters[speaker]?.side ?? 'enemy'),
@@ -57,10 +61,12 @@ export function createAsk(app) {
     siteDef: (id) => ask.mapDef().sites.find((site) => site.id === id),
     /** Places the player knows of. */
     sites: () => ask.mapDef().sites.filter(({ id }) => game().map.sites[id].found).map((site) => ({ ...site, x: site.x + 0.5, y: site.y + 0.5, now: game().map.sites[site.id] })),
+    /** Every squad a stage can send out, with those that follow a fallen commander. */
+    foes: () => sim.enemyDefs(app.content, game().map.id),
     ours: () => Object.values(game().map?.deployed ?? {}).filter(({ side }) => side === 'player'),
     /** Squads of others that can be seen now. */
     others: () => Object.values(game().map?.deployed ?? {}).filter(({ id, side }) => side !== 'player' && ask.sees(id)),
-    isBoss: (on) => Boolean(on.enemyId && ask.mapDef().enemies.find(({ id }) => id === on.enemyId)?.boss),
+    isBoss: (on) => Boolean(on.enemyId && sim.enemyDefs(app.content, game().map.id).find(({ id }) => id === on.enemyId)?.boss),
     isMain: (squadId) => game().squads[squadId]?.leaderId === game().leaderId,
     /** Whether the player knows whom a squad is made of. */
     isKnown: (squadId) => Boolean(game().squads[squadId]) || game().map.met.includes(squadId),

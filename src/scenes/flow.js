@@ -9,16 +9,28 @@ import { hhmm, plural, signed } from '../ui/words.js';
 import { accountsScene } from './accounts.js';
 import { battleScene } from './battle.js';
 import { chartScene } from './chart.js';
+import { endingScene } from './ending.js';
 import { freedScene } from './freed.js';
+import { giftScene, joinedScene } from './joined.js';
 import { loadingScene } from './loading.js';
 import { mapScene } from './map.js';
 import { openingScene } from './opening.js';
-import { defeatScene, endCardScene, victoryScene } from './outcome.js';
+import { defeatScene, victoryScene } from './outcome.js';
 import { createSaving } from './saving.js';
 import { storyScene } from './story.js';
 import { titleScene } from './title.js';
+import { visitScene } from './visit.js';
 
 const MAX_LINES = 120;
+/** How squads are lost, ours and theirs. */
+const OUR_LOSS = {
+  wiped_out: (name) => `Lost: ${name}`, fell: (name) => `${name} had no ground under them, and fell out of the sky`,
+  surrendered: (name) => `${name} laid down their arms`, killed: (name) => `Killed: ${name}`,
+};
+const THEIR_LOSS = {
+  wiped_out: (name) => `Beaten: ${name}`, went_home: (name) => `Gone home: ${name}`, fell: (name) => `Fallen out of the sky: ${name}`,
+  surrendered: (name) => `Surrendered: ${name}`, killed: (name) => `Killed: ${name}`, left: (name) => `Withdrawn: ${name}`, boss_fallen: (name) => `Scattered: ${name}`,
+};
 
 /** @param {any} app */
 export function createFlow(app) {
@@ -29,6 +41,11 @@ export function createFlow(app) {
   let freed = null;
   /** The accounts of the last noon. */
   let noon = null;
+  /** Who has come and what was given since the last pump, each a cue of its own when everything has been heard. */
+  let news = { squads: [], units: [], gifts: [], found: [] };
+  let ordered = false; // what an order brings in, as in a shop, is no news
+  /** Places whose people have been heard since the stage began. */
+  let heard = new Set();
 
   const flow = {
     /** Messages, oldest first: { when, text, kind, at?, age }. */
@@ -37,16 +54,20 @@ export function createFlow(app) {
     cues: [],
     /** Why the map has stopped by itself: { text, at?, squadId? }, or null. */
     hold: null,
+    /** Stages that have come open and have not been looked at on the chart. */
+    opened: new Set(),
     ...createSaving(app, () => flow.begin()),
 
     /** Shows the session's game, which has just been replaced. */
     begin() {
       flow.forget();
       flow.pump();
+      flow.cues = []; // those an army begins with are no news
       flow.turnTo();
     },
     forget() {
-      Object.assign(flow, { lines: [], cues: [], hold: null });
+      Object.assign(flow, { lines: [], cues: [], hold: null, opened: new Set() });
+      heard = new Set();
       fight = null;
       freed = null;
       toasts.clear();
@@ -71,6 +92,7 @@ export function createFlow(app) {
       const events = session.takeEvents();
       let keep = false;
       for (const event of events) if (react[event.type]?.(event) === 'save') keep = true;
+      announce();
       if (keep) flow.autosave();
       return events.length;
     },
@@ -79,7 +101,9 @@ export function createFlow(app) {
     order(command, sound = SFX.click) {
       const result = session.issue(command);
       if (sound) playSfx(result.ok ? sound : SFX.deny);
+      ordered = true;
       flow.pump();
+      ordered = false;
       return result;
     },
 
@@ -90,6 +114,7 @@ export function createFlow(app) {
       const { game } = session;
       if (!game) return titleScene(app);
       if (game.leaderType === null) return openingScene(app);
+      if (game.ended && !game.dialogue) return endingScene(app);
       return game.map ? loadingScene(app, () => mapScene(app)) : chartScene(app);
     },
     turnTo(scene = flow.page()) {
@@ -104,14 +129,17 @@ export function createFlow(app) {
       const { game } = session;
       const isMap = ['loading', 'map'].includes(app.scenes.names[0]);
       if (isMap && !game.map) return flow.turnTo(); // the chart asks again
-      const cue = flow.cues.shift();
-      if (cue) return open(app, cue.make());
+      for (let cue = flow.cues.shift(); cue; cue = flow.cues.shift()) {
+        const scene = cue.make();
+        if (scene) return open(app, scene);
+      }
       if (isMap !== Boolean(game.map)) return flow.turnTo();
       switch (session.activity()) {
         case 'dialogue': return open(app, storyScene(app));
         case 'battle': return open(app, battleScene(app, { input: game.map.battle.input, fighters: structuredClone(game.map.battle.fighters), events: [], ended: null, extras: [], resumed: true }));
         case 'victory': return open(app, victoryScene(app));
         case 'defeat': return open(app, defeatScene(app));
+        case 'ended': return flow.turnTo(endingScene(app));
         case 'camp': return app.scenes.names[0] === 'opening' ? flow.turnTo() : undefined;
         default: return undefined;
       }
@@ -122,12 +150,25 @@ export function createFlow(app) {
       fight = null;
       freed = null;
       flow.hold = null;
-      const wanted = session.game && { march: 'map', battle: 'battle', dialogue: 'story', camp: 'chart', questionnaire: 'opening', victory: 'victory', defeat: 'defeat' }[session.activity()];
+      const wanted = session.game && { march: 'map', battle: 'battle', dialogue: 'story', camp: 'chart', questionnaire: 'opening', victory: 'victory', defeat: 'defeat', ended: 'ending' }[session.activity()];
       if (!wanted || app.scenes.top?.name === wanted) return;
       while (app.scenes.names.length > 1) app.scenes.pop();
       if (app.scenes.names.length === 1 && app.scenes.top.name !== wanted) flow.next();
     },
   };
+
+  /** Shows who has joined and what was given. */
+  function announce() {
+    const { squads, units, gifts, found, isStart } = news;
+    news = { squads: [], units: [], gifts: [], found: [] };
+    const { game } = session;
+    if (!game || isStart) return;
+    const inSquads = new Set(squads.flatMap((id) => game.squads[id]?.members.map(({ unitId }) => unitId) ?? []));
+    for (const squadId of squads) flow.cues.push({ kind: 'joined', make: () => joinedScene(app, { squadId }) });
+    for (const unitId of units) if (!inSquads.has(unitId)) flow.cues.push({ kind: 'joined', make: () => joinedScene(app, { unitId }) });
+    const given = gifts.filter(({ itemId }) => !found.includes(itemId));
+    if (given.length) flow.cues.push({ kind: 'gift', make: () => giftScene(app, given) });
+  }
 
   // ---------------------------------------------------------------- events
 
@@ -150,17 +191,48 @@ export function createFlow(app) {
 
   /** What each event leads to. Returning 'save' asks for an autosave. */
   const react = {
-    mapStarted: () => 'save',
+    leaderChosen() {
+      news.isStart = true;
+    },
+    mapStarted() {
+      heard = new Set();
+      return 'save';
+    },
     siteFound({ siteId }) {
       playSfx(SFX.found);
       flow.say(`Found: ${app.ask.siteDef(siteId).name}, which is on no map`, 'good', { at: siteSpot(siteId) });
     },
     dug({ itemId, squadId }) {
+      news.found.push(itemId);
       playSfx(SFX.found);
       flow.say(`Dug up: ${itemName(itemId)}`, 'good', { at: spot(squadId) });
     },
-    templeFind: ({ siteId, itemId }) => flow.say(`The temple gives you ${itemName(itemId)}`, 'good', { at: siteSpot(siteId) }),
+    templeFind({ siteId, itemId }) {
+      news.found.push(itemId);
+      flow.say(`The temple gives you ${itemName(itemId)}`, 'good', { at: siteSpot(siteId) });
+    },
+    item({ itemId, count }) {
+      if (count > 0 && !ordered) news.gifts.push({ itemId, count });
+    },
+    taken: ({ itemId, count }) => flow.say(`Given away: ${itemName(itemId)}${count > 1 ? `, ${count} of them` : ''}`),
+    visited({ siteId }) {
+      const site = app.ask.siteDef(siteId);
+      if (heard.has(siteId) || site.type === 'gate' || session.game.map.sites[siteId].owner !== 'player') return;
+      heard.add(siteId);
+      // Whoever has more to say than a greeting says it in the talk that follows.
+      flow.cues.push({ kind: 'visit', make: () => (session.activity() === 'dialogue' ? null : visitScene(app, siteId)) });
+    },
+    gateOpened({ siteId, mapId }) {
+      playSfx(SFX.found);
+      flow.say(`The stones ring like a bell. The way to ${content.maps[mapId].name} is open`, 'good', { at: siteSpot(siteId), hold: true });
+    },
+    mapOpened({ mapId }) {
+      flow.opened.add(mapId);
+      flow.say(`On the chart: ${content.maps[mapId].name}`, 'good');
+    },
+    armyFull: ({ name }) => flow.say(`There is no room in the army for ${name}`, 'bad', { hold: true }),
     spoils(event) {
+      news.found.push(event.itemId);
       if (fight) fight.extras.push(event);
       flow.say(`Left behind by the enemy: ${itemName(event.itemId)}`, 'good');
     },
@@ -200,16 +272,18 @@ export function createFlow(app) {
       flow.say(isOurs ? `${squadName(squadId)}: our leader has fallen. We are going home` : `Leaderless and going home: ${squadName(squadId)}`, isOurs ? 'bad' : 'good', { at: spot(squadId), squadId, hold: isOurs });
     },
     squadLost({ side, name, reason }) {
-      if (side === 'player') flow.say(`Lost: ${name}`, 'bad', { hold: true });
-      else if (side === 'enemy' && reason !== 'joined') flow.say(reason === 'went_home' ? `Gone home: ${name}` : `Beaten: ${name}`, 'good');
+      if (side === 'player') flow.say((OUR_LOSS[reason] ?? OUR_LOSS.wiped_out)(name), 'bad', { hold: true });
+      else if (side === 'enemy' && reason !== 'joined') flow.say((THEIR_LOSS[reason] ?? THEIR_LOSS.wiped_out)(name), 'good');
     },
     squadJoined({ squadId }) {
-      if (Object.keys(session.game.squads).length > 1) flow.say(`They have joined you: ${squadName(squadId)}`, 'good');
+      if (Object.keys(session.game.squads).length < 2) return; // the leader's own
+      news.squads.push(squadId);
+      flow.say(`They have joined you: ${squadName(squadId)}`, 'good');
     },
     recruited({ unitId }) {
       const unit = session.game.units[unitId];
       if (unit.character && unit.character !== 'leader') {
-        playSfx(SFX.recruit);
+        news.units.push(unitId);
         flow.say(`${unit.name} has joined you`, 'good');
       }
     },
@@ -224,6 +298,7 @@ export function createFlow(app) {
     unitDied: (event) => void duringFight(event),
 
     siteFreed({ siteId, squadId, first }) {
+      heard.add(siteId); // the thanks are the greeting
       freed = { siteId, squadId, first, changes: [], card: null, kept: true };
       const mine = freed;
       flow.cues.push({ kind: 'freed', make: () => freedScene(app, mine) });
@@ -268,10 +343,8 @@ export function createFlow(app) {
       if (event.result.winner !== 'left' && !fight.input.wild && session.game.map.deployed[own]) flow.say(`${squadName(own)}: we were driven back`, 'bad', { at: spot(own), squadId: own, hold: true });
       return 'save';
     },
-    dialogueEnded({ sceneId }) {
-      if (sceneId === content.maps[content.rules.firstMap].camp) flow.cues.push({ kind: 'end', make: () => endCardScene(app) });
-      return 'save';
-    },
+    dialogueEnded: () => 'save',
+    ended: () => 'save',
     mapWon: () => 'save',
     mapLost: () => undefined,
   };

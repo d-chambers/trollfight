@@ -16,8 +16,8 @@ function build() {
     const h = 24 + Math.floor(dice() * 8);
     for (let x = -dice() * 40; x < 640;) {
       const w = 38 + dice() * 44;
-      const tone = 84 + dice() * 30;
-      ctx.fillStyle = `rgb(${tone + 6},${tone + 2},${tone + 12})`;
+      const tone = 66 + dice() * 22;
+      ctx.fillStyle = `rgb(${tone + 4},${tone + 1},${tone + 6})`;
       ctx.beginPath();
       ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 4);
       ctx.fill();

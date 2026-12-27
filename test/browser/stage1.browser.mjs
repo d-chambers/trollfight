@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { walk } from './walk.mjs';
 
-test('stage 1 is won with the mouse and part 1 comes to its end card', { timeout: 90000 }, async () => {
+test('stage 1 is won with the mouse, and new ways open on the chart', { timeout: 90000 }, async () => {
   const g = await walk({ query: '&seed=11' });
   try {
     await g.stop();
@@ -30,14 +30,15 @@ test('stage 1 is won with the mouse and part 1 comes to its end card', { timeout
     assert.ok(seen.battles >= 1);
     await g.go('continue');
     const trail = [];
-    for (let i = 0; i < 200 && (await g.now()).scene !== 'end'; i++) {
+    for (let i = 0; i < 200 && (await g.now()).scene !== 'chart'; i++) {
       const { scene } = await g.now();
       if (trail.at(-1) !== scene) trail.push(scene);
       if (scene === 'story') await g.talk();
-      else if (scene === 'chart' && await g.see('begin')) break;
+      else if (['joined', 'gift', 'visit'].includes(scene)) await g.press('Enter');
       await g.frames(10);
     }
-    assert.equal((await g.now()).scene, 'end', trail.join(', '));
+    assert.equal((await g.now()).scene, 'chart', trail.join(', '));
+    assert.ok(await g.wait('stage:stage02'), 'the next stage is on the chart');
     assert.deepEqual((await g.state()).mapsWon, ['stage01']);
     assert.deepEqual(g.problems, []);
   } finally {

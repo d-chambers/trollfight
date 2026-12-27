@@ -81,12 +81,12 @@ export function freedScene(app, freed) {
       ui.paint((ctx) => outlined(ctx, freed.first ? `${site.name} is free` : `${site.name} is yours again`, 320, 48, { align: 'center', color: '#ffe9a8' }));
       if (thanks) {
         const [, why] = explain(content, session.game, thanks);
-        ui.paint((ctx) => rect(ctx, 236, 182, 168, 20, 'rgba(12,20,58,0.75)'));
+        ui.paint((ctx) => rect(ctx, 236, 182, 168, 20, C.veil));
         ui.paint((ctx) => outlined(ctx, `Reputation ${signed(thanks.amount)}`, 320, 186, { align: 'center', color: thanks.amount < 0 ? C.bad : C.good }));
         ui.tip('thanks', 260, 184, 120, 16, why);
       } else if (freed.first && site.type === 'town') {
         ui.paint((ctx) => {
-          rect(ctx, 236, 182, 168, 20, 'rgba(12,20,58,0.75)');
+          rect(ctx, 236, 182, 168, 20, C.veil);
           outlined(ctx, 'Reputation stays as it is', 320, 186, { align: 'center' });
         });
       }

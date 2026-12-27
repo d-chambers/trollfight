@@ -5,6 +5,7 @@ import { playSfx } from '../audio/index.js';
 import { drawFrame } from '../core/draw.js';
 import { lookId } from '../ui/figure.js';
 import { faded, icon, outlined, rect } from '../ui/paint.js';
+import { standsAt } from '../ui/rows.js';
 import { bigCard } from '../ui/tarot.js';
 import { C } from '../ui/theme.js';
 import { STATUSES } from '../ui/words.js';
@@ -22,10 +23,9 @@ export function createField(app, input, fighters, time = 'day') {
   const { content } = app;
   /** @type {Record<string, any>} */
   const units = {};
-  /** Two large ones in a row stand over its outer halves, clear of each other. */
   const spotOf = (unit) => {
-    const isPair = unit.large && input[unit.side].units.some(({ id, class: kind }) => id !== unit.id && content.classes[kind].size === 'L' && (units[id]?.row ?? fighters[id].row) === unit.row);
-    return fieldSpot(unit.owner, unit.row, unit.col + (isPair ? (unit.col ? 0.25 : -0.25) : 0), unit.large);
+    const mates = input[unit.side].units.filter(({ id }) => id !== unit.id).map(({ id, class: kind }) => ({ row: units[id]?.row ?? fighters[id].row, col: units[id]?.col ?? fighters[id].col, large: content.classes[kind].size === 'L' }));
+    return fieldSpot(unit.owner, unit.row, standsAt(unit, mates));
   };
   for (const side of ['left', 'right']) {
     for (const unit of input[side].units) {

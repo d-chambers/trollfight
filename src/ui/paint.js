@@ -1,8 +1,9 @@
 // Window frames, buttons, bars and marks, drawn straight on the canvas. Half a logical pixel is one canvas pixel.
 import { getIcon } from '../art/index.js';
 import { blit, snap } from '../core/draw.js';
+import { fill } from './stuff.js';
 import { drawLine, textWidth } from './text.js';
-import { C, SIDE } from './theme.js';
+import { C } from './theme.js';
 
 export function rect(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
@@ -24,35 +25,58 @@ export function faded(ctx, alpha, draw) {
   ctx.restore();
 }
 
-/** A data window: solid colour in a thick gold frame with square corners. `title` is the height of its heading. */
+/** Light from the upper left on a raised slab, or on a sunken one. */
+function bevel(ctx, x, y, w, h, thick, { sunk = false, light = 0.22, dark = 0.45 } = {}) {
+  const [a, b] = [`rgba(255,244,214,${light})`, `rgba(0,0,6,${dark})`];
+  rect(ctx, x, y, w, thick, sunk ? b : a);
+  rect(ctx, x, y + thick, thick, h - thick, sunk ? b : a);
+  rect(ctx, x + thick, y + h - thick, w - thick, thick, sunk ? a : b);
+  rect(ctx, x + w - thick, y + thick, thick, h - 2 * thick, sunk ? a : b);
+}
+
+/** A data window: a slab of dark stone let into a carved granite frame with bronze corners. `title` is the height of its heading. */
 export function windowFrame(ctx, x, y, w, h, { side = 'player', title = 0 } = {}) {
-  const { panel, up } = SIDE[side];
-  rect(ctx, x + 3, y + 3, w, h, 'rgba(4,6,16,0.5)');
+  [x, y, w, h] = [snap(x), snap(y), snap(w), snap(h)];
+  rect(ctx, x + 3, y + 3, w, h, 'rgba(4,5,12,0.45)');
   rect(ctx, x, y, w, h, C.ink);
-  outline(ctx, x + 0.5, y + 0.5, w - 1, h - 1, C.edgeDark, 3.5);
-  outline(ctx, x + 1, y + 1, w - 2, h - 2, C.edge, 2.5);
-  outline(ctx, x + 1.5, y + 1.5, w - 3, h - 3, C.edgeLit, 1);
-  outline(ctx, x + 3.5, y + 3.5, w - 7, h - 7, C.ink, 0.5);
-  rect(ctx, x + 4, y + 4, w - 8, h - 8, panel);
+  fill(ctx, 'granite', x + 0.5, y + 0.5, w - 1, h - 1);
+  bevel(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 0.5, { light: 0.5 });
+  outline(ctx, x + 3, y + 3, w - 6, h - 6, C.edgeDark, 1);
+  outline(ctx, x + 3, y + 3, w - 6, h - 6, C.edge, 0.5);
+  fill(ctx, side, x + 4, y + 4, w - 8, h - 8);
+  bevel(ctx, x + 4, y + 4, w - 8, h - 8, 0.5, { sunk: true, light: 0.12, dark: 0.7 });
   if (title) {
-    rect(ctx, x + 4, y + 4, w - 8, title, up);
-    rect(ctx, x + 4, y + 4 + title, w - 8, 0.5, C.edgeLit);
-    rect(ctx, x + 4, y + 4.5 + title, w - 8, 0.5, C.ink);
+    rect(ctx, x + 4.5, y + 4.5, w - 9, title - 0.5, 'rgba(0,0,8,0.3)');
+    rect(ctx, x + 4, y + 4 + title, w - 8, 0.5, C.ink);
+    rect(ctx, x + 4, y + 4.5 + title, w - 8, 0.5, C.edge);
   }
-  for (const [cx, cy] of [[x, y], [x + w - 5, y], [x, y + h - 5], [x + w - 5, y + h - 5]]) {
-    rect(ctx, cx, cy, 5, 5, C.ink);
-    rect(ctx, cx + 0.5, cy + 0.5, 4, 4, C.edge);
-    rect(ctx, cx + 1, cy + 1, 2.5, 2.5, C.edgeLit);
-    rect(ctx, cx + 1, cy + 1, 1, 1, '#fff4c8');
+  // Corner plates, each with a rivet.
+  for (const [cx, cy] of [[x, y], [x + w - 6, y], [x, y + h - 6], [x + w - 6, y + h - 6]]) {
+    rect(ctx, cx, cy, 6, 6, C.ink);
+    rect(ctx, cx + 0.5, cy + 0.5, 5, 5, C.edge);
+    bevel(ctx, cx + 0.5, cy + 0.5, 5, 5, 0.5, { light: 0.45 });
+    rect(ctx, cx + 2, cy + 2, 2, 2, C.edgeDark);
+    rect(ctx, cx + 2, cy + 2, 1, 1, C.edgeLit);
   }
 }
 
-/** A speech window: a thin double white line round a see-through dark blue. */
+/** A speech window: the picture shows dimly through dark glass, in a thin double line of pale bronze. */
 export function speechFrame(ctx, x, y, w, h) {
-  rect(ctx, x, y, w, h, 'rgba(12,20,58,0.86)');
+  rect(ctx, x, y, w, h, 'rgba(14,16,30,0.88)');
   outline(ctx, x, y, w, h, C.ink, 0.5);
-  outline(ctx, x + 1, y + 1, w - 2, h - 2, '#eef2ff');
-  outline(ctx, x + 3, y + 3, w - 6, h - 6, 'rgba(226,234,255,0.75)', 0.5);
+  outline(ctx, x + 1, y + 1, w - 2, h - 2, '#d9cfae');
+  outline(ctx, x + 3, y + 3, w - 6, h - 6, 'rgba(217,207,174,0.5)', 0.5);
+}
+
+/** A strip of parchment with worn ends, for names of places and headings; write on it in `INK`. */
+export const INK = '#33200e';
+export function parchment(ctx, x, y, w, h) {
+  [x, y, w, h] = [snap(x), snap(y), snap(w), snap(h)];
+  rect(ctx, x + 2, y + 2, w, h, 'rgba(4,5,12,0.4)');
+  const worn = (row) => [0, 1, 0.5, 1.5, 0.5, 0, 1, 0.5][(row * 5 + 3) % 8];
+  for (let i = 0; i * 2 < h; i++) rect(ctx, x + worn(i) - 0.5, y + i * 2, w - worn(i) - worn(i + 3) + 1, Math.min(2, h - i * 2), '#4a3318');
+  for (let i = 0; i * 2 < h - 1; i++) fill(ctx, 'parchment', x + worn(i), y + 0.5 + i * 2, w - worn(i) - worn(i + 3), Math.min(2, h - 1 - i * 2));
+  rect(ctx, x + 2, y + h - 2, w - 4, 1, 'rgba(90,58,20,0.35)');
 }
 
 /** A white balloon with a jagged edge, for something shouted. `x` is its middle and `y` the tip that points down, or up when it hangs `below`. `left` is its left edge. */
@@ -91,39 +115,36 @@ export function balloon(ctx, text, x, y, { left, below = false }) {
   ctx.fillStyle = C.ink;
   ctx.fill();
   shape(0);
-  ctx.fillStyle = '#fdfcf4';
+  ctx.fillStyle = '#f6eed6';
   ctx.fill();
   ctx.restore();
-  drawLine(ctx, text, left + w / 2, (below ? y + 8 : top) + 6, { color: '#1a1c34', align: 'center' });
+  drawLine(ctx, text, left + w / 2, (below ? y + 8 : top) + 6, { color: INK, align: 'center' });
 }
 
 /** A sunken area inside a window, for lists and grids. */
-export function well(ctx, x, y, w, h, fill = C.shade) {
-  rect(ctx, x, y, w, h, fill);
-  outline(ctx, x, y, w, h, C.ink, 0.5);
-  rect(ctx, x, y + h - 0.5, w, 0.5, 'rgba(255,255,255,0.25)');
+export function well(ctx, x, y, w, h, color = C.shade) {
+  rect(ctx, x, y, w, h, color);
+  bevel(ctx, x, y, w, h, 0.5, { sunk: true, light: 0.2, dark: 0.8 });
 }
 
+/** Tints over worn stone. */
 const FACE = {
-  normal: { fill: '#1d2f6c', top: '#7d9ae4', low: '#0e1838' },
-  primary: { fill: '#8c5a18', top: '#ffdd88', low: '#40260a' },
-  danger: { fill: '#842a26', top: '#f08a70', low: '#3c1014' },
-  plain: { fill: '#22377a', top: '#5c7ccc', low: '#111c42' },
+  normal: 'rgba(24,32,62,0.35)',
+  primary: 'rgba(132,88,24,0.72)',
+  danger: 'rgba(140,34,26,0.66)',
+  plain: 'rgba(16,22,44,0.55)',
 };
 
 export function buttonFace(ctx, x, y, w, h, { style = 'normal', hover, down, disabled, active }) {
-  const face = FACE[active ? 'primary' : style];
   rect(ctx, x, y, w, h, C.ink);
+  fill(ctx, 'player', x + 0.5, y + 0.5, w - 1, h - 1);
   if (disabled) {
-    rect(ctx, x + 1, y + 1, w - 2, h - 2, '#283764');
+    rect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 'rgba(10,12,24,0.45)');
     return;
   }
-  rect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, face.fill);
-  if (hover && !down) rect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 'rgba(255,226,140,0.2)');
-  rect(ctx, x + 0.5, y + (down ? h - 1.5 : 0.5), w - 1, 1, face.top);
-  rect(ctx, x + 0.5, y + (down ? 0.5 : h - 1.5), w - 1, 1, face.low);
-  rect(ctx, x + 0.5, y + 1, 0.5, h - 2, face.top);
-  rect(ctx, x + w - 1, y + 1, 0.5, h - 2, face.low);
+  rect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, FACE[active ? 'primary' : style]);
+  if (hover && !down) rect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 'rgba(255,226,150,0.16)');
+  bevel(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 1, { sunk: down, light: style === 'primary' || active ? 0.42 : 0.26, dark: 0.5 });
   if (hover || active) outline(ctx, x, y, w, h, C.edgeLit, active ? 1 : 0.5);
 }
 
@@ -144,7 +165,7 @@ export function bar(ctx, x, y, w, h, value, max, color, { ghost } = {}) {
   const size = (v) => (max > 0 && v > 0 ? Math.max(1, ((w - 1) * Math.min(v, max)) / max) : 0);
   if (ghost !== undefined) rect(ctx, x + 0.5, y + 0.5, size(ghost), h - 1, '#ffffff');
   rect(ctx, x + 0.5, y + 0.5, size(value), h - 1, color);
-  rect(ctx, x + 0.5, y + 0.5, size(value), 0.5, 'rgba(255,255,255,0.45)');
+  rect(ctx, x + 0.5, y + 0.5, size(value), 0.5, 'rgba(255,255,255,0.35)');
 }
 
 /** An icon inside a square; `size` 16 is its own. */

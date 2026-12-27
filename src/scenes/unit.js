@@ -156,7 +156,7 @@ export function unitScene(app, { unitId: first, tab: firstTab = 'numbers' }) {
         ui.hot({
           id: `class:${one.classId}`, x, y, w, h: 33, label: def.name, sfx: SFX.tab, onClick: () => { classId = one.classId; },
           draw(ctx, { hover, focus }) {
-            rect(ctx, x, y, w, 33, one.classId === classId ? '#8c5a18' : hover || focus ? C.panelLit : C.panel);
+            rect(ctx, x, y, w, 33, one.classId === classId ? C.chosen : hover || focus ? C.panelLit : C.panel);
             icon(ctx, one.ok ? (one.back ? 'left' : 'up') : 'delete', x + 3, y + 8, 15, one.ok ? 1 : 0.6);
             drawLine(ctx, def.name, x + 22, y + 3, { w: w - 26, color: one.ok ? C.text : C.faint });
             drawLine(ctx, one.ok ? (one.back ? 'a step back' : 'open now') : 'not yet', x + 22, y + 18, { font: 'small', color: one.ok ? C.good : C.faint });
