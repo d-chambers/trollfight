@@ -9,6 +9,7 @@ Owner's answers, 2026-12-27. These win over every older document in this folder.
 - Campaign: one stage for each of the original's, in the same order and branches, with the same purpose, difficulty, kind of terrain, number of towns and temples, kind of boss, recruits, rewards and unlock conditions. Same endings and conditions. People and places have new names, and all text is written fresh.
 - Short dialogue: a few lines before and after a stage, with bosses and in towns.
 - Detailed 16-bit pixel art at the current double resolution. No step back in sharpness.
+- Look: as close to the original as possible in camera angle, screen layout, menus, proportions, colours and mood, with every picture drawn new and none copied or traced.
 - Easy, Normal and Hard. Normal is close to the original.
 - Computer with a mouse.
 - Name: a new one. Working title: The Raven Empress.
