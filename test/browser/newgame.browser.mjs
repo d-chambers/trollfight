@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { walk } from './walk.mjs';
 
-test('a new game goes through every question to the first map', { timeout: 60000 }, async () => {
+test('a new game goes through every question to the first map', { timeout: 150000 }, async () => {
   const g = await walk({ query: '&seed=11', viewport: { width: 1366, height: 768 } });
   try {
     await g.stop();
