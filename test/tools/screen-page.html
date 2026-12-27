@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- A page as small as can be behind the real test hook, for testing tools/screen.mjs without the game's own screens. -->
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Test page</title><link rel="icon" href="data:," /><style>body { margin: 0; } #screen { position: absolute; }</style></head>
+  <body>
+    <canvas id="screen"></canvas>
+    <div id="failure" hidden></div>
+    <script type="module">
+      import { createApp } from '/src/core/app.js';
+      import { createLoop } from '/src/core/loop.js';
+      import { createSession } from '/src/core/session.js';
+      import { createTestHook } from '/src/core/testhook.js';
+      import { content } from '/src/data/index.js';
+      import * as sim from '/src/sim/index.js';
+
+      const errors = [];
+      window.addEventListener('error', (event) => errors.push(String(event.error?.stack ?? event.message)));
+      const app = createApp(document.getElementById('screen'), new URLSearchParams(window.location.search));
+      app.session = createSession(sim, content);
+      const seen = { clicks: [], keys: '', frames: 0 };
+      const button = (id, label, x, y, enabled = true) => ({ id, label, x, y, w: 80, h: 20, enabled });
+      const scene = {
+        name: 'title',
+        targets: () => [button('new', 'New game', 100, 50), button('trial', 'Trial battle', 100, 80), button('old', 'Continue', 100, 110, false), button('break', 'Break it', 100, 140), button('broken', 'Break it again', 100, 170)],
+        view: () => seen,
+        update() { seen.frames++; if (app.session.activity() === 'march') app.session.step(); },
+        onInput(event) {
+          if (event.type === 'keydown') seen.keys += event.key;
+          if (event.type !== 'down') return;
+          seen.clicks.push([Math.round(event.x), Math.round(event.y), event.button]);
+          const hit = scene.targets().find(({ x, y, w, h }) => event.x >= x && event.x < x + w && event.y >= y && event.y < y + h);
+          if (hit?.id === 'trial') {
+            app.session.start(sim.createGame(content, { seed: app.seed(), leaderName: 'Wren', mode: 'trial' }));
+            app.session.issue({ type: 'startMap', mapId: 'trial' });
+            app.session.issue({ type: 'dialogueNext' });
+            app.session.issue({ type: 'dialogueNext' });
+          }
+          if (hit?.id === 'break') { console.error('a plank creaks'); setTimeout(() => { throw new Error('the bridge gave way'); }); }
+        },
+      };
+      app.scenes.replace(scene);
+      const loop = createLoop({ update: (dt) => app.scenes.update(dt, app.input.drain()), draw() {}, onError: (error) => errors.push(String(error)) });
+      window.__game = createTestHook(app, { loop, errors });
+      loop.start();
+    </script>
+  </body>
+</html>

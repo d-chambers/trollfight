@@ -49,6 +49,9 @@ export function planSell(content, game, { itemId, count = 1, siteId }) {
 
 // ---------------------------------------------------------------- people
 
+/** The classes a leader can hire. */
+const hiresOf = (content, leader) => [...(content.classes[leader.class].hires ?? []), ...(leader.class === 'witch' && leader.squash ? ['squash_head'] : [])];
+
 /** Whom a squad could hire where it stands: class, level and price. Empty when nobody can be hired there. */
 export function hiringOffers(content, game, squadId) {
   const squad = game.squads[squadId];
@@ -57,8 +60,7 @@ export function hiringOffers(content, game, squadId) {
   if (siteDef(content, game.map.id, on.siteId).type !== 'town' || on.state !== 'idle' || on.leaderless) return [];
   const leader = game.units[squad.leaderId];
   const level = Math.max(1, leader.level - content.rules.hireLevelsBelow);
-  const classes = [...(content.classes[leader.class].hires ?? []), ...(leader.class === 'witch' && leader.squash ? ['squash_head'] : [])];
-  return classes.map((classId) => ({ classId, level, price: costOfUnit(content, { class: classId, level }) }));
+  return hiresOf(content, leader).map((classId) => ({ classId, level, price: costOfUnit(content, { class: classId, level }) }));
 }
 
 export function planHire(content, game, { squadId, classId }) {
@@ -66,10 +68,9 @@ export function planHire(content, game, { squadId, classId }) {
   if (!squad || !content.classes[classId]) return 'not_found';
   if (!game.map.deployed[squadId]) return 'squad_not_deployed';
   if (content.maps[game.map.id].noHire) return 'no_hire_here';
-  const offers = hiringOffers(content, game, squadId);
-  if (offers.length === 0) return 'not_at_site';
-  const offer = offers.find((entry) => entry.classId === classId);
-  if (!offer) return 'cannot_hire';
+  if (!hiresOf(content, game.units[squad.leaderId]).includes(classId)) return 'cannot_hire';
+  const offer = hiringOffers(content, game, squadId).find((entry) => entry.classId === classId);
+  if (!offer) return 'not_at_site';
   if (isArmyFull(content, game)) return 'army_full';
   const cell = freeCell(content, game, squad, classId);
   if (!cell) return 'squad_full';
