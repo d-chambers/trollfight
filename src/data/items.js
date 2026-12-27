@@ -2,7 +2,7 @@
 export const items = {
   // ---- equipment
   iron_sword: { id: 'iron_sword', name: 'Iron Sword', text: 'Plain, straight and honest.', type: 'equipment', kind: 'sword', price: 300, element: 'physical', stats: { str: 3 } },
-  toll_blade: { id: 'toll_blade', name: 'Toll Blade', text: 'A collector\'s sword. Notched once for every village.', type: 'equipment', kind: 'sword', price: 4600, element: 'physical', stats: { str: 8 } },
+  toll_blade: { id: 'toll_blade', name: 'Toll Blade', text: 'Notched once for every gate it has held.', type: 'equipment', kind: 'sword', price: 4600, element: 'physical', stats: { str: 8 } },
   ember_blade: { id: 'ember_blade', name: 'Ember Blade', text: 'Warm to the hand, even in snow.', type: 'equipment', kind: 'sword', price: 1700, element: 'fire', stats: { str: 6 } },
   rime_blade: { id: 'rime_blade', name: 'Rime Blade', text: 'Leaves frost on whatever it cuts.', type: 'equipment', kind: 'sword', price: 1750, element: 'ice', stats: { str: 7 } },
   gloam_blade: { id: 'gloam_blade', name: 'Gloam Blade', text: 'You notice its shadow first.', type: 'equipment', kind: 'sword', price: 4680, element: 'dark', stats: { str: 8 } },
@@ -131,7 +131,7 @@ export const items = {
   smudged_map: { id: 'smudged_map', name: 'Smudged Map', text: 'Shows one place that is on no other map.', type: 'consumable', price: 36000, target: 'none', use: { type: 'findHidden' } },
   miners_powder: { id: 'miners_powder', name: 'Miner\'s Powder', text: 'Brings down every wall on the map.', type: 'consumable', price: 100, target: 'none', use: { type: 'breakWalls' } },
   bait_bell: { id: 'bait_bell', name: 'Bait Bell', text: 'Something wild comes to see what the noise is.', type: 'consumable', price: 680, target: 'squad', use: { type: 'callWild' } },
-  paid_in_full: { id: 'paid_in_full', name: 'Paid in Full', text: 'A receipt. An ordinary enemy squad that reads it changes sides.', type: 'consumable', price: 50000, target: 'enemy', use: { type: 'winOver' } },
+  paid_in_full: { id: 'paid_in_full', name: 'Olive Branch', text: 'An ordinary enemy squad that is offered it changes sides.', type: 'consumable', price: 50000, target: 'enemy', use: { type: 'winOver' } },
   hiring_fair: { id: 'hiring_fair', name: 'Hiring Notice', text: 'A stranger joins a squad with room. A fairy comes if a larger guest cannot fit.', type: 'consumable', price: 13100, target: 'squad', use: { type: 'join', small: 'fairy', of: [{ class: 'golem', weight: 3 }, { class: 'dragon', weight: 3 }, { class: 'fairy', weight: 6 }, { class: 'demon', weight: 8 }] } },
   tiger_claw: { id: 'tiger_claw', name: 'Striped Claw', text: 'A weretiger joins a squad with a spare place.', type: 'consumable', price: 3600, target: 'squad', use: { type: 'join', of: [{ class: 'weretiger', weight: 1 }] } },
   peddler_flag: { id: 'peddler_flag', name: 'Peddler\'s Flag', text: 'A travelling trader stops for three hours.', type: 'consumable', price: 10, target: 'none', use: { type: 'trader' } },
