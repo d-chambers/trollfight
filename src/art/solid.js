@@ -46,6 +46,8 @@ const wear = (() => {
   for (let y = 0; y < WEAR; y++) for (let x = 0; x < WEAR; x++) t[y * WEAR + x] = at(x, y, 8, 5) * 0.8 + at(x, y, 4, 9) * 1.1;
   return t;
 })();
+/** Sample buffers wait here, clean, for the next picture of the same size: getting them anew costs more than a small figure. */
+const spare = new Map();
 const MODEL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
 const times = (m, n) => {
   const o = new Array(12);
@@ -93,11 +95,12 @@ export class Solid {
     this.swap = swap;
     this.light = light;
     this.ambient = ambient;
-    const n = this.W * this.H;
-    this.z = new Float32Array(n).fill(-1e9);
-    this.g = new Uint16Array(n);
-    this.m = new Uint8Array(n);
-    this.l = new Float32Array(n);
+    const n = this.W * this.H,
+      free = spare.get(n)?.pop() ?? { z: new Float32Array(n).fill(-1e9), g: new Uint16Array(n), m: new Uint8Array(n), l: new Float32Array(n) };
+    this.z = free.z;
+    this.g = free.g;
+    this.m = free.m;
+    this.l = free.l;
     this.groups = [{}];
     this.cur = 0;
     this.marks = [];
@@ -208,10 +211,22 @@ export class Solid {
       ay = (c[0] - b[0]) * inv,
       bx = (c[1] - a[1]) * inv,
       by = (a[0] - c[0]) * inv;
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) {
+    // Along a row each corner's share is a straight line, which tells where the triangle begins and ends.
+    const slopes = [ax, bx, -ax - bx],
+      rows = [ay, by, -ay - by];
+    for (let y = y0; y <= y1; y++) {
+      const py = y + 0.5 - c[1];
+      let from = x0,
+        to = x1;
+      for (let i = 0; i < 3; i++) {
+        const k = slopes[i],
+          rest = rows[i] * py + (i === 2 ? 1 : 0) + 1e-3;
+        if (k > 1e-9) from = Math.max(from, Math.floor(c[0] - rest / k - 1.5));
+        else if (k < -1e-9) to = Math.min(to, Math.ceil(c[0] - rest / k + 0.5));
+        else if (rest < -1e-6) to = -1;
+      }
+      for (let x = from; x <= to; x++) {
         const px = x + 0.5 - c[0],
-          py = y + 0.5 - c[1],
           u = ax * px + ay * py,
           v = bx * px + by * py,
           w = 1 - u - v;
@@ -249,6 +264,7 @@ export class Solid {
         }
         this.l[i] = l + g.bias;
       }
+    }
   }
   /** A grid of model points, smoothly shaded. `paint(row, col)` may name another ramp for a cell; `open` leaves the last column loose. */
   mesh(rows, { open = false, paint = null, flat = false } = {}) {
@@ -267,9 +283,13 @@ export class Solid {
           c = P[i + 1][j2],
           d = P[i + 1][j];
         // Screen y runs down and depth is in logical pixels: put both right before taking the normal.
-        const e = [(c[0] - a[0]) / k, -(c[1] - a[1]) / k, c[2] - a[2]],
-          f = [(d[0] - b[0]) / k, -(d[1] - b[1]) / k, d[2] - b[2]],
-          n = V.cross(e, f);
+        const ex = (c[0] - a[0]) / k,
+          ey = -(c[1] - a[1]) / k,
+          ez = c[2] - a[2],
+          fx = (d[0] - b[0]) / k,
+          fy = -(d[1] - b[1]) / k,
+          fz = d[2] - b[2],
+          n = [ey * fz - ez * fy, ez * fx - ex * fz, ex * fy - ey * fx];
         face.push(n);
         if (!flat)
           for (const q of [N[i][j], N[i][j2], N[i + 1][j2], N[i + 1][j]]) {
@@ -446,7 +466,7 @@ export class Solid {
     return this.stroke([p, p], ramp, l, { over, wide });
   }
 
-  /** Turns samples into pixels: colour steps, clean clusters, contact shadows, lines and outline. */
+  /** Turns samples into pixels: colour steps, clean clusters, contact shadows, lines and outline. The samples are then given back. */
   resolve({ outline = true, steps = this.finish?.steps ?? [0.3, 0.47, 0.67, 0.88], dither = 0 } = {}) {
     const w = this.W / SS,
       h = this.H / SS,
@@ -471,28 +491,41 @@ export class Solid {
       [-4, -6],
       [-5, -9],
     ];
+    const s = [0, 0, 0, 0];
     each((i, x, y) => {
-      const s = [(y * W + x) * SS, 0, 0, 0];
-      s[0] = y * SS * W + x * SS;
-      s[1] = s[0] + 1;
-      s[2] = s[0] + W;
-      s[3] = s[2] + 1;
+      const first = (y * W + x) * SS;
+      s[0] = first;
+      s[1] = first + 1;
+      s[2] = first + W;
+      s[3] = first + W + 1;
+      const part = g[first],
+        mat = m[first];
       let best = -1,
         votes = 0,
-        on = 0;
-      for (const a of s) {
-        if (!g[a]) continue;
-        on++;
-        let v = 0;
-        for (const b of s) if (g[b] === g[a] && m[b] === m[a]) v++;
-        if (v > votes || (v === votes && z[a] > z[best])) {
-          votes = v;
-          best = a;
+        on = 0,
+        sum = 0;
+      if (part === g[first + 1] && part === g[s[2]] && part === g[s[3]] && mat === m[first + 1] && mat === m[s[2]] && mat === m[s[3]]) {
+        // All four of one kind, as nearly everywhere.
+        if (!part) return;
+        votes = 4;
+        for (const a of s) {
+          if (best < 0 || z[a] > z[best]) best = a;
+          sum += l[a];
         }
+      } else {
+        for (const a of s) {
+          if (!g[a]) continue;
+          on++;
+          let v = 0;
+          for (const b of s) if (g[b] === g[a] && m[b] === m[a]) v++;
+          if (v > votes || (v === votes && z[a] > z[best])) {
+            votes = v;
+            best = a;
+          }
+        }
+        if (on < 2) return;
+        for (const b of s) if (g[b] === g[best] && m[b] === m[best]) sum += l[b];
       }
-      if (on < 2) return;
-      let sum = 0;
-      for (const b of s) if (g[b] === g[best] && m[b] === m[best]) sum += l[b];
       G[i] = g[best];
       A[i] = m[best];
       B[i] = z[best];
@@ -565,8 +598,13 @@ export class Solid {
       if (edge[i] >= 0) S[i] = edge[i];
     });
     // Marks
+    let [X0, Y0, X1, Y1] = [x0, y0, x1, y1]; // marks may lie outside the shapes
     const put = (X, Y, zed, mat, step, soft) => {
       if (X < 0 || Y < 0 || X >= w || Y >= h) return;
+      if (X < X0) X0 = X;
+      if (Y < Y0) Y0 = Y;
+      if (X >= X1) X1 = X + 1;
+      if (Y >= Y1) Y1 = Y + 1;
       const i = Y * w + X;
       if (G[i] && B[i] > zed) return;
       if (!G[i] && !mat) return;
@@ -603,15 +641,15 @@ export class Solid {
     }
     const bmp = new Bitmap(w, h, D),
       loose = (i) => G[i] === 65535 || (G[i] < 65000 && (this.groups[G[i]].soft || this.groups[G[i]].glow));
-    for (let i = 0; i < w * h; i++) if (G[i]) bmp.px[i] = colors[A[i]][S[i]];
+    for (let y = Y0; y < Y1; y++) for (let x = X0, i = y * w + x; x < X1; x++, i++) if (G[i]) bmp.px[i] = colors[A[i]][S[i]];
     if (this.groups.some((o) => o.fade))
       each((i, x, y) => {
         const o = G[i] && this.groups[G[i]]?.fade;
         if (o && (y - o[0]) / (o[1] - o[0]) > (BAYER[(y & 3) * 4 + (x & 3)] + 1) / 16) bmp.px[i] = 0;
       });
     if (outline)
-      for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
+      for (let y = Math.max(0, Y0 - 1); y < Math.min(h, Y1 + 1); y++)
+        for (let x = Math.max(0, X0 - 1); x < Math.min(w, X1 + 1); x++) {
           const i = y * w + x;
           if (G[i]) continue;
           if (
@@ -625,6 +663,24 @@ export class Solid {
     this.depth = B;
     this.group = G;
     this.step = S;
+    this.giveBack();
     return bmp;
+  }
+  /** Wipes the samples that were drawn on and leaves the buffers for the next picture. */
+  giveBack() {
+    const { W, H, z, g, m, l } = this,
+      [x0, y0, x1, y1] = this.bb;
+    for (let y = y0; y <= y1; y++) {
+      const a = y * W + x0,
+        b = y * W + x1 + 1;
+      z.fill(-1e9, a, b);
+      g.fill(0, a, b);
+      m.fill(0, a, b);
+      l.fill(0, a, b);
+    }
+    const n = W * H;
+    if (!spare.has(n)) spare.set(n, []);
+    if (spare.get(n).length < 2) spare.get(n).push({ z, g, m, l });
+    this.z = this.g = this.m = this.l = null;
   }
 }
