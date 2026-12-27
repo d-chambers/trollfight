@@ -20,6 +20,8 @@ import { createMapView, drawDial, drawMarker, drawRoute } from './mapview.js';
 const EDGE = 3;
 const NEAR_SITE = 1.6; // tiles within which a click beside a town means the town
 const NEAR_BASE = 7; // tiles at which an enemy on its way to our base is called out
+const ABREAST = 3; // squads shown side by side at one spot
+const BEFORE = 9; // pixels that squads stand in front of the place they are at, so that it can be seen
 const PAN = 420; // pixels a second
 const LINE_LIFE = 9;
 const MAX_STEPS = 24; // a frame never runs more of the rules than this
@@ -237,7 +239,13 @@ export function mapScene(app) {
 
   // ---------------------------------------------------------------- what is on the land
 
-  /** Every squad to be drawn, from the back. Those on one spot stand side by side, ours first, with room for the flag of the others. */
+  /** Those of a side that are shown where many stand: the first ones, and always the chosen one. */
+  function few(side) {
+    const first = side.slice(0, ABREAST);
+    const chosen = side.find(({ id }) => id === sel?.squad || id === sel?.foe);
+    return chosen && !first.includes(chosen) ? [...first.slice(0, -1), chosen] : first;
+  }
+  /** Every squad to be drawn, from the back. Those on one spot stand side by side, ours first, with room for the flag of the others; the last one bears the number of all. */
   function markers() {
     const all = [...ask.ours(), ...ask.others()];
     const piles = [];
@@ -248,13 +256,16 @@ export function mapScene(app) {
       else piles.push({ at: p, members: [on] });
     }
     const out = [];
-    for (const { members, at } of piles) {
-      const ours = members.filter(({ side }) => side === 'player').length;
+    for (const { members: all, at: middle } of piles) {
+      const sides = [all.filter(({ side }) => side === 'player'), all.filter(({ side }) => side !== 'player')];
+      const members = sides.flatMap(few);
+      const ours = few(sides[0]).length;
+      const at = { x: middle.x, y: middle.y + (all.some(({ siteId }) => siteId) ? BEFORE : 0) };
       const isMixed = ours > 0 && ours < members.length;
-      const step = Math.min(20, 90 / members.length);
+      const step = 20;
       const wide = (members.length - 1) * step + (isMixed ? 16 : 0);
       members.forEach((on, i) => {
-        const p = members.length > 1 ? at : view.project(on);
+        const p = members.length > 1 || on.siteId ? at : view.project(on);
         const x = p.x - wide / 2 + i * step + (isMixed && i >= ours ? 16 : 0);
         if (x < -30 || x > 670 || p.y < -10 || p.y > 410) return;
         const last = shown.get(on.id);
@@ -262,7 +273,7 @@ export function mapScene(app) {
         const heading = moved === null ? last?.heading : moved < -0.002 ? 'up' : 'down';
         if (!last || moved !== null) shown.set(on.id, { x: on.x, y: on.y, heading });
         const isLast = i === ours - 1 || i === members.length - 1;
-        out.push({ on, x, y: p.y, moving: on.path.length ? heading ?? 'down' : null, pile: members, count: isLast ? (i < ours ? ours : members.length - ours) : 1 });
+        out.push({ on, x, y: p.y, moving: on.path.length ? heading ?? 'down' : null, pile: all, count: isLast ? sides[i < ours ? 0 : 1].length : 1 });
       });
     }
     const isOther = ({ on }) => Number(on.side !== 'player'); // on top, so that their red flags are never hidden
@@ -320,7 +331,7 @@ export function mapScene(app) {
       if (p.x < -40 || p.x > 680 || p.y < -10 || p.y > 390) continue;
       const w = (site.type === 'base' ? 54 : 44) * Math.max(0.6, p.scale / 1.6);
       const h = w * 0.75;
-      const drop = list.some(({ on }) => on.siteId === site.id) ? 11 : 5; // clear of a squad's health
+      const drop = list.some(({ on }) => on.siteId === site.id) ? 11 + BEFORE : 5; // clear of a squad's health
       const font = far ? 'small' : 'body';
       const name = (ctx, { hover, focus }) => outlined(ctx, site.name, p.x, p.y + drop, { font, align: 'center', color: hover || focus ? C.gold : site.now.owner === 'enemy' ? '#ffd6c8' : '#cfe2ff' });
       ui.hot({

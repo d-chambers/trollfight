@@ -184,6 +184,46 @@ within('when the base has fallen the army goes back to the chart, and the stage 
   assert.deepEqual(state.mapsWon, []);
 });
 
+within('a victory pays its reward before the eyes of the player', async (g) => {
+  await g.ready(({ content, sim, game, finish }) => {
+    game.mapsOpen.push('stage02');
+    sim.issue(content, game, { type: 'startMap', mapId: 'stage02' });
+    while (sim.activity(game) === 'dialogue') sim.issue(content, game, { type: 'dialogueNext' });
+    finish('boss_fallen');
+  });
+  await g.go('begin');
+  await g.talk();
+  await g.wait('continue');
+  const { view: { bonus, paid } } = await g.now();
+  assert.ok(bonus > 0 && paid < bonus);
+  await g.frames(200);
+  assert.equal((await g.now()).view.paid, bonus);
+  await g.go('continue');
+  await g.talk();
+  await g.wait('stage:*');
+});
+
+within('whoever is dropped on the name of a squad sends nobody away', async (g) => {
+  await g.bigArmy({ squads: 2, units: 12, more: ({ game, enlist }) => { game.units[enlist({ class: 'griffin', level: 12 }).id].name = 'Aaa'; } });
+  await g.go('army');
+  await g.go('sort:name');
+  const { squads, units } = await g.state();
+  const griffin = Object.values(units).find(({ name }) => name === 'Aaa').id;
+  const middle = async (id) => g.page.evaluate((wanted) => {
+    const { x, y, w, h } = window.__game.targets.find((one) => one.id === wanted);
+    return window.__game.toPage(x + w / 2, y + h / 2);
+  }, id);
+  const [from, to] = [await middle(`unit:${griffin}`), await middle('panel:x0')];
+  await g.page.mouse.move(from.x, from.y);
+  await g.page.mouse.down();
+  await g.page.mouse.move(to.x, to.y, { steps: 6 });
+  await g.frames(2);
+  await g.page.mouse.up();
+  await g.frames(3);
+  const { x0 } = (await g.state()).squads;
+  for (const { unitId } of squads.x0.members) assert.ok(x0.members.some((one) => one.unitId === unitId));
+});
+
 for (const kind of ['good', 'bad']) {
   within(`the ${kind} ending is told to its last card, and leads to the title`, async (g) => {
     await g.ready(({ content, sim, game, enlist, finish }, { isGood }) => {

@@ -2,6 +2,7 @@
 import { icon, outline, rect } from '../ui/paint.js';
 import { mini } from '../ui/figure.js';
 import { ghostOf, membersOf, purse, squadPanel, unitRow, unitTip } from '../ui/parts.js';
+import { freePlaces } from '../ui/rows.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { drawLine } from '../ui/text.js';
@@ -71,10 +72,17 @@ export function armyScene(app, start = {}) {
     onDrop: (payload) => order({ type: 'removeUnit', unitId: payload.unitId }),
   };
   /** The first place in a squad where somebody fits. */
-  const roomIn = (id, one) => (ask.squadOf(one)?.id === id ? null : PLACES.map(([row, col]) => ({ type: 'placeUnit', unitId: one, squadId: id, row, col })).find((command) => {
-    const taken = game.squads[id].members.some((m) => m.row === command.row && m.col === command.col);
-    return !taken && session.check(command).ok;
-  }));
+  const roomIn = (id, one) => {
+    if (ask.squadOf(one)?.id === id) return null;
+    const isLarge = (unitId) => content.classes[game.units[unitId].class].size === 'L';
+    const members = game.squads[id].members.map(({ unitId, row, col }) => ({ row, col, large: isLarge(unitId) }));
+    // The rules would let somebody in by sending another one away; that must not happen by itself.
+    const isFree = (row, col) => {
+      const free = freePlaces(row, members);
+      return free.includes(col) && (!isLarge(one) || (col < 2 && free.includes(col + 1)));
+    };
+    return PLACES.filter(([row, col]) => isFree(row, col)).map(([row, col]) => ({ type: 'placeUnit', unitId: one, squadId: id, row, col })).find((command) => session.check(command).ok);
+  };
   /** For a squad's name or line: whoever is dropped there takes the first free place. */
   const joining = (id) => ({
     drop: (payload) => (!payload.unitId || ask.squadOf(payload.unitId)?.id === id ? null : roomIn(id, payload.unitId) ? true : verdict({ type: 'placeUnit', unitId: payload.unitId, squadId: id, row: 1, col: 0 }) === true ? 'There is no room in this squad.' : verdict({ type: 'placeUnit', unitId: payload.unitId, squadId: id, row: 1, col: 0 })),

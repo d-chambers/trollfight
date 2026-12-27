@@ -1,6 +1,6 @@
 // The tilted land: camera, painted ground, what stands on it, light, and the small overview. Knows places only by what it is given.
 import { clampCamera, drawLand, getLand, getMarker, getStanding, getStandingPlan, lightAt, makeCamera, prepare, project, TILE, unproject, townOf } from '../art/index.js';
-import { DETAIL, drawFrame } from '../core/draw.js';
+import { blit, DETAIL, drawFrame } from '../core/draw.js';
 import { outline, rect } from '../ui/paint.js';
 import { C } from '../ui/theme.js';
 
@@ -12,24 +12,42 @@ const PAST = { left: 30, right: 140, top: 130, bottom: 30 }; // pixels to scroll
 const PANEL = { x: 516, y: 122, side: 34, above: 34 }; // that panel, and the room a place needs beside and above its foot
 
 const landOf = new WeakMap();
-const towns = new Map(); // the picture of each open town, by its id
-/** A stage as the art wants it, with walls standing or broken. */
+const towns = new Map(); // the picture of each open town of the stage being shown, by its id
+let townsOf = null;
+/** The ground most of the squares round a place have: over a hidden one it closes, so that nothing gives the place away. */
+function around(idAt, { x, y }) {
+  const ids = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].filter((dx) => dx || dy).map((dx) => idAt(x + dx, y + dy))).filter(Boolean);
+  return ids.reduce((best, id) => (ids.filter((one) => one === id).length > ids.filter((one) => one === best).length ? id : best), ids[0]);
+}
+/** A stage as the art wants it, with walls standing or broken, and without the places that nobody has found. */
 export function artMap(content, map) {
   const def = content.maps[map.id];
-  const key = map.wallsBroken ? 'broken' : 'whole';
+  const open = def.sites.filter(({ id }) => map.sites[id].found);
+  const secret = def.sites.filter(({ id }) => !map.sites[id].found);
+  const key = [map.wallsBroken ? 'broken' : 'whole', ...secret.map(({ id }) => id)].join(':');
   if (!landOf.has(def)) landOf.set(def, {});
   const known = landOf.get(def);
-  if (known[key]) return known[key];
+  if (known[key] && townsOf === def) return known[key];
   const byChar = Object.fromEntries(Object.values(content.terrain).map((terrain) => [terrain.char, terrain.id]));
   const idAt = (x, y) => {
     const id = byChar[def.terrain[y]?.[x]];
     return id === 'wall' && map.wallsBroken ? 'waste' : id;
   };
+  if (townsOf !== def) {
+    townsOf = def;
+    towns.clear();
+    for (const site of def.sites) towns.set(site.id, townOf(site, idAt));
+  }
+  if (known[key]) return known[key];
   const road = (x, y) => def.overlay[y]?.[x] === '#';
-  for (const site of def.sites) towns.set(site.id, townOf(site, idAt));
-  // Nothing may grow on roads and places. A hidden place leaves a clearing: that is the hint.
-  const busy = (x, y) => road(x, y) || def.sites.some((site) => Math.abs(site.x - x) <= 1 && Math.abs(site.y - y) <= 1);
-  known[key] = { id: `${def.id}:${key}`, width: def.width, height: def.height, idAt, road, busy, seed: def.width * 7 + def.height };
+  const covers = new Map(secret.map((site) => [`${site.x},${site.y}`, around(idAt, site)]));
+  // Nothing may grow on roads and places.
+  const busy = (x, y) => road(x, y) || open.some((site) => Math.abs(site.x - x) <= 1 && Math.abs(site.y - y) <= 1);
+  known[key] = {
+    id: `${def.id}:${key}`, width: def.width, height: def.height, idAt: (x, y) => covers.get(`${x},${y}`) ?? idAt(x, y), road, busy, seed: def.width * 7 + def.height,
+    // Firm ground is laid under places on a coast or a cliff, but not under one that nobody has found.
+    sites: def.sites.map(({ id, x, y, type, walled }) => ({ x, y, type, walled, hidden: !map.sites[id].found })),
+  };
   return known[key];
 }
 
@@ -57,6 +75,8 @@ export function createMapView(app) {
   let coarse = false;
   let waiting = false; // a picture of another size stood in for one that is not drawn yet
   let land = null;
+  let landId = null; // of the map it shows
+  let coming = null; // of the one being painted
   let overview = null;
 
   /** Keeps the view on the land; when all of it fits, it lies in the middle of the screen. */
@@ -124,6 +144,19 @@ export function createMapView(app) {
     return { frame: getStanding(id, { side, scale: wanted, lit }), scale: 1 };
   }
 
+  /** A place was found, or a wall fell: the land is painted anew elsewhere, and changes when it is ready. */
+  function keepUp() {
+    const wanted = map();
+    if (wanted.id === (coming ?? landId)) return;
+    coming = wanted.id;
+    prepare({ maps: [wanted] }).then(() => {
+      if (coming !== wanted.id) return;
+      coming = null;
+      land = getLand(wanted);
+      landId = wanted.id;
+    });
+  }
+
   const view = {
     get camera() {
       return camera;
@@ -158,8 +191,10 @@ export function createMapView(app) {
           });
         }
       }
-      await prepare({ maps: [map()] });
-      land = getLand(map());
+      const first = map();
+      await prepare({ maps: [first] });
+      land = getLand(first);
+      landId = first.id;
     },
     look(point) {
       goal = null;
@@ -224,11 +259,12 @@ export function createMapView(app) {
      * @param {{hour: number, night: boolean, sites: any[], found: any[], pace?: ((x: number, y: number) => number)|null, paceKey?: string}} scene
      */
     draw(ctx, { hour, night, sites, found, pace = null, paceKey = '' }) {
+      keepUp();
       const shade = Math.round(hour / LIGHT_STEP);
       const place = [camera.x.toFixed(2), camera.y.toFixed(2), camera.zoom.toFixed(3)].join('|');
       // While the view moves, the land is drawn with half the rows, which nobody can see and which halves the work.
       const moves = place !== paintedPlace;
-      const key = [place, shade, night, map().id, paceKey, found.length, ...sites.map(({ id, now }) => `${id}${now.owner}`)].join('|');
+      const key = [place, shade, night, map().id, landId, paceKey, found.length, ...sites.map(({ id, now }) => `${id}${now.owner}`)].join('|');
       if (key !== painted || coarse || (waiting && !goal && !moves)) {
         painted = key;
         paintedPlace = place;
@@ -247,14 +283,14 @@ export function createMapView(app) {
     },
     drawOverview(ctx, x, y) {
       const { w, h } = view.overviewSize();
-      if (overview?.id !== map().id) {
+      if (overview?.id !== landId) {
         const small = document.createElement('canvas');
         small.width = w * DETAIL;
         small.height = h * DETAIL;
         const pen = small.getContext('2d');
         pen.imageSmoothingQuality = 'high';
         pen.drawImage(land.image, 0, 0, small.width, small.height);
-        overview = { id: map().id, image: small };
+        overview = { id: landId, image: small };
       }
       ctx.drawImage(overview.image, x, y, w, h);
       // What is in view.
@@ -290,7 +326,7 @@ export function createMapView(app) {
     for (const { id, side, x, y, site } of things) {
       const p = project(camera, x, y);
       if (p.x < -70 || p.x > 710 || p.y < -6 || p.y > 440) continue;
-      if (low) longShadow(p, site ? 62 : 26, low);
+      if (low && !id.startsWith('snowgrove')) longShadow(p, site ? 62 : 26, low);
       const { frame, scale } = standing(id, side, p.scale);
       drawFrame(ground, frame, p.x, p.y, { scale });
       if (site) lit.push({ id, side, p });
@@ -445,7 +481,31 @@ export function drawRoute(ctx, view, points, color, time) {
   }
 }
 
+const rims = new WeakMap();
+/** The same picture with a light line round it, which parts a squad from tents and roofs of its own colour. */
+function rimmed(frame) {
+  if (rims.has(frame)) return rims.get(frame);
+  const shape = document.createElement('canvas');
+  shape.width = (frame.w + 2) * DETAIL;
+  shape.height = (frame.h + 2) * DETAIL;
+  const pen = shape.getContext('2d');
+  pen.scale(DETAIL, DETAIL);
+  blit(pen, frame, 1, 1);
+  pen.globalCompositeOperation = 'source-in';
+  rect(pen, 0, 0, frame.w + 2, frame.h + 2, '#f4ecd0');
+  const image = document.createElement('canvas');
+  image.width = shape.width;
+  image.height = shape.height;
+  const out = image.getContext('2d');
+  for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) out.drawImage(shape, x, y);
+  out.scale(DETAIL, DETAIL);
+  blit(out, frame, 1, 1);
+  rims.set(frame, image);
+  return image;
+}
+
 /** A squad on the map. `getMarker` pictures never shrink: they stand out more the farther away they are. */
 export function drawMarker(ctx, look, x, y, { side, role, moving, time }) {
-  drawFrame(ctx, getMarker(look, { side, role, facing: side === 'player' && moving === 'up' ? 'back' : 'front', frame: moving ? Math.floor(time * 6) : Math.floor(time * 1.5) % 2 }), Math.round(x), Math.round(y));
+  const frame = getMarker(look, { side, role, facing: side === 'player' && moving === 'up' ? 'back' : 'front', frame: moving ? Math.floor(time * 6) : Math.floor(time * 1.5) % 2 });
+  ctx.drawImage(rimmed(frame), Math.round(x) - frame.ax - 1, Math.round(y) - frame.ay - 1, frame.w + 2, frame.h + 2);
 }

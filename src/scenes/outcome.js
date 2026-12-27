@@ -1,10 +1,11 @@
 // The end of a stage, won or lost, and the end of the trial.
 import { getBackground } from '../art/index.js';
-import { playMusic } from '../audio/index.js';
+import { playMusic, playSfx } from '../audio/index.js';
 import { blit } from '../core/draw.js';
 import { dim, outlined, rect } from '../ui/paint.js';
 import { portrait } from '../ui/figure.js';
 import { createScene } from '../ui/scene.js';
+import { SFX } from '../ui/sound.js';
 import { drawLine } from '../ui/text.js';
 import { C } from '../ui/theme.js';
 import { explain, plural, signed } from '../ui/words.js';
@@ -15,7 +16,12 @@ const heading = (ctx, text, y, color = '#dfe8ff') => drawLine(ctx, text, 320, y,
 export function victoryScene(app) {
   const { ask, content, flow, session } = app;
   const { game } = session;
-  const change = game.changes.findLast(({ cause, mapId }) => cause === 'map_won' && mapId === game.map.id);
+  const won = (stat) => game.changes.findLast((entry) => entry.what === stat && entry.cause === 'map_won' && entry.mapId === game.map.id);
+  const change = won('reputation');
+  const bonus = won('gold')?.amount ?? 0;
+  let clock = 0;
+  /** The reward runs up like coins into a chest. */
+  const paid = () => Math.round(bonus * Math.min(1, Math.max(0, (clock - 0.6) / 1.4)));
   const ours = ask.sites().filter(({ now }) => now.owner === 'player').length;
   const goOn = () => {
     flow.order({ type: 'leaveMap' });
@@ -26,18 +32,25 @@ export function victoryScene(app) {
     name: 'victory',
     toasts: false,
     enter: () => playMusic('victory'),
+    update(dt) {
+      const before = paid();
+      clock += dt;
+      if (paid() !== before && Math.floor(clock * 9) !== Math.floor((clock - dt) * 9)) playSfx(SFX.coin, { volume: 0.5 });
+    },
+    view: () => ({ bonus, paid: paid() }),
     under: (ctx) => dim(ctx, 0.6),
     build(ui) {
       ui.paint((ctx) => {
         heading(ctx, `${ask.mapDef().name} is won`, 60);
         outlined(ctx, 'The commander has fallen, and the rest lay down their arms.', 320, 108, { align: 'center', color: '#ffc870' });
       });
-      const box = ui.window(150, 142, 340, 150);
+      const box = ui.window(150, 132, 340, 168);
       const fallen = ask.fallen().length;
       const rows = [
         ['Time', `Day ${ask.clock().day}, ${plural(game.map.noons, 'noon')} of ${ask.mapDef().deadline}`],
         ['Places in your hands', `${ours} of ${ask.sites().length}`],
-        ['Money', game.gold.toLocaleString('en')],
+        ['Reward', paid().toLocaleString('en')],
+        ['Money', (game.gold - bonus + paid()).toLocaleString('en')],
         ['Fallen so far', fallen ? String(fallen) : 'Nobody'],
         ['Reputation', change ? `${signed(change.amount)}, now ${change.value}` : `${Math.round(game.reputation)}`],
       ];
@@ -45,7 +58,7 @@ export function victoryScene(app) {
         ui.text(label, box.x + 8, box.y + 8 + i * 18, { color: C.label });
         ui.text(value, box.x + 150, box.y + 8 + i * 18, { w: box.w - 160, align: 'right', color: C.gold });
       });
-      if (change) ui.block(explain(content, game, change)[1], box.x + 8, box.y + 102, box.w - 16, { font: 'small', color: C.dim });
+      if (change) ui.block(explain(content, game, change)[1], box.x + 8, box.y + 120, box.w - 16, { font: 'small', color: C.dim });
       ui.button({ id: 'continue', x: 250, y: 306, w: 140, h: 22, label: 'Go on', style: 'primary', key: 'Enter', showKey: false, onClick: goOn });
     },
   });

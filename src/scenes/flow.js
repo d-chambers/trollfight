@@ -43,7 +43,7 @@ export function createFlow(app) {
   let noon = null;
   /** Who has come and what was given since the last pump, each a cue of its own when everything has been heard. */
   let news = { squads: [], units: [], gifts: [], found: [] };
-  let ordered = false; // what an order brings in, as in a shop, is no news
+  let ordered = null; // during an order: the things that were waiting for room. What else an order brings in, as in a shop, is no news
   /** Places whose people have been heard since the stage began. */
   let heard = new Set();
 
@@ -99,11 +99,12 @@ export function createFlow(app) {
 
     /** After an order from any screen: true when it was accepted. A refusal is said in words. */
     order(command, sound = SFX.click) {
+      const waiting = session.game.owed.flatMap(({ itemId }) => itemId ?? []);
       const result = session.issue(command);
       if (sound) playSfx(result.ok ? sound : SFX.deny);
-      ordered = true;
+      ordered = waiting;
       flow.pump();
-      ordered = false;
+      ordered = null;
       return result;
     },
 
@@ -212,15 +213,15 @@ export function createFlow(app) {
       flow.say(`The temple gives you ${itemName(itemId)}`, 'good', { at: siteSpot(siteId) });
     },
     item({ itemId, count }) {
-      if (count > 0 && !ordered) news.gifts.push({ itemId, count });
+      if (count > 0 && (!ordered || ordered.includes(itemId))) news.gifts.push({ itemId, count });
     },
     taken: ({ itemId, count }) => flow.say(`Given away: ${itemName(itemId)}${count > 1 ? `, ${count} of them` : ''}`),
-    visited({ siteId }) {
+    visited({ siteId, squadId }) {
       const site = app.ask.siteDef(siteId);
       if (heard.has(siteId) || site.type === 'gate' || session.game.map.sites[siteId].owner !== 'player') return;
       heard.add(siteId);
-      // Whoever has more to say than a greeting says it in the talk that follows.
-      flow.cues.push({ kind: 'visit', make: () => (session.activity() === 'dialogue' ? null : visitScene(app, siteId)) });
+      // Whoever has more to say to this squad than a greeting says it in the talk that follows.
+      flow.cues.push({ kind: 'visit', make: () => (session.activity() === 'dialogue' && session.game.dialogue?.squadId === squadId ? null : visitScene(app, siteId)) });
     },
     gateOpened({ siteId, mapId }) {
       playSfx(SFX.found);
@@ -230,7 +231,7 @@ export function createFlow(app) {
       flow.opened.add(mapId);
       flow.say(`On the chart: ${content.maps[mapId].name}`, 'good');
     },
-    armyFull: ({ name }) => flow.say(`There is no room in the army for ${name}`, 'bad', { hold: true }),
+    armyFull: ({ name }) => flow.say(`There is no room in the army for ${name}, who will wait until there is`, 'bad', { hold: true }),
     spoils(event) {
       news.found.push(event.itemId);
       if (fight) fight.extras.push(event);

@@ -90,7 +90,7 @@ export function explain(content, game, { cause, parts = {}, unitId, siteId, card
     case 'site_lost': return [`Lost ${site}`, 'Every place lost costs reputation.'];
     case 'late': return ['The stage is taking too long', 'Every noon past the deadline costs reputation.'];
     case 'lingering': return ['Staying on in a freed land', 'Every noon here costs reputation.'];
-    case 'map_won': return ['The stage was won', `Deadline of ${parts.deadline} noons, less the ${parts.noons} that passed, and ${Math.trunc((parts.match ?? 0) / 20)} because ${parts.match} of 100 in the freed towns like your leader.`];
+    case 'map_won': return what === 'gold' ? ['The reward for the stage', 'Paid once, when its commander falls.'] : ['The stage was won', `Deadline of ${parts.deadline} noons, less the ${parts.noons} that passed, and ${Math.trunc((parts.match ?? 0) / 20)} because ${parts.match} of 100 in the freed towns like your leader.`];
     case 'kill': {
       const gap = parts.gap > 0 ? `The enemy was ${parts.gap} level${parts.gap > 1 ? 's' : ''} above` : parts.gap < 0 ? `The enemy was ${-parts.gap} level${parts.gap < -1 ? 's' : ''} below` : 'The enemy was of the same level';
       if (what === 'cha') return ['A killing blow', `${gap}. Brave kills raise charisma, easy ones lower it.`];
