@@ -193,13 +193,12 @@ export function validateContent(content) {
 
   const { endings } = content;
   for (const id of endings.points) need('endings.points', 'items', id);
-  for (const { id, card, kind, title, text, when, told = [] } of endings.list) {
+  for (const { id, card, kind, title, text, when } of endings.list) {
     const at = `endings.${id}`;
     need(at, 'cards', card);
     words(at, title, ...text);
     if (!['good', 'middling', 'bad'].includes(kind)) say(at, `unknown kind '${kind}'`);
     checkCondition(at, when);
-    for (const characterId of told) need(at, 'characters', characterId);
   }
   if (endings.list.at(-1).when.type !== 'always') say('endings', 'the last one must take whatever is left');
   for (const [id, text] of Object.entries(endings.partings)) { need('endings.partings', 'characters', id); words(`endings.partings.${id}`, text); }
@@ -243,6 +242,7 @@ export function validateContent(content) {
       if (!onFoot && !site.needsFlight) say(where, 'cannot be reached on foot: open a way, or say needsFlight: true');
       if (onFoot && site.needsFlight) say(where, 'says needsFlight, but can be reached on foot');
       if (!onFoot && !canGo('low_sky', site.id)) say(where, 'cannot be reached at all');
+      if (site.type === 'base' && !onFoot && !map.noGroundRoute) say(where, 'no way on foot joins the two bases, so the enemy\'s foot squads never leave: open one, or say noGroundRoute: true on the map');
     }
     for (const spot of map.buried) {
       if (!isInside(spot)) say(`${at}.${spot.id}`, 'is off the map');

@@ -25,7 +25,7 @@ export function newGame(content, { seed, leaderName, sex = 'm', difficulty = 'no
     gold: ready?.army.gold ?? rules.startGold, reputation: rules.startReputation, lossCarry: 0,
     units: {}, squads: {}, items: {}, cards: [], flags: {},
     mapsWon: [], mapsOpen: [mode === 'trial' ? rules.trialMap : ready?.id ?? rules.firstMap],
-    places: {}, passing: [], ended: null,
+    places: {}, passing: [], owed: [], ended: null,
     map: null, dialogue: null, dialogueQueue: [],
     stats: { battles: 0, won: 0, kills: 0, losses: 0, freed: 0, days: 0 },
     changes: [], events: [],

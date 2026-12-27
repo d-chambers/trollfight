@@ -337,7 +337,7 @@ test('every ending comes to whom it belongs', () => {
 
 test('an ending tells of the recruits who are there and alive, and of who rides along', () => {
   const { text, companion, partings, reputation, days, kind } = ending({ ...good, characters: ['garrick_stroud', 'kestrin', 'vesna'], dead: ['vesna'] });
-  assert.deepEqual(partings.map(({ characterId }) => characterId), ['kestrin'], 'Garrick is in the story already, Vesna has fallen');
+  assert.deepEqual(partings.map(({ characterId }) => characterId), ['garrick_stroud', 'kestrin'], 'Vesna has fallen');
   assert.equal(companion, 'garrick_stroud');
   assert.ok(text.some((words) => words.includes('Garrick Stroud')) && !/[{}]/.test(text.join('')));
   assert.deepEqual([reputation > 0, days, kind], [true, 1, 'good']);
@@ -371,13 +371,13 @@ test('the right name brings a ready army to a stage of its own', async () => {
 test('a game of the first part is brought up to date', () => {
   const table = new Table(world());
   const old = JSON.parse(JSON.stringify(table.game));
-  for (const key of ['places', 'passing', 'ended']) delete old[key];
+  for (const key of ['places', 'passing', 'owed', 'ended']) delete old[key];
   delete old.map.meeting;
   for (const squad of Object.values(old.map.deployed)) delete squad.visited;
-  const fresh = sim.migrations[1](old);
+  const fresh = sim.migrations[2](sim.migrations[1](old));
   assert.deepEqual(sim.validateGame(table.content, fresh), []);
   sim.step(table.content, fresh);
-  assert.equal(sim.SAVE_VERSION, 2);
+  assert.equal(sim.SAVE_VERSION, 3);
 });
 
 test('nobody joins an army that is full, and a second squad under the same character stays away', () => {
@@ -398,4 +398,64 @@ test('a named person leads in the class they are known in, and nobody else does'
   assert.equal(Object.values(table.game.map.deployed).filter(({ side, leaderless }) => side === 'enemy' && !leaderless).length, 1);
   const plain = world({ field: { enemies: [boss({ members: [{ class: 'werewolf', level: 3, row: 0, col: 1, leader: true }] })] } });
   assert.ok(sim.validateContent(plain).some((problem) => /field.*'werewolf' cannot lead/.test(problem)));
+});
+
+test('a temple with a gift of its own gives nothing else, but a gift that waits for later keeps nothing back', () => {
+  const gift = { type: 'item', itemId: 'dawnbringer', count: 1 };
+  const finds = (onFree) => {
+    const content = world({ field: { sites: [town('chapel', 6, 5, { type: 'temple', onFree })] } });
+    const table = new Table({ ...content, rules: { ...content.rules, templeFind: [{ upTo: 100, percent: 100 }] } });
+    table.visit(6, 5);
+    assert.equal(table.site('chapel').owner, 'player');
+    return table.events('templeFind').length;
+  };
+  assert.equal(finds([]), 1);
+  assert.equal(finds([gift]), 0);
+  assert.equal(finds([{ type: 'when', if: { type: 'flag', flag: 'promised' }, then: [gift] }]), 1);
+  assert.equal(finds([{ type: 'when', if: { type: 'flag', flag: 'promised' }, then: [], else: [gift] }]), 0);
+});
+
+test('winning a stage pays a part of a day\'s income of the places held, once', () => {
+  const table = new Table(world({ field: { sites: [town('mill', 8, 2), town('ford', 8, 8)] } }));
+  table.visit(8, 2);
+  const day = ['home', 'mill'].reduce((sum, id) => sum + sim.siteIncome(table.content, table.game, id), 0);
+  const expected = Math.floor(day * real.rules.victoryPercent / 100);
+  const before = table.game.gold;
+  table.strengthen();
+  table.go(21, 5);
+  table.run(() => table.game.map.status === 'won');
+  const noons = table.events('noon').reduce((sum, { income, upkeep }) => sum + income - upkeep, 0);
+  assert.ok(expected > 0);
+  assert.equal(table.events('mapWon')[0].bonus, expected);
+  assert.equal(table.game.gold, before + noons + expected);
+  table.do('leaveMap');
+  table.talkOver();
+  const later = table.game.gold;
+  table.start('field');
+  table.visit(8, 8);
+  table.do('leaveMap');
+  assert.equal(table.game.gold, later);
+});
+
+test('a map on which no way on foot joins the bases must say so', () => {
+  const wall = Array(10).fill(`${'.'.repeat(15)}W${'.'.repeat(8)}`);
+  const problems = (more) => sim.validateContent(world({ field: { terrain: wall, ...more } })).filter((problem) => /joins the two bases/.test(problem));
+  assert.equal(problems().length, 1);
+  assert.match(problems()[0], /field/);
+  assert.deepEqual(problems({ noGroundRoute: true }), []);
+});
+
+test('a gift for which the bag has no room waits until there is some', () => {
+  const table = new Table(world({ field: { sites: [town('giver', 6, 5, { onFree: [{ type: 'item', itemId: 'seal_amber', count: 1 }] })] } }));
+  const { game } = table;
+  for (const id of Object.keys(real.items)) if (id !== 'seal_amber' && Object.keys(game.items).length < real.rules.maxItems) game.items[id] = 1;
+  table.visit(6, 5);
+  assert.equal(game.items.seal_amber, undefined);
+  assert.match(table.events('message').at(-1).text, /no room/);
+  assert.deepEqual(sim.validateGame(table.content, JSON.parse(JSON.stringify(game))), []);
+  const unitId = game.leaderId;
+  const itemId = Object.keys(game.items).find((id) => real.items[id].type === 'equipment');
+  assert.ok(table.do('equip', { unitId, itemId }).ok);
+  assert.equal(game.items.seal_amber, 1);
+  assert.deepEqual(game.owed, []);
 });

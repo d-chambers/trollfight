@@ -10,6 +10,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { createSession, playReplay } from '../src/core/session.js';
 import { content } from '../src/data/index.js';
 import * as sim from '../src/sim/index.js';
+import { suited } from './players.mjs';
 
 const SCRIPT = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(SCRIPT), '..');
@@ -99,7 +100,7 @@ function tell(game, events, names) {
   for (const event of events) {
     switch (event.type) {
       case 'mapStarted': say(`${content.maps[event.mapId].name}: ${content.maps[event.mapId].briefing}`); break;
-      case 'mapWon': say(`*** VICTORY at ${content.maps[event.mapId].name}.`); break;
+      case 'mapWon': say(`*** VICTORY at ${content.maps[event.mapId].name}.${event.bonus ? ` You are paid ${event.bonus} gold.` : ''}`); break;
       case 'mapLost': say(`*** DEFEAT: ${{ leader_fallen: 'the main leader has fallen', base_lost: 'your base was taken' }[event.reason] ?? event.reason}.`); break;
       case 'dawn': say(`Dawn of day ${event.day}.`); break;
       case 'dusk': say(`Dusk. Units with low alignment fight better at night, those with high alignment worse.`); break;
@@ -1013,7 +1014,8 @@ const DIFFICULTIES = ['easy', 'normal', 'hard'];
 function startNew(file) {
   if (fs.existsSync(file) && !flags.force) throw new Refusal([`There is already something at ${file}. Take another name, or add --force to write over it.`]);
   const trial = flags.map === 'trial';
-  if (flags.map !== undefined && !trial && flags.map !== content.rules.firstMap) throw new Refusal(`A new game begins with the campaign (leave --map out) or with --map trial, not "${flags.map}".`);
+  const isLater = flags.map !== undefined && !trial && flags.map !== content.rules.firstMap;
+  if (isLater && !content.maps[flags.map]) throw new Refusal(`There is no stage "${flags.map}". There are: ${Object.keys(content.maps).join(', ')}.`);
   const seed = flags.seed === undefined ? Math.floor(Math.random() * 1e9) : Number(flags.seed);
   if (!Number.isSafeInteger(seed) || seed < 0) throw new Refusal('--seed takes a whole number.');
   const difficulty = flags.difficulty ?? 'normal';
@@ -1023,15 +1025,15 @@ function startNew(file) {
   let answers;
   if (flags.answers !== undefined) {
     answers = [...flags.answers.replace(/[\s,]/g, '')];
-    if (trial || answers.length !== content.rules.questionCount || answers.some((id) => !['a', 'b', 'c'].includes(id))) throw new Refusal(`--answers takes ${content.rules.questionCount} letters a, b or c for the campaign's questions, such as abcabc.`);
+    if (trial || isLater || answers.length !== content.rules.questionCount || answers.some((id) => !['a', 'b', 'c'].includes(id))) throw new Refusal(`--answers takes ${content.rules.questionCount} letters a, b or c for the campaign's questions, such as abcabc.`);
   }
   const options = { seed, leaderName: flags.name ?? 'Wren', sex: flags.sex ?? 'm', difficulty, mode: trial ? 'trial' : 'campaign', ...(answers && { answers }), ...(flags.leader && { leaderType: flags.leader }) };
-  const book = freshBook(sim.createGame(content, options), options);
+  const book = freshBook(isLater ? suited(flags.map, options).game : sim.createGame(content, options), { ...options, ...(isLater && { map: flags.map }) });
   now = open(file, book);
   writeWhole(file, book);
   const view = sim.playerView(content, now.game);
   return answer([
-    `A new game: ${{ trial: 'the trial battle', campaign: 'the campaign', bonus: 'Wyrmrock, a battle of its own' }[now.game.mode]}, ${difficulty}, seed ${seed}, kept in ${file}.`,
+    `A new game: ${{ trial: 'the trial battle', campaign: 'the campaign', bonus: 'Wyrmrock, a battle of its own' }[now.game.mode]}, ${difficulty}, seed ${seed}, kept in ${file}.${isLater ? ` You are in camp before ${content.maps[flags.map].name}, with the army that is usual there.` : ''}`,
     'You lead squads of up to five over a map in real time. Free towns for gold, cards and a good name; beat the enemy leader on his base to win.',
     'You lose if your main leader falls, and must begin the stage again if an enemy takes your base, so leave a guard. Time only runs when you say `wait`. More: help, docs/PLAYING.md.',
     '', ...overview(view),
@@ -1392,8 +1394,8 @@ function doLog(play, [count = '40']) {
 
 const HELP = () => [
   'Trollfight in words. One command a call:  node tools/play.mjs <game file> <command>',
-  '  new [--map trial] [--seed n] [--difficulty easy|normal|hard] [--answers abcabc] [--name Wren] [--sex m|f] [--leader sword|dark|ice|beast] [--force]',
-  '                   begin: the campaign (stage01), or the trial battle; --answers skips the opening questions, --leader is for the trial',
+  '  new [--map trial|stage07] [--seed n] [--difficulty easy|normal|hard] [--answers abcabc] [--name Wren] [--sex m|f] [--leader sword|dark|ice|beast] [--force]',
+  '                   begin: the campaign (stage01), or the trial battle, or any later stage with a fitting army; --answers skips the opening questions, --leader is for the trial',
   '  look [thing]     what you can see; or a squad, unit, place, enemy, item, card or class; or army, items, cards, shop, chart',
   '  can [order]      what is legal now, as commands to copy; `can move`, `can move s6`',
   '  do <order>       give an order: do move s6 millbank; do tactic s6 leader; do card sun',

@@ -11,6 +11,8 @@ export const rules = {
   duskHour: 18,
 
   startGold: 30000,
+  // Of one day's income of the places held, paid for a victory. A guess: docs/REFERENCE_FORMULAS.md, "Timed in play".
+  victoryPercent: 80,
   startReputation: 50,
   maxGold: 99999999,
   maxLevel: 99,

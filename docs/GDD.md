@@ -39,7 +39,7 @@ The sword leader's rear cut hits one target. The beast leader's rear lightning s
 
 ## 5. Enemies
 
-A stage is lost when the main leader falls or an enemy takes the player's base, as in the original. One boss on the enemy base, and squads that come `times` times, at most `enemyLimit` at once, one every `spawnHours`. Orders: `hold`, `capture` (the nearest place of the player's) and `hunt` (the main leader). Wild creatures: every ten minutes one of ten squad places is looked at; if a squad moves there on the right ground, a creature may come, by luck. Persuading works once in a battle.
+Winning a stage pays 80% of a day's income of the places held at that moment, once. A stage is lost when the main leader falls or an enemy takes the player's base, as in the original. One boss on the enemy base, and squads that come `times` times, at most `enemyLimit` at once, one every `spawnHours`. Orders: `hold`, `capture` (the nearest place of the player's) and `hunt` (the main leader). Wild creatures: every ten minutes one of ten squad places is looked at; if a squad moves there on the right ground, a creature may come, by luck. Persuading works once in a battle.
 
 Greywatch has no walking encounters. Bait Bell can call a level-8 Dragon, Wyrm or Cockatrice there; `terrain: null` marks these summon-only entries. In the trial, Stonebow starts hidden, with a short hint near the eastern hills, and is discovered by passing close enough like other hidden towns.
 

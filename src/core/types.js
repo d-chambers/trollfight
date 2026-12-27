@@ -191,6 +191,7 @@
  * @property {string[]} overlay         same size: '.' none, '#' road (a snow road on snow)
  * @property {Id} music
  * @property {number} startHour
+ * @property {boolean} [noGroundRoute]  no way on foot joins the two bases, and that is meant: the enemy's foot squads never leave
  * @property {number} deadline          noons after which each further noon costs reputation
  * @property {number} enemyLimit        enemy squads on the map at once, the boss not counted
  * @property {number} spawnHours        between two enemy squads leaving their base
@@ -304,7 +305,6 @@
  * @property {'good'|'middling'|'bad'} kind  blue sky, sunset, blood red
  * @property {string} title
  * @property {Condition} when
- * @property {Id[]} [told]              recruits whose fate is in the text already, so they get no scene of their own
  * @property {string[]} text            paragraphs; `{leader}` and `{companion}` are replaced by names
  */
 
@@ -360,6 +360,7 @@
  * @property {Id[]} mapsOpen            can be started from camp; won ones can be visited again
  * @property {Object<Id, {gave: Id[], sites: Object<Id, {owner: Side, found: boolean, freed: boolean}>|null}>} places
  *   what maps remember between visits: which places have given what `onFree` holds, and since the victory whose each is
+ * @property {{itemId: Id, count: number}[]} owed  gifts for which the bag had no room, handed over when it has
  * @property {string[]} passing         flags to be forgotten when the next new stage is won
  * @property {Ended|null} ended         set when the last battle of the game is won
  * @property {MapState|null} map
@@ -573,7 +574,7 @@
 /** @typedef {string} ReasonCode a key of `REASONS` in src/sim/reasons.js, which explains each */
 
 /**
- * @typedef {{type: 'mapStarted', mapId: Id} | {type: 'mapWon', mapId: Id} | {type: 'mapLost', mapId: Id, reason: string}
+ * @typedef {{type: 'mapStarted', mapId: Id} | {type: 'mapWon', mapId: Id, bonus: number} | {type: 'mapLost', mapId: Id, reason: string}
  *   | {type: 'hour', day: number, hour: number} | {type: 'dawn', day: number} | {type: 'dusk', day: number}
  *   | {type: 'noon', income: number, upkeep: number}
  *   | {type: 'deployed', squadId: Id, side: Side, x: number, y: number}

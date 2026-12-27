@@ -5,7 +5,7 @@ import { drawCard } from './cards.js';
 import { distance, findPath, travelTime } from './path.js';
 import { applyEffects, endingPoints, test } from './script.js';
 import { alignmentOf, moveOf, squadInfo } from './squads.js';
-import { changeItem, changeReputation, characterUnit, clamp, difficultyOf, emit, membersOf, nextUnitId, playerSquads, squadHolding, squadOf, unitOf } from './state.js';
+import { changeGold, changeItem, changeReputation, characterUnit, clamp, difficultyOf, emit, membersOf, nextUnitId, playerSquads, squadHolding, squadOf, unitOf } from './state.js';
 import { makeUnit, revive } from './units.js';
 
 export const siteDef = (content, mapId, siteId) => content.maps[mapId].sites.find((site) => site.id === siteId);
@@ -90,26 +90,34 @@ export function finishMap(content, game, reason) {
     emit(game, { type: 'mapLost', mapId: map.id, reason });
     return;
   }
+  const bonus = victoryBonus(content, game);
+  changeGold(content, game, bonus, { cause: 'map_won' });
   const { score, parts } = victoryScore(content, game);
   changeReputation(content, game, score, { cause: 'map_won', parts });
   game.mapsWon.push(map.id);
   for (const flag of game.passing.splice(0)) delete game.flags[flag];
-  emit(game, { type: 'mapWon', mapId: map.id });
+  emit(game, { type: 'mapWon', mapId: map.id, bonus });
   for (const id of def.unlocks) openMap(game, id);
   applyEffects(content, game, def.onWin);
   if (def.outro) game.dialogueQueue.push({ sceneId: def.outro, squadId: null });
   if (content.endings.maps.includes(map.id)) endGame(content, game);
 }
 
+/** What the freed land gives for a victory: a part of a day's income of all places held at that moment. The enemy's own base, just taken, does not count. */
+const victoryBonus = (content, game) => {
+  const held = content.maps[game.map.id].sites.filter(({ id, type, owner }) => game.map.sites[id].owner === 'player' && !(type === 'base' && owner === 'enemy'));
+  return Math.floor((held.reduce((sum, { id }) => sum + siteIncome(content, game, id), 0) * content.rules.victoryPercent) / 100);
+};
+
 /** The first ending whose conditions hold, and who has a scene in it. */
 function endGame(content, game) {
   const { list, partings } = content.endings;
-  const { id, card, kind, text, told = [] } = list.find(({ when }) => test(content, game, when));
+  const { id, card, kind, text } = list.find(({ when }) => test(content, game, when));
   const companion = text.some((words) => words.includes('{companion}')) ? ['garrick_stroud', 'aldous_fenn'].find((character) => characterUnit(game, character)) : undefined;
   const there = Object.values(game.units).filter(({ dead, character }) => !dead && character).map(({ character }) => character);
   game.ended = {
     id, card, kind, points: endingPoints(content, game), reputation: game.reputation, days: game.stats.days,
-    partings: kind === 'good' ? there.filter((character) => partings[character] && character !== companion && !told.includes(character)) : [],
+    partings: kind === 'good' ? there.filter((character) => partings[character]) : [],
     companion: companion ?? null,
   };
   emit(game, { type: 'ended', ended: structuredClone(game.ended) });
@@ -362,7 +370,7 @@ export function freeSite(content, game, siteId, squadId) {
   if (first) {
     game.stats.freed++;
     drawCard(content, game, squadId);
-    if (def.type === 'temple' && !givesItem(def.onFree)) templeFind(content, game, siteId, squadId);
+    if (def.type === 'temple' && !givesItem(content, game, def.onFree, { squadId })) templeFind(content, game, siteId, squadId);
   }
   // What a place has to give it gives once, even if the stage is lost and begun again.
   const { gave } = placesOf(game, map.id);
@@ -373,8 +381,9 @@ export function freeSite(content, game, siteId, squadId) {
   sitesChanged(content, game);
 }
 
-/** Where something of its own waits, nothing else is found. */
-const givesItem = (effects = []) => effects.some((effect) => effect.type === 'item' || givesItem(effect.then) || givesItem(effect.else));
+/** Where a place has something of its own to give now, nothing else is found. What waits for later does not count. */
+const givesItem = (content, game, effects = [], cause = {}) => effects.some((effect) => effect.type === 'item'
+  || (effect.type === 'when' && givesItem(content, game, test(content, game, effect.if, cause) ? effect.then : effect.else, cause)));
 
 function templeFind(content, game, siteId, squadId) {
   const { luk } = unitOf(game, game.squads[squadId].leaderId).stats;

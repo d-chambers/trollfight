@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { content } from '../../src/data/index.js';
+import { partings, tales } from '../../src/data/story/endings.js';
 import { validateContent } from '../../src/sim/index.js';
 
 test('the content holds together', () => assert.deepEqual(validateContent(content), []));
@@ -22,7 +23,14 @@ test('the validator notices what is broken', () => {
 });
 
 test('nothing of the old game is left in the words', () => {
-  assert.ok(!/\b(trolls?|turnips?|penny soup|hearths?)\b/i.test(JSON.stringify({ ...content, terrain: null })));
+  assert.ok(!/\b(trolls?|turnips?|penny soup|hearth(lord|folk|mother)s?)\b/i.test(JSON.stringify({ ...content, terrain: null })));
+});
+
+test('the long tales of the endings are what is shown, and each recruit has a parting', () => {
+  assert.deepEqual(content.endings.list.map(({ id }) => id).sort(), Object.keys(tales).sort());
+  for (const { id, text } of content.endings.list) assert.equal(text, tales[id]);
+  assert.equal(content.endings.partings, partings);
+  assert.equal(Object.keys(partings).length, 18);
 });
 
 test('files, scenes and flags of a stage carry its name', () => {

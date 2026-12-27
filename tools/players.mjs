@@ -5,6 +5,7 @@ import { createSession, playReplay } from '../src/core/session.js';
 import { content } from '../src/data/index.js';
 import * as sim from '../src/sim/index.js';
 import { joinSquad } from '../src/sim/newgame.js';
+import { costOf } from '../src/sim/squads.js';
 import { test } from '../src/sim/script.js';
 import { enlist, levelUp } from '../src/sim/units.js';
 
@@ -73,15 +74,20 @@ function kindest(game, choices, rng) {
 
 /**
  * A sensible beginner: a few squads go for the nearest places and enemies, one guards the base, the strongest go for the boss last.
- * `careful`: like somebody who has read about the stage: stays near the base while the enemy's army comes, and knows where hidden places are.
+ * `informed`: like somebody who has read about the stage: knows where hidden places are, and sorts the army first.
+ * `rush`: goes past the towns, straight for the boss, as one does where the enemy's squads never end.
+ * `hold`: for so many noons it stays near the base while the enemy's army comes.
  */
-export function playMap(session, mapId, { rng, maxDays = 20, careful = false }) {
+export function playMap(session, mapId, { rng, maxDays = 20, informed = false, hold = 0, rush = false }) {
   const { game } = session;
   while (clickThrough(session, rng));
+  if (informed) rebuild(session);
   prepare(session);
   const started = session.issue({ type: 'startMap', mapId });
   if (!started.ok) throw new Error(`Cannot start ${mapId}: ${started.reason}`);
   let next = 0;
+  // When the last of the enemy's army was seen: some hours of quiet mean that no more will come.
+  let seen = 0;
   for (;;) {
     if (clickThrough(session, rng)) continue;
     const now = sim.activity(game);
@@ -90,7 +96,9 @@ export function playMap(session, mapId, { rng, maxDays = 20, careful = false }) 
     if (sim.clockOf(content, game).day > maxDays) return { result: 'too long', days: maxDays, noons: game.map.noons };
     if (now === 'battle') fight(session);
     else if (game.map.tick >= next) {
-      command(session, careful);
+      const { map } = sim.playerView(content, game);
+      if (map.others.some(({ side, boss }) => side === 'enemy' && !boss)) seen = game.map.tick;
+      command(session, informed, rush, map.noons < hold && game.map.tick - seen < QUIET * content.rules.ticksPerHour);
       next = game.map.tick + 60;
     }
     session.step();
@@ -98,12 +106,54 @@ export function playMap(session, mapId, { rng, maxDays = 20, careful = false }) 
   }
 }
 
+const QUIET = 9;
+
+const isHealer = (unit) => content.actions[content.classes[unit.class].rows[1].action].type === 'heal';
+/** Casters, healers and archers do more from the back. */
+const rowFor = (unit) => {
+  const [front, back] = sim.rowsOf(content, unit);
+  const isFar = ({ action }) => ['magic', 'heal', 'special', 'drain', 'stun', 'charm'].includes(content.actions[action].type);
+  return isFar(back) && back.count >= front.count - 1 ? 1 : 0;
+};
+
+/** Makes new squads of the whole army, the best together with the best, each with a healer while there are any, since the weak only fall. */
+function rebuild(session) {
+  const { game } = session;
+  const main = Object.values(game.squads).find(({ leaderId }) => leaderId === game.leaderId);
+  for (const { id } of Object.values(game.squads)) if (id !== main.id) session.issue({ type: 'disbandSquad', squadId: id });
+  for (const { unitId } of [...main.members]) if (unitId !== game.leaderId) session.issue({ type: 'removeUnit', unitId });
+  const pool = Object.values(game.units).filter(({ id }) => id !== game.leaderId).sort((a, b) => b.level - a.level);
+  const take = (fits) => { const index = pool.findIndex(fits); return index < 0 ? undefined : pool.splice(index, 1)[0]; };
+  const add = (squadId, unit) => unit && [rowFor(unit), 1 - rowFor(unit)].some((row) => [1, 0, 2].some((col) => session.issue({ type: 'placeUnit', unitId: unit.id, squadId, row, col }).ok));
+  const count = Math.min(9, Math.floor(pool.length / 4.5));
+  const squads = [];
+  for (let i = 0; i < count; i++) {
+    const leader = take((unit) => content.classes[unit.class].canLead && !isHealer(unit) && content.classes[unit.class].move !== 'deep_sea' && content.classes[unit.class].move !== 'shallows') ?? take((unit) => content.classes[unit.class].canLead);
+    if (!leader || !session.issue({ type: 'createSquad', unitId: leader.id, row: rowFor(leader), col: 1 }).ok) break;
+    squads.push(Object.values(game.squads).find(({ leaderId }) => leaderId === leader.id).id);
+  }
+  squads.splice(1, 0, main.id);
+  for (const squadId of squads) add(squadId, take(isHealer));
+  for (const squadId of squads) {
+    for (let tries = 0; tries < 6 && pool.length > 0 && game.squads[squadId].members.length < 5; tries++) {
+      const isFrontFull = game.squads[squadId].members.filter(({ row }) => row === 0).length >= 3;
+      const unit = take((one) => !content.classes[one.class].move.match(/sea|shallows/) && (isFrontFull ? rowFor(one) === 1 : rowFor(one) === 0)) ?? take(() => true);
+      if (!add(squadId, unit)) pool.push(unit);
+    }
+  }
+}
+
 /** Puts on what is in the bag, takes promotions and fills squads from the reserve. */
 function prepare(session) {
   let view = sim.playerView(content, session.game);
-  for (const { type, examples } of sim.legalCommands(content, session.game, 1)) if (type === 'equip') session.issue(examples[0]);
+  for (const itemId of Object.keys(session.game.items)) {
+    if (content.items[itemId].type !== 'equipment' || itemId === 'dawnbringer') continue;
+    for (const { id, equip } of [...view.units].sort((a, b) => b.level - a.level)) if (!equip && !session.game.units[id].equip && session.issue({ type: 'equip', unitId: id, itemId }).ok) break;
+  }
   // Whoever could lead and has no squad gets one, to be filled from the reserve.
-  for (const unit of view.units) if (!unit.squadId && unit.now.canLead && unit.now.move !== 'deep_sea' && view.squads.length < 10) session.issue({ type: 'createSquad', unitId: unit.id, row: unit.now.str >= unit.now.int ? 0 : 1, col: 1 });
+  let spare = view.units.filter(({ squadId, dead }) => !squadId && !dead).length;
+  for (const unit of view.units) if (!unit.squadId && unit.now.canLead && spare >= 3 && unit.now.move !== 'deep_sea' && Object.keys(session.game.squads).length < 10
+    && session.issue({ type: 'createSquad', unitId: unit.id, row: rowFor(unit), col: 1 }).ok) spare -= 4;
   view = sim.playerView(content, session.game);
   for (const unit of view.units) {
     const up = sim.promotions(content, session.game, unit.id).find(({ ok, back }) => ok && !back);
@@ -117,34 +167,34 @@ function prepare(session) {
   }
 }
 
-const healthOf = (view, squad) => {
+/** How whole a squad is, the fallen counted as wounds; `living`: only those who still stand, since the fallen do not heal by waiting. */
+const healthOf = (view, squad, living = false) => {
   const units = squad.members.map(({ unitId }) => view.units.find(({ id }) => id === unitId));
-  const living = units.filter(({ dead, stats }) => !dead && stats.hp > 0);
-  return living.reduce((sum, { hp }) => sum + hp, 0) / Math.max(1, units.reduce((sum, { stats }) => sum + stats.hp, 0));
+  const standing = units.filter(({ dead, stats }) => !dead && stats.hp > 0);
+  return standing.reduce((sum, { hp }) => sum + hp, 0) / Math.max(1, (living ? standing : units).reduce((sum, { stats }) => sum + stats.hp, 0));
 };
 
-function command(session, careful) {
+const standing = (view, squad) => squad.members.filter(({ unitId }) => !view.units.find(({ id }) => id === unitId).dead).length;
+
+function command(session, informed, rush, isHolding) {
   tendWounds(session);
+  regroup(session);
   const view = sim.playerView(content, session.game);
   const { map } = view;
   const own = map.sites.filter(({ owner }) => owner === 'player');
   const base = own.find(({ type }) => type === 'base');
   const foes = map.others.filter(({ side }) => side === 'enemy');
   const boss = foes.find((foe) => foe.boss) ?? map.sites.find(({ type, owner }) => type === 'base' && owner === 'enemy');
-  const wanted = map.sites.filter(({ owner, type }) => owner !== 'player' && !['base', 'gate'].includes(type));
-  if (careful && base) {
+  const wanted = map.sites.filter(({ owner, type }) => !rush && owner !== 'player' && !['base', 'gate'].includes(type));
+  if (informed && base && !rush) {
     const found = map.sites.map(({ id }) => id);
     for (const { id, type, x, y } of content.maps[map.id].sites) if (type !== 'gate' && !found.includes(id)) wanted.push({ id, x: x + 0.5, y: y + 0.5 });
-    if (map.clock.day === 1 || (map.noons < map.deadline + 2 && foes.some((foe) => !foe.boss))) return guardHome(session, view, base);
   }
+  if (base && isHolding) return guardHome(session, view, base);
   const out = view.squads.filter(({ on }) => on);
-  for (const squad of view.squads) {
-    if (squad.on || squad.info.valid) continue;
-    for (const { unitId } of squad.members) if (session.issue({ type: 'setLeader', squadId: squad.id, unitId }).ok) break;
-  }
   if (view.gold > 1500 && base) {
-    const ready = view.squads.filter((squad) => !squad.on && squad.info.valid && healthOf(view, squad) > 0.75);
-    if (ready.length > 0 && out.length < (careful ? 6 : 7) && (!careful || map.nextNoon.income + view.gold > map.nextNoon.upkeep + 2 * ready[0].info.cost)) session.issue({ type: 'deploy', squadId: ready[0].id });
+    const ready = view.squads.filter((squad) => !squad.on && squad.info.valid && standing(view, squad) > 2 && healthOf(view, squad) > 0.75);
+    if (ready.length > 0 && out.length < 7 && (!informed || map.nextNoon.income + view.gold > map.nextNoon.upkeep + 2 * ready[0].info.cost)) session.issue({ type: 'deploy', squadId: ready[0].id });
   }
   // Whoever stands in a temple or a shop makes use of it.
   for (const { type, examples } of sim.legalCommands(content, session.game, 3)) {
@@ -154,9 +204,15 @@ function command(session, careful) {
   const fallen = view.units.find(({ dead, squadId }) => dead && squadId);
   if (fallen && view.items.phoenix_ash) session.issue({ type: 'useItem', itemId: 'phoenix_ash', unitId: fallen.id });
   for (const { id, goods } of map.sites) if (goods?.includes('phoenix_ash') && !view.items.phoenix_ash && view.gold > 4000) session.issue({ type: 'buy', itemId: 'phoenix_ash', count: 2, siteId: id });
+  // Money comes from towns at noon: with an empty purse the end waits, as long as it costs nothing.
+  const purse = view.squads.reduce((sum, { info }) => sum + info.cost, 0);
+  const isSaving = informed && !rush && view.gold < purse && map.noons < map.deadline && map.nextNoon.income > map.nextNoon.upkeep;
+  // Walls that keep everybody from the boss are blown up, if there is something to do it with.
+  if (view.items.miners_powder && boss && !out.some(({ id }) => sim.check(content, session.game, { type: 'move', squadId: id, to: { x: boss.x, y: boss.y } }).ok)) session.issue({ type: 'useItem', itemId: 'miners_powder' });
   const taken = new Set();
   // The leader stays at the base while others can do the work, and comes along when few are left, or at the end.
-  const guard = out.find(({ leaderId, on }) => leaderId !== view.leaderId && !on.leaderless);
+  const mainHome = base && out.some(({ leaderId, on }) => leaderId === view.leaderId && on.siteId === base.id);
+  const guards = out.filter(({ leaderId, on }) => leaderId !== view.leaderId && !on.leaderless).slice(0, out.length > 4 && foes.some((foe) => !foe.boss) ? 2 : 1);
   const isNeeded = wanted.length === 0 || out.length < 4 || map.noons >= map.deadline - 1;
   for (const squad of out) {
     const { on } = squad;
@@ -166,12 +222,12 @@ function command(session, careful) {
     const health = Math.min(healthOf(view, squad), isMain ? main.hp / main.stats.hp : 1);
     const inPlace = own.some(({ id }) => id === on.siteId);
     const go = (to) => near(on, to) > 0.4 && session.issue({ type: 'move', squadId: squad.id, to: { x: to.x, y: to.y } });
-    if (health < 0.45 || (inPlace && on.state === 'idle' && health < 0.85)) {
+    if (health < 0.45 || (inPlace && on.state === 'idle' && healthOf(view, squad, true) < 0.85)) {
       if (!inPlace && own.length > 0) go(own.reduce((best, site) => (near(site, on) < near(best, on) ? site : best)));
       continue;
     }
-    const isGuard = squad === guard && base;
-    const threat = foes.filter((foe) => !foe.boss && near(foe, isGuard ? base : on) < 5).sort((a, b) => near(a, on) - near(b, on))[0];
+    const isGuard = base && guards.includes(squad);
+    const threat = foes.filter((foe) => !foe.boss && near(foe, isGuard ? base : on) < (isGuard && !(mainHome || guards.some((other) => other !== squad && other.on.siteId === base.id)) ? 1 : isGuard ? 3 : 5)).sort((a, b) => near(a, on) - near(b, on))[0];
     if (threat && !(isMain && health < 0.7)) { session.issue({ type: 'pursue', squadId: squad.id, targetId: threat.id }); continue; }
     // The base is the one place that must not fall.
     if (isGuard) { if (on.siteId !== base.id) go(base); continue; }
@@ -180,7 +236,7 @@ function command(session, careful) {
     const canGo = ({ x, y }) => sim.check(content, session.game, { type: 'move', squadId: squad.id, to: { x, y } }).ok;
     const place = wanted.filter(({ x, y }) => !taken.has(`${x} ${y}`)).sort((a, b) => near(a, on) - near(b, on)).find(canGo);
     // Nobody goes for the boss with wounds.
-    const target = place ?? (health >= 0.8 ? boss : own.find(({ type }) => type !== 'base') ?? base);
+    const target = place ?? (health >= 0.8 && !isSaving ? boss : own.find(({ type }) => type !== 'base') ?? base);
     if (target) { taken.add(`${target.x} ${target.y}`); go(target); }
   }
 }
@@ -193,16 +249,17 @@ function guardHome(session, view, base) {
   const { map } = view;
   const foes = map.others.filter(({ side, boss }) => side === 'enemy' && !boss).sort((a, b) => near(a, base) - near(b, base));
   const strength = (squad) => squad.members.reduce((sum, { unitId }) => { const { level, dead } = view.units.find(({ id }) => id === unitId); return sum + (dead ? 0 : level + 1); }, 0) * healthOf(view, squad);
+  const dread = (foe) => (foe.members ? foe.members.reduce((sum, { level, dead }) => sum + (dead ? 0 : level + 1), 0) : (foe.leader.level + 1) * 3.5) * 0.9;
   const main = view.units.find(({ id }) => id === view.leaderId);
   const out = view.squads.filter(({ on }) => on);
-  const home = view.squads.filter((squad) => !squad.on && squad.info.valid && healthOf(view, squad) > 0.6 && (squad.leaderId !== view.leaderId || main.hp > main.stats.hp * 0.7)).sort((a, b) => strength(b) - strength(a));
+  const home = view.squads.filter((squad) => !squad.on && squad.info.valid && standing(view, squad) > 2 && healthOf(view, squad) > 0.6 && (squad.leaderId !== view.leaderId || main.hp > main.stats.hp * 0.7)).sort((a, b) => strength(b) - strength(a));
   const canPay = home[0] && view.gold > home[0].info.cost && view.gold + map.nextNoon.income > map.nextNoon.upkeep + 2 * home[0].info.cost;
-  if (canPay && out.length < 6) session.issue({ type: 'deploy', squadId: home[0].id });
+  if (canPay && out.length < (view.gold > 40000 ? 9 : 6)) session.issue({ type: 'deploy', squadId: home[0].id });
   const chased = {};
+  const might = new Map(out.map((squad) => [squad.id, strength(squad)]));
   const keeper = out.filter(({ leaderId, on }) => leaderId !== view.leaderId && !on.leaderless).sort((a, b) => healthOf(view, b) - healthOf(view, a))[0];
-  // The strongest goes together with the weakest, who has most to learn.
-  const ranked = out.sort((a, b) => strength(b) - strength(a));
-  for (const squad of ranked.map((_, index) => (index % 2 ? ranked.at(-(index + 1) / 2) : ranked[index / 2]))) {
+  // Whoever is still strong enough and has least behind them goes first, so that all of them learn.
+  for (const squad of out.sort((a, b) => might.get(a.id) - might.get(b.id))) {
     const { on } = squad;
     if (on.leaderless || on.state === 'pushed') continue;
     const isMain = squad.leaderId === view.leaderId;
@@ -211,7 +268,7 @@ function guardHome(session, view, base) {
     const go = ({ x, y }) => near(on, { x, y }) > 0.4 && session.issue({ type: 'move', squadId: squad.id, to: { x, y } }).ok;
     if (isMain && isHome && health < 0.5 && out.length > 3) { session.issue({ type: 'recall', squadId: squad.id }); continue; }
     if (health < 0.5) { go(base); continue; }
-    const foe = foes.find((one) => near(one, base) < 4 && (chased[one.id] ?? 0) < 2);
+    const foe = foes.find((one) => near(one, base) < 4 && (chased[one.id] ?? 0) < 2 && (might.get(squad.id) > dread(one) || near(one, on) < 1.5));
     if (foe && (!isHome || health > 0.75) && !isMain && squad !== keeper) {
       chased[foe.id] = (chased[foe.id] ?? 0) + 1;
       if (on.pursuing !== foe.id) session.issue({ type: 'pursue', squadId: squad.id, targetId: foe.id });
@@ -221,12 +278,30 @@ function guardHome(session, view, base) {
   }
 }
 
+/** Squads that came home without their leader get another, if need be the best of the reserve who can lead. */
+function regroup(session) {
+  const view = sim.playerView(content, session.game);
+  const spare = view.units.filter(({ squadId, dead, now }) => !squadId && !dead && now.canLead).sort((a, b) => b.level - a.level);
+  for (const squad of view.squads.filter(({ on, info }) => !on && !info.valid)) {
+    const units = squad.members.map(({ unitId }) => view.units.find(({ id }) => id === unitId)).sort((a, b) => b.level - a.level);
+    if (units.some(({ id }) => session.issue({ type: 'setLeader', squadId: squad.id, unitId: id }).ok) || spare.length === 0) continue;
+    const { row, col } = squad.members.find(({ unitId }) => unitId === squad.leaderId);
+    const { id } = spare.shift();
+    if (session.issue({ type: 'placeUnit', unitId: id, squadId: squad.id, row, col }).ok) session.issue({ type: 'setLeader', squadId: squad.id, unitId: id });
+  }
+}
+
 /** Use supplies before sending a wounded squad walking home; keep a modest stock when a shop is within reach. */
 function tendWounds(session) {
   const view = sim.playerView(content, session.game);
   const shops = view.map.sites.filter(({ goods }) => goods?.includes('strong_poultice'));
   if ((view.items.strong_poultice ?? 0) < 3 && view.gold > 5000 && shops.length > 0) {
     session.issue({ type: 'buy', itemId: 'strong_poultice', count: 3 - (view.items.strong_poultice ?? 0), siteId: shops[0].id });
+  }
+  // Whoever is short of money sells what is dear and not in use.
+  if (shops.length > 0 && view.gold < 20000) {
+    const dear = Object.keys(view.items).filter((id) => content.items[id].type !== 'story' && content.items[id].price >= 4000 && id !== 'phoenix_ash').sort((a, b) => content.items[b].price - content.items[a].price)[0];
+    if (dear) session.issue({ type: 'sell', itemId: dear, count: 1, siteId: shops[0].id });
   }
   for (const squad of view.squads.filter(({ on }) => on)) {
     const wounded = squad.members.map(({ unitId }) => view.units.find(({ id }) => id === unitId))
@@ -284,6 +359,12 @@ const USUAL = [
     [S('princess', 1, 1, true), S('wyvern', 0, 0), S('ninja_master', 0, 2), S('high_priestess', 1, 0)],
     [S('eagleman', 0, 1, true), S('eagleman', 0, 0), S('sorcerer', 1, 0), S('high_priestess', 1, 2), S('ninja_master', 1, 1)],
   ] },
+  { from: 22, squads: [
+    [S('princess', 1, 1, true), S('swordmaster', 0, 0), S('swordmaster', 0, 1), S('swordmaster', 0, 2), S('high_priestess', 1, 0)],
+    [S('seraph', 1, 1, true), S('great_silver', 0, 0), S('great_silver', 0, 1)],
+    [S('princess', 1, 1, true), S('wyvern', 0, 0), S('seraph', 0, 2), S('seraph', 1, 2)],
+    [S('seraph', 0, 1, true), S('devil', 0, 0), S('devil', 0, 2), S('high_priestess', 1, 0), S('sorcerer', 1, 2)],
+  ] },
 ];
 const SUPPLIES = { herb_poultice: 6, strong_poultice: 6, field_kit: 4, phoenix_ash: 3 };
 
@@ -306,7 +387,22 @@ export function suited(mapId, options) {
     joinSquad(content, game, { id: `usual_${i}`, name: `Squad ${i + 1}`, tactic: 'best', members });
   }
   for (let i = 0; i < 3; i++) enlist(content, game, { class: 'cleric', level });
-  Object.assign(game, { gold: 20000 + 5000 * level, reputation: 65, items: { ...SUPPLIES }, cards: ['sun', 'empress', 'emperor'], events: [], dialogueQueue: [], dialogue: null });
+  // Enough to send everybody out and to feed them for a day, which is all that the bots need.
+  const cost = Object.values(game.squads).reduce((sum, squad) => sum + costOf(content, game, squad), 0);
+  Object.assign(game, { gold: Math.max(20000 + 5000 * level, 2 * cost), reputation: 65, items: { ...SUPPLIES }, cards: ['sun', 'empress', 'emperor'], events: [], dialogueQueue: [], dialogue: null });
+  // By the middle of the war two in each squad wear something found on the way.
+  if (level >= 9) {
+    const kinds = Object.values(content.items).filter(({ type, price }) => type === 'equipment' && price > 0 && price <= 600 * level);
+    const best = (stat) => kinds.filter(({ stats }) => stats?.[stat] > 0 && Object.values(stats).every((value) => value >= 0)).sort((a, b) => b.stats[stat] - a.stats[stat]).slice(0, 4);
+    const gear = { str: best('str'), int: best('int') };
+    Object.values(game.squads).forEach(({ leaderId, members }, index) => {
+      for (const unitId of [leaderId, members.find((member) => member.unitId !== leaderId)?.unitId]) {
+        const unit = game.units[unitId];
+        const items = unit && gear[rowFor(unit) === 0 ? 'str' : 'int'];
+        if (items?.length > 0 && !unit.equip) unit.equip = items[index % items.length].id;
+      }
+    });
+  }
   const session = createSession(sim, content);
   session.start(JSON.parse(JSON.stringify(game)));
   return session;
@@ -345,7 +441,7 @@ function pay(session, { mapId, site }, rng) {
  * Plays stage after stage with one army, sparing and recruiting where it can. After a stage lost with the leader it goes back to
  * the camp before it, as a player with a save would. `tell` gets a line for each stage.
  */
-export function campaign({ seed, difficulty = 'normal', leaderType, tries = 4, until, tell = () => {} }) {
+export function campaign({ seed, difficulty = 'normal', leaderType, tries = 8, until, tell = () => {} }) {
   const rng = createRng(seed);
   const session = begin({ seed, difficulty, leaderType });
   while (clickThrough(session, rng));
@@ -368,10 +464,10 @@ export function campaign({ seed, difficulty = 'normal', leaderType, tries = 4, u
     let went;
     for (let attempt = 1; ; attempt++) {
       const before = armyOf(game);
-      went = playMap(session, mapId, { rng, maxDays: 25, careful: true });
+      went = playMap(session, mapId, { rng, maxDays: 25, informed: true, ...WAYS[(attempt - 1) % WAYS.length] });
       const { stats, gold, reputation } = game;
       tell({ mapId, attempt, ...went, reason: game.map.reason, battles: stats.battles, losses: stats.losses, gold, reputation, squads: Object.keys(game.squads).length,
-        level: game.units[game.leaderId].level, top: Math.max(...Object.values(game.units).map(({ level }) => level)), joined: armyOf(game).filter((id) => !before.includes(id)) });
+        level: game.units[game.leaderId].level, middle: Object.values(game.units).map(({ level }) => level).sort((a, b) => b - a)[Math.floor(Object.keys(game.units).length / 2)], top: Math.max(...Object.values(game.units).map(({ level }) => level)), joined: armyOf(game).filter((id) => !before.includes(id)) });
       if (went.result === 'victory') break;
       if (attempt === tries) return session;
       session.start({ ...JSON.parse(camp), rng: createRng(seed * 100 + attempt) });
@@ -382,6 +478,9 @@ export function campaign({ seed, difficulty = 'normal', leaderType, tries = 4, u
     while (clickThrough(session, rng));
   }
 }
+
+/** Another way at each attempt, as people do. */
+const WAYS = [{ hold: 6 }, { hold: 1 }, { rush: true }, { hold: 3 }];
 
 const armyOf = (game) => Object.values(game.units).flatMap(({ character }) => (character && character !== 'leader' ? [character] : []));
 

@@ -9,6 +9,18 @@ import { isArmyFull, recruitCharacter } from './units.js';
 
 const within = (value, { min = -Infinity, max = Infinity }) => value >= min && value <= max;
 
+/** A gift comes only once, so one for which the bag has no room waits until there is some. */
+function giveItem(content, game, { itemId, count }) {
+  if (changeItem(content, game, itemId, count)) return;
+  game.owed.push({ itemId, count });
+  emit(game, { type: 'message', text: `There is no room in the bag for this: ${content.items[itemId].name}. It is kept for you until there is.` });
+}
+
+/** Hands over what waits, as far as there is room now. */
+export function handOver(content, game) {
+  if (game.owed.length > 0) game.owed = game.owed.filter(({ itemId, count }) => !changeItem(content, game, itemId, count));
+}
+
 /** Reputation, the leader's alignment, and a point for each treasure and seal in the army. */
 export const endingPoints = (content, game) => game.reputation + game.units[game.leaderId].stats.ali
   + content.endings.points.filter((itemId) => countOf(game, itemId) > 0).length;
@@ -72,7 +84,7 @@ export function applyEffects(content, game, effects = [], { squadId = null } = {
         break;
       case 'reputation': changeReputation(content, game, effect.amount, { cause: 'story' }); break;
       case 'gold': changeGold(content, game, effect.amount, { cause: 'story' }); break;
-      case 'item': changeItem(content, game, effect.itemId, effect.count); break;
+      case 'item': giveItem(content, game, effect); break;
       case 'card': gainCard(content, game, effect.cardId ?? randomCard(content, game), squadId); break;
       case 'recruit': recruitCharacter(content, game, effect.characterId); break;
       case 'squadJoins': joinSquad(content, game, effect.squad); break;

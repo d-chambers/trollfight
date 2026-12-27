@@ -6,7 +6,7 @@ import { reportBattle } from './contact.js';
 import { pumpDialogue } from './dialogue.js';
 import { finishBattle, resume, tickMap } from './march.js';
 import { newGame } from './newgame.js';
-import { test } from './script.js';
+import { handOver, test } from './script.js';
 
 export { createBattle, hitChance, resolveBattle, stepBattle } from './battle.js';
 export { activity, check, previewPath } from './commands.js';
@@ -26,14 +26,15 @@ export { promotions, rowsOf, spriteOf, unitActions, unitStats } from './units.js
 export { validateContent } from './validate.js';
 export { legalCommands, playerView } from './view.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** From each older version to the next. A game of part 1 on a map that is no longer the same is refused by `validateGame`. */
 export const migrations = {
+  2: (game) => ({ ...game, owed: [] }),
   1: (game) => {
     const { map } = game;
     const deployed = Object.fromEntries(Object.entries(map?.deployed ?? {}).map(([id, squad]) => [id, { ...squad, visited: squad.siteId }]));
-    return { ...game, places: {}, passing: [], ended: null, map: map && { ...map, deployed, meeting: null } };
+    return { ...game, places: {}, passing: [], owed: [], ended: null, map: map && { ...map, deployed, meeting: null } };
   },
 };
 
@@ -54,6 +55,7 @@ export function issue(content, game, command) {
   const planned = plan(content, game, command);
   if (typeof planned === 'string') return { ok: false, reason: planned };
   planned();
+  handOver(content, game);
   settle(content, game);
   return { ok: true };
 }

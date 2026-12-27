@@ -33,6 +33,14 @@ test('stage01 is won by the text interface alone, from the first question to cam
   assert.doesNotMatch(report, /MARKED/);
 });
 
+test('any stage can be begun with a fitting army', (t) => {
+  const game = table(t);
+  assert.match(game.play('new --map stage18 --seed 2'), /before .*army that is usual there/);
+  assert.match(game.play('do start stage18'), /Done/);
+  assert.match(game.tryOut('new --map nowhere --force').text, /no stage "nowhere"/);
+  assert.match(game.play('report'), /reproduces the same end state/);
+});
+
 test('a hidden town is never named before it is found, in words or in data', (t) => {
   const game = table(t);
   game.play('new --seed 3 --answers abcabc');

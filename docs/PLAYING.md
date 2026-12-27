@@ -4,7 +4,7 @@ Two tools play the same rules as the real game. `tools/play.mjs` is the game in 
 
 ## In words
 
-`node tools/play.mjs <game file> <command>`. The file is the game: keep it in `.scratch/`, and use one for each game. Time stands still between calls, so think as long as you like. Start with `new`, or `new --map trial` for a full battle with an army; `help` lists everything.
+`node tools/play.mjs <game file> <command>`. The file is the game: keep it in `.scratch/`, and use one for each game. Time stands still between calls, so think as long as you like. Start with `new`, `new --map trial` for a full battle with an army, or `new --map stage18` for any stage with the army that is usual there; `help` lists everything.
 
 1. `look` shows the state, what waits for a decision, and commands to go on with. `look s6`, `look millbank`, `look army`, `look shop` show more. `map` draws the land.
 2. `do <order>` gives an order. `can` lists every order possible now, ready to copy; `can move s6` lists the ways of one. A refusal says why and what would work.
