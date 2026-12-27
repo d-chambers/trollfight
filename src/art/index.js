@@ -4,11 +4,13 @@ import { Bitmap } from './raster.js';
 import { pack } from './palette.js';
 import { FONTS, lineWidth, wrap, renderLine } from './font.js';
 import * as lib from './library.js';
+import { bandsOf } from './land.js';
 import { warnOnce } from './warn.js';
 import { blit } from '../core/draw.js';
 
 export { TILE, makeCamera, project, unproject, clampCamera } from './land.js';
 export { CHART_SPOTS, chartPlace, fieldSpot, isLarge, lightAt } from './library.js';
+export { townOf } from './standing.js';
 
 const cache = new Map();
 const newCanvas = (w, h) => { if (typeof document === 'undefined') return new OffscreenCanvas(w, h); const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -38,18 +40,40 @@ function fetch(kind, id, key, make, size) {
 
 // Large pictures: the ground of a map, battle grounds and the title. They take megabytes, so only the latest are kept.
 const KEEP = 12, pictures = new Map(), asked = new Map();
-let ready = null, painter = null;
+/** A map is shared out among the painters in bands; more of them would mostly paint each other's margins. */
+const PAINTERS = Math.min(4, Math.max(1, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
+let ready = null, painters = [];
 function keep(key, frame) { pictures.delete(key); pictures.set(key, frame); if (pictures.size > KEEP) pictures.delete(pictures.keys().next().value); return frame; }
-function startPainter() {
-  if (typeof Worker === 'undefined') return;
-  painter = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-  painter.addEventListener('message', ({ data: { key, made } }) => { const done = asked.get(key); asked.delete(key); if (made && !pictures.has(key)) keep(key, toFrame(made)); done?.resolve(); });
-  // Without it, pictures are drawn when they are wanted.
-  painter.addEventListener('error', () => { painter = null; for (const { resolve } of asked.values()) resolve(); asked.clear(); });
+/** One frame of the bands of a picture, from the top. */
+function joined(parts) {
+  if (parts.length === 1) return toFrame(parts[0]);
+  const { w, density } = parts[0].bmp, h = parts.reduce((sum, { bmp }) => sum + bmp.h, 0), image = newCanvas(w, h), g = image.getContext('2d');
+  let y = 0;
+  for (const { bmp } of parts) { g.putImageData(new ImageData(new Uint8ClampedArray(bmp.px.buffer), w, bmp.h), 0, y); y += bmp.h; }
+  return { ...parts[0], bmp: undefined, glows: parts.flatMap(({ glows = [] }) => glows), image, sx: 0, sy: 0, sw: w, sh: h, w: w / density, h: h / density };
 }
-/** Starts the painter and draws the first letters. */
+function startPainters() {
+  if (typeof Worker === 'undefined') return;
+  painters = Array.from({ length: PAINTERS }, () => {
+    const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }), painter = { worker, jobs: 0 };
+    worker.addEventListener('message', ({ data: { key, part, made } }) => {
+      painter.jobs--;
+      const task = asked.get(key);
+      if (!task) return;
+      task.parts[part] = made;
+      if (--task.left) return;
+      asked.delete(key);
+      if (!pictures.has(key)) keep(key, joined(task.parts));
+      task.resolve();
+    });
+    // Without them, pictures are drawn when they are wanted.
+    worker.addEventListener('error', () => { painters.forEach((p) => p.worker.terminate()); painters = []; for (const { resolve } of asked.values()) resolve(); asked.clear(); });
+    return painter;
+  });
+}
+/** Starts the painters and draws the first letters. */
 export function initArt() {
-  ready ||= new Promise((resolve) => { setTimeout(resolve, 0); }).then(() => { measureText('ready'); startPainter(); });
+  ready ||= new Promise((resolve) => { setTimeout(resolve, 0); }).then(() => { measureText('ready'); startPainters(); setTimeout(() => { for (const { worker } of painters) worker.postMessage({}); }, 1500); });
   return ready;
 }
 const landKey = (map) => `land:${map.id}`;
@@ -58,15 +82,19 @@ const landJob = ({ width, height, idAt, road = () => false, busy = road, seed = 
   const ids = [], roads = [], taken = []; for (let y = -2; y < height + 2; y++) for (let x = -2; x < width + 2; x++) { ids.push(idAt(x, y) ?? null); roads.push(!!road(x, y)); taken.push(!!busy(x, y)); }
   return { width, height, seed, ids, roads, busy: taken };
 };
-function ask(key, job) {
-  if (pictures.has(key)) return Promise.resolve(); const old = asked.get(key); if (old) return old.promise;
-  if (!painter) return Promise.resolve();
-  let resolve; const promise = new Promise((r) => { resolve = r; }); asked.set(key, { promise, resolve }); painter.postMessage({ key, job: job() }); return promise;
+/** Gives the jobs that make one picture to whoever has least to do. */
+function ask(key, jobs) {
+  if (pictures.has(key) || !painters.length) return Promise.resolve(); const old = asked.get(key); if (old) return old.promise;
+  const list = jobs(); let resolve; const promise = new Promise((r) => { resolve = r; });
+  asked.set(key, { promise, resolve, left: list.length, parts: [] });
+  list.forEach((job, part) => { const painter = painters.reduce((a, b) => (b.jobs < a.jobs ? b : a)); painter.jobs++; painter.worker.postMessage({ key, part, job }); });
+  return promise;
 }
+const landJobs = (map) => { const land = landJob(map); return bandsOf(map.height, painters.length).map((rows) => ({ land, rows })); };
 /** Has large pictures painted in the background: `fields` [[terrain, time]], `maps` [map], `backgrounds` [id]. Resolves when they are there. */
 export function prepare({ fields = [], maps = [], backgrounds = [] } = {}) {
   backgrounds.forEach(checkBackground);
-  return Promise.all([...fields.map(([id, time = 'day']) => ask(`field:${id}:${time}`, () => ({ field: [id, time] }))), ...maps.map((map) => ask(landKey(map), () => ({ land: landJob(map) }))), ...backgrounds.map((id) => ask(`picture:${id}`, () => ({ background: id })))]).then(() => undefined);
+  return Promise.all([...fields.map(([id, time = 'day']) => ask(`field:${id}:${time}`, () => [{ field: [id, time] }])), ...maps.map((map) => ask(landKey(map), () => landJobs(map))), ...backgrounds.map((id) => ask(`picture:${id}`, () => [{ background: id }]))]).then(() => undefined);
 }
 const picture = (key, make) => (pictures.has(key) ? keep(key, pictures.get(key)) : keep(key, toFrame(make())));
 

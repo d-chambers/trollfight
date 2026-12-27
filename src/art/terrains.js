@@ -26,7 +26,6 @@ import { RAMPS, pack } from './palette.js';
 import { hash2 } from './raster.js';
 import { warnOnce } from './warn.js';
 
-
 const step = (t, low = 0, high = 7) => { const v = Math.round(t); return v < low ? low : v > high ? high : v; };
 /** Faces the fighters from the far edge; without a turn, things face down the field from behind the enemy. */
 const IN = { turn: -Math.PI / 2 };

@@ -158,11 +158,15 @@ function survey({ width, height, idAt, road, busy, seed }) {
  * Paints the land of a whole map. `idAt(x, y)` is a tile's terrain id, or undefined outside; `road(x, y)` is true on a road,
  * for maps that keep roads apart from the ground; `busy(x, y)` where a place or a road needs level, open ground. The borders
  * wander, so that no square shows. `glows` are the fires that are seen at night, [x, y, radius] in map pixels.
+ * `rows`, [from, to] in tiles, paints that band only, the same to the pixel, so that several workers can share a map.
  */
-export function renderLand({ width, height, idAt, road = () => false, busy = road, seed = 1 }) {
+export function renderLand({ width, height, idAt, road = () => false, busy = road, seed = 1 }, [from, to] = [0, height]) {
   const W = width * TILE * FINE, H = height * TILE * FINE, bmp = new Bitmap(W, H, FINE), { px } = bmp, tiles = survey({ width, height, idAt, road, busy, seed }), { kinds, kind, same, open, clear, far, peaks, look } = tiles;
   const broad = block(64, seed + 1), wander = block(64, seed + 21), grain = block(16, seed + 41), speck = block(4, seed + 61, 3);
   const gw = width * TILE + 2, gh = height * TILE + 52, cells = gw * gh; // some rows below the edge, for heights that reach up into the picture
+  // A band needs more than itself: the rock that hangs over the sky above it, trees that reach up from below it, the shadows
+  // of heights above and the heights below that hide its ground. T0 to T1 is what is painted, y0 to y1 the ground for it.
+  const top0 = from * TILE * FINE, end = to * TILE * FINE, T0 = Math.max(0, top0 - (kinds.some((d, k) => d.sky && kind.includes(k)) ? 96 : 24)), T1 = Math.min(H, end + 84), y0 = Math.max(0, Math.floor(T0 / FINE) - 72), y1 = Math.min(gh, Math.ceil(T1 / FINE) + 64);
   const cover = new Uint8Array(cells), ramp = new Uint8Array(cells), high = new Float32Array(cells), tone = new Float32Array(cells), wet = new Float32Array(cells), deep = new Float32Array(cells), wood = new Float32Array(cells);
   const isRoad = (x, y) => { const id = idAt(x, y); return road(x, y) || !!(id && TERRAINS[terrainId(id)].road); }, way = roads({ width, height, isRoad, gw, gh, wander });
   const weights = new Float32Array(kinds.length), used = new Uint8Array(9), glows = [], broad2 = slow(broad), wander2 = slow(wander), wx = new Float32Array(3), wy = new Float32Array(3);
@@ -172,7 +176,7 @@ export function renderLand({ width, height, idAt, road = () => false, busy = roa
   const bareAt = (x, y) => { const X = (x / TILE) | 0, Y = (y / TILE) | 0; let c = 0; thirds(wx, x / TILE - X); thirds(wy, y / TILE - Y); for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) c += look(clear, X + i - 1, Y + j - 1) * wx[i] * wy[j]; return c; };
 
   // 1. Ground and height.
-  for (let y = 0, i = 0; y < gh; y++) for (let x = 0; x < gw; x++, i++) {
+  for (let y = y0, i = y0 * gw; y < y1; y++) for (let x = 0; x < gw; x++, i++) {
     const n = ((y & 511) << 9) | (x & 511), a = broad2[n], b = wander2[n], g = at(grain, x, y), g2 = at(grain, x + 91, y + 37);
     const tx = (x + (a - 0.5) * 21 + (g - 0.5) * 11) / TILE, ty = (y + (b - 0.5) * 21 + (g2 - 0.5) * 11) / TILE, ix = clamp(Math.floor(tx), 0, width - 1), iy = clamp(Math.floor(ty), 0, height - 1), t = iy * width + ix;
     let k = kind[t], share = 1, water = 0, shoal = 0, rise = 0, grove = 0, off = 0;
@@ -182,7 +186,7 @@ export function renderLand({ width, height, idAt, road = () => false, busy = roa
       for (let q = 0; q < 3; q++) for (let p = 0; p < 3; p++) {
         const e = clamp(iy + q - 1, 0, height - 1) * width + clamp(ix + p - 1, 0, width - 1), w = wx[p] * wy[q], c = kind[e], l = looks[c];
         if (!weights[c]) used[n++] = c;
-        weights[c] += w * (0.12 + at(grain, (x >> 1) + c * 37, (y >> 1) + c * 91) * 0.9 + broad2[(((y * 3 + c * 53) & 511) << 9) | ((x * 3 + c * 97) & 511)] * 1.1);
+        weights[c] += w * (0.05 + at(grain, (x >> 1) + c * 37, (y >> 1) + c * 91) * 0.5 + broad2[(((y * 3 + c * 53) & 511) << 9) | ((x * 3 + c * 97) & 511)] ** 3 * 5);
         if (l.wet) { water += w; off += far[e] * w; if (l.wet === 1) shoal += w; }
         rise += l.relief * w; grove += l.grove * w;
       }
@@ -230,11 +234,11 @@ export function renderLand({ width, height, idAt, road = () => false, busy = roa
         }
         const sharp = Math.abs(g - 0.5) * 2, cut = Math.abs(a - 0.5) * 2;
         h += (top + (top > 1 ? ((0.32 - sharp) * 4.4 + (0.3 - cut) * 3) * Math.min(1, top / 13) : 0)) * up;
-        if (hole && up > 0.6) { r = LAVA; level = 5.4 + (g - 0.5) * 4; if (!(x & 7) && !(y & 7)) glows.push([x, y - h, 16]); }
+        if (hole && up > 0.6) { r = LAVA; level = 5.4 + (g - 0.5) * 4; if (!(x & 7) && !(y & 7)) glows.push([x, y - h, 16, y]); }
       }
       if (m.relief === 'dunes') { const p = (x * 0.55 + y + (a - 0.5) * 90 + (b - 0.5) * 34) / 19, q = p - Math.floor(p); h += (q < 0.74 ? q / 0.74 : (1 - q) / 0.26) * 4.6 * up; }
       if (m.pools && flow(wander, x * 1.7, y * 2.3) * 0.7 + g * 0.3 > 0.52 + (1 - share) * 0.16 + Math.max(0, water - 0.1) * 0.5 && bare < 0.4) { r = MURK; h = -1.4; level = 2.6 + (at(grain, x >> 2, y * 2) - 0.5) * 3; }
-      if (m.cracks && r !== LAVA) { const c = Math.abs(flow(wander, x * 1.7 + (g - 0.5) * 9, y * 0.55) - 0.5); if (c < 0.011 && h > 7 && at(broad, x * 2, y * 2) > 0.42) { r = LAVA; level = 4.6 - c * 120 + (g - 0.5); if (!(x & 7) && !(y & 7)) glows.push([x, y - h, 9]); } }
+      if (m.cracks && r !== LAVA) { const c = Math.abs(flow(wander, x * 1.7 + (g - 0.5) * 9, y * 0.55) - 0.5); if (c < 0.011 && h > 7 && at(broad, x * 2, y * 2) > 0.42) { r = LAVA; level = 4.6 - c * 120 + (g - 0.5); if (!(x & 7) && !(y & 7)) glows.push([x, y - h, 9, y]); } }
       if (m.grove) { if (free < 0.5 || grove < 0.4) { r = R[d.snowy ? 'drift' : 'turf']; level = d.snowy ? 5 : 3.6; } else level -= Math.min(1, grove) * 1.2; } // a clearing
       if (water > 0.3 && !m.noBeach && !d.snowy) { const s = a * 0.7 + b * 0.3; if (s > 0.5 && water > 0.52 - (s - 0.5) * 2.2) { r = DUNE; level = 3.9 + (g - 0.5) * 1.6 - (water > 0.45 ? 1 : 0); } }
       if (way[i] < 6 && r !== LAVA) h *= 0.55;
@@ -246,17 +250,17 @@ export function renderLand({ width, height, idAt, road = () => false, busy = roa
 
   // 2. Light. `dark` remembers how high the shadow of what stands to the upper left still reaches.
   const lit = new Float32Array(cells), dark = new Float32Array(cells);
-  for (let y = 0, i = 0; y < gh; y++) for (let x = 0; x < gw; x++, i++) {
-    const h = high[i], l = x ? high[i - 1] : h, r = x < gw - 1 ? high[i + 1] : h, u = y ? high[i - gw] : h, d = y < gh - 1 ? high[i + gw] : h, look2 = looks[cover[i]], m = look2.map, sea = look2.wet && h < 0;
-    const from = x && y ? Math.max(dark[i - gw - 1], dark[i - 1] * 0.5 + dark[i - gw - 1] * 0.5) - 0.62 : -9;
-    dark[i] = Math.max(h, from);
+  for (let y = y0, i = y0 * gw; y < y1; y++) for (let x = 0; x < gw; x++, i++) {
+    const h = high[i], l = x ? high[i - 1] : h, r = x < gw - 1 ? high[i + 1] : h, u = y > y0 ? high[i - gw] : h, d = y < y1 - 1 ? high[i + gw] : h, look2 = looks[cover[i]], m = look2.map, sea = look2.wet && h < 0;
+    const cast = x && y > y0 ? Math.max(dark[i - gw - 1], dark[i - 1] * 0.5 + dark[i - gw - 1] * 0.5) - 0.62 : -9;
+    dark[i] = Math.max(h, cast);
     let t = tone[i], fall = (r - l) * 0.62 + (d - u) * 0.3;
     if (!sea) {
       t += clamp(fall, -2.1, 1.9) * (m.shine ?? 1.15);
       if (h > 9) t += Math.min(1.1, (h - 9) * 0.045);
       if (m.relief === 'peaks' && fall < -0.25 && ramp[i] !== LAVA) { if (ramp[i] === CRAG) ramp[i] = SCREE; else if (d.snowy || ramp[i] === R.drift) { if (fall < -0.75 - (at(grain, x, y) - 0.5) * 2) { ramp[i] = SCREE; t = 3 + fall * 0.6; } } }
     }
-    const under = from - h;
+    const under = cast - h;
     if (under > 0.4 && ramp[i] !== LAVA) t -= Math.min(1.5, 0.5 + under * 0.2);
     lit[i] = t;
   }
@@ -265,14 +269,14 @@ export function renderLand({ width, height, idAt, road = () => false, busy = roa
   const seen = new Uint16Array(W * H);
   for (let X = 0; X < W; X++) {
     const gx = X / FINE, x = gx | 0, f = gx - x;
-    let low = H, from = gh - 1;
-    for (let y = gh - 1; y >= 0; y--) {
+    let low = H, last = y1 - 1;
+    for (let y = y1 - 1; y >= y0; y--) {
       const i = y * gw + x, top = (y - (high[i] + (high[i + 1] - high[i]) * f)) * FINE;
       if (top >= low) continue;
-      const to = Math.max(0, Math.ceil(top)), span = low - top;
-      for (let Y = Math.min(H, Math.ceil(low)) - 1; Y >= to; Y--) seen[Y * W + X] = clamp((y + ((Y - top) / span) * (from - y)) * 16, 0, 65535);
-      low = top; from = y;
-      if (low <= 0) break;
+      const stop = Math.max(T0, Math.ceil(top)), span = low - top;
+      for (let Y = Math.min(T1, Math.ceil(low)) - 1; Y >= stop; Y--) seen[Y * W + X] = clamp((y + ((Y - top) / span) * (last - y)) * 16, 0, 65535);
+      low = top; last = y;
+      if (low <= T0) break;
     }
   }
 
@@ -280,9 +284,9 @@ export function renderLand({ width, height, idAt, road = () => false, busy = roa
   // Per map pixel: 1 water, 2 ground of a water kind, 4 sky, 8 reef; and all ramps in one row.
   const flags = new Uint8Array(cells), paint = new Uint32Array(LAND.length * 8);
   LAND.forEach((steps, k) => paint.set(steps, k * 8));
-  for (let i = 0; i < cells; i++) { const d = looks[cover[i]]; flags[i] = d.wet ? (d.sky ? 6 : high[i] < 0 ? 3 : 2) | (d.map.reef ? 8 : 0) : 0; }
+  for (let i = y0 * gw; i < y1 * gw; i++) { const d = looks[cover[i]]; flags[i] = d.wet ? (d.sky ? 6 : high[i] < 0 ? 3 : 2) | (d.map.reef ? 8 : 0) : 0; }
   const rock = LAND[CRAG], foam = LAND[LAGOON], dust = LAND[R.dust], planks = LAND[R.planks], skyEdge = new Int32Array(W).fill(-999);
-  for (let Y = 0, o = 0; Y < H; Y++) for (let X = 0; X < W; X++, o++) {
+  for (let Y = T0, o = T0 * W; Y < T1; Y++) for (let X = 0; X < W; X++, o++) {
     const gy = seen[o] / 16, gx = X / FINE, y = gy | 0, x = gx | 0, u = gx - x, v = gy - y, i = y * gw + x, sp = at(speck, X, Y), gr = at(grain, X, Y);
     // The border between two grounds is ragged.
     const f = flags[i], near = flags[i + 1] | flags[i + gw] | f, j = i + (sp > 0.6 && x < gw - 1 ? 1 : 0) + (gr > 0.56 && y < gh - 1 ? gw : 0);
@@ -319,11 +323,11 @@ export function renderLand({ width, height, idAt, road = () => false, busy = roa
 
   // 5. What grows and lies on it.
   const kit = stamps(), step = 5.4, picture = { w: W, h: H, px }, rnd = (a, b, k) => hash2(a, b, seed * 31 + k);
-  for (let q = 0; q * step < gh; q++) for (let p = 0; p * step < gw - 2; p++) {
+  for (let q = Math.floor(T0 / FINE / step); q * step < y1; q++) for (let p = 0; p * step < gw - 2; p++) {
     const x = (p + 0.5 + (rnd(p, q, 1) - 0.5) * 0.9 + (q & 1) * 0.5) * step, y = (q + 0.5 + (rnd(p, q, 2) - 0.5) * 0.8) * step, i = (y | 0) * gw + (x | 0);
-    if (x >= gw - 2 || y >= gh - 1 || (kinds[cover[i]].wet && !kinds[cover[i]].map.reef) || way[i] < 4.6 || ramp[i] === LAVA || ramp[i] === MURK) continue;
+    if (x >= gw - 2 || y >= y1 - 1 || (kinds[cover[i]].wet && !kinds[cover[i]].map.reef) || way[i] < 4.6 || ramp[i] === LAVA || ramp[i] === MURK) continue;
     const tx = (x / TILE) | 0, ty = Math.min(height - 1, (y / TILE) | 0), m = kinds[cover[i]].map, X = Math.round(x * FINE), Y = Math.round((y - high[i]) * FINE);
-    if (Y < 0 || Y > H + 30 || (Y < H && Math.abs(seen[Y * W + Math.min(W - 1, X)] / 16 - y) > 3)) continue; // hidden behind a height
+    if (Y < T0 || Y > (T1 < H ? T1 - 1 : H + 30) || (Y < H && Math.abs(seen[Y * W + Math.min(W - 1, X)] / 16 - y) > 3)) continue; // hidden behind a height
     const taken = look(clear, tx, ty), near = flow(broad, x * 0.9 + 40, y * 0.9), chance = rnd(p, q, 3), which = rnd(p, q, 4), hue = Math.round((flow(wander, x * 0.8, y * 0.8) - 0.5) * 5 + (rnd(p, q, 6) - 0.5) * 1.3 - (dark[i] - high[i] > 0.5 ? 1 : 0));
     const put = (name, ramp1, lift, ramp2) => { const list = kit[name]; press(picture, list[(rnd(p, q, 5) * list.length) | 0], X, Y, LAND[R[ramp1]], lift, ramp2 && LAND[R[ramp2]]); };
     if (!taken && wood[i] > 0.42 + (chance - 0.5) * 0.3 || (!taken && wood[i] > 0.02 && chance < 0.13)) {
@@ -343,14 +347,20 @@ export function renderLand({ width, height, idAt, road = () => false, busy = roa
   }
   // 6. The known world ends in mist: the picture frays and thins out towards its edge, and `paintLand` shows the mist behind.
   const fray = 26 * FINE;
-  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+  for (let Y = top0; Y < end; Y++) for (let X = 0; X < W; X++) {
     const edge = Math.min(X, Y, W - 1 - X, H - 1 - Y);
     if (edge >= fray) { if (Y >= fray && Y < H - fray) X = W - 1 - fray; continue; }
     const t = soft(0.05, 0.95, edge / fray * 1.25 - 0.25 + (flow(broad, X * 0.35, Y * 0.35) - 0.5) * 0.9 * (1 - edge / fray) + BAYER[(Y & 3) * 4 + (X & 3)] * 0.06), o = Y * W + X;
     px[o] = ((Math.round((edge ? t : 0) * 255) << 24) | (px[o] & 0xffffff)) >>> 0;
   }
-  return { bmp, ax: 0, ay: 0, glows };
+  const mine = glows.filter(([, , , y]) => y >= from * TILE && y < to * TILE || (y >= height * TILE && to === height)).map(([x, y, reach]) => [x, y, reach]);
+  if (from === 0 && to === height) return { bmp, ax: 0, ay: 0, glows: mine };
+  const band = new Bitmap(W, end - top0, FINE);
+  band.px.set(px.subarray(top0 * W, end * W));
+  return { bmp: band, ax: 0, ay: 0, glows: mine };
 }
+/** Cuts `height` rows of tiles into `n` bands for `renderLand`. */
+export const bandsOf = (height, n) => Array.from({ length: n }, (_, i) => [Math.round((i * height) / n), Math.round(((i + 1) * height) / n)]);
 /** Clouds, and through the gaps the plain far below. */
 function heavens(X, Y, sp, broad, wander, grain) {
   const a = flow(broad, X * 0.22, Y * 0.36), b = flow(wander, X * 0.5 + 60, Y * 0.85), c = a * 0.6 + b * 0.4 + (at(grain, X >> 1, Y >> 1) - 0.5) * 0.1, up = flow(broad, X * 0.22 - 3, Y * 0.36 - 5) * 0.6 + flow(wander, X * 0.5 + 56, Y * 0.85 - 7) * 0.4;

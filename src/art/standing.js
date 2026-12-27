@@ -91,7 +91,7 @@ const PICTURES = {
     shadow: PLACE,
     draw(s) {
       for (const [x, z, w, i] of [[-17, -6, 9, 21], [-5, -11, 9, 22], [9, -10, 8, 23], [18, -2, 9, 24], [-16, 6, 9, 26], [13, 9, 9, 28]]) house(s, x, z, [w, 4.6, w * 0.8], 'daub', i === 23 ? 'shingle' : 'thatch', i);
-      leafy(s, 'leaf', 1, 0, 4.6, 8, 4, -0.16);
+      leafy(s, 'forest', 1, 0, 4.2, 7, 4, 0);
       for (let i = 0; i < 6; i++) s.part('umber').limb([-6 + i * 2.6, 0, 12], 0.4, [-6 + i * 2.6, 2.6, 12], 0.4);
       banner(s, 6, 0, 2, 13, 1.1);
     },
@@ -162,13 +162,13 @@ const PICTURES = {
     foot: 14,
     shadow: PLACE,
     draw(s) {
-      pine(s, 'forest', -22, -7, 5.4, 20, 4);
-      pine(s, 'leaf', 20, -9, 5.8, 23, 6);
+      pine(s, 'forest', -22, -7, 4, 14, 4);
+      pine(s, 'forest', 20, -9, 4.2, 15, 6);
       house(s, -10, -6, [9, 4.6, 7], 'umber', 'thatch', 1);
       house(s, 4, -8, [8, 4.4, 7], 'umber', 'thatch', 3);
       house(s, 12, 2, [10, 4.8, 8], 'umber', 'thatch', 2);
       house(s, -5, 6, [9, 4.6, 7], 'umber', 'moor', 4);
-      leafy(s, 'leaf', 23, 5, 5, 7.6, 4, -0.1);
+      leafy(s, 'forest', 23, 5, 4.4, 6.4, 4, 0);
       leafy(s, 'forest', -20, 6, 5.4, 7.4, 6, -0.1);
       banner(s, 3, 0, 4, 12, 0.8);
     },
@@ -294,7 +294,8 @@ const PICTURES = {
       for (const [x, z, i] of [[-20, -8, 1], [-9, -10, 2], [3, -9, 3], [15, -8, 4], [-14, 0, 5]]) house(s, x, z, [9, 5.6, 7], 'daub', i % 2 ? 'tile' : 'shingle', i);
       tower(s, 'hewn', [25, 0, -3], 3.4, 22, { cap: 'tile', high: 7 });
       pane(s, [25, 20, 0.6], 2);
-      for (const x of [-6, 9]) { box(s, 'umber', [x, 0, 9], [4, 1.6, 20], { bias: 0.1 }); for (const z of [2, 9, 17]) s.part('umber').limb([x - 2, -1, z], 0.7, [x - 2, 3.4, z], 0.7); }
+      for (const [x, z, w, d] of [[-7, 10, 2.6, 13], [-7, 16, 13, 2.6]]) box(s, 'umber', [x, 0, z], [w, 1.4, d], { bias: -0.3 });
+      for (const [x, z] of [[-13, 17], [-7, 17], [-1, 17], [-8, 8]]) s.part('umber', { bias: -0.1 }).limb([x, -1.4, z], 0.7, [x, 3, z], 0.7);
       s.part('wood').loft([{ y: 3.6, x: 18, z: 12, rx: 7.4, rz: 2.8 }, { y: 0, x: 18, z: 12, rx: 5.4, rz: 1.7 }], { seg: 12 });
       s.part('umber').limb([18, 3, 12], 0.6, [18, 19, 12], 0.4);
       s.part('daub', { bias: 0.1 }).fan([[13, 16, 12.4], [23, 16, 12.4], [24, 7, 12.8], [12, 7, 12.8]]);
@@ -343,7 +344,7 @@ const PICTURES = {
   },
 };
 export const STANDING_IDS = Object.keys(PICTURES);
-const TOWNS = ['town', 'village', 'borough', 'hilltown'], WATER = new Set(['shallows', 'deep']), HEIGHTS = new Set(['hill', 'cliff', 'snow_hill', 'snow_peak', 'volcano']);
+const TOWNS = ['town', 'borough', 'village'], WATER = new Set(['shallows', 'deep']), HEIGHTS = new Set(['hill', 'cliff', 'snow_hill', 'snow_peak', 'volcano']);
 /** The picture of an open town, always the same for one place: by the sea a harbour, in the hills a hill town, else by its id. */
 export function townOf({ id, x, y, population = 9999 }, idAt) {
   let wet = 0, steep = 0;
@@ -420,7 +421,9 @@ export function planStanding({ width, height, idAt }) {
     const ground = at(x, y), wall = TERRAINS[ground]?.plants?.wall;
     if (!wall) continue;
     const across = at(x - 1, y) === ground || at(x + 1, y) === ground, along = at(x, y - 1) === ground || at(x, y + 1) === ground;
-    out.push({ id: across && along ? wall.corner : along ? wall.along : wall.across, x: x * 16 + 8, y: y * 16 + 9 });
+    const ends = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => at(x + i, y + j) === ground).length < 2;
+    // A wall that just stops gets a tower, as a corner does.
+    out.push({ id: ends || (across && along) ? wall.corner : along ? wall.along : wall.across, x: x * 16 + 8, y: y * 16 + 9 });
   }
   return out;
 }

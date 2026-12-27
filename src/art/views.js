@@ -11,7 +11,8 @@ import { box, pane } from './builds.js';
 const { abs, floor, hypot, max, min, round, sin, sqrt } = Math, W = 640, H = 360;
 const G = Object.fromEntries(LAND_NAMES.map((name, i) => [name, LAND[i]])), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const noise = (x, y, s) => { const i = floor(x), j = floor(y), u = x - i, v = y - j, e = u * u * (3 - 2 * u), f = v * v * (3 - 2 * v); return (hash2(i, j, s) * (1 - e) + hash2(i + 1, j, s) * e) * (1 - f) + (hash2(i, j + 1, s) * (1 - e) + hash2(i + 1, j + 1, s) * e) * f; };
-const rough = (x, y, s) => noise(x, y, s) * 0.52 + noise(x * 2.1, y * 2.1, s + 1) * 0.27 + noise(x * 4.3, y * 4.3, s + 2) * 0.14 + noise(x * 9, y * 9, s + 3) * 0.07;
+/** Each finer layer is turned a little, so that the grid behind the noise never shows. */
+const rough = (x, y, s) => { let sum = 0; for (let k = 0, w = 0.52; k < 4; k++, w *= 0.52) { sum += noise(x, y, s + k) * w; [x, y] = [x * 1.7 - y * 1.2 + 5.3, x * 1.2 + y * 1.7 + 9.1]; } return sum; };
 const rgb = (h) => [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16)), clip = (v, a, b) => (v < a ? a : v > b ? b : v);
 /** A colour between those of a list, in dithered steps so that it looks painted. */
 function tint(list, t, X, Y, steps = 5) {
@@ -56,7 +57,7 @@ function heaven(kind, low) {
   return (x, y, X, Y) => {
     for (let k = 2; k >= 0; k--) if (y > lines[k][X]) { const down = y - lines[k][X], lean = lines[k][min(W * D - 1, X + 4)] - lines[k][max(0, X - 4)]; return tint([range[k].map((c) => c * 0.72), range[k], range[k].map((c, i) => c * 0.6 + sky[3][i] * 0.4)], clip(0.45 - lean * 0.09 * max(0, 1 - down / 26) + (rough(x / 9, y / 5, 66 + k) - 0.5) * 1 + (down < 1 ? 0.3 : 0), 0, 1), X, Y, 3); }
     // Clouds are flatter and closer together towards the horizon.
-    const t = clip(y / low, 0, 1), near = 1.25 - t * 0.85, u = (x - 320) / (105 * near) + 40, v = y / (46 * near) + t * 2, c = rough(u, v, 21), lit = rough(u + clip((sx - x) / 160, -1, 1) * 0.16, v + clip((sy - y) / 90, -1, 1) * 0.2, 21), glow = max(0, 1 - hypot(x - sx, (y - sy) * 1.3) / 230);
+    const t = clip(y / low, 0, 1), near = 1.25 - t * 0.85, u = (x - 320) / (105 * near) + y / 190 + 40, v = y / (46 * near) + t * 2 + x / 260, c = rough(u, v, 21), lit = rough(u + clip((sx - x) / 160, -1, 1) * 0.16, v + clip((sy - y) / 90, -1, 1) * 0.2, 21), glow = max(0, 1 - hypot(x - sx, (y - sy) * 1.3) / 230);
     if (c > much) return tint(white, clip(0.34 + (c - lit) * 5 + glow * 0.42 + (c - much) * -0.9 + t * 0.16, 0, 1), X, Y, 4);
     return tint(sky, clip(t ** 1.25 + glow * 0.3, 0, 1), X, Y, 6);
   };
@@ -93,7 +94,8 @@ function harbour() {
   });
   const glow = [0.98, 0.74, 0.64];
   lay(b, renderStanding('hilltown', { scale: 3 }), 106, 218, glow);
-  lay(b, renderStanding('harbour', { scale: 3.25 }), 232, 246, glow);
+  lay(b, renderStanding('borough', { scale: 2.6 }), 204, 226, glow);
+  lay(b, renderStanding('tower', { scale: 2.4 }), 282, 232, glow);
   const ship = (x, y, k) => model(b, x, y, (s) => {
     s.part('umber', { bias: -0.1 }).plate([[-50, 14], [-34, 9], [30, 9], [50, 20], [40, -6], [-34, -6]], { thick: 9 });
     for (const [m, h] of [[-20, 82], [14, 98]]) { s.part('umber').limb([m, 0, 0], 1.6, [m, h, 0], 1); for (const [y0, wide, tall] of [[h * 0.3, 27, 26], [h * 0.64, 20, 20]]) { s.part('daub', { bias: -0.06 }).mesh([0, 1, 2, 3].map((r) => Array.from({ length: 7 }, (_, i) => [m - wide / 2 + (i / 6) * wide, y0 + tall - (r / 3) * tall, 5 + sin((r / 3) * 3.1) * 5])), { open: true }); s.part('umber').limb([m - wide * 0.56, y0 + tall, 4], 0.8, [m + wide * 0.56, y0 + tall, 4], 0.8); } }

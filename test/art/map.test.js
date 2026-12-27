@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import * as lib from '../../src/art/library.js';
 import { makeCamera, clampCamera, project, unproject } from '../../src/art/land.js';
 import { content } from '../../src/data/index.js';
+import { bandsOf } from '../../src/art/land.js';
 import { townOf } from '../../src/art/standing.js';
 import { GROUNDS } from '../../tools/art/samplemap.js';
 
@@ -21,6 +22,8 @@ test('every standing picture for every side, and the names stages use', () => {
   for (const id of [...lib.catalogue().standing, 'base', 'castle', 'town', 'village', 'temple', 'treasure']) for (const side of ['player', 'enemy', 'neutral']) { const p = lib.renderStanding(id, { side }); assert.ok(p?.bmp.px.some(Boolean), `${id} ${side}`); }
   assert.equal(lib.renderStanding('nothing'), null);
 });
+/** Isles in the sky, for what hangs below them. */
+const SKY = { width: 30, height: 32, seed: 5, idAt: (x, y) => (x < 0 || y < 0 || x > 29 || y > 31 ? undefined : (x * 7 + (y >> 2) * 5) % 23 < 9 ? ['plain', 'cliff', 'forest', 'volcano'][(y >> 3) % 4] : 'sky') };
 test('walls stand where the map has them, and nothing else is put in the way', () => {
   const plan = lib.planStanding(GROUNDS); assert.ok(plan.length > 10); assert.deepEqual(plan, lib.planStanding(GROUNDS)); for (const { id, x, y } of plan) assert.equal(GROUNDS.idAt(Math.floor(x / 16), Math.floor(y / 16)), 'wall', `${id} at ${x},${y}`);
 });
@@ -38,3 +41,10 @@ test('ten places to stand, apart from each other and on the screen', () => {
   for (const a of all) { assert.ok(a.x > 30 && a.x < 610 && a.y > 50 && a.y < 345); for (const b of all) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 24); }
 });
 test('daylight is white at noon and dim blue at midnight', () => { assert.equal(lib.lightAt(12), 'rgb(255,255,255)'); const [r, , b] = lib.lightAt(0).match(/\d+/g).map(Number); assert.ok(b > r); assert.equal(lib.lightAt(24), lib.lightAt(0)); });
+test('a land painted in bands is the same land', () => {
+  for (const map of [GROUNDS, SKY]) {
+    const whole = lib.renderLand(map), parts = bandsOf(map.height, 4).map((rows) => lib.renderLand(map, rows)); let at = 0, off = 0;
+    for (const { bmp } of parts) for (const c of bmp.px) if (whole.bmp.px[at++] !== c) off++;
+    assert.equal(at, whole.bmp.px.length); assert.equal(off, 0, `${off} of ${at} differ`); assert.deepEqual(parts.flatMap(({ glows }) => glows), whole.glows);
+  }
+});

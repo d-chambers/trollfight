@@ -1,6 +1,5 @@
 // The tilted land: camera, painted ground, what stands on it, light, and the small overview. Knows places only by what it is given.
-import { clampCamera, drawLand, getLand, getMarker, getStanding, getStandingPlan, lightAt, makeCamera, prepare, project, TILE, unproject } from '../art/index.js';
-import { townOf } from '../art/standing.js';
+import { clampCamera, drawLand, getLand, getMarker, getStanding, getStandingPlan, lightAt, makeCamera, prepare, project, TILE, unproject, townOf } from '../art/index.js';
 import { DETAIL, drawFrame } from '../core/draw.js';
 import { outline, rect } from '../ui/paint.js';
 import { C } from '../ui/theme.js';

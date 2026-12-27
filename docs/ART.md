@@ -64,6 +64,7 @@ ctx.globalCompositeOperation = 'source-over'; // then, at night, the same sites 
 - `project(cam, mapX, mapY, height = 0)` gives `{ x, y, scale }`; `unproject(cam, screenX, screenY)` gives the map pixel under the mouse. They are exact inverses at height 0.
 - `drawLand` sets its own transform, so wrap it in `save` and `restore`.
 - Site pictures: `town village borough hilltown harbour city temple hidden keep camp stones tower ruin gate chest tent`, `walltower wally wallx`, and the names `base castle treasure`. `townOf(site, idAt)` in `standing.js` picks the picture of an open town: a harbour by the sea, a hill town in the hills, else by its id.
+- `prepare` shares a map out among up to four workers, each painting a band of rows (`renderLand(map, [from, to])`); the bands join to the same picture as one painted whole. The workers practise on a small land while the title is shown, because a browser runs new code slowly at first.
 - The picture of the land thins out into mist at the edge of the map. Its frame has `glows`, `[x, y, radius]` in map pixels: fires to light at night.
 
 ### A battle
