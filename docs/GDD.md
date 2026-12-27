@@ -1,10 +1,10 @@
 # The rules as built
 
-The Raven Empress is an original game in a familiar genre: squads marching in real time, short automatic battles, alignment and reputation. Its name, people, places, story, questions, items, maps, starting squads, class numbers and terrain numbers are its own. General rules and formulas come from `REFERENCE_FORMULAS.md`. Numbers live in `src/data/`; this page explains them. **Chosen** marks a value picked for this game.
+The Raven Empress is an original game in a familiar genre: squads marching in real time, short automatic battles, alignment and reputation. Its name, people, places, story, questions, items, maps, starting squads and terrain numbers are its own. General rules and formulas come from `REFERENCE_FORMULAS.md`. Numbers live in `src/data/`; this page explains them. **Chosen** marks a value picked for this game.
 
 ## 1. Units
 
-Stats: `hp str agi int cha ali luk`; the last three run 0-100. Resistances take a percent off a blow. A level needs 100 experience, what is over is lost, and each of HP, STR, AGI and INT grows by the class's growth plus 0 to 2. Own stats survive a class change; resistances, movement, affinity and cost come with the class. Class numbers follow a role, a rank and a material (**chosen**, all of `classes.js`).
+Stats: `hp str agi int cha ali luk`; the last three run 0-100. Resistances take a percent off a blow. A level needs 100 experience, what is over is lost, and each of HP, STR, AGI and INT grows by the class's growth plus 0 to 2. Own stats survive a class change; resistances, movement, affinity and cost come with the class. Class stats, growth, resistances, costs and promotion needs in `classes.js` were set by the project lead from the reference tables.
 
 Humans may go back to an earlier class at any time, others never. A class with an item in `needs` is reached by using the item. Shape changers use `dayForm` from 6 to 18: weaker, with the same hit points and cost. A fighter who survives a bite turns with a chance of 1 in 8. The undead have 0 hit points, so ask `unit.dead`.
 

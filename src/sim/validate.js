@@ -79,7 +79,7 @@ export function validateContent(content) {
     words(at, def.name, def.text);
     if (!SIZE[def.size]) say(at, `unknown size '${def.size}'`);
     if (!MOVES.includes(def.move)) say(at, `unknown move '${def.move}'`);
-    for (const stat of STATS) number(`${at}.base.${stat}`, def.base[stat], stat === 'hp' && def.undead ? 0 : 1, 200);
+    for (const stat of STATS) number(`${at}.base.${stat}`, def.base[stat], ['cha', 'ali', 'luk'].includes(stat) || (stat === 'hp' && def.undead) ? 0 : 1, 200);
     for (const stat of GROWING) number(`${at}.growth.${stat}`, def.growth[stat], 0, 20);
     for (const element of ELEMENTS) number(`${at}.resist.${element}`, def.resist[element], -100, 200);
     number(`${at}.cost`, def.cost.first, 0);

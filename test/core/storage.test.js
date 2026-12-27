@@ -18,8 +18,8 @@ class FakeStorage {
   }
 }
 
-const MAIN = 'trollfight.save.1';
-const BACKUP = 'trollfight.backup.1';
+const MAIN = 'raven.save.1';
+const BACKUP = 'raven.backup.1';
 const options = { version: 1 };
 let backend;
 let storage;
@@ -248,7 +248,7 @@ test('settings ignore unknown keys, wrong types and damage', () => {
   storage.saveSettings({ music: 'loud', tips: false, junk: 1 });
   assert.deepEqual(storage.loadSettings(defaults), { music: 0.5, tips: false });
   for (const text of ['{', 'null', '3']) {
-    backend.setItem('trollfight.settings', text);
+    backend.setItem('raven.settings', text);
     assert.deepEqual(storage.loadSettings(defaults), defaults);
   }
 });
