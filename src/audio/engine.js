@@ -1,7 +1,7 @@
 // Mixer, music player and effect voices. Works on a live AudioContext or an offline one, so what
 // the checks measure is what the game plays.
 
-import { createChannel, hallImpulse, playNote, prepare } from './instruments.js';
+import { createChannel, hallImpulse, playNote, preparation } from './instruments.js';
 import { flatten } from './theory.js';
 import { TRACKS } from './tracks.js';
 import { SFX, startSfx } from './sfx.js';
@@ -41,23 +41,22 @@ export function createMixer(ctx, { limit = true } = {}) {
     master.connect(clip.input);
     clip.output.connect(ctx.destination);
   } else master.connect(ctx.destination);
-  const impulse = hallImpulse(ctx);
-  const bus = () => {
+  const bus = (seconds) => {
     const out = ctx.createGain();
     out.connect(master);
     const hall = ctx.createConvolver();
     hall.normalize = false;
-    hall.buffer = impulse;
+    hall.buffer = hallImpulse(ctx, seconds);
     hall.connect(out);
     return { out, hall };
   };
-  const music = bus();
-  // The score is mostly soft waveforms; a little air keeps it from sounding like it is next door.
+  const music = bus(2.2);
+  // A little air, as the sections are generated without the top octave.
   const air = ctx.createBiquadFilter();
-  air.type = 'highshelf'; air.frequency.value = 2800; air.gain.value = 4;
+  air.type = 'highshelf'; air.frequency.value = 2800; air.gain.value = 3;
   music.out.disconnect();
   music.out.connect(air).connect(master);
-  return { master, music, sfx: bus() };
+  return { master, music, sfx: bus(1.1) };
 }
 
 export class Player {
@@ -80,7 +79,7 @@ export class Player {
     this.dropped = 0;
     this.done = false;
     this.looped = false;
-    prepare(ctx, this.flat.events);
+    this.jobs = preparation(ctx, this.flat.events);
   }
 
   start(at, { from = 0, fade = 0 } = {}) {
@@ -101,8 +100,15 @@ export class Player {
     }
   }
 
+  /** Build samples a few at a time, well before they are needed, so starting a track does not hitch. */
+  build(ms) {
+    const stop = performance.now() + ms;
+    while (this.jobs.length && performance.now() < stop) this.jobs.shift().run();
+  }
+
   /** Queue every note that starts before `until` (context time). */
   schedule(until) {
+    this.build(4);
     const { events, loop, loopStart, loopEnd } = this.flat;
     const now = this.ctx.currentTime;
     while (!this.done) {
@@ -135,7 +141,7 @@ export class Player {
     }
     const key = `${e.i}|${e.pan ?? ''}`;
     if (!this.channels.has(key)) this.channels.set(key, createChannel(this.ctx, e.i, this.dry, this.wet, e.pan));
-    const voice = playNote(this.ctx, this.channels.get(key), e.i, e.m, t, e.d, e.v, (v) => this.voices.delete(v));
+    const voice = playNote(this.ctx, this.channels.get(key), e.i, e.m, t, e.d, e.v, (v) => this.voices.delete(v), e.t);
     this.voices.add(voice);
     this.peakVoices = Math.max(this.peakVoices, this.voices.size);
   }

@@ -1,6 +1,6 @@
 # Audio
 
-Owner: Audio Director. Code in `src/audio/`, tools in `tools/audio/`. The interface is section 8 of `docs/ARCHITECTURE.md`; this file lists the ids and explains the score.
+Owner: Music. Code in `src/audio/`, tools in `tools/audio/`. The interface is section 8 of `docs/ARCHITECTURE.md`; this file lists the ids and explains the score. All music is original and written for this game: do not add a melody that quotes or closely imitates an existing one.
 
 ## Calling it
 
@@ -9,79 +9,68 @@ Owner: Audio Director. Code in `src/audio/`, tools in `tools/audio/`. The interf
 | Function | Use |
 | --- | --- |
 | `setMuted(bool)` | Options screen. Keeps the volume settings. |
-| `setNight(bool)` | Call when map time crosses into night or day. The six map tracks change instruments without restarting. |
-| `setIntensity(0..3)` | In `questionnaire`, adds a drum layer per step (storyboard: "the drums grow by one layer every two questions"). Reset it to 0 afterwards. |
+| `setNight(bool)` | Call when map time crosses into night or day. `map1` and `map2` change players without restarting. |
+| `setIntensity(0..3)` | In `questionnaire`, adds timpani, then trembling strings, then a bass drum as the questions go on. Reset it to 0 afterwards. |
 | `MUSIC_IDS`, `SFX_IDS` | Every accepted id, aliases included. |
 
-- `map1` to `map3`, `side1` to `side3` and `camp` pick up where they left off when they return after another track.
-- `liberation` plays once (9 seconds), pausing the current track, which then returns by itself. Calling `playMusic` for the map again meanwhile does nothing.
-- `revelation` works the same way in a story scene: 10 seconds, then the scene's earlier music returns. Set it on the node where the discovery lands. Setting the earlier mood again on the next node does not cut it off; a different mood does.
-- Everything else loops. Openings marked "intro" play once and are not repeated.
-- `playMusic('silence')` fades out, so storyboard moods can be passed straight through.
+- `map1`, `map2` and `camp` pick up where they left off when they return after another track.
+- `card` and `liberation` play once, pausing the current track, which then returns by itself. Calling `playMusic` for the interrupted track meanwhile does nothing.
+- Everything else loops. The opening plays once and is not repeated.
+- `playMusic('silence')` fades out.
 
 ## Music
 
-| Id | Aliases | Where | Loop |
+| Id | Aliases | Where | Length |
 | --- | --- | --- | --- |
-| `title` | | Title screen. The march, then the dance made from the same notes. | intro + 83 s |
-| `questionnaire` | | Opening tarot | intro + 69 s |
-| `briefing` | `resolve` | Before a map; forward, plain story scenes | intro + 77 s |
-| `camp` | | Army management, shops | intro + 79 s |
-| `map1` | | Low Bridges | intro + 107 s |
-| `map2` | | Turnip Hills. The Parade's march interrupts the reel halfway. | intro + 108 s |
-| `map3` | | The Long White Road | intro + 109 s |
-| `side1` | | The Drowned Toll. The `map1` tune in a rocking minor. The ferry bell rings once where two are owed; halfway, the Parade's march is under the boat, and there it rings twice. | intro + 90 s |
-| `side2` | | The Night Fair. The Hearthfolk tune forced into 3+3+2 and a harmonic minor. Thin by day, a full band at night. A march walks through it at 1:05. | intro + 87 s |
-| `side2_broken` | | The same dance once the truce is off. Ask for it with `playMusic`; no map uses it by itself. | intro + 65 s |
-| `side3` | | The Quiet Quarry. Chisel strokes, and the march with notes missing. The missing notes come later, alone. The last note never comes. | intro + 87 s |
-| `battle` | | Ordinary battles | intro + 90 s |
-| `battle_boss` | `boss` | Marshals | intro + 96 s |
-| `finale` | | The Standing Court battles | intro + 99 s |
-| `king` | | The White King's scenes. The reveal starts at 1:05; the music box dance is at 1:18. | intro + 135 s |
-| `victory` | | Map won | fanfare + 44 s |
-| `defeat` | | Map lost | intro + 90 s |
-| `liberation` | | Town or temple freed, once | 9 s, once |
-| `story_quiet` | `dialogue`, `hearth` | Warm talk | 90 s |
-| `story_tense` | `dread` | Low, sparse | 65 s |
-| `story_march` | `march` | The Parade nearby | intro + 50 s |
-| `story_grief` | `grief` | One voice | 57 s |
-| `revelation` | | A twist lands: one bar of the tune as you know it, the same bar in minor, no answer | 10 s, once |
-| `ending_hearth` | | Good ending | intro + 79 s |
-| `ending_crown` | | The player becomes the King | intro + 116 s |
-| `ending_ashes` | | The drums stop in the second bar | intro + 87 s |
+| `title` | | Title screen. Solo horn, full strings, a broad major close. | intro + 104 s |
+| `questionnaire` | | Opening questions. Harp, celesta, distant choir, in three. | intro + 80 s |
+| `camp` | `world`, `army` | World map, army screen, shops, talk | intro + 84 s |
+| `map1` | `march` | March for our own land: horns, trumpets, a hymn in the middle. Night: solo winds, harp and strings, no snare or heavy brass. | intro + 115 s |
+| `map2` | `march_pressing` | The second, more pressing march. Night version as above. | intro + 96 s |
+| `battle` | | Battle | intro + 87 s |
+| `battle_boss` | `boss` | Boss battle: low brass, organ, choir | intro + 91 s |
+| `card` | `card_drawn` | Card drawn | 5 s, once |
+| `liberation` | `town_freed` | Town or temple freed | 7 s, once |
+| `victory` | `stage_won` | Stage won | fanfare + 60 s |
+| `defeat` | `stage_lost` | Stage lost: a slow procession | intro + 73 s |
+| `ending` | | Ending card | intro + 102 s |
+
+Ids of the old score are aliases too, so unfinished screens keep playing something: `briefing resolve dialogue hearth` (camp), `dread grief` (questionnaire), `revelation` (card), `side1 side2` (map1), `map3 side2_broken side3` (map2), `finale king` (battle_boss), `ending_hearth ending_crown ending_ashes` (ending). Remove each one when nothing asks for it.
 
 ## Effects
 
-- Interface: `ui_move`, `ui_confirm`, `ui_cancel`, `ui_error`, `save`, `coin`, `item_found`, `card_draw`, `card_play`
-- Map: `squad_select`, `squad_deploy`, `march_order`, `town_captured`, `town_lost`, `day_break`, `night_fall`, `battle_start`
-- Battle: `melee_light`, `melee_heavy`, `arrow`, `guard`, `miss`, `critical`, `death`, `heal`, `buff`, `debuff`, `raise_dead`, `pushback`, and `hit_<element>` for every element in the canon (`hit_physical` is `melee_light`)
-- Growth: `level_up`, `promotion` (the Hearthfolk tune's first notes)
-- Dialogue, one call per letter or two; repeats faster than 45 ms are ignored: `blip_gruff`, `blip_warm`, `blip_small`, `blip_old`, `blip_huge` (Olm, giants), `blip_pale` (the risen: always exactly the same pitch)
+- Interface: `ui_move`, `ui_confirm`, `ui_cancel`, `ui_error`, `save`, `coin`, `item_found`
+- Map: `squad_select`, `march_order` (`order`), `squad_deploy` (`squad_depart`), `contact` (`battle_start`), `town_freed` (`town_captured`), `town_lost`, `day_break`, `night_fall`
+- Cards: `card_draw`, `card_play`
+- Weapons: `sword` (`physical`, `slash`), `blunt`, `arrow`, `claw`, `bite`, `guard`, `miss`, `critical`
+- Magic: `fire`, `ice`, `lightning`, `dark`, `holy`, `earth`, `heal`, `stun`, `charm`, `buff`, `debuff` (`poison`), `raise_dead`
+- Results: `level_up`, `class_change` (`promotion`), `death` (one unit), `squad_beaten`, `knockback` (`pushback`)
+- Dialogue: `text_low`, `text_mid`, `text_high`, a pen on paper, one call per letter or two; repeats faster than 45 ms are ignored
+
+Old ids still accepted: `melee_light melee_heavy`, `hit_<element>`, `blip_<voice>`.
 
 At most 14 effects sound at once and 3 of the same kind. Extra ones replace the least important. Effects have their own bus and can never silence or thin out music.
 
-## The leitmotifs
+## The score
 
-`src/audio/motifs.js` stores one tune as scale degrees: `5 3 4 6 | 5 2 3 | 4 2 1 3 | 2 5`.
+One motif ties it together: a held note, a drop of a fifth and a step back up (`A4:3 D4:1 F4:2`). It opens the title in minor, both marches, the freed town and the class change, and returns in major at the end of the title and in `ending`.
 
-- **Hearthfolk:** 7/8 (2+2+3), major, dance tempo. In the story it is the children's song about Osk.
-- **The Parade:** the same degrees in the same order, 4/4, minor, every step the same length, half the speed.
+Tracks are data in `src/audio/tracks.js`: named sections, each with key, metre, tempo, chords and parts, and a `form` that orders them. The notation is described at the top of `src/audio/theory.js`. Bars that do not add up throw an error. Notes land up to 9 ms late and vary by 5% in loudness, the same way every time.
 
-Nothing states this until `king`: the march on organ, then the same notes warmed to major, then the dance on a music box, then ironed flat again. A test holds the two to the same notes. The Parade also has eight bars that are only the King's (`PARADE_TRIO`), so that he is not just a thief. `ending_hearth` opens with the tune at his pace and lets it speed up; `ending_crown` plays it in major at his tempo with nobody dancing; `ending_ashes` leaves the ends off the phrases.
+## The orchestra
 
-## Writing music
-
-Tracks are data in `src/audio/tracks.js`: named sections, each with key, metre, tempo, chords and parts, and a `form` that orders them. The notation is described at the top of `src/audio/theory.js`. Bars that do not add up throw an error.
+`src/audio/instruments.js`. Strings, brass sections, choir and organ are generated two-second stereo loops of a whole section, one source per note. Solo flute, oboe, clarinet, bassoon and horn are oscillators with vibrato. Harp, celesta, pizzicato, tubular bell, timpani and drums are generated samples. Samples are built a few milliseconds at a time, ahead of need.
 
 ## Checking
 
 | Command | Does |
 | --- | --- |
-| `npm test` | Score: ids, key, chord tones and clashes on strong beats, form, failure behaviour |
-| `npm run test:browser` | Renders everything for silence, clipping and loop joins, and drives the live engine |
-| `tools/limited.sh node tools/audio/check.mjs` | Full measurement, about a minute. `--wav` writes `.scratch/audio/*.wav`; `--only map1,coin` narrows it. |
+| `node --test test/audio/*.test.js` | Score: ids, key, instrument ranges, chord tones and clashes on strong beats, form, failure behaviour |
+| `tools/limited.sh node --test test/browser/audio.browser.mjs` | Renders everything for silence, clipping and loop joins, and drives the live engine |
+| `tools/limited.sh node tools/audio/check.mjs` | Full measurement, under a minute. `--wav` writes `.scratch/audio/*.wav`; `--only map1,coin` narrows it. `bands` is the share in dB below 90, 300, 1200, 4000 Hz and above. |
 | `tools/limited.sh node tools/audio/check.mjs --write-levels` | After changing a sound: re-levels everything into `src/audio/levels.js` |
 | `tools/limited.sh node tools/audio/balance.mjs map1` | How far each section's tune stands out from its backing |
+| `tools/limited.sh node tools/audio/cost.mjs` | Processor share of each track, and time spent building samples |
 | `npm start`, then `/tools/audio/jukebox.html` | Listen to everything through the real engine |
 
-Loudness targets: music −17 LUFS, with battles and fanfares up to 1.5 louder and story tracks 2 to 3 quieter; effects −14 LUFS over their loudest 100 ms, offset per effect by `loud` in `src/audio/sfx.js`.
+Loudness targets: music −17 LUFS, battles and the freed town up to 1.5 louder, quiet pieces 1 to 2 quieter; effects −14 LUFS over their loudest 100 ms, offset per effect by `loud` in `src/audio/sfx.js`.

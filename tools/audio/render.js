@@ -1,7 +1,7 @@
 // Browser side of the audio checks: renders tracks and effects offline and measures them.
 
 import { Player, createMixer, flatTrack } from '../../src/audio/engine.js';
-import { INSTRUMENTS, createChannel, isDrum, playNote } from '../../src/audio/instruments.js';
+import { INSTRUMENTS, createChannel, isDrum, playNote, preparation } from '../../src/audio/instruments.js';
 import { SFX, startSfx } from '../../src/audio/sfx.js';
 import { SCALES, pitchClass } from '../../src/audio/theory.js';
 
@@ -122,10 +122,13 @@ function fftPower(x, start, n) {
   return Float64Array.from({ length: n / 2 }, (_, i) => re[i] ** 2 + im[i] ** 2);
 }
 
+const BANDS = [90, 300, 1200, 4000, Infinity]; // Hz, upper edges
+
 /** Share of tonal energy (100 to 1100 Hz) that lands on pitches the score allows at that moment. */
 function inKeyShare(x, flat) {
   const n = 16384;
-  let inside = 0; let total = 0; let low = 0; let high = 0; let all = 0;
+  let inside = 0; let total = 0; let all = 0;
+  const bands = [0, 0, 0, 0, 0];
   for (const s of flat.sections) {
     const [tonic, mode] = s.sec.key.split(' ');
     const allowed = new Set(SCALES[mode].map((i) => (i + pitchClass(tonic) + s.tr + 24) % 12));
@@ -135,8 +138,7 @@ function inKeyShare(x, flat) {
       for (let k = 2; k < p.length; k++) {
         const f = (k * RATE) / n;
         all += p[k];
-        if (f < 90) low += p[k];
-        if (f > 5000) high += p[k];
+        bands[BANDS.findIndex((top) => f < top)] += p[k];
         // Only clear spectral peaks count; noise and percussion have none.
         if (f < 100 || f > 1100 || p[k] < p[k - 1] || p[k] < p[k + 1]) continue;
         const [a, b, c] = [Math.log(p[k - 1] + 1e-12), Math.log(p[k] + 1e-12), Math.log(p[k + 1] + 1e-12)];
@@ -147,7 +149,7 @@ function inKeyShare(x, flat) {
       }
     }
   }
-  return { inKey: inside / total, low: low / all, high: high / all };
+  return { inKey: inside / total, bands: bands.map((b) => Math.round(10 * Math.log10(b / all + 1e-9))) };
 }
 
 function maxJump(buffer, from, to) {
@@ -204,13 +206,28 @@ export async function measureTrack(id, options = {}) {
     id, seconds: round(flat.loopEnd), loop: flat.loop ? round(flat.loopEnd - flat.loopStart) : 0,
     lufs: round(integrated(body), 2), peak: round(db(peakOf(buffer)), 2),
     loudest: round(Math.max(...short)), softest: round(Math.min(...short)), gap: round(longest),
+    sections: flat.sections.map((s) => `${s.name.split('.')[1]} ${round(integrated(blocks.slice(Math.round(s.start * 10), Math.round(s.end * 10))))}`),
     voices, dropped, dc: round(Math.abs(average(x)), 5),
-    ...Object.fromEntries(Object.entries(inKeyShare(x, flat)).map(([k, v]) => [k, round(v, 3)])),
+    ...Object.fromEntries(Object.entries(inKeyShare(x, flat)).map(([k, v]) => [k, Array.isArray(v) ? v : round(v, 3)])),
     ...(flat.loop ? { seam: Object.fromEntries(Object.entries(seam(buffer, flat)).map(([k, v]) => [k, round(v, 3)])) } : {}),
     ms: Math.round(performance.now() - started),
   };
   if (options.wav) result.wav = toWav(buffer);
   return result;
+}
+
+/** Processor cost: share of one core needed to play a track in real time. Run it with nothing else going on. */
+export async function measureCost(id, options = {}) {
+  await renderTrack(id, { ...options, seconds: 2 }); // builds the script's caches
+  const started = performance.now();
+  const { flat, voices } = await renderTrack(id, options);
+  return { id, percent: round((performance.now() - started) / (flat.loopEnd + 5) / 10, 2), voices };
+}
+
+/** Longest single preparation step on the main thread, and the total, in milliseconds. */
+export async function measureBuild(id) {
+  const steps = preparation(offline(1), flatTrack(id).events).map((job) => { const t = performance.now(); job.run(); return performance.now() - t; });
+  return { id, samples: steps.length, longest: round(Math.max(...steps)), total: round(steps.reduce((a, b) => a + b, 0)) };
 }
 
 export async function measureSfx(id) {

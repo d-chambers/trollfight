@@ -9,6 +9,14 @@ function strongBeats(meter) {
   return meter.at(-1) === 3 ? [0, meter[0] + meter[1]] : [0];
 }
 
+/** Sounding ranges (MIDI) that real players could cover; the reason a part sounds like its instrument. */
+export const RANGES = {
+  violins: [55, 96], violas: [48, 84], celli: [36, 74], basses: [26, 60], spiccato: [40, 88], tremolo: [48, 88],
+  horns: [41, 77], horn: [41, 77], trumpets: [54, 84], trombones: [38, 72], tuba: [26, 58], choir: [48, 81], organ: [36, 96],
+  flute: [60, 96], oboe: [58, 89], clarinet: [50, 91], bassoon: [34, 74],
+  harp: [28, 103], celesta: [60, 108], pizz: [36, 84], tubular: [60, 77], timpani: [38, 57],
+};
+
 const clash = (a, b) => [1, 11].includes(Math.abs(a - b) % 12);
 
 export function checkScore(flat) {
@@ -23,7 +31,8 @@ export function checkScore(flat) {
     for (const e of events) {
       const pc = (((e.m - s.tr) % 12) + 12) % 12;
       if (!scale.includes(pc) && !chordAt(e.u).pcs.includes(pc)) problems.push(`${s.name} bar ${e.bar + 1} ${e.i}: pitch class ${pc} is outside ${s.sec.key} and the chord`);
-      if (e.m < 26 || e.m > 100) problems.push(`${s.name} bar ${e.bar + 1} ${e.i}: pitch ${e.m} is out of range`);
+      const [low, high] = RANGES[e.i];
+      if (e.m < low || e.m > high) problems.push(`${s.name} bar ${e.bar + 1} ${e.i}: pitch ${e.m} is out of range`);
     }
     for (let bar = 0; bar < s.bars; bar++) {
       for (const beat of strongBeats(s.meter)) {

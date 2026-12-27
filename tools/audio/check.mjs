@@ -11,12 +11,13 @@ import { SFX } from '../../src/audio/sfx.js';
 import { SFX_LEVELS, TRACK_LEVELS } from '../../src/audio/levels.js';
 import { TRACKS } from '../../src/audio/tracks.js';
 import { serve } from '../serve.js';
+import { RANGES } from './score-check.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const MUSIC_TARGET = -17; // integrated LUFS
 export const SFX_TARGET = -14; // loudest 100 ms
 // Intended departures from the common level, in LU.
-const OFFSET = { battle: 1, battle_boss: 1.5, finale: 1.5, victory: 0.5, liberation: 1.5, story_quiet: -2, story_tense: -2, story_grief: -3, questionnaire: -1, defeat: -1, ending_ashes: -2, side2: -1.5, side2_broken: 1, side3: -2.5, revelation: -1.5 };
+const OFFSET = { battle: 1, battle_boss: 1.5, victory: 0.5, liberation: 1.5, questionnaire: -2, camp: -1.5, card: -1, defeat: -2, ending: -0.5 };
 /** Tracks with separate parts for night. */
 export const NIGHT_TRACKS = Object.keys(TRACKS).filter((id) => Object.values(TRACKS[id].sections).some((s) => s.parts.some((p) => p.lay === 'night')));
 const trackTarget = (id) => MUSIC_TARGET + (OFFSET[id] ?? 0);
@@ -82,7 +83,7 @@ async function main() {
     ...(write ? [] : NIGHT_TRACKS.filter(wanted).map((id) => ['measureTrack', id, { wav, layers: ['night'] }])),
     ...Object.keys(SFX).filter(wanted).map((id) => ['measureSfx', id]),
   ];
-  if (!only) for (const name of ['fiddle', 'concertina', 'whistle', 'flute', 'clarinet', 'bassoon', 'horn', 'trumpet', 'brass', 'tuba', 'strings', 'spiccato', 'tremolo', 'choir', 'organ', 'chip', 'drone', 'lute', 'harp', 'pizz', 'bass', 'dulcimer', 'celesta', 'musicbox', 'marimba', 'bell', 'timpani']) for (const midi of [50, 63, 73]) jobs.push(['measureTuning', name, midi]);
+  if (!only) for (const [name, [low, high]] of Object.entries(RANGES)) for (const midi of [low + 2, Math.round((low + high) / 2), high - 2]) jobs.push(['measureTuning', name, midi]);
   const started = Date.now();
   const results = await measure(jobs, {
     async onResult(r, [fn, id, options]) {

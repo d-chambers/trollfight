@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <link rel="icon" href="data:,">
-<title>Trollfight jukebox</title>
+<title>The Raven Empress jukebox</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; padding: 1.5rem; background: #1b1e1a; color: #e8e2cf; font: 15px/1.45 ui-monospace, monospace; }
@@ -17,8 +17,8 @@
   #status { min-width: 24ch; } label { display: inline-flex; gap: .4rem; align-items: center; }
 </style>
 <main>
-  <h1>Trollfight jukebox</h1>
-  <p>Plays through the real game engine. Click a track to crossfade to it. Liberation returns to whatever it interrupted.</p>
+  <h1>The Raven Empress jukebox</h1>
+  <p>Plays through the real game engine. Click a track to crossfade to it. The card and the freed town return to whatever they interrupted.</p>
   <div class="bar">
     <span id="status" role="status">Click anything to start</span>
     <button id="stop">Stop</button>
@@ -52,8 +52,8 @@
     const b = document.createElement('button');
     b.dataset.sfx = id;
     b.textContent = id;
-    // Dialogue voices are heard as a line of speech, not one blip.
-    b.onclick = async () => { for (let i = id.startsWith('blip') ? 12 : 1; i > 0; i--) { audio.playSfx(id); await new Promise((r) => setTimeout(r, 75)); } };
+    // Dialogue ticks are heard as a line of speech.
+    b.onclick = async () => { for (let i = id.startsWith('text') ? 12 : 1; i > 0; i--) { audio.playSfx(id); await new Promise((r) => setTimeout(r, 75)); } };
     $('sfx').append(b);
   }
   $('stop').onclick = () => audio.stopMusic();

@@ -7,7 +7,7 @@ import { ALIASES, TRACKS } from './tracks.js';
 
 const TICK_MS = 60;
 // Coming back to a map after a battle picks its music up where it left off.
-const REMEMBERED = new Set(['map1', 'map2', 'map3', 'side1', 'side2', 'side3', 'camp']);
+const REMEMBERED = new Set(['map1', 'map2', 'camp']);
 
 const volumes = { master: 0.8, music: 0.7, sfx: 0.8 };
 const layers = new Set(['day']);
@@ -145,7 +145,7 @@ export async function initAudio() {
   }
 }
 
-/** Crossfade to a track. One-shot tracks (liberation) return to what they interrupted. */
+/** Crossfade to a track. One-shot tracks (liberation, card) return to what they interrupted. */
 export function playMusic(id, { fade = 1 } = {}) {
   safely('playMusic', () => {
     const real = Object.hasOwn(ALIASES, id) ? ALIASES[id] : id;

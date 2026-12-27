@@ -10,7 +10,7 @@
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const QUALITY = {
   '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10],
-  sus4: [0, 5, 7], sus2: [0, 2, 7], 6: [0, 4, 7, 9], add9: [0, 2, 4, 7], 5: [0, 7], dim: [0, 3, 6],
+  sus4: [0, 5, 7], sus2: [0, 2, 7], 6: [0, 4, 7, 9], add9: [0, 2, 4, 7], 5: [0, 7], dim: [0, 3, 6], m7b5: [0, 3, 6, 10], dim7: [0, 3, 6, 9],
 };
 export const SCALES = {
   major: [0, 2, 4, 5, 7, 9, 11],
@@ -124,9 +124,12 @@ function flattenSection(sec, name, start, out) {
     const swell = cresc ? cresc[0] + ((cresc[1] - cresc[0]) * u) / total : 1;
     const inBar = u % units;
     const accent = inBar === 0 ? 1.08 : groupStarts.has(inBar) ? 1 : 0.92;
-    const t = time(u);
+    // Players are never perfectly together: up to 9 ms late, 5% louder or softer, the same every time.
+    const loose = Math.abs(Math.sin((out.length + 1) * 12.9898) * 43758.5453) % 1;
+    const t = time(u) + (role === 'drum' ? 0.003 : 0.009) * loose;
+    vel *= 0.95 + 0.1 * loose;
     out.push({
-      t, d: Math.max(0.03, (time(u + len) - t) * (part.gate ?? 1)),
+      t, d: Math.max(0.03, (time(u + len) - time(u)) * (part.gate ?? 1)),
       i: part.i, m: midi === null ? null : midi + tr + 12 * (part.oct ?? 0),
       v: (part.v ?? 1) * vel * swell * accent, lay: part.lay ?? '', pan: part.pan,
       role, u, len, bar: Math.floor(u / units), sec: name, ...flags,
