@@ -21,26 +21,38 @@ What helps: read the messages marked `>>`, they are hints. Squads fight by thems
 
 ```
 P new --seed 11 --answers bbcacb   # the questions answered at once; you are in camp with squad s6
-P do start stage01                 # a letter is nailed to the jetty
-P do next                          # reads the scene to its end; Osmer waits at Greywatch
-P map                              # two places are known, and there is a walled ring in the wood at 6-10,6-10
-P do move s6 8,11                  # 33 min away
+P do start stage01                 # a boat grinds up on the shingle; a scene begins
+P do next                          # reads it to its end: stop at Saltern, and there is smoke over the north wood
+P map                              # three places are known; the wood is in the north-west
+P do move s6 8,11                  # 1.2 h away
 P wait event                       # >> There is smoke over the wood, and no village on the map.
-P do move s6 8,8                   # so look inside the ring
+P do move s6 8,8                   # so look inside the wood
 P wait event                       # a hidden place is found: Nethercote
 P wait event                       # it is ours; a card, and Fenn's Company (s13) joins at the base
 P do next                          # Fenn talks
 P wait event                       # noon: towns pay 5588, squads cost 760
 P look s13                         # five strong fighters, 2410 a noon
 P do deploy s13                    # after noon, so it is paid once today
-P do move s13 greywatch            # the strongest squad goes for the boss
+P do move s13 greywatch            # the strongest squad goes for the boss, by way of Saltern
+P wait event                       # Saltern is ours on the way; another card, and the people talk
+P do next                          # what they say about money is worth knowing
 P wait event                       # enemy in sight: Osmer, a wizard of level 4
-P wait event                       # BATTLE, and Osmer has something to say
-P do next                          # he waits for an answer
-P do choose why                    # and has the last word
+P wait event                       # the squads touch, and Osmer knows Fenn
 P do next                          # now the battle; look at both sides and the cards
 P wait battle                      # Osmer falls: VICTORY. Then do next, do leave, report
 ```
+
+## The campaign
+
+In camp `look chart` lists the stages that are open and those that are won, with the places you found there and never freed. Several stages can be open at once, and the order is yours. A stage that is won can be begun again with `do start`: the enemy's army is gone, wild creatures are not, people say other things, and some of them only now have something to give. March a squad to a place of yours to visit it. Each such journey costs a day, and reputation at every noon; `do leave` ends it.
+
+If the enemy takes your base, `do leave` goes back to camp and the stage can be tried again; what places gave the first time they do not give twice. Only when the main leader falls is everything over, and `undo` or `retry` is left. A place marked ONLY FLIERS CAN GET THERE needs a squad whose strongest carrier flies: `look s6` says how it moves. On the isles in the sky a squad without a flier that is driven over the edge is lost.
+
+After the last battle the game is over: `look` shows the ending, which depends on reputation, on the leader's alignment and on who and what is in the army. `new --name WYRMROCK` plays a stage of its own with a strong army.
+
+## Bots
+
+`tools/limited.sh node tools/bot.mjs stage07 5 normal` lets a bot play a stage five times with an army of the level that is usual there. `tools/limited.sh node tools/bot.mjs campaign 1` plays stage after stage with one army, sparing and recruiting where it can, and prints a line for each. `node tools/bot.mjs check stage07` says what is wrong with a stage and its scenes.
 
 ## On the real screen
 

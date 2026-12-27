@@ -55,27 +55,37 @@ The sim never imports data. Every sim function takes `content` as its first argu
 
 `row` 0 is the front, 1 the back. `col` 0 to 2 runs left to right **as the squad itself sees it, facing the enemy**. The UI mirrors for display.
 
-A squad holds at most five slots. A small unit uses one slot and one cell. A large unit uses two slots and two side-by-side cells in one row: its `col` is the left cell, so it is 0 or 1. Every squad has one leader, whose class or character must have `canLead`.
+A squad holds at most five slots. A small unit uses one slot and one cell. A large unit uses two slots and two side-by-side cells in one row: its `col` is the left cell, so it is 0 or 1. Two large units fit in one row, and even a small one at col 1 between them: they then stand at the edges of the row. `inTheWay` in `src/sim/squads.js` decides. Every squad has one leader, whose class has `canLead`; a named person can also lead in the class they are known in.
 
 ## 4. Content (`src/data/index.js`)
 
 ```js
 export const content = {
   rules, classes, actions, items, cards, terrain, characters, leaders, squads, // Systems
-  maps,                                                                         // Systems: src/data/maps/<id>.js
-  story,   // Narrative: { scenes, questionnaire, text } from src/data/story/index.js
+  maps,      // src/data/maps/<id>.js, in the order of the campaign
+  story,     // { scenes, questions, names } from src/data/story/index.js
+  endings,   // src/data/endings.js
 };
 ```
 
 Each is keyed by id (`content.classes.bridgehand`), and each entry repeats its `id`. The type of the whole object is `Content`. The Systems Designer owns `src/data/index.js`; Narrative owns `src/data/story/`.
 
-The Simulation Engineer provides `validateContent(content) -> string[]`, listing every broken reference (unknown class, item, scene, card, terrain letter; bad grid; unreachable dialogue node). A test asserts it is empty for the real content.
+`validateContent(content) -> string[]` names every broken reference (class, item, scene, card, flag, terrain letter), every place that cannot be reached or stands on another, formations that do not fit, and dialogue that leads nowhere. A test asserts that the list is empty. `node tools/bot.mjs check stage07` shows it for one stage.
+
+A character with `later` is another at a higher level: the level given in a squad says which. `resist`, `affinity`, `rows` and `hires` of a character take the place of what the class has; the header of `src/data/characters.js` explains them.
 
 ### Maps
 
 Terrain is authored as one string per row, one character per tile, using the `char` of each entry in `content.terrain`. `overlay` has the same size: `.` nothing, `#` road. A road replaces the tile's movement cost with that of terrain `road`, or `snow_road` on snow.
 
-Everything that can be stood on is a **site**: `base`, `town` or `temple`. One with `hidden: true` is invisible until a squad passes over it; its `onFree` effects run once. `look` gives it another picture. The shop is a list on a site.
+Everything that can be stood on is a **site**: `base`, `town`, `temple` or `gate`. One with `hidden: true` is invisible until a squad passes near it. `look` gives it another picture. The shop is a list on a site. A place that only fliers can reach says `needsFlight: true`; the validator finds those that should.
+
+- `onFree` runs once in a game, when the player first frees the place, also on a later visit. If the stage is lost and begun again it does not run a second time. `onVisit` runs each time one of the player's squads arrives at a place that is his already. `textAfter` replaces `text` once the stage is won; `siteText` picks the right one.
+- A **gate** belongs to nobody. It opens its map `opens` for good when a squad finds it, or comes by again, with the sword `dawnbringer` in the stock and not worn.
+- An enemy squad can have `onMeet` (each time it touches a squad of the player's, before the first blow; the battle waits until the talk is over), `onBeaten` (when its leader falls, before the stage is won), `next` for a boss (who takes his place at once; the stage is won after the last) and `times: 255` (without end). Look enemies up with `enemyDefs(content, mapId)`, which has the followers in it.
+- On terrain `sky` nobody can walk. A squad without a flier that is driven over the edge is lost, on both sides. Bosses are never driven back.
+
+**Visits.** `startMap` on a won map gives `map.revisit`: no enemy army, no events, no goal, but wild creatures and buried things. Whose each place was at the end, and what each has given, is kept in `game.places`. Every arrival on a map counts a day.
 
 ### Conditions and effects
 
@@ -87,7 +97,9 @@ One small language serves map events, dialogue, hidden sites, victory and ending
   effects: [{ type: 'dialogue', sceneId: 'map1_ferryman' }] }
 ```
 
-Story memory is `game.flags` (string to boolean, number or string). Prefix flags with the map id, or `story_` for the whole campaign. A missing flag tests as `false`.
+Effects of sites and enemies know which squad caused them: `inSquad`, `squadSurrenders`, `squadDies` and the scenes they start refer to it. `{ type: 'when', if, then, else }` decides at the moment it is reached.
+
+Story memory is `game.flags` (string to boolean, number or string). Prefix flags with the map id, or `story_` for the whole campaign. A missing flag tests as `false`. A flag set with `until: 'mapWon'` is forgotten when the next new stage is won.
 
 ### Dialogue
 
@@ -101,7 +113,7 @@ map1_ferryman: { id: 'map1_ferryman', start: 'open', nodes: {
   thanks: { lines: [{ speaker: 'ferryman', text: 'Hm.' }] } } }
 ```
 
-`{leader}` in text becomes the player's name. At least one choice in every node must have no condition, so dialogue cannot dead-end. `speaker` is a character id, or `null` for narration. The sim walks the scene; the UI only draws `dialogueView`.
+`{leader}` in text becomes the player's name. At least one choice in every node must have no condition, so dialogue cannot dead-end. A node with `branches` goes to the first whose condition holds, else to `next`, else the scene ends. `speaker` is a character id, or `null` for narration. The sim walks the scene; the UI only draws `dialogueView`.
 
 ## 5. Simulation API (`src/sim/index.js`)
 
@@ -123,22 +135,26 @@ resolveBattle(content, input) -> BattleState     // createBattle + stepBattle un
 validateContent(content) -> string[]
 validateGame(content, data) -> string[]          // used after loading a save
 
-// Read-only questions the UI asks. None change state.
+// Read-only questions. None change state.
+playerView(content, game) -> object              // all a player may know now, as plain data: nothing hidden is in it
+legalCommands(content, game, limit) -> LegalCommand[]   // each type of command that would be accepted, with examples
 clockOf(content, game) -> { day, hour, minute, night }
 unitStats(content, game, unitId) -> UnitStats    // after equipment, night and alignment
-unitActions(content, game, unitId) -> { action, count }[]   // indexed by row
+unitActions(content, game, unitId) -> RowAction[]   // indexed by row
+rowsOf(content, { character, class }) -> RowAction[]   // the same for anybody, enemies too
 squadInfo(content, game, squadId) -> SquadInfo
-promotions(content, game, unitId) -> { classId, ok, reasons }[]
+promotions(content, game, unitId) -> Promotion[]
 previewPath(content, game, squadId, to) -> { path, hours } | null   // to: a point, or an enemy squad's id
-dialogueView(content, game) -> DialogueView | null
-startingLeader(content, answers) -> { leaderId }  // LeaderTypeDef id these answers would give; previews the reading
-trade(content, game, siteId?) -> { items: { itemId, buy }[], hires: { classId, level, cost }[] }   // no site: camp; final prices
-sellPrice(content, game, itemId) -> number
-reviveCost(content, game, unitId) -> number
+dialogueView(content, game) / questionView(content, game) / endingView(content, game)   // what to show, or null
+goodsAt(content, game, siteId?) -> Id[] | null   // no site: the travelling trader
+hiringOffers(content, game, squadId) -> { classId, level, price }[]
+sellPrice(content, itemId) / reviveCost(content, unit) -> number
 goals(content, game) -> { text, done }[]         // MapDef.goals of the active map
-upkeep(content, game) -> { income, upkeep }      // expected at the next pay hour
-fitFor(content, game, squadId, siteId) -> 'great' | 'good' | 'poor'  // how a town would receive this squad
-siteIncome(content, game, siteId) -> number
+upkeep(content, game) -> { income, upkeep }      // expected at the next noon
+siteIncome(content, game, siteId) / siteText(content, game, siteId) / freeingEffect(content, game, squadId, siteId)
+assetsOf(content, game) / endingPoints(content, game) -> number
+isVisible(content, game, squadId) -> boolean
+enemyDefs(content, mapId) -> EnemySquadDef[]
 ```
 
 `issue` never throws for a bad command from the player: it returns `{ ok: false, reason }`. It throws only on programmer errors such as an unknown command type.
@@ -154,13 +170,15 @@ siteIncome(content, game, siteId) -> number
 | `battle` | `game.map.battle` is set | one combat action | battle ending |
 | `march` | map running | one map tick | victory or defeat |
 | `victory` | map won | nothing | `leaveMap` |
-| `defeat` | map lost | nothing | the UI loads a save |
-| `ending` | `game.ending` is set | nothing | new game |
+| `defeat` | map lost | nothing | `leaveMap` if only the base was lost; else the UI loads a save |
+| `ended` | `game.ended` is set: the last battle is won | nothing | new game |
 | `camp` | between maps | nothing | `startMap` |
 
 Because `step` does the right thing in each case, a headless bot is just a loop: step, and answer when it returns false. World time stops during battle and dialogue. Several contacts on one tick are fought one after another, in squad id order.
 
-When the last map is won, its `outro` scene lets the player choose and records the choice as a flag. `leaveMap` then picks the first match in `content.rules.endings`, sets `game.ending`, and starts that ending's scene.
+When a map in `content.endings.maps` is won, the first entry of `endings.list` whose condition holds becomes `game.ended`, with the points, the reputation, the days and the recruits who have a scene of their own (`Ended`). Its `outro` scene plays first; then the activity is `ended`, and `endingView` has the words with all names filled in.
+
+Several maps can be open at once: `mapsOpen` grows by `unlocks`, by the effect `openMap` and by gates, and `mapsWon` holds those that are won. A map with an `army` is a game of its own (`mode: 'bonus'`), begun by giving the leader its `password` as a name.
 
 A new game runs: `createGame` starts `rules.openingScene`; when it ends, the questionnaire; the last answer picks the leader type, builds the army, emits `leaderChosen` and starts `rules.departureScene`; then camp, with `rules.firstMap` open. The player's name is asked before `createGame`. The UI may collect all the answers first, preview them with `startingLeader` and let the player change them, then issue the `answer` commands together. Bots can pass `answers` to start directly in camp.
 
@@ -175,22 +193,18 @@ All are `{ type, ...fields }`. `where` says in which activities they are legal; 
 | Command | Fields | Where |
 | --- | --- | --- |
 | `startMap` | `mapId` | camp |
-| `leaveMap` | | victory |
-| `deploy` | `squadId, siteId` | march |
-| `move` | `squadId, to: {x, y}, append?` (append adds a waypoint) | march |
+| `leaveMap` | (won, a visit, or only the base lost) | march, victory, defeat |
+| `deploy`, `stop`, `recall` | `squadId` (recall: it must stand on an owned base) | march |
+| `move` | `squadId, to: {x, y}` | march |
 | `pursue` | `squadId, targetId` (follows an enemy squad until contact; stops with an event if it is lost) | march |
-| `stop` | `squadId` | march |
-| `recall` | `squadId` (must stand on an owned base) | march |
-| `useItem` | `itemId, unitId` | march, camp |
-| `revive` | `unitId, siteId` (temple; none or `null` in camp) | march, camp |
-| `buy`, `sell` | `itemId, count, siteId?` (site omitted in camp) | march, camp |
-| `hire` | `classId, siteId?` | march, camp |
+| `useItem` | `itemId`, and `unitId`, `squadId`, `siteId` or `targetId` as the item asks | march, camp |
+| `revive` | `unitId, siteId` (a temple) | march |
+| `buy`, `sell` | `itemId, count, siteId?` (no site: the trader) | march |
+| `hire` | `squadId, classId` | march |
 | `setTactic` | `squadId, tactic` | march, battle, camp |
-| `playCard` | `cardId` | battle |
-| `giveUpCard` | `cardId` (only while the hand is over the limit) | march, battle, camp |
-| `retreat` | | battle |
-| `dialogueNext` | | dialogue |
-| `dialogueChoose` | `choiceId` | dialogue |
+| `playCard`, `persuade`, `retreat` | `cardId`; none; none | battle |
+| `discardCard` | `cardId` | march, battle, camp |
+| `dialogueNext`, `dialogueChoose` | none; `choiceId` | dialogue |
 | `answer` | `answerId` (for question number `game.answers.length`) | questionnaire |
 | `createSquad` | `unitId, row, col` (the unit becomes leader) | march, camp |
 | `disbandSquad` | `squadId` | march, camp |
@@ -198,9 +212,9 @@ All are `{ type, ...fields }`. `where` says in which activities they are legal; 
 | `removeUnit` | `unitId` (back to reserve) | march, camp |
 | `setLeader` | `squadId, unitId` | march, camp |
 | `renameSquad`, `renameUnit` | `squadId` or `unitId`, `name` | march, camp |
-| `equip` | `unitId, slot, itemId` (`null` to remove) | march, camp |
+| `equip` | `unitId, itemId` (`null` to remove) | march, camp |
 | `promote` | `unitId, classId` | march, camp |
-| `dismiss` | `unitId` | march, camp |
+| `dismiss` | `unitId` (what they wear goes back into the bag) | march, camp |
 
 During `march`, squad-editing commands work only on squads that are not deployed (`squad_deployed`).
 
@@ -308,7 +322,7 @@ storage.loadSettings(defaults) / storage.saveSettings(settings)
 - Every save of a game on a map also holds `start`, the game at the start of that map. Retry uses that and no shared slot, so it always returns to this map of this game, also when storage is full. Saves of version 1 lack it; the `checkpoint` slot stands in when it belongs to the same game and map, and otherwise Retry is disabled.
 - Only one tab saves: the one that last began or loaded a game. `save` returns `elsewhere` in any other tab, which then offers to take over or leave. When there is no room to record which tab that is, no tab saves, and the player is told that storage is full.
 - Each save has a checksum, and the previous save is kept as a backup if it would load. If the newest is damaged, `load` returns the backup with `recovered: true` and the UI says so. If both are bad it returns `corrupt`; nothing is deleted without the player asking.
-- `version` is the sim's `SAVE_VERSION`. Older saves pass through `migrations[n]` one version at a time. Newer ones return `too_new`. `validate` returns a list of problems; any problem counts as corrupt.
+- `version` is the sim's `SAVE_VERSION`. Older saves pass through `migrations[n]` one version at a time. A game of part 1 (version 1) loads unless it stands on a map that has changed since; then it counts as unreadable. Newer ones return `too_new`. `validate` returns a list of problems; any problem counts as corrupt.
 - Saving is legal at any time, including mid-battle. When storage is full or blocked, `save` returns `{ ok: false, reason: 'full' | 'unavailable' }` and the UI warns that progress will not be kept.
 
 ## 10. Test hook

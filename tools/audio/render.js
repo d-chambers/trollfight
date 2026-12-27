@@ -235,13 +235,38 @@ export async function measureSfx(id) {
   const tail = maxAfter(buffer, 3.95);
   return { id, seconds: round(end, 2), lufs: round(lufs(Math.max(...windowed(kBlocks(buffer, 0.025), 4))), 2), peak: round(db(peakOf(buffer)), 2), tail: round(db(tail)) };
 }
-/** Loudness of the tune against everything else, section by section, in LU. */
+/**
+ * The tune, with everyone who doubles it, against everything else, section by section: loudness in LU,
+ * and the share of its notes that are heard clearly, meaning that two of their first six harmonics
+ * stand at least 3 dB above all that sounds at the same pitch.
+ */
 export async function measureBalance(id, layers = ['day']) {
-  const stems = await Promise.all([(e) => e.role === 'melody', (e) => e.role !== 'melody'].map((only) => renderTrack(id, { only, layers, after: 0 })));
+  const { sections } = flatTrack(id);
+  const tuneOf = new Map(sections.map(({ name, sec }) => {
+    const own = sec.parts.filter((p) => p.n && !p.role && (!p.lay || layers.includes(p.lay)));
+    return [name, own[0]?.n];
+  }));
+  const parts = new Map(sections.map((s) => [s.name, s.sec.parts]));
+  const isTune = (e) => e.role === 'melody' && parts.get(e.sec)[e.p].n === tuneOf.get(e.sec);
+  const stems = await Promise.all([isTune, (e) => !isTune(e)].map((only) => renderTrack(id, { only, layers, after: 0 })));
   const blocks = stems.map((s) => kBlocks(s.buffer));
-  return { id, layers, sections: stems[0].flat.sections.map((s) => {
-    const [tune, rest] = blocks.map((b) => integrated(b.slice(Math.round(s.start * 10), Math.round(s.end * 10))));
-    return [s.name.split('.')[1], round(tune - rest)];
+  const [tune, rest] = stems.map((s) => mono(s.buffer));
+  const n = 8192;
+  const near = (p, hz) => {
+    let sum = 0;
+    for (let k = Math.floor((hz * 0.985 * n) / RATE); k <= Math.ceil((hz * 1.015 * n) / RATE); k++) sum += p[k];
+    return sum;
+  };
+  return { id, layers, sections: sections.map((s) => {
+    const [a, b] = blocks.map((x) => integrated(x.slice(Math.round(s.start * 10), Math.round(s.end * 10))));
+    const notes = flatTrack(id).events.filter((e) => e.sec === s.name && e.t >= s.start && e.t < s.end && (!e.lay || layers.includes(e.lay)) && isTune(e));
+    const clear = notes.filter((e) => {
+      const at = Math.round((e.t + 0.03) * RATE);
+      const [p, q] = [fftPower(tune, at, n), fftPower(rest, at, n)];
+      const hz = 440 * 2 ** ((e.m - 69) / 12);
+      return [1, 2, 3, 4, 5, 6].filter((h) => near(p, hz * h) > 2 * near(q, hz * h)).length >= 2;
+    }).length;
+    return [s.name.split('.')[1], round(a - b), round(clear / Math.max(1, notes.length), 2)];
   }).filter(([, d]) => Number.isFinite(d)) };
 }
 

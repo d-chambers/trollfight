@@ -1,7 +1,7 @@
 // Renders and measures the whole score and every effect in Chromium. Run it through the limiter:
 //   tools/limited.sh node tools/audio/check.mjs [--write-levels] [--wav] [--only id,id]
 // --write-levels  measure, then rewrite src/audio/levels.js so everything meets its loudness target
-// --wav           also write the tracks to .scratch/audio/
+// --wav           also write the tracks to .scratch/audio2/
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -17,7 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const MUSIC_TARGET = -17; // integrated LUFS
 export const SFX_TARGET = -14; // loudest 100 ms
 // Intended departures from the common level, in LU.
-const OFFSET = { battle: 1, battle_boss: 1.5, victory: 0.5, liberation: 1.5, questionnaire: -2, camp: -1.5, card: -1, defeat: -2, ending: -0.5 };
+const OFFSET = { battle: 1, battle_boss: 1.5, victory: 0.5, liberation: 1.5, questionnaire: -2, camp: -1.5, chart: -1.5, temple: -2, sorrow: -2, battle_winning: 1, battle_losing: 1, villain: 1, last_boss: 1.5, frost: -1, ending_middle: -0.5, ending_bad: -0.5, siege: 0.5, card: -1, defeat: -2, ending: -0.5 };
 /** Tracks with separate parts for night. */
 export const NIGHT_TRACKS = Object.keys(TRACKS).filter((id) => Object.values(TRACKS[id].sections).some((s) => s.parts.some((p) => p.lay === 'night')));
 const trackTarget = (id) => MUSIC_TARGET + (OFFSET[id] ?? 0);
@@ -76,7 +76,7 @@ async function main() {
   const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
   const wanted = (id) => !only || only.includes(id);
   const tracks = Object.keys(TRACKS).filter(wanted).sort((a, b) => (b.startsWith('battle') ? 1 : 0) - (a.startsWith('battle') ? 1 : 0));
-  const dir = path.join(ROOT, '.scratch/audio');
+  const dir = path.join(ROOT, '.scratch/audio2');
   await mkdir(dir, { recursive: true });
   const jobs = [
     ...tracks.map((id) => ['measureTrack', id, { wav, ...(id === 'questionnaire' ? { layers: ['i1', 'i2', 'i3'] } : {}) }]),
