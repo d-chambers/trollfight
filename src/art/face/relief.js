@@ -39,7 +39,7 @@ export class Relief {
     this.z = new Float32Array(n).fill(-99); this.nx = new Float32Array(n); this.ny = new Float32Array(n); this.nz = new Float32Array(n);
     this.u = new Float32Array(n); this.v = new Float32Array(n);
     this.mat = new Uint8Array(n); this.part = new Uint16Array(n); // 0: nothing there
-    this.mats = [null]; this.parts = 0; this.m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; this.kept = [];
+    this.mats = [null]; this.parts = 0; this.tones = []; this.m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; this.kept = [];
   }
 
   // Where things are put
@@ -140,9 +140,9 @@ export class Relief {
     const reach = (k) => Math.hypot(m[k * 4] * rx, m[k * 4 + 1] * ry, m[k * 4 + 2] * rz) * this.scale, X = this.ox + c[0] * this.scale, Y = this.oy - c[1] * this.scale;
     return { c, xx: q(0, 0), xy: q(0, 1), yy: q(1, 1), xz: q(0, 2), yz: q(1, 2), zz: q(2, 2), x0: Math.floor(X - reach(0)), x1: Math.ceil(X + reach(0)), y0: Math.floor(Y - reach(1)), y1: Math.ceil(Y + reach(1)) };
   }
-  /** A lock, horn or cord through `points` [x, y, z, radius]. `flat` presses it. Each is a part of its own unless `joined`. */
-  lock(points, { flat = 0.7, joined = false } = {}) {
-    if (!joined) this.parts++;
+  /** A lock, horn or cord through `points` [x, y, z, radius]. `flat` presses it. Each is a part of its own unless `joined`; `tone` makes it darker or lighter. */
+  lock(points, { flat = 0.7, joined = false, tone = 0 } = {}) {
+    if (!joined) this.parts++; if (tone) this.tones[this.parts] = tone;
     if (points.length > 2 && points.length < 7) points = bend(points);
     const { size, ox, oy, scale } = this, S = points.map((p) => [...this.spot(p), p[3] * scale]), n = S.length - 1, tip = Math.min(1, 0.3 + flat); // a flat lock hardly turns its sides to the light
     for (let k = 0; k < n; k++) {

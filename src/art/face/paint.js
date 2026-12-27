@@ -47,13 +47,13 @@ export function paint(r, { strokes = [], room = 'cellar', seed = 1, swap = {}, s
     if (m.mass) { // a head of hair is lit as one mass first, and as locks second
       const k = m.massy ?? 0.6, X = ((x + 0.5 - r.ox) / r.scale - m.mass[0]) * 0.9, Y = ((r.oy - y - 0.5) / r.scale - m.mass[1]) * 0.8, len = Math.hypot(X, Y, 0.62);
       a = a * (1 - k) + (X / len) * k; b = b * (1 - k) + (Y / len) * k; c = c * (1 - k) + (0.62 / len) * k; const l = Math.hypot(a, b, c) || 1; a /= l; b /= l; c /= l;
-      strand = noise(u * 3.4 + id * 7.3, v * 1.3 + id, 5) - 0.5; more += strand * 0.26 - 0.12 * smooth(0.45, 1, u) - 0.05 * smooth(0.7, 1, -u) - 0.08 * smooth(0.7, 1, v) + (hash2(id, 1, 9) - 0.5) * 0.09;
+      strand = noise(u * 3.4 + id * 7.3, v * 1.3 + id, 5) - 0.5; more += strand * 0.26 - 0.12 * smooth(0.45, 1, u) - 0.05 * smooth(0.7, 1, -u) - 0.08 * smooth(0.7, 1, v) + (hash2(id, 1, 9) - 0.5) * 0.09 + (r.tones[id] ?? 0);
     }
     let d = a * LIGHT[0] + b * LIGHT[1] + c * LIGHT[2]; if (m.soft) d += m.soft * 0.13; const sun = Math.max(0, d) * (m.soft ? mix(lit[i], 1, m.soft * 0.3) : lit[i]), shut = open[i]; let l;
     if (m.kind === 'metal') { // steel shows the room: a bright band where it faces the light, a dark one beside it
       const hot = Math.max(0, 2 * d * c - LIGHT[2]) * lit[i], band = Math.sin((b * 1.7 + a * 0.9) * 3.1); l = 0.1 * shut + 0.5 * sun * shut + 0.42 * hot ** 5 + 0.1 * band * (0.3 + sun);
     } else if (m.kind === 'glow') l = 0.55 + 0.4 * c;
-    else if (m.kind === 'hair') { const h = Math.max(0, 1 - Math.abs(d - 0.8 - strand * 0.25) * 5) * lit[i]; l = 0.09 + 0.46 * sun * mix(0.45, 1, shut) + 0.2 * h; }
+    else if (m.kind === 'hair') { const h = Math.max(0, 1 - Math.abs(d - 0.8 - strand * 0.25) * 5) * lit[i]; l = 0.07 + 0.46 * sun * mix(0.35, 1, shut) + 0.13 * h * smooth(-0.1, 0.2, strand); }
     else if (m.kind === 'feather') { const w = Math.abs(u); l = 0.1 + 0.55 * sun * shut + (u < 0 ? 0.06 : -0.04) + (w < 0.13 ? -0.14 : 0) - 0.12 * smooth(0.75, 1, w) + (noise(v * 9 - w * 3, id, 6) > 0.72 ? -0.09 : 0) + 0.12 * (v - 0.6); }
     else { const fill = m.fill ?? 0.1; l = (fill + 0.05 * b) * shut + (0.86 - fill) * sun * mix(0.35, 1, shut); if (m.gloss) l += m.gloss * Math.max(0, 2 * d * c - LIGHT[2]) ** 6 * lit[i]; }
     l += more; const own = m.mark?.(u, v, l, x, y); if (own) { if (own.ramp) ramp = own.ramp; if (own.set !== undefined) l = own.set; else l += own.add ?? 0; }

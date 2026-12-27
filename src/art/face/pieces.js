@@ -18,8 +18,11 @@ export const eyeglass = (d) => (pen, { eyeX }) => {
 export const sweep = (k, y) => (r) => { for (const d of both) r.of('horn', { kind: 'cloth', gloss: 0.45, mark: (u, v) => (sin(v * 50) > 0.5 && v < 0.8 ? { add: -0.1 } : null) }).lock([[d * 0.42, y, 0.5, 0.13 * k], [d * 0.62, y + 0.3 * k, 0.3, 0.14 * k], [d * 0.84, y + 0.52 * k, -0.15, 0.11 * k], [d * 1.08, y + 0.66 * k, -0.6, 0.07 * k], [d * 1.3, y + 0.98 * k, -0.8, 0.01]], { flat: 1 }); };
 /** A ram's horns, round the ears. */
 export const ram = (ramp) => (r) => { for (const d of both) r.of(ramp, { kind: 'cloth', gloss: 0.3, mark: (u, v) => (sin(v * 70) > 0.4 ? { add: -0.12 } : null) }).lock([[d * 0.42, 0.72, 0.2, 0.22], [d * 0.82, 0.88, -0.05, 0.24], [d * 1.14, 0.5, -0.1, 0.22], [d * 1.16, 0.0, 0.1, 0.18], [d * 0.92, -0.3, 0.32, 0.14], [d * 0.78, -0.08, 0.5, 0.08], [d * 0.88, 0.1, 0.52, 0.01]], { flat: 1 }); };
-/** Fins of ice on a helmet. */
-export const fins = (ramp) => (r) => { for (const d of both) for (const i of range(4)) r.of(ramp, { kind: 'metal' }).lock([[d * 0.8, 0.36 + i * 0.06, 0.1 - i * 0.12, 0.09], [d * (1.0 + 0.03 * i), 0.62 + i * 0.12, -0.15 - i * 0.12, 0.08], [d * (1.12 - 0.04 * i), 0.86 + i * 0.2, -0.4 - i * 0.1, 0.01]], { flat: 0.4 }); };
+/** Broad fins on a helmet, ribbed like those of a fish, and a horn between them. */
+export const fins = (ramp, horn) => (r) => {
+  for (const d of both) r.of(ramp, { kind: 'cloth', gloss: 0.3, mark: (s, t) => ({ add: Math.abs(((s * 6) % 1) - 0.5) > 0.36 ? 0.14 : -0.06 - 0.08 * t }) }).sheet(30, 10, (s, t) => { const a = 0.2 + s * 1.75, R = 0.12 + t * (0.92 - 0.2 * s + 0.07 * sin(s * 6 * 6.283 - 1.6)); return [d * (0.78 + sin(a) * R * 0.8), 0.42 + cos(a) * R, -0.1 - t * 0.4]; });
+  r.of(horn, { kind: 'cloth', gloss: 0.4 }).lock([[0, 0.72, 0.8, 0.1], [0, 1.1, 0.86, 0.07], [0, 1.6, 0.7, 0.01]], { flat: 1 });
+};
 /** The upper jaw and brow of a wyrm over the front of a helmet. */
 export const wyrm = (ramp, teeth, eyes) => (r) => {
   r.of(ramp, { kind: 'metal' }).clay([[0, 0.78, 0.62, 0.42, 0.2, 0.5], [0, 0.72, 1.02, 0.28, 0.14, 0.24], [-0.26, 0.96, 0.5, 0.16, 0.1, 0.24, 0.3], [0.26, 0.96, 0.5, 0.16, 0.1, 0.24, -0.3]], { soft: 0.04 });
@@ -36,6 +39,6 @@ export const star = (ramp) => (r) => { r.of(ramp, { kind: 'cloth', bias: 0.05 })
 /** Bram and Bors: one face, two beards. */
 export const twin = ({ turn, beardRamp, cloth, pad, blind = 0 }) => ({
   room: 'cellar', skin: 'weather', iris: 'dusk', turn, nod: 0.08, size: 1.12, drop: 0.02, brows: beardRamp, face: { wide: 1.12, jaw: 1.4, chin: 1.2, brow: 2, noseW: 1.6, nose: 1, noseLong: 0.95, stern: 0.8, thick: 1.6, eye: 0.85, blind, age: 0.35, cheek: 1.3, ears: 1.2, long: 1.04 },
-  lines: blind ? scar([[blind * 0.28, 0.4], [blind * 0.32, 0.1], [blind * 0.3, -0.3]], 'fair', 1.8) : null,
+  lines: blind ? scar([[blind * 0.28, 0.4], [blind * 0.32, 0.1], [blind * 0.3, -0.3]], 'fair', 1.8) : (pen) => { for (const k of [-1, 0, 1]) pen.paintLine([[k * 0.2, 0.98], [k * 0.19, 0.76], [k * 0.17, 0.52]], 3.2, 'scarlet', 0.42); },
   beard: [beardRamp, { full: 0.9, long: 0.4, r: 0.1, n: 130, braid: both }], body: [W.neck('weather', 1.6), W.plate('steel', { pads: pad, gorget: false, over: cloth }), W.strap('leather', pad === 'left' ? -1 : 1, { wide: 0.18, stud: 'iron' })],
 });

@@ -25,7 +25,7 @@ export function drawPerson(id, who, { side = 'player', mood = 'neutral' } = {}) 
   if (who.head) strokes = who.head(r, m, seed) ?? [];
   else if (!who.closed) {
     const given = who.face ?? {}, face = { ...given, open: (m.open ?? 1) * (given.open ?? 1), gape: m.gape ?? 0 }; for (const k of ['stern', 'smile']) face[k] = clamp((given[k] ?? 0) + (m[k] ?? 0), -1.5, 2);
-    const head = makeHead(face), pen = layHead(r, head, { skin: mood === 'pale' && !who.glow ? 'pale' : skin, brows: who.brows === undefined ? who.hair?.[0] ?? who.beard?.[0] ?? 'chestnut' : who.brows, iris: who.iris ?? 'umber', lip: who.lip, beard: who.beard?.[0], glow: who.glow, shade: who.shade, hatted: (who.hair?.[1].hat ?? 9) < 0.4, scalp: who.hair && !(who.hair[1].line > 0.6) ? who.hair[0] : null, paintOn: who.paint, seed });
+    const head = makeHead(face), pen = layHead(r, head, { skin: mood === 'pale' && !who.glow ? 'pale' : skin, brows: who.brows === undefined ? who.hair?.[0] ?? who.beard?.[0] ?? 'chestnut' : who.brows, iris: who.iris ?? 'umber', lip: who.lip, beard: who.beard?.[0], glow: who.glow, shade: who.shade, hatted: (who.hair?.[1].hat ?? 9) < 0.4, scalp: who.scalp ?? (who.hair && !(who.hair[1].line > 0.6) ? who.hair[0] : null), paintOn: who.paint, seed });
     who.lines?.(pen, head); strokes = pen.strokes;
     if (who.hair) layHair(r, who.hair[0], { seed: (seed % 9) + 1, ...who.hair[1] });
     if (who.beard) layBeard(r, head, who.beard[0], { seed: (seed % 7) + 1, ...who.beard[1] });

@@ -31,7 +31,7 @@ export const STORY = {
   ysolde: {
     room: 'chapel', skin: 'pale', iris: 'steel', lip: 'wine', turn: 0.36, nod: -0.06,
     face: { ...lady, age: 0.28, long: 1.05, hollow: 0.75, cheek: 1.35, nose: 0.98, noseLong: 1.06, thick: 0.7, arch: 1.3, stern: 0.35, lid: 1, eye: 1.05, slant: 0.7, lips: 1, jaw: 0.95, smile: -0.4 },
-    hair: ['raven', { back: 1, out: 0.6, long: 2.2, part: 0, lift: 0.05, r: 0.12, wave: 0.06, streak: 'white', where: [-0.75, -0.3] }],
+    hair: ['raven', { back: 1, out: 0.6, long: 2.2, part: 0, lift: 0.05, r: 0.12, wave: 0.06, streak: 'white', where: [-0.75, -0.3], loose: 0, fringe: 0.8 }],
     body: [W.neck('pale', 0.82), W.coat('wine', { neckline: [0.75, 0.62], under: 'pale', edge: 'gold' }), W.ruffOf('night', { y: -1.3, wide: 0.74, long: 0.95, up: 1, feather: true, rows: 3, gap: 0.5, thick: 0.23, n: 22 }), W.beads('gold', { y: -1.36, drop: 0.24, pendant: 'scarlet', wide: 0.5 })],
     top: [W.crown('gold', { n: 11, high: 0.36, gem: 'scarlet', hi: 0.72, lo: 0.56 }), ...range(4).flatMap((i) => [-1, 1].map((d) => W.feather('night', { x: d * (0.42 + i * 0.1), y: 0.62 - i * 0.05, z: 0.1 - i * 0.12, d, long: 0.95 - i * 0.12, lean: 0.12 + i * 0.12 })))],
   },
@@ -81,7 +81,7 @@ export const STORY = {
   halvard_brock: {
     room: 'hearth', skin: 'weather', iris: 'ochre', turn: 0.38, nod: 0.06, size: 1.1, drop: 0.02,
     face: { age: 0.75, wide: 1.12, jaw: 1.2, brow: 1.6, noseW: 1.42, nose: 1.02, bent: -1, stern: 0.7, cheek: 1.1, thick: 1.7, eye: 0.9, set: 0.96, fat: 0.15 },
-    hair: ['auburn', { back: 1.0, out: 0.8, down: 0.1, long: 1.4, lift: 0.34, r: 0.14, wave: 0.35, curl: 0.4, rough: 0.6, part: 0, streak: 'silver', n: 130 }], beard: ['auburn', { full: 1.14, long: 1.0, fork: 0.8, wave: 0.35, r: 0.1, n: 140, streak: 'silver' }],
+    hair: ['auburn', { back: 1.0, out: 0.8, down: 0.1, long: 1.4, lift: 0.34, r: 0.14, wave: 0.35, curl: 0.4, rough: 0.6, part: 0, streak: 'silver', n: 130 }], beard: ['auburn', { full: 0.95, long: 1.0, fork: 0.5, wave: 0.2, r: 0.1, n: 140, streak: 'silver' }],
     body: [W.neck('weather', 1.3), W.coat('leather'), W.ruffOf('sand', { rows: 3, long: 0.62, wide: 0.8, thick: 0.16, y: -1.24 })],
   },
 
@@ -93,8 +93,8 @@ export const STORY = {
     body: [W.neck('weather', 1.2), W.plate('iron', { ridge: false }), W.cloak('wine', { from: 1.1 })],
   },
   baruk: {
-    room: 'hearth', skin: 'brown', iris: 'umber', turn: 0.5, nod: 0,
-    face: { wide: 1.05, jaw: 1.1, noseW: 1.35, nose: 0.95, brow: 1.3, lips: 1.35, thick: 1.4, arch: 0.8, stern: 0.4, cheek: 1.2, smile: 0.3, forehead: 1.06, slant: 0.4 },
+    room: 'hearth', skin: 'brown', iris: 'umber', turn: 0.72, nod: -0.1, size: 0.96, drop: 0.08,
+    face: { wide: 0.88, long: 1.1, jaw: 0.82, chin: 0.85, noseW: 0.95, nose: 1.35, hook: 0.8, noseLong: 1.1, brow: 1, lips: 1.2, thick: 0.9, arch: 1.4, stern: 0.2, cheek: 1.8, hollow: 1.3, smile: 0.5, forehead: 0.9, slant: 0.8, lid: 0.8, age: 0.3 },
     brows: 'raven', beard: ['raven', { chin: false, droop: 1.2, r: 0.075 }], body: [W.neck('brown', 1.25), W.strap('scarlet', 1, { stud: 'gold' })],
     top: [(r) => { r.of('gold', { kind: 'metal' }); for (const d of [-1, 1]) r.lock(range(9).map((i) => { const a = (i / 8) * 6.283; return [d * 0.76, -0.42 + 0.13 * Math.cos(a), 0.02 + 0.13 * Math.sin(a), 0.028]; })); }],
   },
@@ -127,11 +127,12 @@ export const STORY = {
     face: { ...lady, stern: 0.9, jaw: 1.02, cheek: 1.4, hollow: 0.5, fat: 0, eye: 1.2, lid: 0.8, thick: 0.95, arch: 0.4, smile: -0.5, long: 0.98, nose: 0.88, age: 0.2 },
     hair: ['silver', { hat: 0.4, under: -0.3, long: 0.75, out: 0.6, down: 0.8, back: 0.2, r: 0.11, wave: 0.02, blunt: 0.8, low: -0.75, n: 120 }],
     body: [W.neck('pale', 0.88), W.plate('frostplate', { scales: true }), W.ruffOf('white', { rows: 2, long: 0.45, wide: 0.72, y: -1.18 })],
-    top: [W.helm('frostplate', { rim: 'steel', cheeks: false }), fins('frostplate')],
+    top: [W.helm('frostplate', { rim: 'steel', cheeks: true }), fins('linen', 'white')],
   },
   ser_anselm: {
-    room: 'wood', skin: 'weather', iris: 'forest', turn: 0.34, nod: 0.08, face: { age: 1, blind: -1, wide: 1.08, jaw: 1.15, brow: 1.4, nose: 1.1, noseW: 1.25, stern: 0.6, bag: 0.8, cheek: 1.2, thick: 1.7, smile: 0.2 },
-    brows: 'white', beard: ['white', { full: 1, long: 0.62, r: 0.1, n: 150, wave: 0.25 }], lines: (pen) => { scar([[-0.42, 0.42], [-0.34, 0.2], [-0.3, 0], [-0.34, -0.24]], 'pale', 1.6)(pen); },
+    room: 'wood', skin: 'fair', iris: 'forest', turn: -0.58, nod: 0.2, size: 0.95, drop: 0.12, face: { age: 1.2, blind: 1, wide: 0.92, long: 1.06, jaw: 0.9, brow: 1.9, nose: 1.3, noseLong: 1.12, noseW: 1.05, bent: 1, stern: 0.2, bag: 1.2, cheek: 1.6, hollow: 1.7, thick: 2.2, forehead: 1.12, ears: 1.35, smile: -0.4 },
+    paint: (x, y) => (y > 0.45 && noise(x * 6 + 2, y * 6, 9) > 0.76 ? { add: -0.13 } : null),
+    brows: 'white', beard: ['white', { full: 1, long: 0.62, r: 0.1, n: 150, wave: 0.25 }], lines: (pen) => { scar([[0.42, 0.5], [0.34, 0.2], [0.3, 0], [0.36, -0.34]], 'pale', 1.6)(pen); },
     body: [W.neck('weather', 1.25), W.plate('jade', { scales: true, spikes: 1 })],
   },
   azgarth: {
@@ -201,7 +202,8 @@ export const STORY = {
     hair: ['white', { hat: 0.3, line: 0.9, long: 0.35, r: 0.07, down: 0.8, n: 100 }], body: [W.neck('sallow', 0.75), W.coat('linen'), W.cloak('crimson', { from: 0.42, edge: 'gold', clasp: 'gold' })], top: [W.mitre('crimson', { high: 1.0, trim: 'gold' })],
   },
   general_sabran: {
-    room: 'hearth', skin: 'brown', iris: 'umber', turn: -0.42, nod: -0.04, face: { jaw: 1.18, chin: 1.2, noseW: 1.4, nose: 1, lips: 1.4, brow: 1.3, stern: 0.7, thick: 1.1, cheek: 1.4, hollow: 0.7, long: 1.04, forehead: 1.05, age: 0.25 }, brows: 'raven', beard: ['raven', { full: 0.8, long: 0.1, r: 0.05, n: 170, wave: 0.02 }],
+    room: 'hearth', skin: 'brown', iris: 'umber', turn: -0.2, nod: 0.02, size: 1.04, drop: 0.02, face: { wide: 1.08, long: 0.96, jaw: 1.35, chin: 1.35, noseW: 1.7, nose: 0.85, snub: 0.4, noseLong: 0.92, lips: 1.6, brow: 1.7, stern: 1.1, thick: 1.5, cheek: 1.1, hollow: 0.2, fat: 0.25, forehead: 0.94 },
+    brows: 'raven', beard: ['raven', { full: 0.8, long: 0.12, r: 0.05, n: 170, wave: 0.02 }], scalp: 'raven', // shaven, and the hair just coming back
     body: [W.neck('brown', 1.2), W.plate('scarlet', { trim: 'gold' }), W.cloak('ochre', { from: 1.05, clasp: 'gold' })],
   },
   general_thorold: {

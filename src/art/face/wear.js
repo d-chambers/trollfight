@@ -40,11 +40,12 @@ export const plate = (metal = 'steel', { trim = null, pads = 1, gorget = true, r
 export const mail = (metal = 'iron', { rim = null } = {}) => (r) => r.of(metal, { kind: 'metal', grain: 0.4, mark: (a, t, l, x, y) => (rim && t < 0.08 ? { ramp: rim, add: 0.08 } : { add: ((x + (y & 2 ? 1 : 0)) % 3 === 0 ? -0.14 : 0.02) + (y % 2 ? -0.05 : 0.04) }) }).rings(bigger(SHOULDERS, 0.02), { across: 48, down: 26 });
 /** Locks of fur, or feathers with a rib, round the neck. */
 export const ruffOf = (ramp, { y = -1.3, long = 0.5, rows = 2, wide = 0.7, up = 0, thick = 0.13, feather = false, gap = 0, n = 26 } = {}) => (r) => {
-  r.of(ramp, feather ? { kind: 'feather', bias: 0.05 } : { kind: 'hair', mass: r.at([0, y - 0.1, -0.1]), massy: 0.4 });
+  if (!feather) { n = Math.round(n * 2.6); thick *= 0.62; }
+  r.of(ramp, feather ? { kind: 'feather', bias: 0.05 } : { kind: 'hair', mass: r.at([0, y - 0.1, -0.1]), massy: 0.6 });
   for (const ring of range(rows).reverse()) for (const i of range(n)) {
-    const a = ((i + ring * 0.5) / n) * TAU, R = wide + ring * 0.24, S = sin(a), Z = cos(a) * 0.72 - 0.12, k = 0.8 + 0.4 * hash2(i, ring, 5), top = y - ring * 0.18; if (gap && cos(a) > 0 && abs(S) < gap) continue;
-    const L = long * k, bend = 0.1 * (hash2(i, ring, 8) - 0.5);
-    r.lock(up ? [[S * R, top - 0.1, Z * R, thick * 0.6], [S * (R + 0.16) + bend, top + L * 0.5 * up, Z * R - 0.05, thick], [S * (R + 0.36) + bend * 2, top + L * up, Z * R - 0.1, thick * (feather ? 0.6 : 0.15)]] : [[S * R, top, Z * R, thick * 0.6], [S * (R + 0.16) + bend, top - L * 0.4, Z * (R + 0.14), thick], [S * (R + 0.24) + bend * 2, top - L, Z * (R + 0.2), thick * (feather ? 0.5 : 0.12)]], { flat: feather ? 0.15 : 0.7 });
+    const a = ((i + ring * 0.5) / n) * TAU, R = wide + ring * 0.24, S = sin(a), Z = cos(a) * 0.72 - 0.12, k = (feather ? 0.8 : 0.6) + (feather ? 0.4 : 0.7) * hash2(i, ring, 5), top = y - ring * 0.18; if (gap && cos(a) > 0 && abs(S) < gap) continue;
+    const L = long * k, bend = (feather ? 0.1 : 0.24) * (hash2(i, ring, 8) - 0.5);
+    r.lock(up ? [[S * R, top - 0.1, Z * R, thick * 0.6], [S * (R + 0.16) + bend, top + L * 0.5 * up, Z * R - 0.05, thick], [S * (R + 0.36) + bend * 2, top + L * up, Z * R - 0.1, thick * (feather ? 0.6 : 0.15)]] : [[S * R, top, Z * R, thick * 0.6], [S * (R + 0.16) + bend, top - L * 0.4, Z * (R + 0.14), thick], [S * (R + 0.24) + bend * 2, top - L, Z * (R + 0.2), thick * (feather ? 0.5 : 0.12)]], { flat: feather ? 0.15 : 0.5, tone: feather ? 0 : (hash2(Math.round(i / 3), ring, 6) - 0.55) * 0.26 });
   }
 };
 /** A cloth wound round the neck. */
@@ -84,7 +85,7 @@ export const turban = (ramp, { gem = null, tailEnd = false } = {}) => (r) => { f
 /** A cloth tied round the brow, with a knot. */
 export const kerchief = (ramp, { hi = 0.62, lo = 0.42, knot = 1, full = false } = {}) => (r) => { r.of(ramp, { kind: 'cloth' }).rings(full ? round(1.12, lo, 0.06, 7) : round(hi, lo, 0.06), { across: 46, down: full ? 14 : 6, bump: (a, t) => 0.02 * sin(t * 9 + a * 2) }); if (knot) r.lock([[knot * 0.74, 0.5, -0.4, 0.1], [knot * 0.98, 0.3, -0.42, 0.12], [knot * 1.12, -0.1, -0.4, 0.04]], { flat: 0.5 }); };
 /** Everything but the eyes in cloth. */
-export const mask = (ramp, { top = -0.18 } = {}) => (r) => r.of(ramp, { kind: 'cloth' }).rings([[top, 0.74, 0.9, -0.8], [top - 0.2, 0.7, 0.98, -0.75], [-0.62, 0.66, 0.92, -0.62], [-0.95, 0.5, 0.88, -0.4], [-1.3, 0.5, 0.42, -0.66]], { across: 50, down: 22, bump: (a, t) => 0.035 * sin(t * 13 + a * a * 2) * smooth(0, 0.3, t) });
+export const mask = (ramp, { top = -0.18, bias = 0, edge = null } = {}) => (r) => r.of(ramp, { kind: 'cloth', bias, mark: (a, t) => (edge && t < 0.07 ? { ramp: edge, add: 0.1 } : abs(sin(t * 8 - abs(a) * 3.2 + 0.5)) < 0.1 && t > 0.12 ? { add: -0.13 } : null) }).rings([[top, 0.74, 0.9, -0.8], [top - 0.2, 0.7, 0.98, -0.75], [-0.62, 0.66, 0.92, -0.62], [-0.95, 0.5, 0.88, -0.4], [-1.3, 0.5, 0.42, -0.66]], { across: 50, down: 22, bump: (a, t) => 0.06 * sin(t * 15 + a * a * 2.4) * smooth(0, 0.25, t) + 0.03 * sin(a * 7 + t * 6) * t });
 
 // --- Helmets -----------------------------------------------------------------------------------------------------------
 const dome = (hi, lo, off = 0.09) => round(hi, lo, off, 8);
