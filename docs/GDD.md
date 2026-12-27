@@ -12,7 +12,7 @@ Dragon Master keeps its promotion alignment range of 40–60.
 
 ## 2. Squads
 
-Five places in two rows of three; a large unit takes two side by side. The main leader always leads their own squad. A squad moves as its member with the most carrying power; the dead count as `slow`. Squads on the map cannot be rearranged. **Chosen:** 100 units, 25 squads.
+Five places in two rows of three; a large unit takes two side by side, and two large ones fit in one row, as in the original. The main leader always leads their own squad. A squad moves as its member with the most carrying power; the dead count as `slow`. Squads on the map cannot be rearranged. **Chosen:** 100 units, 25 squads.
 
 ## 3. Battle
 

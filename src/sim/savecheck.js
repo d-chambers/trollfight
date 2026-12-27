@@ -1,6 +1,6 @@
 // Checks a loaded game, so that a damaged save is refused instead of crashing later.
 
-import { cellsOf, isCell, MAX_SLOTS } from './squads.js';
+import { inTheWay, isCell, MAX_SLOTS } from './squads.js';
 import { STATS, TACTICS } from './units.js';
 
 const SIZE = { S: 1, L: 2 };
@@ -80,7 +80,7 @@ function checkSquads(content, squads, units, name, say) {
     if (squad.id !== id) say(`${where} has the wrong id`);
     if (!TACTICS.includes(squad.tactic)) say(`${where} has unknown tactic '${squad.tactic}'`);
     if (!squad.members.some((member) => member.unitId === squad.leaderId)) say(`${where} has no leader`);
-    const taken = new Set();
+    const taken = [];
     let slots = 0;
     for (const { unitId, row, col } of squad.members) {
       const kind = content.classes[units[unitId]?.class];
@@ -93,10 +93,8 @@ function checkSquads(content, squads, units, name, say) {
       const size = SIZE[kind.size];
       slots += size;
       if (!isCell(size, row, col)) say(`${where} has ${unitId} outside the grid`);
-      for (const cell of cellsOf(size, row, col)) {
-        if (taken.has(cell)) say(`${where} has two units in one cell`);
-        taken.add(cell);
-      }
+      if (taken.some((other) => inTheWay(other, { size, row, col }))) say(`${where} has two units in one cell`);
+      taken.push({ size, row, col });
     }
     if (slots > MAX_SLOTS) say(`${where} uses ${slots} slots`);
   }

@@ -8,11 +8,9 @@ export const MAX_SLOTS = 5;
 const SIZE = { S: 1, L: 2 };
 export const sizeOf = (content, unit) => SIZE[content.classes[unit.class].size];
 
-/** Cells a unit covers, as `row * 3 + col`. */
-export function cellsOf(size, row, col) {
-  const first = row * 3 + col;
-  return size === 2 ? [first, first + 1] : [first];
-}
+/** Whether two units, `{size, row, col}`, are in each other's way. Two large ones fit side by side in a row, closing up over its middle. */
+export const inTheWay = (a, b) => a.row === b.row
+  && (a.size === 2 && b.size === 2 ? a.col === b.col : a.col < b.col + b.size && b.col < a.col + a.size);
 
 export function isCell(size, row, col) {
   return Number.isInteger(row) && Number.isInteger(col) && row >= 0 && row <= 1 && col >= 0 && col <= 3 - size;
@@ -20,16 +18,14 @@ export function isCell(size, row, col) {
 
 /** Why a line-up is not legal, or null. `members` is `{unitId, row, col}[]`. */
 function layoutProblem(content, game, members) {
-  const taken = new Set();
+  const placed = [];
   let slots = 0;
   for (const { unitId, row, col } of members) {
     const size = sizeOf(content, unitOf(game, unitId));
     if (!isCell(size, row, col)) return 'bad_cell';
     slots += size;
-    for (const cell of cellsOf(size, row, col)) {
-      if (taken.has(cell)) return 'cell_taken';
-      taken.add(cell);
-    }
+    if (placed.some((other) => inTheWay(other, { size, row, col }))) return 'cell_taken';
+    placed.push({ size, row, col });
   }
   return slots > MAX_SLOTS ? 'squad_full' : null;
 }
@@ -81,11 +77,11 @@ export function freeCell(content, game, squad, classId) {
   const def = content.classes[classId];
   const size = SIZE[def.size];
   if (slotsOf(content, game, squad) + size > MAX_SLOTS) return null;
-  const taken = new Set(squad.members.flatMap(({ unitId, row, col }) => cellsOf(sizeOf(content, unitOf(game, unitId)), row, col)));
+  const placed = squad.members.map(({ unitId, row, col }) => ({ size: sizeOf(content, unitOf(game, unitId)), row, col }));
   const rows = def.rows[1].count > def.rows[0].count ? [1, 0] : [0, 1];
   for (const row of rows) {
     for (const col of size === 2 ? [0, 1] : [1, 0, 2]) {
-      if (cellsOf(size, row, col).every((cell) => !taken.has(cell))) return { row, col };
+      if (!placed.some((other) => inTheWay(other, { size, row, col }))) return { row, col };
     }
   }
   return null;
@@ -163,9 +159,8 @@ export function planPlace(content, game, { unitId, squadId, row, col }) {
     const problem = whyCannotLeave(game, from, unitId);
     if (problem) return problem;
   }
-  const wanted = cellsOf(size, row, col);
-  const covers = (member) => cellsOf(sizeOf(content, game.units[member.unitId]), member.row, member.col);
-  const displaced = to.members.filter((member) => member.unitId !== unitId && covers(member).some((cell) => wanted.includes(cell)));
+  const displaced = to.members.filter((member) => member.unitId !== unitId
+    && inTheWay({ size: sizeOf(content, game.units[member.unitId]), row: member.row, col: member.col }, { size, row, col }));
   // Keep a displaced unit's offset, so two small units swap with one large one side by side.
   const moved = displaced.map((member) => ({ unitId: member.unitId, row: old?.row, col: old && old.col + Math.max(0, member.col - col) }));
   const gone = new Set(displaced.map((member) => member.unitId));

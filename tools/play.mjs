@@ -651,6 +651,8 @@ function squadLine(view, squad) {
         : on.pursuing ? `at ${spot(view, on)}, hunting ${on.pursuing}`
           : end ? `at ${spot(view, on)}, on the way to ${spot(view, end)}${route ? `, ${hoursText(route.hours)} left` : ''}`
             : `standing at ${spot(view, on)}`;
+    const rest = (on.readyTick - now.game.map.tick) / content.rules.ticksPerHour;
+    if (rest > 0) doing += `, regrouping: no battle for ${hoursText(rest)}`;
   }
   return `${squad.id} ${squad.name}: led by ${leader.name} (${classOf(leader.now.form)} L${leader.level}), ${plural(units.length, 'unit')}${dead ? `, ${dead} DEAD` : ''}, health ${health(units)}%, ${doing}`;
 }
@@ -1107,8 +1109,9 @@ function doneText(command, planned, view, text) {
   const squad = view.squads.find(({ id }) => id === command.squadId);
   if (planned.hours !== undefined && squad?.on) {
     const goal = command.type === 'pursue' ? now.names.squad(command.targetId) : spot(view, command.to);
+    const rest = (squad.on.readyTick - now.game.map.tick) / content.rules.ticksPerHour;
     const at = view.map.clock.hour + view.map.clock.minute / 60 + planned.hours;
-    return `${squad.name} (${squad.id}) sets off for ${goal}, ${hoursText(planned.hours)} away${command.type === 'move' ? `, there about ${two(Math.floor(at) % 24)}:${two(Math.floor((at % 1) * 60))}${at >= 24 ? ' tomorrow' : ''}` : ''}.`;
+    return `${squad.name} (${squad.id}) sets off for ${goal}, ${hoursText(planned.hours)} away${command.type === 'move' ? `, there about ${two(Math.floor(at) % 24)}:${two(Math.floor((at % 1) * 60))}${at >= 24 ? ' tomorrow' : ''}` : ''}.${rest > planned.hours ? ` It is regrouping, and cannot fight for ${hoursText(rest)}.` : ''}`;
   }
   return `${text}${command.type === 'setTactic' ? `: ${squad.name} goes for ${TACTICS[command.tactic]}` : ''}.`;
 }

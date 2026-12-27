@@ -2,7 +2,7 @@
 
 import { siteCentre } from './mapstate.js';
 import { findPath, speedAt } from './path.js';
-import { cellsOf, isCell, MAX_SLOTS } from './squads.js';
+import { inTheWay, isCell, MAX_SLOTS } from './squads.js';
 import { ELEMENTS, GROWING, MOVES, STATS, TACTICS } from './units.js';
 
 const ID = /^[a-z][a-z0-9_]*$/;
@@ -53,7 +53,7 @@ export function validateContent(content) {
     words(where, name);
     if (!TACTICS.includes(tactic)) say(where, `unknown tactic '${tactic}'`);
     if (members.filter(({ leader }) => leader).length !== 1) say(where, 'needs one leader');
-    const taken = new Set();
+    const placed = [];
     for (const member of members) {
       const isMain = member.class === 'leader';
       const def = isMain ? { size: 'S', canLead: true } : content.classes[member.class ?? content.characters[member.character]?.class];
@@ -62,12 +62,11 @@ export function validateContent(content) {
       if (!isMain && !member.character) number(`${where} level`, member.level, 1, content.rules.maxLevel);
       const size = SIZE[def.size];
       if (!isCell(size, member.row, member.col)) say(where, 'a member stands outside the grid');
-      for (const cell of cellsOf(size, member.row, member.col)) {
-        if (taken.has(cell)) say(where, 'two members stand in one cell');
-        taken.add(cell);
-      }
+      const place = { size, row: member.row, col: member.col };
+      if (placed.some((other) => inTheWay(other, place))) say(where, 'two members stand in one cell');
+      placed.push(place);
     }
-    if (taken.size > MAX_SLOTS) say(where, 'is too big');
+    if (placed.reduce((sum, { size }) => sum + size, 0) > MAX_SLOTS) say(where, 'is too big');
   }
 
   for (const table of TABLES) {

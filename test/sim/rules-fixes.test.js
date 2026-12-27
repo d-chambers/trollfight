@@ -8,6 +8,7 @@ import { checkEvents } from '../../src/sim/march.js';
 import { joinStartingSquads, readAnswers } from '../../src/sim/newgame.js';
 import { enlist, statsAt } from '../../src/sim/units.js';
 import { battleInput, content, fighter, mainSquad, onTheMarch, sim, skipTalk } from './helpers.js';
+import { inTheWay } from '../../src/sim/squads.js';
 
 const events = (battle, type) => battle.log.filter((event) => event.type === type);
 const issue = (game, command) => sim.issue(content, game, command);
@@ -382,4 +383,13 @@ test('17: Stonebow is hidden until searched, with one short hint outside discove
   const town = sim.playerView(content, game).map.sites.find(({ id }) => id === 'stonebow');
   assert.deepEqual([town.population, town.morale, town.favour], [10810, 51, 69]);
   assert.ok(examples(game, 'move').some(({ to }) => to.x === 34.5 && to.y === 16.5));
+});
+
+test('13: two large creatures stand side by side in one row, but a small one cannot squeeze in', () => {
+  const beast = (row, col) => ({ size: 2, row, col });
+  const man = (row, col) => ({ size: 1, row, col });
+  assert.equal(inTheWay(beast(0, 0), beast(0, 1)), false);
+  assert.equal(inTheWay(beast(0, 1), beast(0, 1)), true);
+  assert.deepEqual([0, 1, 2].map((col) => inTheWay(beast(0, 0), man(0, col))), [true, true, false]);
+  assert.equal(inTheWay(beast(0, 0), man(1, 0)), false);
 });

@@ -109,8 +109,10 @@ Measured from a video of the American SNES version, World of Longplays 177 part 
 - **March:** about 1.4% of the screen's width a second for each point of the terrain number, so a foot squad crosses the screen on open ground in 13 to 15 seconds. Give or take a fifth.
 - **Pushed back:** the loser ends 10 to 15% of the screen's width away, and is there as soon as the map returns.
 - **Enemy squads:** several are on the march within the first few hours of a stage.
+- **Attack cards:** the Devil card (3162 to 3176) took 32 from a griffin of 98 and 47 from its leader of 95. Our formula gives about 35 and 39 with assumed statistics of 65 for the caster and 50 and 57 for the targets, so 75% of the leader's statistic stays. No source publishes the amounts.
+- **Large units:** two fit side by side in one row (the owner's memory of the game).
 - **Shop** of the second stage: 400, 700, 2000, 2000, 3000, as in the tables.
 
 ## Still unknown
 
-How much towns and temples heal per hour, the exact power of the attack cards, and how the time of day becomes a number.
+How much a squad heals per hour in a town or temple, how long it regroups after a battle, how far it sees, and how the time of day becomes a number.
