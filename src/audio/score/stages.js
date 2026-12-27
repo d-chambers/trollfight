@@ -346,7 +346,7 @@ export const sands = {
       night(lines(SAND_B, ['flute', 0.9])), nightSand('F3'),
     ]),
     A3: section('A hijaz', ...N, SAND_A_CHORDS, [
-      bright(SAND_A, ['oboe', 0.9], ['flute', 0.5, 1]),
+      bright(SAND_A, ['oboe', 1.15], ['flute', 0.5, 1]),
       day(lines(SAND_A_TENOR, ['bassoon', 0.6]), plucked(0.55), skins(0.42), { i: 'harp', pat: '[03]:6 [14]:4', lo: 'A3', v: 0.4 }, { i: 'basses', pat: 'r:6 f:2 w:2', lo: 'E1', v: 0.55 }, pad('violas', 10, 'A3', 0.34)),
       night(lines(SAND_A, ['oboe', 0.85])), nightSand('A3'),
     ]),

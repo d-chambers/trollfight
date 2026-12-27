@@ -120,8 +120,8 @@ export const battle_boss = {
     B: {
       key: 'G minor', meter: FOUR, bpm: 126, chords: 'Gm:8 | Dm/F:8 | Eb:8 | Bb/D:8 | Cm:8 | Gm:8 | A7:8 | A7:8',
       parts: [
-        { i: 'choir', n: 'D5:4 Bb4:4 | A4:4 D5:4 | Eb5:3 D5:1 Bb4:4 | D5:8 | Eb5:4 C5:4 | D5:3 C5:1 Bb4:4 | A4:2 C#5:2 E5:4 | G5:4 E5:2 C#5:2', v: 1 },
-        { i: 'violins', pat: '0 1 2 1 0 1 2 1', lo: 'G4', v: 0.42, gate: 0.8 }, { i: 'horns', pat: '[01]:4 [01]:4', lo: 'G3', v: 0.4 },
+        { i: 'choir', n: 'D5:4 Bb4:4 | A4:4 D5:4 | Eb5:3 D5:1 Bb4:4 | D5:8 | Eb5:4 C5:4 | D5:3 C5:1 Bb4:4 | A4:2 C#5:2 E5:4 | G5:4 E5:2 C#5:2', v: 1.2 },
+        { i: 'violins', pat: '0 1 2 1 0 1 2 1', lo: 'G4', v: 0.42, gate: 0.8 }, { i: 'horns', pat: '[01]:4 [01]:4', lo: 'G3', v: 0.18 },
         { i: 'organ', pat: '[012]:8', lo: 'G3', led: true, v: 0.3 }, ...lowStrings(0.7), { i: 'timpani', pat: 'r:4 r:4', lo: 'D2', v: 0.45 }, { i: 'snare', d: '........|........|........|x.x.x.xx', v: 0.28 },
       ],
     },
@@ -135,9 +135,9 @@ export const battle_boss = {
     D: {
       key: 'D minor', meter: FOUR, bpm: 126, chords: 'Dm:8 | Eb:8 | Dm:8 | Eb:8 | Gm:8 | Eb:8 | Em7b5:8 | A7:8',
       parts: [
-        { i: 'bassoon', n: 'A3:4 D4:4 | Bb3:4 G3:4 | A3:4 F4:4 | Eb4:4 Bb3:4 | D4:4 G4:4 | Bb4:4 G4:4 | Bb4:3 A4:1 G4:4 | A4:4 C#5:4', v: 1.15 },
+        { i: 'bassoon', n: 'A3:4 D4:4 | Bb3:4 G3:4 | A3:4 F4:4 | Eb4:4 Bb3:4 | D4:4 G4:4 | Bb4:4 G4:4 | Bb4:3 A4:1 G4:4 | A4:4 C#5:4', v: 1.5 },
         { i: 'clarinet', n: 'F3:4 A3:4 | G3:4 Eb3:4 | F3:4 A3:4 | G3:8 | Bb3:4 D4:4 | G4:4 Eb4:4 | E4:4 Bb3:4 | C#4:4 E4:4', v: 0.7 },
-        { i: 'tremolo', pat: '[012]:8', lo: 'A3', led: true, v: 0.36, cresc: [0.6, 1.5] }, ...lowStrings(0.7),
+        { i: 'tremolo', pat: '[012]:8', lo: 'A3', led: true, v: 0.26, cresc: [0.6, 1.5] }, ...lowStrings(0.7),
         { i: 'tubular', n: 'D4:8 | -:8 | D4:8 | -:8 | D4:8 | -:8 | -:8 | -:8', v: 0.4 },
         { i: 'timpani', pat: 'r:8 | -:6 r r | r:8 | -:6 r r | r:4 r:4 | r:4 r:4 | r:2 r:2 r:2 r:2 | r r r r r r r r', lo: 'D2', v: 0.45, cresc: [0.7, 1.2] },
         { i: 'swell', d: '........|........|........|........|........|........|........|..x.....', v: 0.8 },
@@ -172,7 +172,7 @@ export const battle_winning = {
   loopFrom: 1,
   sections: {
     open: section('A major', ...E, 'A:8 | A:8 | F:8 | E:8', [rush(0.52), battleDrums(0.36), lines('-:4 A4:2/3 A4:2/3 A4:2/3 C#5:2 | -:4 A4:2/3 C#5:2/3 E5:2/3 A5:2 | F5:4 C5:4 | B4:4 E5:4', ['trumpets', 0.8]), pad('trombones', 8, 'A2', 0.5), crash(0.45)]),
-    A: section('A major', ...E, EDGE_A_CHORDS, [lines(EDGE_A, ['trumpets', 0.75], ['violins', 0.55]), pad('violas', 4, 'A3', 0.42), rush(0.46), battleDrums(0.32)]),
+    A: section('A major', ...E, EDGE_A_CHORDS, [lines(EDGE_A, ['trumpets', 0.95], ['violins', 0.7]), pad('violas', 4, 'A3', 0.42), rush(0.46), battleDrums(0.32)]),
     A2: section('A major', ...E, EDGE_A_CHORDS, [lines(EDGE_A, ['violins', 0.8, 1], ['horns', 0.6, -1]), lines(EDGE_A_TENOR, ['trombones', 0.6]), pad('violas', 4, 'A3', 0.4), rush(0.46), battleDrums(0.36), crash(0.42)]),
     B: section('F major', ...E, EDGE_B_CHORDS, [lines(EDGE_B, ['violins', 0.95]), lines(EDGE_B_TENOR, ['horns', 0.6]), pad('violas', 8, 'F3', 0.46), rush(0.4), { i: 'timpani', pat: 'r:4 r:4', lo: 'E2', v: 0.42 }, { i: 'snare', d: 'o.o.x.o.o.oox.d.', v: 0.26 }]),
     C: section('F# minor', ...E, EDGE_C_CHORDS, [lines(EDGE_C, ['violins', 0.9], ['flute', 0.5, 1]), { i: 'horns', pat: '[012]:3 [012]:1 [012]:4', lo: 'A3', v: 0.42, led: true }, pad('violas', 8, 'A3', 0.42), rush(0.44), battleDrums(0.32)]),
@@ -211,7 +211,7 @@ export const battle_losing = {
     open: section('F minor', ...L, 'Fm:8 | Bbm/F:8 | Fm:8 | C7:8', [heave(0.55), heaveDrums(0.38), lines('F3:3 C3:1 Ab3:4 | F3:3 Db3:1 Bb3:4 | Ab3:3 F3:1 C4:4 | Bb3:4 E3:4', ['trombones', 0.85]), pad('tremolo', 8, 'Ab3', 0.42, { cresc: [0.5, 1.2] })]),
     A: section('F minor', ...L, PRESS_A_CHORDS, [lines(PRESS_A, ['horns', 0.85], ['trombones', 0.6, -1]), pad('tremolo', 8, 'Ab3', 0.42), heave(0.5), heaveDrums(0.36)]),
     B: section('F minor', ...L, PRESS_B_CHORDS, [lines(PRESS_B, ['violins', 1]), lines(PRESS_B_TENOR, ['horns', 0.6]), pad('violas', 4, 'F3', 0.46), heave(0.44), heaveDrums(0.32), crash(0.4)]),
-    C: section('F minor', ...L, PRESS_C_CHORDS, [lines(PRESS_C, ['trumpets', 0.75, 0], ['bassoon', 0.5, -1]), pad('trombones', 8, 'Ab2', 0.5, { cresc: [0.6, 1.2] }), pad('tremolo', 8, 'Ab3', 0.42, { cresc: [0.6, 1.3] }), heave(0.5), { ...heaveDrums(0.4)[1] }, { i: 'snare', d: 'x..xx.x..xx.x...|x..xx.x..xx.x...|x..xx.x..xx.x...|x..xx.x..xx.x...|X..xx.X..xx.X...|X..xx.X..xx.X...|XxxxxxxxXxxxxxxx|r---------------', v: 0.34, cresc: [0.7, 1.2] }]),
+    C: section('F minor', ...L, PRESS_C_CHORDS, [lines(PRESS_C, ['trumpets', 0.95, 0], ['bassoon', 0.5, -1]), pad('trombones', 8, 'Ab2', 0.4, { cresc: [0.6, 1.2] }), pad('tremolo', 8, 'Ab3', 0.42, { cresc: [0.6, 1.3] }), heave(0.5), { ...heaveDrums(0.4)[1] }, { i: 'snare', d: 'x..xx.x..xx.x...|x..xx.x..xx.x...|x..xx.x..xx.x...|x..xx.x..xx.x...|X..xx.X..xx.X...|X..xx.X..xx.X...|XxxxxxxxXxxxxxxx|r---------------', v: 0.34, cresc: [0.7, 1.2] }]),
     A2: section('F minor', ...L, PRESS_A_CHORDS, [lines(PRESS_A, ['trumpets', 0.8], ['trombones', 0.8, -1]), lines(PRESS_A_HIGH, ['violins', 0.7]), pad('violas', 4, 'Ab3', 0.44), heave(0.5), heaveDrums(0.42), { i: 'gong', d: 'x.......|........|........|........|........|........|........|........', v: 0.45 }, crash(0.45)]),
     B2: section('F minor', ...L, PRESS_B_CHORDS, [lines(PRESS_B, ['violins', 0.85], ['trumpets', 0.6]), lines(PRESS_B_TENOR, ['trombones', 0.65], ['horns', 0.45]), pad('violas', 4, 'F3', 0.46), heave(0.46), heaveDrums(0.38), crash(0.45)]),
   },
@@ -237,7 +237,7 @@ export const villain = {
     open: section('B minor', ...P, 'Bm:8 | F#:8', [{ i: 'gong', d: 'x.......|........', v: 0.7 }, { i: 'bassdrum', d: 'X...x...', v: 0.55 }, { i: 'snare', d: 'X..xd.x.X..xd.x.|X..xd.x.r-------', v: 0.32 }, bass('B2:8 | F#2:8', 0.7), lines('B3:3/2 B3:1/2 F#3:2 D4:4 | C#4:3 A#3:1 F#3:4', ['trombones', 0.9])]),
     A: section('B minor', ...P, PRINCE_A_CHORDS, [lines(PRINCE_A, ['trombones', 0.95, -1], ['horns', 0.8]), bass(PRINCE_A_BASS, 0.65), tuba(PRINCE_A_BASS, 0.5), pad('tremolo', 8, 'B3', 0.4), { i: 'snare', d: 'X..xd.x.X..xd.x.|X..xd.x.X.d.xxxx', v: 0.32 }, { i: 'timpani', pat: 'r:3/2 r:1/2 r:2 r:4', lo: 'D2', v: 0.48 }, { i: 'bassdrum', d: 'X...x...', v: 0.42 }]),
     B: section('G minor', ...P, PRINCE_B_CHORDS, [lines(PRINCE_B, ['violins', 0.95], ['clarinet', 0.5]), { i: 'horns', pat: '-:2 [012]:2 -:2 [012]:2', lo: 'G3', v: 0.48, led: true }, { i: 'spiccato', pat: '0:.5 1:.5 2:.5 1:.5', lo: 'D4', v: 0.45 }, { i: 'basses', pat: 'r:4 f:2 w:2', lo: 'E1', v: 0.65 }, { i: 'celli', pat: 'r:4 f:2 w:2', lo: 'E2', v: 0.5 }, { i: 'timpani', pat: 'r:4 r:4', lo: 'D2', v: 0.42 }, { i: 'snare', d: 'x...d...x.x.x...|x...d...x.x.xxxx', v: 0.28 }, crash(0.4)]),
-    C: section('E minor', ...P, PRINCE_C_CHORDS, [lines(PRINCE_C, ['oboe', 1]), pad('violas', 8, 'G3', 0.42), pad('tremolo', 8, 'D4', 0.24, { cresc: [0.5, 0.6, 1.5] }), { i: 'harp', pat: '0 1 2 3 4 3 2 1', lo: 'G3', v: 0.42 }, { i: 'celli', n: 'G3:4 B3:4 | A3:4 F#3:4 | E3:4 G3:4 | F#3:4 B3:4 | G3:4 E3:4 | G3:4 D3:4 | C3:4 E3:4 | F#3:4 E3:4', v: 0.55 }, { i: 'basses', pat: 'r:8', lo: 'E1', v: 0.5 }, { i: 'timproll', n: 'F#2:8', from: 7, v: 0.65 }, { i: 'snare', d: '........|........|........|........|........|........|........|r-------', v: 0.4 }]),
+    C: section('E minor', ...P, PRINCE_C_CHORDS, [lines(PRINCE_C, ['oboe', 1.3]), pad('violas', 8, 'G3', 0.42), pad('tremolo', 8, 'D4', 0.24, { cresc: [0.5, 0.6, 1.5] }), { i: 'harp', pat: '0 1 2 3 4 3 2 1', lo: 'G3', v: 0.42 }, { i: 'celli', n: 'G3:4 B3:4 | A3:4 F#3:4 | E3:4 G3:4 | F#3:4 B3:4 | G3:4 E3:4 | G3:4 D3:4 | C3:4 E3:4 | F#3:4 E3:4', v: 0.55 }, { i: 'basses', pat: 'r:8', lo: 'E1', v: 0.5 }, { i: 'timproll', n: 'F#2:8', from: 7, v: 0.65 }, { i: 'snare', d: '........|........|........|........|........|........|........|r-------', v: 0.4 }]),
     A2: section('B minor', ...P, PRINCE_A_CHORDS, [lines(PRINCE_A, ['trumpets', 0.85], ['trombones', 0.9, -1], ['horns', 0.6]), lines(PRINCE_A_HIGH, ['violins', 0.65, 0], ['choir', 0.5]), pad('organ', 8, 'B3', 0.24), bass(PRINCE_A_BASS, 0.65), tuba(PRINCE_A_BASS, 0.55), { i: 'snare', d: 'X..xd.x.X..xd.x.|X..xd.x.X.d.xxxx', v: 0.38 }, { i: 'timpani', pat: 'r:3/2 r:1/2 r:2 r:4', lo: 'D2', v: 0.55 }, { i: 'bassdrum', d: 'X...x...', v: 0.5 }, crash(0.5)]),
   },
 };
@@ -268,7 +268,7 @@ export const last_boss = {
   sections: {
     open: section('G minor', ...Z, 'Gm:8 | Ebm:8 | Gm:8 | D7:8', [abyss(0.45), pad('organ', 8, 'G3', 0.42, { cresc: [0.5, 1.2] }), pad('choir', 8, 'G3', 0.6, { cresc: [0.4, 1.2] }), bass('G2:8 | Eb2:8 | G2:8 | D2:8', 0.7), { i: 'gong', d: 'x.......|........|x.......|........', v: 0.6 }, { i: 'snare', d: '........|........|........|r-------', v: 0.5 }]),
     A: section('G minor', ...Z, ABYSS_A_CHORDS, [lines(ABYSS_A, ['horns', 0.9], ['trombones', 0.75, -1]), lines(ABYSS_A_CHOIR, ['choir', 0.6]), abyss(0.45), abyssSnare(0.28), bass(ABYSS_A_BASS, 0.68)]),
-    B: section('G minor', ...Z, ABYSS_B_CHORDS, [lines(ABYSS_B, ['choir', 1.05], ['violins', 0.4]), pad('organ', 8, 'G3', 0.42, { cresc: [0.7, 1.2] }), pad('violas', 8, 'F#3', 0.4), { i: 'harp', pat: '0 1 2 3 4 3 2 1', lo: 'F#3', v: 0.4 }, { i: 'basses', pat: 'r:8', lo: 'E1', v: 0.65 }, { i: 'celli', pat: 'r:8', lo: 'E2', v: 0.5 }, { i: 'tubular', n: 'G4:8 | F#4:8 | G4:8 | Gb4:8 | F#4:8 | G4:8 | A4:8 | D5:8', v: 0.38 }, { i: 'timpani', pat: 'r:8 | r:8 | r:8 | r:8 | r:4 r:4 | r:4 r:4 | r:2 r:2 r:2 r:2 | r r r r r r r r', lo: 'D2', v: 0.45, cresc: [0.7, 1.2] }, { i: 'crash', d: '........|........|........|........|........|........|........|r-------', v: 0.6 }]),
+    B: section('G minor', ...Z, ABYSS_B_CHORDS, [lines(ABYSS_B, ['choir', 1.25], ['violins', 0.4]), pad('organ', 8, 'G3', 0.3, { cresc: [0.7, 1.2] }), pad('violas', 8, 'F#3', 0.4), { i: 'harp', pat: '0 1 2 3 4 3 2 1', lo: 'F#3', v: 0.4 }, { i: 'basses', pat: 'r:8', lo: 'E1', v: 0.65 }, { i: 'celli', pat: 'r:8', lo: 'E2', v: 0.5 }, { i: 'tubular', n: 'G4:8 | F#4:8 | G4:8 | Gb4:8 | F#4:8 | G4:8 | A4:8 | D5:8', v: 0.38 }, { i: 'timpani', pat: 'r:8 | r:8 | r:8 | r:8 | r:4 r:4 | r:4 r:4 | r:2 r:2 r:2 r:2 | r r r r r r r r', lo: 'D2', v: 0.45, cresc: [0.7, 1.2] }, { i: 'crash', d: '........|........|........|........|........|........|........|r-------', v: 0.6 }]),
     C: section('C minor', ...Z, ABYSS_C_CHORDS, [lines(ABYSS_C, ['trumpets', 0.85], ['violins', 0.75]), pad('trombones', 4, 'Ab2', 0.5, { pat: '[012]:3 [012]:3 [012]:2', gate: 0.8 }), pad('tremolo', 8, 'G3', 0.42), abyss(0.45), abyssSnare(0.34), { i: 'basses', pat: 'r:3 r:3 w:2', lo: 'E1', v: 0.68 }, crash(0.45)]),
     A2: section('G minor', ...Z, ABYSS_A_CHORDS, [lines(ABYSS_A, ['trumpets', 0.8], ['trombones', 0.9, -1]), lines(ABYSS_A_CHOIR, ['choir', 0.8], ['horns', 0.5]), pad('organ', 8, 'G3', 0.28), abyss(0.46), abyssSnare(0.36), bass(ABYSS_A_BASS, 0.68), tuba(ABYSS_A_BASS, 0.45), crash(0.5)]),
     // The theme is written in D; it sounds a fourth higher here.

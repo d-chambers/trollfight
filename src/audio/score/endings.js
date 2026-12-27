@@ -12,7 +12,7 @@ export const ending = {
     open: { key: 'D major', meter: FOUR, bpm: 80, chords: 'D:8 | G/D:8', parts: [harp(0.6, 'A3'), violas(0.5, 'F#3', { cresc: [0.5, 1] }), { i: 'basses', pat: 'r:8', lo: 'D1', v: 0.5 }] },
     A: {
       key: 'D major', meter: FOUR, bpm: 80, chords: DAWN.chords,
-      parts: [double('oboe', DAWN.n, 1), violas(0.45), harp(0.45, 'F#3'), ...lowStrings(0.5), { i: 'horn', n: 'F#4:8 | D4:8 | G4:8 | E4:4 C#4:4 | F#4:4 D4:4 | D4:8 | E4:4 G4:4 | F#4:8', v: 0.42 }],
+      parts: [double('oboe', DAWN.n, 1.35), violas(0.45), harp(0.45, 'F#3'), ...lowStrings(0.5), { i: 'horn', n: 'F#4:8 | D4:8 | G4:8 | E4:4 C#4:4 | F#4:4 D4:4 | D4:8 | E4:4 G4:4 | F#4:8', v: 0.42 }],
     },
     B: {
       key: 'D major', meter: FOUR, bpm: 80, chords: 'Bm:8 | F#m:8 | G:8 | D/F#:8 | Em:8 | Bm:8 | G:4 E:4 | A7:8',
