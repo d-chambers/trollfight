@@ -540,7 +540,7 @@ export const classes = {
   },
   gemini: {
     id: 'gemini', name: 'Twin Giant', text: 'There are two of them. That is the difficulty.',
-    kind: 'male', size: 'S', canLead: true, move: 'plains', carry: 6, affinity: 60, cost: { first: 0, perLevel: 0 },
+    kind: 'male', size: 'L', canLead: true, move: 'plains', carry: 6, affinity: 60, cost: { first: 0, perLevel: 0 },
     base: { hp: 128, str: 116, agi: 70, int: 57, cha: 54, ali: 40, luk: 45 }, growth: { hp: 6, str: 3, agi: 3, int: 2 }, resist: { physical: 48, fire: 27, ice: 35, lightning: 39, dark: 50, holy: 30 },
     rows: [{ action: 'kick', count: 2, turns: [['kick', 'wind_storm', 'supernova']] }, { action: 'kick', count: 3, turns: [['kick', 'wind_storm', 'supernova'], ['kick', 'wind_storm', 'supernova'], ['twin_blow']] }],
   },
