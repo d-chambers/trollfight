@@ -144,6 +144,17 @@ export function getIcon(id, { side = 'player', kind } = {}) { return fetch('icon
 export const getCard = (id) => fetch('card', id, '', () => lib.renderCard(id), [48, 80, 0, 0]);
 /** The coin of a stage on the chart (`getBackground('chart')`), for its `chartPlace`: `open` or `won`, `lit` when chosen. */
 export const getPin = (state, { lit = false } = {}) => fetch('pin', state, lit, () => lib.renderPin(state, { lit }), [36, 36, 18, 18]);
+/** The birds of an open sky: [seconds behind, height, seconds for one crossing, beats a second]. */
+const FLOCK = [[0, 92, 74, 1.1], [1.7, 80, 74, 1.2], [2.3, 106, 74, 1], [4, 70, 74, 1.15], [4.9, 117, 74, 1.05], [40, 150, 96, 0.9], [42, 139, 96, 1]];
+const BEAT = [1, 0.5, -0.2, -0.8, -0.2, 0.5], REST = 6; // the wings in one beat; then so many steps of gliding
+/** Draws a few ravens slowly crossing the screen, `seconds` after they set out. For the skies behind an ending. */
+export function drawBirds(ctx, seconds) {
+  for (const [behind, height, crossing, beats] of FLOCK) {
+    const t = seconds + 12 - behind; if (t < 0) continue;
+    const step = Math.floor(t * beats * BEAT.length) % (BEAT.length * 2 + REST), up = BEAT[step < BEAT.length * 2 ? step % BEAT.length : 1], x = ((t / crossing) % 1) * 720 - 40;
+    blit(ctx, fetch('bird', 'raven', up, () => lib.renderBird(up), [28, 24, 14, 12]), Math.round(x * 2) / 2, Math.round((height + Math.sin(t * 0.35 + behind) * 7) * 2) / 2);
+  }
+}
 export const getLogo = () => fetch('logo', 'logo', '', () => lib.renderLogo(), [380, 154, 190, 0]);
 /** `title`, `title_empty`, `camp`, or a terrain id with an optional time: `forest_night`. Anything else is the empty title scene. */
 const checkBackground = (id) => { if (!lib.hasBackground(id)) warnOnce('background', id, 'the empty title'); };

@@ -8,11 +8,12 @@ import { LAND, LAND_NAMES, RAMPS, pack } from './palette.js';
 import { FRONT, PITCH } from './solid.js';
 import { INSIDE, TERRAINS, TERRAIN_IDS, terrainId } from './terrains.js';
 import { renderStanding } from './standing.js';
+import { renderPit } from './pit.js';
 import { missingProp, renderProp } from './props.js';
 import { press, stamps } from './strew.js';
 
 const W = 640, H = 360, S = Math.sin(FRONT), C = Math.cos(FRONT), P = Math.sin(PITCH), MID = [320, 198];
-export const FIELD_IDS = [...TERRAIN_IDS, ...Object.keys(INSIDE)];
+export const FIELD_IDS = [...TERRAIN_IDS, ...Object.keys(INSIDE), 'pit'];
 export const TIMES = ['day', 'dusk', 'night'];
 /** A place on the ground: `u` along the way the enemy faces, `v` to their left. */
 const spot = (u, v) => ({ x: MID[0] + S * u + C * v, y: MID[1] + (C * u - S * v) * P });
@@ -66,6 +67,7 @@ const EDGE = 232, DROP = 60;
 
 /** One battle ground, as wide as the screen. `time` is day, dusk or night. */
 export function renderField(id, time = 'day') {
+  if (id === 'pit') return renderPit(); // no day reaches it
   const def = INSIDE[id] ?? TERRAINS[terrainId(id)], { field } = def, { near = [], far = [], relief = 0.4, ramps, tone = 4 } = field, [big, fine] = noises(), bmp = new Bitmap(W * D, H * D, D), { px } = bmp, inside = !!field.wall;
   const colours = ramps.map((name) => G[name]), face = G[field.edge ?? (def.snowy ? 'scree' : 'crag')], [mul, add] = GRADE[inside && time === 'day' ? 'day' : time], [farHex, tall] = FAR[field.distance ?? 'green'], sky = SKY[time].map(rgb), sheet = def.wet && !field.edge; // water falls over the edge as a sheet
   const grade = (c) => ((255 << 24) | (cl(((c >> 16) & 255) * mul[2] + add[2], 0, 255) << 16) | (cl(((c >> 8) & 255) * mul[1] + add[1], 0, 255) << 8) | cl((c & 255) * mul[0] + add[0], 0, 255)) >>> 0;

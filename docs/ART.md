@@ -24,7 +24,7 @@ All positions and sizes are logical pixels. A **frame** is `{ image, sx, sy, sw,
 | `getStandingPlan(map)` | the walls of a map and the firs of its snows, `[{ id, x, y }]` in map pixels, back to front; other woods and all heights are part of the painted ground | | |
 | `getStanding(id, { side, scale, lit })` | a picture standing on the map | varies | its foot |
 | `getMarker(id, { side, role, facing, frame })` | a squad on the map; `frame` 0 to 3 | 60x62 | 28, 50 |
-| `getField(terrain, time)` | a battle ground; `day`, `dusk`, `night`. Besides the terrains: `hall`, `sanctum` (a temple floor) and `court` | 640x360 | 0, 0 |
+| `getField(terrain, time)` | a battle ground; `day`, `dusk`, `night`. Besides the terrains: `hall`, `sanctum` (a temple floor), `court` and `pit` (the last battle; the same at every hour) | 640x360 | 0, 0 |
 | `timeOf(hour)` | the `time` for an hour | | |
 | `fieldSpot(side, row, col, large)` | `{ x, y }` where a unit stands | | |
 | `getSprite(id, { side, anim, frame, facing, time })` | a fighter; with `time` `dusk` or `night`, in a third of that light | trimmed | between the feet |
@@ -37,6 +37,7 @@ All positions and sizes are logical pixels. A **frame** is `{ image, sx, sy, sw,
 | `getIcon(id, { side, kind })` | an icon | 16x16 | 0, 0 |
 | `getBackground(id)` | `title`, `title_empty`, `camp`, `chart`, `sky_blue`, `sky_sunset`, `sky_blood`, `throne_room`, `temple_inside`, `harbour`, `road`, or a ground with an optional time, as `forest_night` | 640x360 | 0, 0 |
 | `CHART_SPOTS[mapId]`, `chartPlace(id)` | where a stage lies on the chart: `{ x, y }`, `[x, y]` | | |
+| `drawBirds(ctx, seconds)` | draws ravens slowly crossing an open sky, for the endings | | |
 | `getLogo()` | the lettering | 380x154 | 190, 0 |
 | `lightAt(hour)` | a colour to multiply over the map | | |
 | `drawText`, `measureText` | text; fonts as in `src/art/font.js` | | |

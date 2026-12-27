@@ -13,7 +13,7 @@ import { ICON_IDS } from './icons.js';
 import { CARD_IDS } from './cards.js';
 import { EFFECT_IDS, FX } from './effects.js';
 import { renderTitle } from './title.js';
-import { ground, lay, tone } from './scene.js';
+import { ground, lay, raven, tone } from './scene.js';
 import { renderChart } from './chart.js';
 import { renderView, settle, VIEW_IDS } from './views.js';
 
@@ -26,6 +26,8 @@ export { renderIcon, iconFor } from './icons.js';
 export { renderCard } from './cards.js';
 export { renderEffect } from './effects.js';
 export { CHART_SPOTS, chartPlace, renderPin } from './chart.js';
+/** A raven far off, flying to the right; `up` is how high its wings are, from 1 to -1. */
+export function renderBird(up) { const b = new Bitmap(28 * D, 24 * D, D); raven(b, 14, 12, 1, up); return { bmp: b, ax: 14, ay: 12 }; }
 export { renderTitle, renderLogo } from './title.js';
 
 /** A stage sent as plain data, back to the form `renderLand` takes. The rows reach two tiles past each edge. */

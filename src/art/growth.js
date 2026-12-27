@@ -47,7 +47,7 @@ function trunk(b, x, foot, top, wide, seed, ramp = 'ash', lift = 0) {
   return [x + lean, top];
 }
 /** A bough that forks again and again. */
-function fork(b, x, y, way, len, wide, seed, depth, ramp, snow) {
+export function fork(b, x, y, way, len, wide, seed, depth, ramp, snow) {
   const r = chances(seed), parts = 3;
   let [px, py, a] = [x, y, way];
   for (let i = 0; i < parts; i++) {
