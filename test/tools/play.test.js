@@ -265,6 +265,15 @@ test('calls at the same time wait for each other and leave nothing behind', asyn
   assert.equal(saves.filter(({ ok }) => ok).length, 1, 'only one copy gets the name');
 });
 
+test('a good copy replaces a damaged game', (t) => {
+  const game = table(t);
+  game.play('new --map trial --seed 5');
+  game.play('save good');
+  writeFileSync(game.file, '{ broken');
+  assert.match(game.play('load good'), /^Loaded/);
+  assert.equal(game.book().peeked ?? false, false);
+});
+
 test('nothing of this is on the published site', () => {
   const workflows = path.join(ROOT, '.github/workflows');
   const text = readdirSync(workflows).map((name) => readFileSync(path.join(workflows, name), 'utf8')).join('\n');

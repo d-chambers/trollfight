@@ -577,7 +577,7 @@ export function mapScene(app) {
     early(event, ui) {
       if (event.type === 'keydown') keys.add(event.code);
       if (event.type === 'keyup') keys.delete(event.code);
-      if (event.type === 'cancel') keys.clear();
+      if (event.type === 'cancel') { keys.clear(); drag = null; }
       if (event.type === 'wheel' && !['widget', 'window'].includes(ui.under)) {
         view.zoomBy(event.dy < 0 ? 1 : -1, event.x, event.y);
         return true;

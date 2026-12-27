@@ -123,7 +123,7 @@ export function createFlow(app) {
       freed = null;
       flow.hold = null;
       const wanted = session.game && { march: 'map', battle: 'battle', dialogue: 'story', camp: 'chart', questionnaire: 'opening', victory: 'victory', defeat: 'defeat' }[session.activity()];
-      if (!wanted || app.scenes.names.includes(wanted)) return;
+      if (!wanted || app.scenes.top?.name === wanted) return;
       while (app.scenes.names.length > 1) app.scenes.pop();
       if (app.scenes.names.length === 1 && app.scenes.top.name !== wanted) flow.next();
     },

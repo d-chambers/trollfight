@@ -1266,13 +1266,15 @@ function doLoad(file, [name]) {
     book = freshBook(replay.initial, data.options ?? null, { state: settled(state), commands: replay.commands.filter(({ at }) => at <= steps), peeked: Boolean(data.peeked) });
   }
   // What has been seen here stays seen, whichever copy is played on.
-  if (fs.existsSync(file) && readJson(file, 'game').peeked) book.peeked = true;
+  let outgoing = null;
+  try { outgoing = fs.existsSync(file) ? readJson(file, 'game') : null; } catch { /* damaged: the copy asked for takes its place */ }
+  if (outgoing?.peeked) book.peeked = true;
   const opened = open(file, book);
   // The game that was here is worth more than a file name.
   let kept = null;
-  if (fs.existsSync(file) && path.resolve(from) !== path.resolve(file)) {
+  if (outgoing && path.resolve(from) !== path.resolve(file)) {
     kept = beside(file, BEFORE_LOAD, '.json');
-    writeWhole(kept, readJson(file, 'game'));
+    writeWhole(kept, outgoing);
   }
   now = opened;
   writeWhole(file, book);

@@ -113,3 +113,23 @@ test('a base left alone is lost, but not without a warning', { timeout: 60000 },
     await g.close();
   }
 });
+
+test('a battle played on by the test tools does not leave its screen behind', { timeout: 60000 }, async () => {
+  const g = await walk({ query: '&seed=7' });
+  try {
+    await g.stop();
+    await g.trial();
+    const jump = (until) => g.page.evaluate((wanted) => window.__game.fastForward({ until: wanted }), until);
+    await jump('battle');
+    await g.frames(4);
+    assert.equal((await g.now()).scenes.at(-1), 'battle');
+    await jump('march');
+    await g.frames(4);
+    const { activity, scenes } = await g.now();
+    assert.equal(activity, 'march');
+    assert.deepEqual(scenes, ['map']);
+    assert.deepEqual(g.problems, []);
+  } finally {
+    await g.close();
+  }
+});

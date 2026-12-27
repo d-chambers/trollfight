@@ -34,7 +34,8 @@ export function battleScene(app, fight) {
   let finished = false; // and read
   const hidden = !app.settings.showBattles;
   let skipping = hidden;
-  const battle = () => session.game?.map?.battle ?? null;
+  // When this one is over, the rules may be at the next battle already: that is not ours to command.
+  const battle = () => (fight.ended ? null : session.game?.map?.battle ?? null);
   const squadId = input.left.squadId;
 
   const { hour } = session.game.map ? ask.clock() : { hour: 12 };
@@ -201,7 +202,7 @@ export function battleScene(app, fight) {
     TACTICS.forEach(({ id, name }, i) => {
       const y = box.y + 2 + i * 25;
       ui.hot({
-        id: `tactic:${id}`, x: box.x, y, w: box.w, h: 24, label: name, key: `Digit${i + 1}`, onClick: () => (battle().tactics.left === id ? (menu = null) : order({ type: 'setTactic', squadId, tactic: id })),
+        id: `tactic:${id}`, x: box.x, y, w: box.w, h: 24, label: name, key: `Digit${i + 1}`, onClick: () => (battle()?.tactics.left === id ? (menu = null) : order({ type: 'setTactic', squadId, tactic: id })),
         draw(ctx, { hover, focus }) {
           const on = battle()?.tactics.left === id;
           if (on || hover || focus) rect(ctx, box.x, y, box.w, 24, on ? '#8c5a18' : C.panelLit);
