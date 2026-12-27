@@ -3,8 +3,9 @@
 import { Solid } from './solid.js';
 import { MAT, PACKED, SIDES, sideOf } from './palette.js';
 import { Bitmap, hash2 } from './raster.js';
+import { GROWN_IDS, renderGrown } from './growth.js';
 import { TERRAINS, terrainId } from './terrains.js';
-import { TAU, banner, box, deadTree, gateway, leafy, mound, mountain, pane, pick, pine, rocks, roof, stonework, teeth, tower } from './builds.js';
+import { TAU, banner, box, gateway, leafy, mound, mountain, pane, pick, pine, rocks, roof, stonework, teeth, tower } from './builds.js';
 
 const { sin, cos, PI } = Math;
 const house = (s, x, z, [w, h, d], wall, top, seed) => s.at(() => {
@@ -20,16 +21,73 @@ const house = (s, x, z, [w, h, d], wall, top, seed) => s.at(() => {
  * `size` is the room above the foot, `foot` the room below it. `shadow` is its reach to the sides and downwards, `drop` moves
  * it down; without one there is none. `soft` names the ground a hill grows out of: it gets no ink line at its foot.
  */
-const TREE = [0.3, 0.1], PLACE = [0.42, 0.2];
+const PLACE = [0.38, 0.14];
+/** What rises over the roofs of a walled city; each looks at the gate. */
+function minster(s) {
+  box(s, 'hewn', [3, 0, -2], [12, 15, 17], { bias: 0.1 });
+  roof(s, 'shingle', [3, 15, -2], [12, 9, 17]);
+  for (const x of [-4, 10]) tower(s, 'hewn', [x, 0, 6], 2.8, 23, { cap: 'shingle', high: 12 });
+  pane(s, [3, 11, 6.8], 2);
+  banner(s, 3, 23, -2, 15, 1.5);
+}
+function citadel(s) { // a square keep on a rise, with a turret at each corner
+  s.part('hewn', { bias: -0.06 }).loft([{ y: 8, x: 2, z: -3, rx: 12, rz: 9 }, { y: 0, x: 2, z: -3, rx: 17, rz: 13 }], { seg: 11, flat: true });
+  stonework(s, [2, 7, -4], [16, 21, 12], { ramp: 'hewn', bias: 0.1 });
+  for (const x of [-6, 10]) for (const z of [-10, 2]) tower(s, 'hewn', [x, 7, z], 2.6, 23);
+  for (const x of [-2, 6]) pane(s, [x, 20, 2.4], 1);
+  banner(s, 2, 28, -4, 15, 1.5);
+}
+function rotunda(s) { // a lead dome over a drum, between two slim towers
+  s.part('daub', { bias: 0.06 }).loft([{ y: 15, x: 2, z: -3, rx: 10.4 }, { y: 0, x: 2, z: -3, rx: 11 }], { seg: 16 });
+  s.part('shingle', { bias: 0.04 }).loft([{ y: 30, x: 2, z: -3, rx: 0.3 }, { y: 28, x: 2, z: -3, rx: 4.6 }, { y: 23, x: 2, z: -3, rx: 9.6 }, { y: 15, x: 2, z: -3, rx: 11.6 }], { seg: 18 });
+  for (const x of [-13, 17]) tower(s, 'daub', [x, 0, 2], 2.2, 23, { cap: 'thatch', high: 9 });
+  for (const x of [-3, 2, 7]) pane(s, [x, 8, 8], 1);
+  banner(s, 2, 29, -3, 14, 1.4);
+}
+function market(s) { // a wide square with stalls before a hall and its one tall clock tower
+  s.part('earth', { line: false, bias: 0.02 }).fan([[-12, 0.8, -1], [15, 0.8, -1], [17, 0.8, 13], [-13, 0.8, 13]]);
+  box(s, 'daub', [5, 0, -8], [20, 11, 8], { bias: 0.06 });
+  roof(s, 'tile', [5, 11, -8], [20, 8, 8]);
+  tower(s, 'hewn', [-8, 0, -7], 3.6, 27, { cap: 'shingle', high: 13 });
+  pane(s, [-8, 23, -3], 2);
+  for (const x of [0, 5, 10]) pane(s, [x, 6, -3.8], 1);
+  for (const [x, z, ramp] of [[-5, 4, 'crimson'], [2, 7, 'cream'], [9, 4, 'crimson']]) { box(s, 'umber', [x, 0, z], [4.4, 3.4, 3]); roof(s, ramp, [x, 3.4, z], [4.6, 2, 3.4]); }
+  banner(s, 14, 18, -8, 13, 1.4);
+}
+/** A walled city: `wall` is the run of its corners, the two at the front with the gate between them, `middle` what stands inside. */
+const ROUND = [[-36, 4], [-28, 20], [-8, 26], [12, 26], [31, 18], [37, 2], [28, -16], [6, -23], [-18, -21], [-33, -11]];
+function walled({ seed, middle, wall = ROUND, roofs = ['tile', 'tile', 'shingle', 'thatch'], ramp = 'hewn', cap = 'shingle' }) {
+  return {
+    size: [96, 72],
+    foot: 20,
+    shadow: PLACE,
+    drop: 4,
+    draw(s) {
+      const stretch = ([ax, az], [bx, bz]) => {
+        const n = Math.max(2, Math.round(Math.hypot(bx - ax, bz - az) / 4));
+        s.part(ramp, { bias: 0.1 }).mesh([[9, 0], [0, 0.6]].map(([y, out]) => [[ax * (1 + out / 40), y, az * (1 + out / 40)], [bx * (1 + out / 40), y, bz * (1 + out / 40)]]), { open: true });
+        for (let i = 1; i < n; i++) box(s, ramp, [ax + ((bx - ax) * i) / n, 9, az + ((bz - az) * i) / n], [2, 1.9, 1.6], { line: false, bias: 0.16 });
+      };
+      s.part('earth', { line: false, bias: -0.1 }).fan(wall.map(([x, z]) => [x, 0.4, z]));
+      for (let i = 5; i < 9; i++) stretch(wall[i], wall[i + 1]);
+      for (const i of [6, 7, 8]) tower(s, ramp, [wall[i][0], 0, wall[i][1]], 3.4, 13);
+      let n = seed;
+      for (let z = -15; z <= 17; z += 7.4) for (let x = -29; x <= 30; x += 8.4) {
+        const X = x + (pick(++n, 1) - 0.5) * 3 + ((n & 1) * 2), Z = z + (pick(n, 2) - 0.5) * 3;
+        if ((X / 31) ** 2 + (Z / 19) ** 2 < 1 && Math.hypot((X - 3) * 0.8, Z + (middle === market ? 0 : 3)) > 11) house(s, X, Z, [7.4, 5.6 + pick(n, 5) * 3, 6.4], 'daub', roofs[Math.floor(pick(n, 6) * roofs.length)], n);
+      }
+      middle(s);
+      stretch(wall[9], wall[0]);
+      for (let i = 0; i < 5; i++) stretch(wall[i], wall[i + 1]);
+      for (const i of [9, 0, 1, 4, 5]) tower(s, ramp, [wall[i][0], 0, wall[i][1]], 3.8, 14, i === 1 || i === 4 ? { cap } : {});
+      const front = wall[2][1];
+      for (const x of [-4, 8]) tower(s, ramp, [x, 0, front + 1], 3.6, 16);
+      gateway(s, [2, 0, front + 2], 3, 8.4, { ring: ramp });
+    },
+  };
+}
 const PICTURES = {
-  // ---- Trees and plants
-  tree0: { size: [26, 34], shadow: TREE, draw: (s) => leafy(s, 'leaf', 0, 0, 8.5, 14, 1) },
-  tree1: { size: [32, 32], shadow: TREE, draw: (s) => { leafy(s, 'leaf', -5, -2, 7, 12.5, 7); leafy(s, 'forest', 5, 2, 6.5, 10.5, 13); } },
-  tree2: { size: [30, 38], shadow: TREE, draw: (s) => { pine(s, 'forest', -5, -2, 5.6, 21, 3); pine(s, 'leaf', 5, 1, 5, 17, 5); } },
-  tree3: { size: [34, 34], shadow: TREE, draw: (s) => { leafy(s, 'forest', 5, -3, 7, 13, 21); pine(s, 'leaf', -6, 1, 5.2, 18, 9); } },
-  snowtree0: { size: [30, 38], shadow: TREE, draw: (s) => { pine(s, 'teal', -5, -2, 5.6, 21, 3, { snow: true }); pine(s, 'forest', 5, 1, 5, 17, 5, { snow: true }); } },
-  snowtree1: { size: [28, 40], shadow: TREE, draw: (s) => pine(s, 'forest', 0, 0, 7, 25, 2, { snow: true }) },
-  deadtree: { size: [24, 30], shadow: TREE, draw: (s) => deadTree(s) },
+  // ---- Plants. Trees and rocks are in growth.js.
   palm: {
     size: [30, 34],
     shadow: PLACE,
@@ -51,7 +109,6 @@ const PICTURES = {
   },
 
   // ---- Rocks and heights
-  rocks: { size: [24, 14], shadow: PLACE, draw: (s) => rocks(s, 6, 8, 3) },
   hill0: { size: [46, 28], soft: 'grass', draw: (s) => mound(s, 'grass', 0, 0, 18, 9.6, 4) },
   hill1: { size: [40, 24], soft: 'grass', draw: (s) => { mound(s, 'grass', -3, 0, 13, 7.6, 9); mound(s, 'grass', 9, 3, 9, 5, 2); } },
   snowhill0: { size: [46, 28], soft: 'snow', draw: (s) => mound(s, 'snow', 0, 0, 18, 9.6, 4, { max: 5 }) },
@@ -124,39 +181,10 @@ const PICTURES = {
       banner(s, 12, 12, -1, 13, 1.3);
     },
   },
-  city: {
-    size: [96, 72],
-    foot: 20,
-    shadow: PLACE,
-    drop: 4,
-    draw(s) {
-      const wall = [[-36, 4], [-28, 20], [-8, 26], [12, 26], [31, 18], [37, 2], [28, -16], [6, -23], [-18, -21], [-33, -11]];
-      const stretch = ([ax, az], [bx, bz]) => {
-        const n = Math.max(2, Math.round(Math.hypot(bx - ax, bz - az) / 4));
-        s.part('hewn', { bias: 0.1 }).mesh([[9, 0], [0, 0.6]].map(([y, out]) => [[ax * (1 + out / 40), y, az * (1 + out / 40)], [bx * (1 + out / 40), y, bz * (1 + out / 40)]]), { open: true });
-        for (let i = 1; i < n; i += 1) box(s, 'hewn', [ax + ((bx - ax) * i) / n, 9, az + ((bz - az) * i) / n], [2, 1.9, 1.6], { line: false, bias: 0.16 });
-      };
-      s.part('earth', { line: false, bias: -0.1 }).fan(wall.map(([x, z]) => [x, 0.4, z]));
-      for (let i = 5; i < 9; i++) stretch(wall[i], wall[i + 1]);
-      for (const i of [6, 7, 8]) tower(s, 'hewn', [wall[i][0], 0, wall[i][1]], 3.4, 13);
-      const roofs = ['tile', 'tile', 'shingle', 'thatch'];
-      let n = 0;
-      for (let z = -15; z <= 17; z += 7.4) for (let x = -29; x <= 30; x += 8.4) {
-        const X = x + (pick(++n, 1) - 0.5) * 3 + ((n & 1) * 2), Z = z + (pick(n, 2) - 0.5) * 3;
-        if ((X / 31) ** 2 + (Z / 19) ** 2 < 1 && Math.hypot(X - 3, Z + 3) > 11) house(s, X, Z, [7.4, 5.6 + pick(n, 5) * 3, 6.4], 'daub', roofs[Math.floor(pick(n, 6) * 4)], n);
-      }
-      box(s, 'hewn', [3, 0, -2], [12, 15, 17], { bias: 0.1 });
-      roof(s, 'shingle', [3, 15, -2], [12, 9, 17]);
-      for (const x of [-4, 10]) tower(s, 'hewn', [x, 0, 6], 2.8, 23, { cap: 'shingle', high: 12 });
-      pane(s, [3, 11, 6.8], 2);
-      stretch(wall[9], wall[0]);
-      for (let i = 0; i < 5; i++) stretch(wall[i], wall[i + 1]);
-      for (const i of [9, 0, 1, 4, 5]) tower(s, 'hewn', [wall[i][0], 0, wall[i][1]], 3.8, 14, i === 1 || i === 4 ? { cap: 'shingle' } : {});
-      for (const x of [-4, 8]) tower(s, 'hewn', [x, 0, 27], 3.6, 16);
-      gateway(s, [2, 0, 28], 3, 8.4, { ring: 'hewn' });
-      banner(s, 3, 23, -2, 15, 1.5);
-    },
-  },
+  city: walled({ seed: 0, middle: minster }),
+  city1: walled({ seed: 40, middle: citadel, roofs: ['shingle', 'shingle', 'tile'], cap: 'tile', wall: [[-34, 1], [-31, 16], [-13, 24], [10, 24], [33, 20], [35, 4], [33, -13], [13, -22], [-10, -23], [-31, -15]] }),
+  city2: walled({ seed: 80, middle: rotunda, roofs: ['thatch', 'tile', 'thatch'], ramp: 'daub', cap: 'thatch' }),
+  city3: walled({ seed: 120, middle: market, roofs: ['tile', 'tile', 'tile', 'shingle'], cap: 'tile', wall: [[-38, 3], [-33, 17], [-10, 25], [14, 25], [36, 15], [39, 0], [30, -12], [8, -18], [-16, -17], [-34, -8]] }),
   hidden: {
     size: [58, 38],
     foot: 14,
@@ -343,22 +371,28 @@ const PICTURES = {
     },
   },
 };
-export const STANDING_IDS = Object.keys(PICTURES);
+export const STANDING_IDS = [...Object.keys(PICTURES), ...GROWN_IDS];
 const TOWNS = ['town', 'borough', 'village'], WATER = new Set(['shallows', 'deep']), HEIGHTS = new Set(['hill', 'cliff', 'snow_hill', 'snow_peak', 'volcano']);
-/** The picture of an open town, always the same for one place: by the sea a harbour, in the hills a hill town, else by its id. */
-export function townOf({ id, x, y, population = 9999 }, idAt) {
+const CITIES = ['city', 'city1', 'city2', 'city3'];
+/** The same number for the same place, always. */
+const markOf = (id) => [...id].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261) >>> 7;
+/** The picture of a town, always the same for one place: a walled one is one of the cities, an open one by the sea a harbour, in the hills a hill town, else by its id. */
+export function townOf({ id, x, y, population = 9999, walled: closed = false }, idAt) {
+  if (closed) return CITIES[markOf(id) % CITIES.length];
   let wet = 0, steep = 0;
   for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const ground = idAt(Math.floor(x) + i, Math.floor(y) + j); if (WATER.has(ground)) wet++; if (HEIGHTS.has(ground)) steep++; }
   if (wet > 5) return 'harbour';
   if (steep > 5) return 'hilltown';
   if (population < 4000) return 'village';
-  return TOWNS[[...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TOWNS.length];
+  return TOWNS[markOf(id) % TOWNS.length];
 }
 const SITE = { base: 'keep', enemybase: 'keep', castle: 'keep', village: 'town', trading_town: 'town', walled_town: 'city', shrine: 'temple', treasure: 'chest', landfall: 'camp' };
-export const standingId = (id) => (PICTURES[id] ? id : SITE[id] || null);
+export const standingId = (id) => (PICTURES[id] || GROWN_IDS.includes(id) ? id : SITE[id] || null);
 /** Sizes grow in steps, so that a few drawings serve the whole depth of the view. */
 export const stepScale = (k) => Math.max(0.5, Math.round(k * 8) / 8);
 export function renderStanding(id, { side = 'neutral', scale = 1.5, lit = false } = {}) {
+  const grown = renderGrown(id, stepScale(scale));
+  if (grown) { if (lit) grown.bmp.px.fill(0); else if (grown.cast) shadow(grown.bmp, grown.ax + grown.cast[0] * 0.24, grown.ay + 1, ...grown.cast); return { ...grown, scale: stepScale(scale) }; }
   const picture = PICTURES[standingId(id)];
   if (!picture) return null;
   const { size: [w, h], foot = 8.5, shadow: cast, drop = 0, soft, draw } = picture, k = stepScale(scale);
@@ -368,6 +402,7 @@ export function renderStanding(id, { side = 'neutral', scale = 1.5, lit = false 
   const bmp = s.resolve({ outline: !soft });
   if (lit) return { bmp: glows(bmp, s), ax, ay, scale: k };
   weather(bmp);
+  if (cast) bed(bmp, k); else if (id.startsWith('wall')) bed(bmp, k, false);
   if (soft) settle(bmp, PACKED[MAT[soft]][1]);
   if (cast) shadow(bmp, ax + w * 0.1 * k, ay + drop * k, w * cast[0] * k, w * cast[1] * k);
   return { bmp, ax, ay, scale: k };
@@ -380,6 +415,30 @@ function weather({ w, h, px }) {
     if (c >>> 24 !== 255) continue;
     const v = hash2(x >> 1, y >> 1, 3) * 0.6 + hash2(x >> 2, y >> 3, 4) * 0.4, k = v < 0.3 ? 0.8 : v > 0.74 ? 1.12 : 0.97;
     if (k !== 1) px[y * w + x] = (0xff000000 | (Math.min(255, ((c >> 16) & 255) * k) << 16) | (Math.min(255, ((c >> 8) & 255) * k) << 8) | Math.min(255, (c & 255) * k)) >>> 0;
+  }
+}
+/**
+ * Sets a place into its land: the line round it is brown and broken, the light leaves it towards the lower right, and the
+ * ground comes up ragged over its foot, so that grass, sand or snow shows there. A piece of a wall is not `alone`: it must meet
+ * the next one without a gap or a change of light.
+ */
+function bed({ w, h, px }, k, alone = true) {
+  const old = px.slice(), solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && old[y * w + x] >>> 24 === 255;
+  let [x0, x1, y0, y1] = [w, 0, h, 0];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (solid(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  for (let x = x0; x <= x1; x++) {
+    let foot = y1;
+    while (foot > y0 && !solid(x, foot)) foot--;
+    const eaten = foot > y1 - (y1 - y0) * 0.45 ? hash2(x >> 1, 3, 21) * 2.2 * k + (hash2(x, 4, 21) > 0.6 ? 1.6 * k : 0) : 0;
+    for (let y = y0; y <= foot; y++) {
+      const i = y * w + x, c = old[i];
+      if (c >>> 24 !== 255) continue;
+      if (y > foot - eaten) { px[i] = 0; continue; }
+      const r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255, rim = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1), dark = r + g + b < 84;
+      if (alone && dark && rim && hash2(x >> 1, y >> 1, 22) < 0.36) { px[i] = 0; continue; }
+      const down = (x - x0) / (x1 - x0) * 0.62 + (y - y0) / (y1 - y0) * 0.38, l = (alone ? Math.min(1.06, 1.24 - down * 0.56) : 0.88) - (y > foot - eaten - 3 * k ? 0.12 : 0), grey = r * 0.34 + g * 0.5 + b * 0.16, keep = g > r * 1.15 && g > b ? 0.5 : 0.8, [R, Q, U] = dark ? [44 + r * 0.4, 31 + g * 0.4, 24 + b * 0.4] : [r, g, b].map((v) => grey + (v - grey) * keep);
+      px[i] = (0xff000000 | (Math.min(255, U * l) << 16) | (Math.min(255, Q * l) << 8) | Math.min(255, R * l)) >>> 0;
+    }
   }
 }
 /** Lets a hill grow out of the ground: a dark line over its back only, and a ragged foot. */
@@ -414,16 +473,29 @@ function glows(bmp, s) {
   return out;
 }
 
-/** What stands on a map by itself, off its places: the walls, tile by tile. [{ id, x, y }] in map pixels, far to near. */
-export function planStanding({ width, height, idAt }) {
-  const out = [], at = (x, y) => { const id = idAt(x, y); return id && terrainId(id); };
+/**
+ * What stands on a map by itself, off its places: the walls, tile by tile, and the firs of the snows, which are pictures so
+ * that they stand upright wherever they are seen. [{ id, x, y }] in map pixels, far to near.
+ */
+export function planStanding({ width, height, idAt, road = () => false, busy = road, seed = 1 }) {
+  const out = [], at = (x, y) => { const id = idAt(x, y); return id && terrainId(id); }, r = (x, y, k) => hash2(x, y, seed * 23 + k);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const ground = at(x, y), wall = TERRAINS[ground]?.plants?.wall;
-    if (!wall) continue;
-    const across = at(x - 1, y) === ground || at(x + 1, y) === ground, along = at(x, y - 1) === ground || at(x, y + 1) === ground;
-    const ends = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => at(x + i, y + j) === ground).length < 2;
-    // A wall that just stops gets a tower, as a corner does.
-    out.push({ id: ends || (across && along) ? wall.corner : along ? wall.along : wall.across, x: x * 16 + 8, y: y * 16 + 9 });
+    const ground = at(x, y), plants = TERRAINS[ground]?.plants;
+    if (!plants) continue;
+    const { wall } = plants, like = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([i, j]) => at(x + i, y + j) === ground).length;
+    if (wall) {
+      const across = at(x - 1, y) === ground || at(x + 1, y) === ground, along = at(x, y - 1) === ground || at(x, y + 1) === ground;
+      // A wall that just stops gets a tower, as a corner does.
+      out.push({ id: like < 2 || (across && along) ? wall.corner : along ? wall.along : wall.across, x: x * 16 + 8, y: y * 16 + 9 });
+      continue;
+    }
+    // Not in the mist at the edge, nor before the steps of a place.
+    if (busy(x, y) || (busy(x, y - 1) && !road(x, y - 1)) || x < 1 || y < 1 || x > width - 2 || y > height - 2) continue;
+    const place = (n, from = 0) => out.push({ id: `snowgrove${from + Math.floor(r(x, y, 1) * n)}`, x: Math.round(x * 16 + 8 + (r(x, y, 2) - 0.5) * 15), y: Math.round(y * 16 + 9 + (r(x, y, 3) - 0.5) * 13) });
+    if (!plants.grove) { if (r(x, y, 4) < plants.alone) place(6, 8); continue; }
+    const rim = like < 4 || busy(x + 1, y) || busy(x - 1, y) || busy(x, y + 1) || busy(x, y - 1);
+    if (r(x, y, 4) < (rim ? 0.14 : 0.05)) continue; // a glade
+    if (rim && r(x, y, 5) < 0.6) place(6, 8); else place(8);
   }
-  return out;
+  return out.sort((a, b) => a.y - b.y);
 }

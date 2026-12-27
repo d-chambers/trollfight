@@ -21,7 +21,7 @@ All positions and sizes are logical pixels. A **frame** is `{ image, sx, sy, sw,
 | `initArt()` | promise; starts the painter | | |
 | `prepare({ maps, fields, backgrounds })` | promise; paints large pictures in a worker | | |
 | `getLand(map)` | the painted ground, for `drawLand` | 48 image px a tile | |
-| `getStandingPlan(map)` | the walls of a map, `[{ id, x, y }]` in map pixels, back to front; woods and heights are part of the painted ground | | |
+| `getStandingPlan(map)` | the walls of a map and the firs of its snows, `[{ id, x, y }]` in map pixels, back to front; other woods and all heights are part of the painted ground | | |
 | `getStanding(id, { side, scale, lit })` | a picture standing on the map | varies | its foot |
 | `getMarker(id, { side, role, facing, frame })` | a squad on the map; `frame` 0 to 3 | 60x62 | 28, 50 |
 | `getField(terrain, time)` | a battle ground; `day`, `dusk`, `night`. Besides the terrains: `hall`, `sanctum` (a temple floor) and `court` | 640x360 | 0, 0 |
@@ -63,7 +63,7 @@ ctx.globalCompositeOperation = 'source-over'; // then, at night, the same sites 
 - `makeCamera({ x, y, zoom, tilt, w, h })`: `x, y` is the map pixel at the middle of the view; `tilt` 0 is flat, 1 fully tilted. A camera is plain data and may be animated.
 - `project(cam, mapX, mapY, height = 0)` gives `{ x, y, scale }`; `unproject(cam, screenX, screenY)` gives the map pixel under the mouse. They are exact inverses at height 0.
 - `drawLand` sets its own transform, so wrap it in `save` and `restore`.
-- Site pictures: `town village borough hilltown harbour city temple hidden keep camp stones tower ruin gate chest tent`, `walltower wally wallx`, and the names `base castle treasure`. `townOf(site, idAt)` in `standing.js` picks the picture of an open town: a harbour by the sea, a hill town in the hills, else by its id.
+- Site pictures: `town village borough hilltown harbour city city1 city2 city3 temple hidden keep camp stones tower ruin gate chest tent`, `walltower wally wallx`, and the names `base castle treasure`. `townOf(site, idAt)` in `standing.js` picks the picture of a town, always the same for one place: one of four cities if it is walled, a harbour by the sea, a hill town in the hills, else by its id. A map may give `sites`, `[{ x, y, type, walled }]`: the land is then firm under their whole foot.
 - `prepare` shares a map out among up to four workers, each painting a band of rows (`renderLand(map, [from, to])`); the bands join to the same picture as one painted whole. The workers practise on a small land while the title is shown, because a browser runs new code slowly at first.
 - The picture of the land thins out into mist at the edge of the map. Its frame has `glows`, `[x, y, radius]` in map pixels: fires to light at night.
 
@@ -123,7 +123,7 @@ In the running game a missing picture does not stop anything: something else is 
 
 ## Files
 
-`solid.js` is the modeller; `rig.js` poses people; `wardrobe.js` dresses them; `people.js` and `beasts.js` hold the cast; `figures.js` puts them together. `face/` models the portraits: `cast.js` the people of the story, `ranks.js` the classes and beasts, `head.js`, `hair.js`, `wear.js` and `pieces.js` what they are made of, `relief.js` and `paint.js` how it is lit and painted; `portraits.js` hands them out and paints the close-ups. `terrains.js` says how each ground looks; `land.js`, `standing.js` and `markers.js` make the map, `strew.js` the small trees and stones stamped into the land, `fields.js` the battle grounds, `chart.js` the chart, `views.js` the pictures behind scenes and endings, `cards.js`, `icons.js`, `effects.js` and `title.js` the rest. `library.js` returns plain pixels and needs no canvas; the worker, tools and tests use it.
+`solid.js` is the modeller; `rig.js` poses people; `wardrobe.js` dresses them; `people.js` and `beasts.js` hold the cast; `figures.js` puts them together. `face/` models the portraits: `cast.js` the people of the story, `ranks.js` the classes and beasts, `head.js`, `hair.js`, `wear.js` and `pieces.js` what they are made of, `relief.js` and `paint.js` how it is lit and painted; `portraits.js` hands them out and paints the close-ups. `terrains.js` says how each ground looks; `land.js`, `standing.js` and `markers.js` make the map, `growth.js` the trees and rocks that stand as pictures, `strew.js` the small trees and stones stamped into the land, `fields.js` the battle grounds, `chart.js` the chart, `views.js` the pictures behind scenes and endings, `cards.js`, `icons.js`, `effects.js` and `title.js` the rest. `library.js` returns plain pixels and needs no canvas; the worker, tools and tests use it.
 
 ## Looking at it
 

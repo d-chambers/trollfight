@@ -29,7 +29,7 @@ export { CHART_SPOTS, chartPlace, renderPin } from './chart.js';
 export { renderTitle, renderLogo } from './title.js';
 
 /** A stage sent as plain data, back to the form `renderLand` takes. The rows reach two tiles past each edge. */
-export const landOf = ({ width, height, seed, ids, roads, busy = roads }) => { const at = (list) => (x, y) => (x < -2 || y < -2 || x >= width + 2 || y >= height + 2 ? undefined : list[(y + 2) * (width + 4) + x + 2] ?? undefined); return { width, height, seed, idAt: at(ids), road: at(roads), busy: at(busy) }; };
+export const landOf = ({ width, height, seed, ids, roads, busy = roads, sites = [] }) => { const at = (list) => (x, y) => (x < -2 || y < -2 || x >= width + 2 || y >= height + 2 ? undefined : list[(y + 2) * (width + 4) + x + 2] ?? undefined); return { width, height, seed, sites, idAt: at(ids), road: at(roads), busy: at(busy) }; };
 const SKY = [[0, '5a64a8'], [4.6, '6468a8'], [6, 'dcb8a8'], [7.5, 'f6e2c6'], [9, 'ffffff'], [15.5, 'ffffff'], [17, 'ffe2b0'], [18.4, 'eeae7e'], [19.4, 'a8809c'], [21, '5f66aa'], [24, '5a64a8']];
 /** The light of an hour, to lay over the finished map with globalCompositeOperation 'multiply'. */
 export function lightAt(hour) {

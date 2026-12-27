@@ -10,7 +10,7 @@
 //             step of flat ground; `relief` peaks, crater, downs or dunes; `shine`, how strongly the light picks that out;
 //             `grove` leaf or whitefir; `pools`, `cracks`, `reef`; `strew` [stamp of strew.js, ramp, share, crowd, second
 //             ramp]: how much lies about, and from 0 to 1 how much it keeps together
-//   plants    `wall` names the pictures of a wall, which stand on the map
+//   plants    what stands on the map as pictures: `wall` names those of a wall, `grove` is a wood of upright firs, `alone` the share of tiles with one
 //   field     the battle ground: `ramps` and `tone` as above, `relief` how much it heaves, `distance` a name in `FAR` of
 //             fields.js, `edge` the ramp of the cliff below, `slabs` the size of its paving, `weeds` between them, `way` a
 //             road down the middle, `strew` [stamp, ramp, share], `touch` what is painted over it, `near` what stands around the fighters, `far` a place
@@ -41,11 +41,11 @@ function cracked({ sx, z, big, t }, C) { const c = Math.abs(big(sx * 1.5 + 80, z
 /** Wind in the sand. */
 const ripples = ({ sx, z, t, big }, C) => { const w = Math.sin(z * 0.42 + sx * 0.1 + big(sx * 0.8, z * 0.8) * 30); return w > 0.7 ? C.dune[step(t + 0.9)] : w < -0.8 ? C.dune[step(t - 0.9)] : undefined; };
 const bareRock = ({ slope, f1, t }, C) => (slope < -0.7 - f1 * 0.7 ? C.scree[step(t - 0.6, 1, 6)] : undefined);
+/** Shelves of rock, each falling to the next in a worn step: light on its lip, shade below, grass where it is broken. */
 function ledges({ u, v, f1, f2, b1, big, t }, C) {
-  const level = big(u * 0.62 + 60, v * 0.4 + 200) * 9 + (f1 - 0.5) * 0.2, ledge = Math.floor(level), up = level - ledge;
-  if (up < 0.07) return C.scree[1];
-  if (up < 0.15) return f2 > 0.6 && b1 > 0.48 ? C.moss[f1 > 0.5 ? 5 : 3] : C.scree[2];
-  return C[hash2(ledge, 4, 7) > 0.6 ? 'scree' : 'crag'][step(t + 0.4 - (1 - up) * 1.1 + (up > 0.93 ? 1.4 : 0), 1, 7)];
+  const level = big(u * 0.5 + 60, v * 0.34 + 200) * 6 + (f1 - 0.5) * 0.34, up = level - Math.floor(level), worn = big(u * 1.1 + 20, v * 1.3), cut = up < 0.16 && worn > 0.44, split = Math.abs(big(u * 1.7 + 130, v * 0.7) - 0.5) < 0.006;
+  if (worn < 0.4 && b1 > 0.46 && f2 > 0.3) return C.moss[step(t - 0.6 + (f1 - 0.5) * 2, 1, 6)];
+  return C.crag[step(t + 0.1 - (worn > 0.56 && f1 > 0.4 ? 0.7 : 0) + (f1 - 0.5) * 1.2 - (cut ? 1.3 - up * 5 : 0) + (up > 0.9 && worn > 0.44 ? 1.1 : 0) - (split ? 1.4 : 0), 1, 7)];
 }
 function embers({ sx, z, big, b1 }, C) { const c = Math.abs(big(sx * 0.8, z * 0.8) - 0.5) + (b1 > 0.5 ? 0 : 0.006); return c < 0.004 ? C.lava[6] : c < 0.008 ? C.lava[4] : c < 0.014 ? C.lava[2] : c < 0.022 ? C.cinder[1] : undefined; }
 const skerries = ({ b1, f1, f2, t }, C) => (b1 > 0.58 ? C.crag[step(2.4 + (f1 - 0.35) * 5 + (f2 - 0.5), 1, 6)] : b1 > 0.565 ? C.lagoon[6] : undefined);
@@ -93,12 +93,14 @@ export const TERRAINS = {
   // ---- Under snow
   snow: {
     names: ['ice'], snowy: true,
-    map: { ramps: ['drift'], tone: 5.6, mottle: 0.8, strew: [['whitefir', 'needle', 0.01, 0.8, 'drift'], ['stones', 'scree', 0.015, 0.5]] },
+    map: { ramps: ['drift'], tone: 5.6, mottle: 0.8, strew: [['stones', 'scree', 0.015, 0.5]] },
+    plants: { alone: 0.045 },
     field: { ramps: ['drift'], tone: 5.4, relief: 0.5, distance: 'snow', near: [['snowtree1', -170, 196, { size: 4 }], ['snowtree0', -344, 50, { size: 4 }], ['snowrocks', 20, 200, { size: 0.8 }], ['fence', 130, 214, IN], ['fence', 216, 214, IN]] },
   },
   snow_forest: {
     snowy: true,
-    map: { ramps: ['drift'], tone: 3.6, grove: 'whitefir' },
+    map: { ramps: ['drift'], tone: 3.7, grove: 'whitefir' },
+    plants: { grove: true },
     field: {
       ramps: ['drift'], tone: 4.6, relief: 0.5, distance: 'snow',
       near: [

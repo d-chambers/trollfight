@@ -78,9 +78,9 @@ export function initArt() {
 }
 const landKey = (map) => `land:${map.id}`;
 /** A stage as plain data, which can be sent to the painter: terrain ids and roads as rows of tiles. */
-const landJob = ({ width, height, idAt, road = () => false, busy = road, seed = 1 }) => {
+const landJob = ({ width, height, idAt, road = () => false, busy = road, sites = [], seed = 1 }) => {
   const ids = [], roads = [], taken = []; for (let y = -2; y < height + 2; y++) for (let x = -2; x < width + 2; x++) { ids.push(idAt(x, y) ?? null); roads.push(!!road(x, y)); taken.push(!!busy(x, y)); }
-  return { width, height, seed, ids, roads, busy: taken };
+  return { width, height, seed, ids, roads, busy: taken, sites };
 };
 /** Gives the jobs that make one picture to whoever has least to do. */
 function ask(key, jobs) {

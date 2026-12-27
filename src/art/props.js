@@ -2,6 +2,7 @@
 // logical pixels. In a prop's own space its front looks along z; the ground decides where it turns.
 import { FRONT, PITCH, Solid } from './solid.js';
 import { warnOnce } from './warn.js';
+import { renderGrown } from './growth.js';
 import { shadow } from './standing.js';
 import { TAU, box, pick, roof, stonework } from './builds.js';
 
@@ -59,21 +60,6 @@ function houseFront(s, { wall, trim, top, stone = false, w = 96, h = 78, d = 46 
 /** `size` is the room above the foot; `below` the room under it. `shadow` is [reach sideways, reach down]. */
 const PROPS = {
   // ---- Nature
-  boulders: { size: [96, 52], below: 24, shadow: [34, 13], draw: (s) => stones(s, 'rock', [[-10, -4, 17, 1.4, 3], [13, 5, 12, 1.1, 8], [-1, 17, 7, 0.9, 5], [26, -4, 6, 1, 12]]) },
-  snowrocks: { size: [96, 52], below: 24, shadow: [34, 13], draw(s) { crag(s, 'rock', -10, -4, 17, 25, 3, { cap: 'snow' }); crag(s, 'rock', 13, 5, 12, 14, 8, { cap: 'snow' }); crag(s, 'rock', -1, 17, 7, 6, 5); } },
-  crag: { size: [150, 130], below: 44, shadow: [54, 22], draw: (s) => { stones(s, 'rock', [[-14, -10, 25, 3.7, 4], [18, -4, 21, 2.7, 9], [-26, 16, 16, 1.9, 14], [8, 22, 15, 1.2, 6], [34, 18, 9, 0.9, 2]]); for (const [x, y, z] of [[-24, 31, 26], [10, 18, 34], [20, 58, 6]]) s.part('leaf', { bias: 0.04 }).ball(x, y, z, 6, 2.6, 4).ball(x + 5, y - 1.4, z, 4, 2, 3); } },
-  icecrag: {
-    size: [150, 130],
-    below: 44,
-    shadow: [54, 22],
-    draw(s) {
-      crag(s, 'rock', -14, -10, 25, 92, 4, { cap: 'snow' });
-      crag(s, 'rock', 18, -4, 21, 58, 9, { cap: 'snow' });
-      crag(s, 'rock', -26, 16, 16, 30, 14, { cap: 'snow' });
-      for (const [x, z, h, lean] of [[8, 24, 34, 4], [17, 20, 24, 9], [0, 28, 20, -4], [26, 24, 13, 7]]) s.part('frost', { bias: 0.04 }).loft([{ y: h, x: x + lean, z, rx: 0.2 }, { y: h * 0.7, x: x + lean * 0.7, z, rx: 5 }, { y: 0, x, z, rx: 5.6 }], { seg: 6, flat: true });
-      s.part('snow').ball(-8, 0, 30, 28, 6, 9, 20).ball(26, 0, 26, 17, 5, 8, 18);
-    },
-  },
   basalt: { // six-sided pillars of black rock
     size: [150, 130],
     below: 44,
@@ -94,15 +80,6 @@ const PROPS = {
       fire(s, 3).tube([[4, 26, 10, 3], [9, 14, 20, 3], [8, 4, 31, 2.6], [13, 0, 38, 1]], { seg: 7 });
     },
   },
-  gorse: {
-    size: [80, 48],
-    below: 20,
-    shadow: [27, 10],
-    draw(s) {
-      for (const [x, z, R] of [[-11, -4, 12], [10, -2, 13], [0, 8, 10]]) { s.part('leaf').ball(x, R * 0.7, z, R, R * 0.86, R); for (let i = 0; i < 9; i++) { const a = pick(x + 30, i) * TAU, y = pick(x + 31, i); s.ball(x + cos(a) * R * 0.7, R * (0.5 + y * 0.8), z + sin(a) * R * 0.7, R * 0.36, undefined, undefined, 7); } }
-      for (let i = 0; i < 22; i++) { const x = (pick(i, 61) - 0.5) * 40; s.dot([x, 6 + pick(i, 62) * 13, 14], 'sulphur', i % 3 ? 4 : 5, { over: 14, wide: 2 }); }
-    },
-  },
   rushes: {
     size: [80, 66],
     below: 20,
@@ -114,7 +91,6 @@ const PROPS = {
       }
     },
   },
-  stump: { size: [60, 36], below: 18, shadow: [18, 8], draw(s) { s.part('umber').loft([{ y: 17, rx: 9 }, { y: 6, rx: 10 }, { y: 0, rx: 15 }], { seg: 18, folds: 5, deep: 0.16 }); s.part('wood').ball(0, 17, 0, 8.6, 1.2, 8.6, 18); s.stroke([[-4, 18.4, 2], [0, 18.4, 5], [4, 18.4, 1], [0, 18.4, -3], [-4, 18.4, 2]], 'wood', 2, { over: 2 }); s.part('leaf', { bias: 0.04 }).ball(10, 3, 9, 4, 2, 3); } },
   bones: { // the ribs of something large
     size: [100, 56],
     below: 24,
@@ -256,6 +232,8 @@ const PROPS = {
 
 /** A prop as { bmp, ax, ay }, or null. `dark` lights its lamps and windows. */
 export function renderProp(id, { turn = 0, size = 1, dark = false } = {}) {
+  const grown = renderGrown(id, size);
+  if (grown) { if (grown.cast) shadow(grown.bmp, grown.ax + grown.cast[0] * 0.24, grown.ay + 1, ...grown.cast); return grown; }
   const prop = PROPS[id];
   if (!prop) return null;
   const { size: [w, h], below, shadow: cast, draw } = prop, W = Math.ceil(w * size) + 8, H = Math.ceil(h * size) + 8, ax = Math.round(W / 2);

@@ -17,14 +17,14 @@ async function stage(id) {
   if (id === 'sample' || id === 'grounds') return id === 'sample' ? SAMPLE : GROUNDS;
   const { default: found, [id]: def = found } = await import(`../../src/data/maps/${id}.js`), { terrain } = await import('../../src/data/terrain.js');
   const byChar = Object.fromEntries(Object.values(terrain).map((t) => [t.char, t.id])), road = (x, y) => def.overlay[y]?.[x] === '#';
-  const look = (s) => s.look ?? (s.type === 'base' ? (s.owner === 'player' ? 'camp' : 'keep') : s.type === 'temple' ? 'temple' : s.type === 'gate' ? 'stones' : s.walled ? 'city' : townOf(s, (x, y) => byChar[def.terrain[y]?.[x]]));
+  const look = (s) => s.look ?? (s.type === 'base' ? (s.owner === 'player' ? 'camp' : 'keep') : s.type === 'temple' ? 'temple' : s.type === 'gate' ? 'stones' : townOf(s, (x, y) => byChar[def.terrain[y]?.[x]]));
   return {
     width: def.width, height: def.height, seed: def.width * 7 + def.height, idAt: (x, y) => byChar[def.terrain[y]?.[x]], road,
     busy: (x, y) => road(x, y) || def.sites.some((s) => Math.abs(s.x - x) <= 1 && Math.abs(s.y - y) <= 1),
-    sites: def.sites.map((s) => ({ id: look(s), side: s.owner, x: (s.x + 0.5) * T, y: (s.y + 0.5) * T + 3 })), squads: [],
+    sites: def.sites.map((s) => ({ id: look(s), side: s.owner, x: (s.x + 0.5) * T, y: (s.y + 0.5) * T + 3 })), places: def.sites, squads: [],
   };
 }
-const map = await stage(which), size = [map.width * T, map.height * T], t0 = performance.now(), made = lib.renderLand(map), land = made.bmp;
+const map = await stage(which), size = [map.width * T, map.height * T], t0 = performance.now(), made = lib.renderLand({ ...map, sites: map.places }), land = made.bmp;
 console.log(which, 'land', Math.round(performance.now() - t0), 'ms', land.w, land.h);
 mkdirSync(dirname(out), { recursive: true });
 const cache = new Map(), pic = (id, o) => { const k = id + JSON.stringify(o); if (!cache.has(k)) cache.set(k, lib.renderStanding(id, o)); return cache.get(k); };
