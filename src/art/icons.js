@@ -846,6 +846,10 @@ const INTERFACE = {
   gold: (s) => { for (const [x, y] of [[-4, -8], [5, -7], [-3, -2], [5, -1], [0, 5]]) s.part('gold', METAL).ball(x, y, y * 0.3 + 4, 7.4, 3.4, 5); },
   save: both(book({ ramp: 'azure' }), pointer('jade', PI, 3)),
   load: both(openBook(), pointer('sulphur', 0, 4)),
+  download: (s) => { // an arrow into a tray
+    s.part('gold').plate([[-3.4, 14], [3.4, 14], [3.4, 3], [9, 3], [0, -6.4], [-9, 3], [-3.4, 3]], { thick: 4 });
+    s.part('cream').plate([[-14, -3], [-10, -3], [-10, -10], [10, -10], [10, -3], [14, -3], [14, -14], [-14, -14]], { thick: 4 });
+  },
   options: (s) => { // a cog
     around(8, (a) => put(s, { turn: a }, () => s.part('steel', { ...METAL, line: false }).plate([[-3, 8], [-2.4, 14.4], [2.4, 14.4], [3, 8]], { thick: 3 })));
     s.part('steel', METAL).tube(hoop(7.4, 3.6), { seg: 8 });

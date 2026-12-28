@@ -115,6 +115,12 @@ export const DIFFICULTIES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 
 export const SLOT_NAMES = { auto: 'Autosave', checkpoint: 'Start of the stage', 1: 'Slot 1', 2: 'Slot 2', 3: 'Slot 3' };
 
+/** Why a save file could not be opened. */
+export const FILE_REASONS = {
+  corrupt: 'That is not a Trollfight save file, or it is damaged.',
+  too_new: 'That file comes from a newer version of the game. Reload the page and try again.',
+};
+
 /** Why saving or loading failed. */
 export const LOAD_REASONS = {
   empty: 'There is no save in this slot.',

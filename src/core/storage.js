@@ -172,6 +172,11 @@ export function createStorage(backend) {
       return result;
     },
 
+    /** A game as the text of a save file. */
+    pack: ({ version, data, meta, start = null, savedAt = Date.now() }) => encode({ version, meta, savedAt, data, start }),
+    /** The game in the text of a save file, as `read` gives it. */
+    unpack: (text, options) => restore(text, options),
+
     /** Every used slot, newest first. `ok: false` means only a damaged save is there. */
     list: () => guard(() => {
       const slots = new Set();

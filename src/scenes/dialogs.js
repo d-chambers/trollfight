@@ -1,11 +1,12 @@
 // Small windows that open over any screen: a question, the options, saving and loading, the menu and the controls.
 import { playSfx, setMuted, setVolumes } from '../audio/index.js';
+import { pickText } from '../core/files.js';
 import { dim } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { blockHeight } from '../ui/text.js';
 import { C } from '../ui/theme.js';
-import { DIFFICULTIES, LOAD_REASONS, SLOT_NAMES } from '../ui/words.js';
+import { DIFFICULTIES, FILE_REASONS, LOAD_REASONS, SLOT_NAMES } from '../ui/words.js';
 
 /** @type {any} */
 export const DEFAULT_SETTINGS = {
@@ -100,19 +101,32 @@ export function openSlots(app, mode) {
     playSfx(SFX.save);
     app.toasts.add(`Saved in ${SLOT_NAMES[slot].toLowerCase()}`, 'good');
   };
-  open(app, createScene(app, {
+  /** The window waits for the file, and may be gone by the time it comes. */
+  const openFile = () => pickText((text) => {
+    if (app.scenes.top !== scene) return;
+    const file = app.flow.readFile(text);
+    if (!file.ok) return void app.toasts.add(FILE_REASONS[file.reason], 'bad');
+    const go = () => app.flow.playFile(file);
+    if (!app.session.game?.map && !app.storage.list().length) return go();
+    confirm(app, {
+      title: 'Load a file', yes: 'Load', style: 'danger', onYes: go,
+      text: `Play "${describe(app, file)}"? It takes the place of the autosave. Games you saved in a slot stay.`,
+    });
+  });
+  const scene = createScene(app, {
     name: mode,
     toasts: {},
     under: (ctx) => dim(ctx, 0.4),
     back: () => app.scenes.pop(),
     build(ui) {
-      const box = ui.window(140, y, 360, h, { title: mode === 'save' ? 'Save' : 'Load' });
+      const box = ui.window(122, y, 396, h, { title: mode === 'save' ? 'Save' : 'Load' });
       const saves = Object.fromEntries(app.storage.list().map((entry) => [entry.slot, entry]));
+      const w = box.w - 36; // beside each game, its download
       slots.forEach((slot, i) => {
         const entry = saves[slot];
         const top = box.y + 4 + i * 34;
         ui.button({
-          id: `slot:${slot}`, x: box.x, y: top, w: box.w, h: 31, style: 'plain', showKey: false,
+          id: `slot:${slot}`, x: box.x, y: top, w, h: 31, style: 'plain', showKey: false,
           disabled: mode === 'load' && !entry ? LOAD_REASONS.empty : false, sfx: null,
           onClick() {
             if (mode === 'save') {
@@ -125,11 +139,16 @@ export function openSlots(app, mode) {
         });
         ui.text(SLOT_NAMES[slot], box.x + 8, top + 3, { color: C.gold });
         ui.text(entry ? describe(app, entry) : 'Empty', box.x + 8, top + 16, { font: 'small', color: entry ? C.text : C.faint, w: 238 });
-        if (entry?.savedAt) ui.text(new Date(entry.savedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), box.x + 8, top + 16, { font: 'small', color: C.dim, w: box.w - 16, align: 'right' });
+        if (entry?.savedAt) ui.text(new Date(entry.savedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), box.x + 8, top + 16, { font: 'small', color: C.dim, w: w - 16, align: 'right' });
+        if (entry) ui.button({ id: `download:${slot}`, x: box.x + w + 3, y: top, w: 33, h: 31, style: 'plain', icon: 'download', tip: `Download ${SLOT_NAMES[slot].toLowerCase()} as a save file`, disabled: entry.ok ? false : LOAD_REASONS.corrupt, onClick: () => app.flow.download(slot) });
       });
-      ui.button({ id: 'close', x: 384, y: y + h - 28, w: 106, h: 20, label: 'Close', onClick: () => app.scenes.pop() });
+      const foot = { y: y + h - 28, h: 20 };
+      if (mode === 'save') ui.button({ id: 'download', x: box.x, ...foot, w: 190, icon: 'download', label: 'Download this game', tip: 'A save file to keep, or to play on another computer', onClick: () => app.flow.download() });
+      else ui.button({ id: 'file', x: box.x, ...foot, w: 190, label: 'Load a save file', tip: 'Opens a save file you downloaded before', onClick: openFile });
+      ui.button({ id: 'close', x: box.x + box.w - 106, ...foot, w: 106, label: 'Close', onClick: () => app.scenes.pop() });
     },
-  }));
+  });
+  open(app, scene);
 }
 
 /** The menu of the map and the world chart. */

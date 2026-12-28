@@ -1,4 +1,5 @@
 // Starting, saving, loading and retrying a game, and keeping two tabs from overwriting each other's saves.
+import { downloadText } from '../core/files.js';
 import * as sim from '../sim/index.js';
 import { dim } from '../ui/paint.js';
 import { createScene, open } from '../ui/scene.js';
@@ -59,17 +60,45 @@ export function createSaving(app, begin) {
     begin();
   }
 
+  /** The start of the map a save stands on, which the checkpoint itself is. */
+  const startOf = (slot, { data, start }) => data.map && (start ?? (slot === 'checkpoint' ? data : null));
+
   function load(slot) {
     const { ok, reason, data, start, recovered } = storage.load(slot, options);
     if (!ok) {
       toasts.add(LOAD_REASONS[reason], 'bad');
       return false;
     }
-    play(data, data.map && (start ?? (slot === 'checkpoint' ? data : null)));
+    play(data, startOf(slot, { data, start }));
     // Looking into an old save does not replace the autosave; playing on from it does.
     kept ??= session.changes;
     if (recovered) toasts.add('That save was damaged, so an older copy of it was loaded.', 'bad');
     return true;
+  }
+
+  /** Hands a slot, or without one the game as it is now, to the browser as a file to keep. */
+  function download(slot = null) {
+    const { game, mapStart } = session;
+    const save = slot ? storage.read(slot, options) : { ok: true, data: game, start: mapStart, savedAt: Date.now() };
+    if (!save.ok) return void toasts.add(LOAD_REASONS[save.reason], 'bad');
+    const { data, savedAt } = save;
+    const text = storage.pack({ version: options.version, data, meta: metaOf(data), start: startOf(slot, save), savedAt });
+    const day = new Date(savedAt);
+    const date = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    const name = data.leaderName.replace(/[^\p{L}\p{N}]+/gu, '-');
+    downloadText(`trollfight-${name}-${date}.save`, text);
+    toasts.add('The save file is on its way to your downloads.', 'good');
+  }
+
+  /** What is in a save file, ready for `playFile`. */
+  function readFile(text) {
+    const { ok, reason, data, start } = text === null ? { ok: false, reason: 'corrupt' } : storage.unpack(text, options);
+    return ok ? { ok, data, start, meta: metaOf(data) } : { ok, reason };
+  }
+  /** Goes on with a game from a file, which takes over the autosave. */
+  function playFile({ data, start }) {
+    play(data, startOf(null, { data, start }));
+    autosave();
   }
 
   /** The newest save that can be played, and those newer ones that cannot. The start of a map is the last resort. */
@@ -122,6 +151,9 @@ export function createSaving(app, begin) {
     save,
     autosave,
     load,
+    download,
+    readFile,
+    playFile,
     newest,
     newGame(gameOptions) {
       play(sim.createGame(content, gameOptions));

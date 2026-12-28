@@ -314,6 +314,7 @@ storage.read(slot, options)   // the same, but never repairs the slot
 storage.claim() / storage.owned / storage.onTaken(callback)   // which tab may save
 storage.list() -> { slot, meta, savedAt, ok }[]
 storage.remove(slot)
+storage.pack({ version, data, meta, start?, savedAt? }) -> text / storage.unpack(text, options)   // save files
 storage.loadSettings(defaults) / storage.saveSettings(settings)
 ```
 
@@ -321,6 +322,7 @@ storage.loadSettings(defaults) / storage.saveSettings(settings)
 - Slots: `auto`, `checkpoint` (start of the map last played, offered in the load window), and `1`, `2`, `3`. `meta` is `SaveMeta`, what the load screen shows. `auto` is written when a game begins, at the start of each map, each game day, after each battle, choice and won map, on arrival in camp, and when the page is hidden, closed or loses focus. A lost map is never autosaved.
 - Every save of a game on a map also holds `start`, the game at the start of that map. Retry uses that and no shared slot, so it always returns to this map of this game, also when storage is full. Saves of version 1 lack it; the `checkpoint` slot stands in when it belongs to the same game and map, and otherwise Retry is disabled.
 - Only one tab saves: the one that last began or loaded a game. `save` returns `elsewhere` in any other tab, which then offers to take over or leave. When there is no room to record which tab that is, no tab saves, and the player is told that storage is full.
+- A save file is the text of a save, with `start` also for the checkpoint, as `src/core/files.js` downloads and picks it. `flow.download(slot?)`, `flow.readFile(text)` and `flow.playFile(file)` handle it; a file that is played takes over `auto`.
 - Each save has a checksum, and the previous save is kept as a backup if it would load. If the newest is damaged, `load` returns the backup with `recovered: true` and the UI says so. If both are bad it returns `corrupt`; nothing is deleted without the player asking.
 - `version` is the sim's `SAVE_VERSION`. Older saves pass through `migrations[n]` one version at a time. A game of part 1 (version 1) loads unless it stands on a map that has changed since; then it counts as unreadable. Newer ones return `too_new`. `validate` returns a list of problems; any problem counts as corrupt.
 - Saving is legal at any time, including mid-battle. When storage is full or blocked, `save` returns `{ ok: false, reason: 'full' | 'unavailable' }` and the UI warns that progress will not be kept.

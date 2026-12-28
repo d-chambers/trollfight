@@ -33,7 +33,7 @@ export function titleScene(app) {
         { id: 'continue', label: 'Continue', onClick: () => app.flow.continueGame(), disabled: hasSaves() ? false : 'There is no saved game yet.' },
         { id: 'new', label: 'New game', onClick: () => begin('campaign') },
         { id: 'trial', label: 'Trial battle', tip: 'A full stage with a ready army, to try the fighting at once.', onClick: () => begin('trial') },
-        { id: 'load', label: 'Load', onClick: () => openSlots(app, 'load'), disabled: hasSaves() ? false : 'There is no saved game yet.' },
+        { id: 'load', label: 'Load', onClick: () => openSlots(app, 'load') },
         { id: 'options', label: 'Options', onClick: () => openOptions(app) },
       ];
       items.forEach((item, i) => {

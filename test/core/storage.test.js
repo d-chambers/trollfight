@@ -264,3 +264,11 @@ test('blocked storage never throws', () => {
   blocked.saveSettings({});
   assert.deepEqual(blocked.loadSettings({ a: 1 }), { a: 1 });
 });
+
+test('a save file opens in another browser, and a damaged or foreign one does not', () => {
+  const other = createStorage(new FakeStorage());
+  const packed = storage.pack({ version: 1, data: { gold: 7 }, start: { gold: 1 }, meta: {}, savedAt: 5 });
+  assert.deepEqual(other.unpack(packed, options), { ok: true, data: { gold: 7 }, start: { gold: 1 }, meta: {}, savedAt: 5 });
+  for (const text of ['', '{}', '{"game":"pigeon-city"}', packed.replace('7', '8')]) assert.deepEqual(other.unpack(text, options), { ok: false, reason: 'corrupt' });
+  assert.equal(other.unpack(storage.pack({ version: 2, data: {}, meta: {} }), options).reason, 'too_new');
+});

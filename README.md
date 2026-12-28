@@ -24,7 +24,7 @@ Then open http://localhost:8080. The published game is at https://derchambers.co
 - Space stops and starts the clock. You can give orders while it is stopped.
 - Hold the mouse over a button to see what it does and its key.
 
-The game saves in your browser, for one address only.
+The game saves in your browser, for one address only. The arrow beside a saved game downloads it as a file, which Load can open on another computer.
 
 ## Develop
 
