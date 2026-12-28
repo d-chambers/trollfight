@@ -32,7 +32,7 @@ export const scenes = [
     ['baruk', 'I do not care who has the citadel. I fight for whoever feeds the dragons, and they eat a cow a day. Each. Twenty thousand, and we are yours.'],
   ], [
     hire(20000, 'Pay 20,000.', [['baruk', 'Done. You hear that, girls? Beef.']]),
-    { id: 'no', text: 'Too much.', lines: [['baruk', 'It is a lot of cow. I am in no hurry. Come back when the war has moved on. I shall be cheaper then.']] },
+    { id: 'no', text: 'That is too much for our purse.', lines: [['baruk', 'It is a lot of cow. I am in no hurry. Come back when the war has moved on. I shall be cheaper then.']] },
   ]),
   ask('stage07_baruk_cheap', [
     ['baruk', 'Baruk, if you have forgotten, or never asked. I tame beasts. The war has moved on, these two are getting fat, and nobody is hiring.'],

@@ -429,3 +429,14 @@ test('squads that touch again after a battle fight, and do not stand about', () 
   assert.ok(battles > 0, 'there was a battle');
   assert.ok(longest <= 0.5 * content.rules.ticksPerHour, `stood beside an enemy for ${longest} ticks`);
 });
+
+test('a small unit put on a large one of a full squad takes its place, on either side', () => {
+  for (const col of [0, 1]) {
+    const game = sim.createGame(content, { seed: 1, leaderName: 'Wren', answers: ['a', 'b', 'c', 'a', 'b', 'c'] });
+    const [chief, beast, one, two, spare] = [['knight', 1], ['griffin', 1], ['fighter', 1], ['fighter', 1], ['fighter', 1]].map(([id, level]) => enlist(content, game, { class: id, level }).id);
+    game.squads.full = { id: 'full', name: 'Full', tactic: 'best', leaderId: chief, members: [
+      { unitId: beast, row: 0, col }, { unitId: chief, row: 1, col: 1 }, { unitId: one, row: 1, col: 0 }, { unitId: two, row: 1, col: 2 }] };
+    assert.ok(issue(game, { type: 'placeUnit', unitId: spare, squadId: 'full', row: 0, col }).ok, `large one in column ${col}`);
+    assert.deepEqual(game.squads.full.members.map(({ unitId }) => unitId).sort(), [chief, one, two, spare].sort());
+  }
+});

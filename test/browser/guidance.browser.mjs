@@ -253,3 +253,15 @@ within('whoever comes with a talk speaks before being shown as one of the army',
   }
   assert.deepEqual(trail.slice(-2), ['story', 'joined'], trail.join(', '));
 }, 100000);
+
+within('a march can be ordered to a place where another squad of ours stands', async (g) => {
+  await g.bigArmy({ squads: 5, units: 30, more: `(kit) => { kit.game.map = null; kit.game.mapsWon = kit.game.mapsWon.filter((id) => id !== 'stage03'); (${onMap})(kit, 'stage03'); kit.send('x1'); kit.send('x2'); const { deployed } = kit.game.map; Object.assign(deployed.x2, { x: deployed.x1.x - 5, siteId: null }); }` });
+  await g.go('begin');
+  await g.go('squad:x2');
+  await g.go('march');
+  const other = await g.page.evaluate(() => window.__game.targets.find(({ id }) => id.startsWith('squad:') && id !== 'squad:x2').id);
+  await g.go(other);
+  const { map } = await g.state();
+  assert.equal(map.deployed.x2.state, 'moving');
+  assert.ok(map.deployed.x2.path.length > 0);
+});

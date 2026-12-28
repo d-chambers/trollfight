@@ -122,7 +122,8 @@ export function mapScene(app) {
     return at >= 0 && again ? mine[(at + 1) % mine.length] : id;
   }
   function clickSquad(id) {
-    if (game().squads[id]) select({ squad: nextOf(id) });
+    if (ordering && commanding() && game().squads[id] && id !== sel.squad) march(meant(game().map.deployed[id])); // the place it stands at is meant
+    else if (game().squads[id]) select({ squad: nextOf(id) });
     else if (commanding()) pursue(id);
     else select({ foe: nextOf(id) });
   }

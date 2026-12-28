@@ -170,8 +170,10 @@ export function planPlace(content, game, { unitId, squadId, row, col }) {
     const problem = whyCannotLeave(game, from, unitId);
     if (problem) return problem;
   }
-  const displaced = to.members.filter((member) => member.unitId !== unitId
-    && inTheWay({ size: sizeOf(content, game.units[member.unitId]), row: member.row, col: member.col }, { size, row, col }));
+  // In a full squad, a small unit put on a large one that has moved over takes its place, not the gap beside it.
+  const isFull = from !== to && slotsOf(content, game, to) + size > MAX_SLOTS;
+  const displaced = to.members.filter((member) => member.unitId !== unitId && ((isFull && member.row === row && member.col === col)
+    || inTheWay({ size: sizeOf(content, game.units[member.unitId]), row: member.row, col: member.col }, { size, row, col })));
   // Keep a displaced unit's offset, so two small units swap with one large one side by side.
   const moved = displaced.map((member) => ({ unitId: member.unitId, row: old?.row, col: old && old.col + Math.max(0, member.col - col) }));
   const gone = new Set(displaced.map((member) => member.unitId));
