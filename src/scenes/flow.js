@@ -321,7 +321,7 @@ export function createFlow(app) {
     },
     siteLost({ siteId }) {
       playSfx(SFX.siteLost);
-      flow.say(`The enemy has taken ${app.ask.siteDef(siteId).name}`, 'bad', { at: siteSpot(siteId) });
+      flow.say(`The enemy has taken ${app.ask.siteDef(siteId).name}`, 'bad', { at: siteSpot(siteId), hold: true });
     },
     cardDrawn({ cardId, kept }) {
       if (freed && !freed.card) Object.assign(freed, { card: cardId, kept });

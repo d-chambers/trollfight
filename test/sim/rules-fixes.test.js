@@ -439,4 +439,11 @@ test('a small unit put on a large one of a full squad takes its place, on either
     assert.ok(issue(game, { type: 'placeUnit', unitId: spare, squadId: 'full', row: 0, col }).ok, `large one in column ${col}`);
     assert.deepEqual(game.squads.full.members.map(({ unitId }) => unitId).sort(), [chief, one, two, spare].sort());
   }
+  // With a small one in the gap beside it, only the small one goes.
+  const game = sim.createGame(content, { seed: 1, leaderName: 'Wren', answers: ['a', 'b', 'c', 'a', 'b', 'c'] });
+  const [chief, beast, one, two, spare] = ['knight', 'griffin', 'fighter', 'fighter', 'fighter'].map((id) => enlist(content, game, { class: id, level: 1 }).id);
+  game.squads.full = { id: 'full', name: 'Full', tactic: 'best', leaderId: chief, members: [
+    { unitId: beast, row: 0, col: 1 }, { unitId: one, row: 0, col: 1 }, { unitId: chief, row: 1, col: 1 }, { unitId: two, row: 1, col: 2 }] };
+  assert.ok(issue(game, { type: 'placeUnit', unitId: spare, squadId: 'full', row: 0, col: 1 }).ok);
+  assert.deepEqual(game.squads.full.members.map(({ unitId }) => unitId).sort(), [chief, beast, two, spare].sort());
 });
