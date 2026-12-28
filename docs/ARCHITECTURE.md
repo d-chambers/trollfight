@@ -85,7 +85,7 @@ Everything that can be stood on is a **site**: `base`, `town`, `temple` or `gate
 - An enemy squad can have `onMeet` (each time it touches a squad of the player's, before the first blow; the battle waits until the talk is over), `onBeaten` (when its leader falls, before the stage is won), `next` for a boss (who takes his place at once; the stage is won after the last) and `times: 255` (without end). Look enemies up with `enemyDefs(content, mapId)`, which has the followers in it.
 - On terrain `sky` nobody can walk. A squad without a flier that is driven over the edge is lost, on both sides. Bosses are never driven back.
 
-**Visits.** `startMap` on a won map gives `map.revisit`: no enemy army, no events, no goal, but wild creatures and buried things. Whose each place was at the end, and what each has given, is kept in `game.places`. Every arrival on a map counts a day.
+**Visits.** `startMap` on a won map gives `map.revisit`: no enemy army, no events but hints to hidden places, no goal, but wild creatures and buried things. Whose each place was at the end, and what each has given, is kept in `game.places`. Every arrival on a map counts a day.
 
 ### Conditions and effects
 

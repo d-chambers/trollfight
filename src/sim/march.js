@@ -261,17 +261,22 @@ function takeSites(content, game) {
   }
 }
 
+/** Whether an event only says that something hidden is near. Those are still said on a visit. */
+function isHint(map, { when, effects }) {
+  const near = [when].concat(when.of ?? []).find(({ type }) => type === 'squadNear');
+  return near && map.sites[near.siteId]?.found === false && effects.every(({ type }) => type === 'message');
+}
+
 export function checkEvents(content, game) {
   const { map } = game;
   if (map.status !== 'running') return;
-  if (!map.revisit) {
-    for (const event of content.maps[map.id].events) {
-      const before = map.events[event.id] ?? false;
-      if (event.once && before) continue;
-      const now = test(content, game, event.when);
-      if (now !== before) map.events[event.id] = now;
-      if (now && !before) applyEffects(content, game, event.effects);
-    }
+  for (const event of content.maps[map.id].events) {
+    if (map.revisit && !isHint(map, event)) continue;
+    const before = map.events[event.id] ?? false;
+    if (event.once && before) continue;
+    const now = test(content, game, event.when);
+    if (now !== before) map.events[event.id] = now;
+    if (now && !before) applyEffects(content, game, event.effects);
   }
   // `resume` ends the stage once everybody has had their say: what a place just freed has to say it says only once.
   if (map.status !== 'running' || map.bossFallen || isTalking(game)) return;

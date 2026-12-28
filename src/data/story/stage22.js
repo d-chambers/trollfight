@@ -21,6 +21,17 @@ export const scenes = [
     ['general_thorold', 'Take my sword. It was made at night, and it has never once been used in anger. See if you can say the same when you hand it on.'],
     [null, 'The general is laid in the shrine, at the foot of the kings. Nobody gives the order. The bells begin, one after another, all over the sea.'],
   ], { music: 'sorrow' }),
+  // The general has fallen already: there is no secret left to sell, only the axe.
+  ask('stage22_spy_late', [
+    [null, 'A thin man in Glasswick holds a lens to the light, and does not look at you.'],
+    [null, '"I had a secret for sale. You have seen to that. But there is a certain axe, for a hundred and fifty thousand, since I cannot lift it."'],
+  ], [
+    ['leave', 'Keep your axe.', [], [[null, '"I shall have to," he says. "It is on my foot."']]],
+    ['pay', 'Pay 150,000.', [{ type: 'gold', amount: -150000 }, item('north_wind')], [
+      [null, 'He counts the money through his lens, so that there seems to be more of it.'],
+      [null, 'It takes three of you to carry the axe down to the boats. The snow melts around it. It is the North Wind.'],
+    ], { type: 'gold', min: 150000 }],
+  ]),
   ask('stage22_spy', [
     [null, 'A thin man in Glasswick holds a lens to the light, and does not look at you.'],
     [null, '"Every general has one thing he cannot bear. My nephew empties the slops in Thorold\'s tent. For a hundred and fifty thousand you shall know what it is, and I will add a certain axe, since I cannot lift it."'],

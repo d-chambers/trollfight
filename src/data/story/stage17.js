@@ -53,7 +53,7 @@ export const scenes = [
   talk('stage17_shut_door', [
     [null, 'Somewhere under the floor a chain moves, once. Aldous Fenn goes down with a lamp, and comes back alone.'],
     ['aldous_fenn', 'One of their own generals. He has wedged the door from his side, and takes every word for another of the prince\'s tricks. He asked for Vesna, of the Shackle.'],
-    ['osmer', 'He would have come out to her voice. But Vesna is not with us, and she would only follow a captain of whom people speak well.'],
+    ['osmer', 'He would have come out to her voice, and to no other. But she is not with us. With a better name, and a kinder word, she might have been.'],
     ['aldous_fenn', 'Then we leave the way out open, and bread on the stairs. It is all he will take from us.'],
   ], { music: 'sorrow' }),
   talk('stage17_won', [

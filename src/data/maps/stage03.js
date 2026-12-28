@@ -135,7 +135,7 @@ export const stage03 = {
     { id: 'cliff_chapel', name: 'The Chapel on the Cliffs', type: 'temple', x: 4, y: 8, owner: 'enemy', hidden: true,
       text: 'Half a roof, a swept floor, and fresh flowers. Somebody comes here every day.',
       onFree: [wrenna], onVisit: [wrenna],
-      textAfter: 'The flowers are still fresh. There are two cups on the altar step now.' },
+      textAfter: 'The flowers are still fresh. There are more of them now.' },
     { id: 'brockhold', name: 'Brockhold', type: 'base', x: 13, y: 7, owner: 'enemy', population: 13466, morale: 22, favour: 74, walled: true,
       text: 'The kennels are open, and nothing has run away. They were better treated here than the people were, and he knew it.',
       textAfter: 'We feed the hounds at six, as he did. They look behind us, to see if he is coming.' },

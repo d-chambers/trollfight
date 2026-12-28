@@ -314,14 +314,18 @@ export function removeSquad(content, game, squadId, reason) {
 
 // ---------------------------------------------------------------- squads the player loses
 
-/** A squad goes over to the enemy, with everybody in it and what they wear. The main leader never does. */
-export function loseSquad(game, squadId) {
+/** A squad goes over to the enemy, with everybody in it and what they wear, but for the faithful, who are back in the reserve. The main leader never does. */
+export function loseSquad(content, game, squadId) {
   const squad = game.squads[squadId];
   if (!squad || squad.leaderId === game.leaderId) return;
   if (game.map) offTheField(game, squadId);
   delete game.squads[squadId];
-  for (const { unitId } of squad.members) delete game.units[unitId];
   emit(game, { type: 'squadLost', squadId, side: 'player', name: squad.name, reason: 'surrendered' });
+  for (const { unitId } of squad.members) {
+    const { character, name } = game.units[unitId];
+    if (content.characters[character]?.faithful) emit(game, { type: 'message', text: `${name} got away in the dark, and is back with the army.` });
+    else delete game.units[unitId];
+  }
 }
 
 /** Everybody in a squad falls. They can be brought back like others. @param {'fell'|'killed'} reason */

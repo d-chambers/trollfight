@@ -139,7 +139,7 @@ export const tales = {
     'It was a long time before anybody came up the stairs again. The sun had gone down.',
     'The soldiers saw the black helmet, and they knew the voice in it, and they knelt. Others had knelt just so before the last one.',
     'The banners were taken down, and different banners were put up. In most of the villages no one troubled to look.',
-    'Five kingdoms were taken in one year. It has been done before. This time it took only nine months.',
+    'Five kingdoms were taken in one year. It has been done before. This time it went quicker.',
     'Those who serve the new prince say that nothing can hurt him. They have never asked. He would have told them that it does.',
     'In the far west a few knights live in hiding. A seer among them is reading the cards. He says that somebody will come.',
   ],

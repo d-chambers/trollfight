@@ -161,6 +161,7 @@
  * @property {Id[]} [hires]
  * @property {(Partial<CharacterDef> & {level: number})[]} [later]  what they are when met again at a higher level
  * @property {Side} [side]              whose colours they wear in conversation until they join; `enemy` when missing
+ * @property {boolean} [faithful]       gets away when a squad surrenders: the story needs them
  * @property {boolean} [unique]         sleep, charm, death and sun cards do nothing to them; they cannot be won over
  */
 

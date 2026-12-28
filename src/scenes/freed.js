@@ -25,7 +25,7 @@ export function freedScene(app, freed) {
   const drawn = freed.changes.filter(({ cause }) => cause === 'card');
 
   function tell() {
-    if (step === 'place') speech.say({ key: 'place', name: site.name, speaker: null, text: freed.first ? site.text : 'It is in your hands again.' });
+    if (step === 'place') speech.say({ key: 'place', name: site.name, speaker: null, text: freed.first ? ask.siteText(site.id) : 'It is in your hands again.' });
     else speech.say({ key: 'card', name: card.name, speaker: null, text: `${card.drawText}${drawn.length && !/[+-]\d/.test(card.drawText) ? ` ${effect(drawn.slice(0, 5)).join(', ')}${drawn.length > 5 ? ' and more' : ''}.` : ''} ${freed.kept ? 'It is in your hand now, to be played once in battle.' : 'Your hand is full, so the card is gone.'}` });
   }
   function goOn() {

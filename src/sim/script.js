@@ -109,7 +109,7 @@ export function applyEffects(content, game, effects = [], { squadId = null } = {
       case 'takeItem': takeItem(game, effect.itemId, effect.count ?? 1); break;
       case 'leaderAlignment': changeCharacter(content, game, game.units[game.leaderId], 'ali', effect.amount, { cause: 'story' }); break;
       case 'openMap': openMap(game, effect.mapId); break;
-      case 'squadSurrenders': loseSquad(game, squadId); break;
+      case 'squadSurrenders': loseSquad(content, game, squadId); break;
       case 'squadDies': killSquad(content, game, squadId, 'killed'); break;
       case 'breakWalls': if (game.map) breakWalls(game); break;
       case 'loseAllGold': changeGold(content, game, -game.gold, { cause: 'story' }); break;

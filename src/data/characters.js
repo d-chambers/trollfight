@@ -13,11 +13,11 @@ export const characters = {
 
   // ---- those who can join
   osmer: {
-    id: 'osmer', name: 'Osmer', title: 'Seer of Greywatch', class: 'wizard', level: 4, unique: true,
+    id: 'osmer', name: 'Osmer', title: 'Seer of Greywatch', class: 'wizard', level: 4, unique: true, faithful: true,
     stats: { hp: 102, str: 49, agi: 65, int: 75, cha: 51, ali: 42, luk: 54 },
   },
   aldous_fenn: {
-    id: 'aldous_fenn', name: 'Aldous Fenn', title: 'Knight of Averne, in hiding', class: 'knight', level: 4, unique: true, side: 'neutral',
+    id: 'aldous_fenn', name: 'Aldous Fenn', title: 'Knight of Averne, in hiding', class: 'knight', level: 4, unique: true, faithful: true, side: 'neutral',
     stats: { hp: 98, str: 67, agi: 66, int: 57, cha: 60, ali: 65, luk: 53 },
   },
   kestrin: {

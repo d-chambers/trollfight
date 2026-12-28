@@ -6,6 +6,7 @@ import { concludeBattle, startBattle } from '../../src/sim/contact.js';
 import { freeSite, noteSite, place } from '../../src/sim/mapstate.js';
 import { checkEvents } from '../../src/sim/march.js';
 import { joinStartingSquads, readAnswers } from '../../src/sim/newgame.js';
+import { applyEffects } from '../../src/sim/script.js';
 import { enlist, statsAt } from '../../src/sim/units.js';
 import { battleInput, content, fighter, mainSquad, onTheMarch, sim, skipTalk } from './helpers.js';
 import { inTheWay } from '../../src/sim/squads.js';
@@ -446,4 +447,25 @@ test('a small unit put on a large one of a full squad takes its place, on either
     { unitId: beast, row: 0, col: 1 }, { unitId: one, row: 0, col: 1 }, { unitId: chief, row: 1, col: 1 }, { unitId: two, row: 1, col: 2 }] };
   assert.ok(issue(game, { type: 'placeUnit', unitId: spare, squadId: 'full', row: 0, col: 1 }).ok);
   assert.deepEqual(game.squads.full.members.map(({ unitId }) => unitId).sort(), [chief, beast, two, spare].sort());
+});
+
+test('when a squad lays down its arms, the two whom the story needs get away', () => {
+  const game = onTheMarch();
+  const [osmer, other] = [enlist(content, game, { character: 'osmer' }), enlist(content, game, { class: 'fighter', level: 1 })];
+  game.squads.lost = { id: 'lost', name: 'Lost', tactic: 'best', leaderId: osmer.id, members: [{ unitId: osmer.id, row: 1, col: 1 }, { unitId: other.id, row: 0, col: 1 }] };
+  applyEffects(content, game, [{ type: 'squadSurrenders' }], { squadId: 'lost' });
+  assert.equal(game.squads.lost, undefined);
+  assert.ok(game.units[osmer.id]);
+  assert.equal(game.units[other.id], undefined);
+});
+
+test('a visit to a won land still hints at hidden places, and nothing else', () => {
+  const game = onTheMarch();
+  game.map.revisit = true;
+  const own = game.map.deployed[mainSquad(game).id];
+  Object.assign(own, { x: 30.5, y: 16.5, siteId: null });
+  sim.drainEvents(game);
+  checkEvents(content, game);
+  assert.equal(sim.drainEvents(game).filter(({ type }) => type === 'message').length, 1);
+  assert.deepEqual(Object.keys(game.map.events).filter((id) => game.map.events[id]), ['stonebow_hint']);
 });

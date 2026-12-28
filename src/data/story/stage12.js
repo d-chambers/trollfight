@@ -38,6 +38,6 @@ export const scenes = [
   talk('stage12_won', [
     ['skarn', 'It is... still light. That is not fair...'],
     [null, 'The last of the lamps goes out by itself. Down in the three valleys, people begin to unbar their shutters, although it is not yet evening.'],
-    ['osmer', 'Beyond the ridge lies Marrowick, the richest duchy of the Empire. Its Baron never did a day\'s work in his life, nor missed a meal.'],
+    ['osmer', 'Beyond the ridge lies Marrowick, the richest duchy of the Empire. A Baron can live there all his life without a day\'s work, or a missed meal. One did.'],
   ], { music: 'victory' }),
 ];

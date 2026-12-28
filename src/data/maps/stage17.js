@@ -24,7 +24,7 @@ const sardonyx = [when(all(cleared, has('tablet')), [once('stage17_sardonyx', gi
 export const stage17 = {
   id: 'stage17',
   name: 'Highwing',
-  briefing: 'The Black Prince means to let this island fall on the capital of whoever stands against him. There is nothing round it but air. A squad without wings that is thrown over the edge is lost, all of it.',
+  briefing: 'The Black Prince means to let this island fall on the capital of whoever stands against him. There is nothing round it but air. A squad without wings that is thrown over the edge falls to the last man. If your own squad falls, all is lost. Do not leave it standing at the brink.',
   width: 48,
   height: 38,
   terrain: [
