@@ -74,7 +74,7 @@ test('live playback: gesture, crossfade, looping, effects and pausing', async ()
     });
     assert.equal(flood.music, 'map1');
     assert.ok(flood.musicVoices > 2);
-    assert.ok(flood.sfxVoices <= 40, `${flood.sfxVoices} effect voices`);
+    assert.ok(flood.sfxVoices <= 14, `${flood.sfxVoices} effect voices`);
 
     // The one-shot plays, then the map track comes back in the same bar.
     await page.click('[data-music=liberation]');

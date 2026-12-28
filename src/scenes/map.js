@@ -495,7 +495,7 @@ export function mapScene(app) {
   /** News, newest at the bottom. */
   function buildLines(ui) {
     if (covered || sel?.list || sel?.site || sel?.foe) return;
-    const top = sel?.squad && !ordering && bandAtTop(app, hooks) ? 60 : 5; // below the band of the squad
+    const top = ordering ? 24 : sel?.squad && bandAtTop(app, hooks) ? 60 : 5; // below the prompt, or the band of the squad
     const lines = flow.lines.filter(({ age }) => age < LINE_LIFE).slice(-2);
     // At the top, or at the bottom while squads stand behind them there.
     const hides = (box) => markers().filter(({ x, y }) => x + 14 > box.x && x - 18 < box.x + 350 && y + 10 > box.y && y - 40 < box.y + 32).length;

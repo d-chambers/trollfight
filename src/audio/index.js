@@ -243,6 +243,6 @@ export function audioStatus() {
     music: current?.id ?? wanted?.id ?? null,
     position: current ? current.position(ctx.currentTime) : 0,
     musicVoices: current?.voices.size ?? 0,
-    sfxVoices: voices?.voices.length ?? 0,
+    sfxVoices: voices?.voices.filter(({ stopping }) => !stopping).length ?? 0,
   };
 }
