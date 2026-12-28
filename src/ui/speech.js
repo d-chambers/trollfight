@@ -92,7 +92,7 @@ export function answers(ui, options, { x, y, w, onPick }) {
   options.forEach((option, i) => {
     const top = y + i * 20;
     ui.hot({
-      id: `answer:${option.id}`, x, y: top, w, h: 19, label: option.text, key: `Digit${i + 1}`, onClick: () => onPick(option),
+      id: `answer:${option.id}`, eager: true, x, y: top, w, h: 19, label: option.text, key: `Digit${i + 1}`, onClick: () => onPick(option),
       draw(ctx, look) {
         const lit = look.hover || look.focus;
         if (lit) rect(ctx, x, top, w, 19, 'rgba(207,174,102,0.22)');

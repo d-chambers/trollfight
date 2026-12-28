@@ -1,6 +1,6 @@
 // What a player may know now, and what they may do. Screens and AI players use the same rules of sight.
 
-import { dataOf } from './battle.js';
+import { canAct, dataOf } from './battle.js';
 import { activity, check, COMMANDS } from './commands.js';
 import { persuasionNow } from './contact.js';
 import { dialogueView } from './dialogue.js';
@@ -72,7 +72,7 @@ function battleView(content, game) {
   const { input } = battle;
   return {
     terrain: input.terrain, light: input.light, wild: input.wild, round: battle.round, rounds: battle.rounds,
-    damage: battle.damage, tactics: battle.tactics, order: battle.order,
+    damage: battle.damage, tactics: battle.tactics, order: battle.order.filter((id) => canAct(battle.fighters[id])),
     persuade: input.wild && !battle.persuaded ? persuasionNow(content, game) : null,
     fighters: Object.entries(battle.fighters).map(([id, fighter]) => {
       const { class: classId, character = null, name, level, stats } = dataOf(battle, id);

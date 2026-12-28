@@ -55,7 +55,7 @@ const isPresent = (fighter) => !fighter.dead && !fighter.away;
 const present = (battle, side) => Object.keys(battle.fighters).filter((id) => battle.fighters[id].side === side && isPresent(battle.fighters[id]));
 const isUndead = (content, battle, id) => Boolean(content.classes[dataOf(battle, id).class].undead);
 const isIdle = ({ statuses }) => ['stun', 'sleep', 'petrify'].some((status) => statuses.includes(status));
-const canAct = (fighter) => isPresent(fighter) && fighter.actionsLeft > 0 && !isIdle(fighter);
+export const canAct = (fighter) => isPresent(fighter) && fighter.actionsLeft > 0 && !isIdle(fighter);
 /** The side a unit fights for: the other one while it is charmed. */
 const causeOf = (battle, id) => {
   const { side, statuses } = battle.fighters[id];

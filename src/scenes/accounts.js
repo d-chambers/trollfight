@@ -15,7 +15,7 @@ export function accountsScene(app, noon) {
     ['Carried over', noon.after - noon.income + paid, C.text],
     ['The towns paid', noon.income, C.good],
     ['The squads were paid', -paid, C.bad],
-    ['In the chest now', noon.after, C.gold],
+    ['In the chest at noon', noon.after, C.gold],
   ];
   return createScene(app, {
     name: 'accounts',

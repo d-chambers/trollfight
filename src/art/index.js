@@ -136,7 +136,7 @@ export const headOf = (id) => lib.headOf(id);
 export const getAnim = (id, anim) => lib.animOf(id, anim);
 /** The figure that shows a unit: characters have one of their own, everybody else that of the class. */
 export function lookOf(unit) {
-  const look = lib.lookFor(unit), who = unit?.character; if (who && who !== 'leader' && look !== who) warnOnce('figure', who, `the class "${look}"`); return look;
+  const look = lib.lookFor(unit), who = unit?.character; if (who && who !== 'leader' && look !== who && !look.startsWith(`${who}_`)) warnOnce('figure', who, `the class "${look}"`); return look;
 }
 export function getPortrait(id, { side = 'player', mood = 'neutral' } = {}) { if (!lib.hasPortrait(id)) warnOnce('portrait', id, 'the figure'); return fetch('portrait', id, `${side}:${mood}`, () => lib.renderPortrait(id, { side, mood }), [64, 64, 0, 0]); }
 export function getIcon(id, { side = 'player', kind } = {}) { return fetch('icon', id, `${side}:${kind || ''}`, () => lib.renderCard(id) || lib.renderIcon(id, { side, kind }), [16, 16, 0, 0]); }

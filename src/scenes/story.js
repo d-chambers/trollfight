@@ -24,7 +24,10 @@ export function storyScene(app, { squadId = null } = {}) {
   const unitOf = (speaker) => {
     const { units, leaderId } = session.game;
     if (speaker === 'leader') return units[leaderId];
-    return { character: speaker, class: content.characters[speaker]?.class ?? 'fighter' };
+    const classId = content.characters[speaker]?.class ?? 'fighter';
+    // Shape changers show their other face at night only.
+    const night = ask.dialogue()?.background ? ask.dialogue().background.endsWith('_night') : session.game.map ? ask.clock().night : false;
+    return { character: speaker, class: (!night && content.classes[classId].dayForm) || classId };
   };
   const nameOf = (speaker) => (speaker === 'leader' ? session.game.leaderName : content.characters[speaker]?.name ?? '');
 

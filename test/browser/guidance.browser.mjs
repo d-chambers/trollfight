@@ -212,3 +212,44 @@ within('things of the story are not sold by a slip, and a temple brings everybod
   const own = Object.keys(map.deployed).find((id) => squads[id]);
   assert.ok(squads[own].members.every(({ unitId }) => !units[unitId].dead));
 });
+
+within('the arrows reach the answers at once, and a click on the land lets a stopped clock go on', async (g) => {
+  await g.ready(besideBoss, { mapId: 'stage07', squads: [['knight', 'fighter', 'fighter']] });
+  await g.go('begin');
+  for (let i = 0; i < 300 && !(await g.see('answer:yes')); i++) {
+    const { scene, view } = await g.now();
+    if (scene === 'map') { if (view.paused || view.holding) await g.press('Space'); } else await g.press('Enter');
+    await g.frames(10);
+  }
+  const focused = () => g.page.evaluate(() => window.__game.targets.find((one) => one.focused)?.id);
+  await g.press('ArrowDown');
+  assert.equal(await focused(), await g.see('answer:*'));
+  while (await focused() !== 'answer:yes') await g.press('ArrowDown');
+  await g.press('Enter');
+  await g.frames(60);
+  await g.talk();
+  await g.frames(10);
+  assert.ok((await g.now()).view.holding, 'the clock has stopped for the news');
+  const box = await g.page.locator('canvas').boundingBox();
+  const bare = await g.page.evaluate(() => {
+    const isFree = (x, y) => !window.__game.targets.some((one) => x > one.x - 4 && x < one.x + one.w + 4 && y > one.y - 4 && y < one.y + one.h + 4);
+    for (let y = 150; y < 260; y += 6) for (let x = 150; x < 480; x += 6) if (isFree(x, y)) return [x, y];
+    return null;
+  });
+  await g.page.mouse.click(box.x + (bare[0] / 640) * box.width, box.y + (bare[1] / 360) * box.height);
+  await g.frames(3);
+  assert.equal((await g.now()).view.holding, false);
+}, 100000);
+
+within('whoever comes with a talk speaks before being shown as one of the army', async (g) => {
+  await g.ready(besideBoss, { mapId: 'stage01', squads: [['knight', 'fighter', 'fighter']], withLeader: true });
+  await g.go('begin');
+  const trail = [];
+  for (let i = 0; i < 300 && trail.at(-1) !== 'joined'; i++) {
+    const { scene, view } = await g.now();
+    if (trail.at(-1) !== scene) trail.push(scene);
+    if (scene === 'battle') { if (await g.see('skip')) await g.go('skip'); } else if (scene === 'map') { if (view.paused || view.holding) await g.press('Space'); } else if (await g.see('answer:*')) await g.go('answer:*'); else if (scene !== 'joined') await g.press('Enter');
+    await g.frames(6);
+  }
+  assert.deepEqual(trail.slice(-2), ['story', 'joined'], trail.join(', '));
+}, 100000);

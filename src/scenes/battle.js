@@ -206,6 +206,7 @@ export function battleScene(app, fight) {
 
   function cardMenu(ui) {
     const hand = [...new Set(session.game.cards)].map((id) => content.cards[id]).sort((a, b) => a.number - b.number);
+    const held = (id) => session.game.cards.filter((one) => one === id).length;
     const picked = ui.recall('card', { id: null });
     if (!hand.some(({ id }) => id === picked.id)) picked.id = hand[0]?.id ?? null;
     const box = ui.window(6, 6, 402, 26 + Math.ceil(hand.length / 7) * 88, { title: 'Play a card' });
@@ -217,7 +218,7 @@ export function battleScene(app, fight) {
         draw(ctx, { hover, focus }) {
           smallCard(ctx, card.id, x, y, { lit: picked.id === card.id || hover || focus });
           rect(ctx, x, y + 71, 48, 9, 'rgba(10,12,24,0.75)');
-          drawLine(ctx, numeral(card.number), x + 24, y + 71, { font: 'small', align: 'center', color: '#ffe9b0' });
+          drawLine(ctx, `${numeral(card.number)}${held(card.id) > 1 ? `  x${held(card.id)}` : ''}`, x + 24, y + 71, { font: 'small', align: 'center', color: '#ffe9b0' });
         },
       });
     });

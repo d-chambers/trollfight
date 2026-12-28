@@ -8,7 +8,7 @@ import { createScene, open } from '../ui/scene.js';
 import { SFX } from '../ui/sound.js';
 import { lineHeight, textWidth } from '../ui/text.js';
 import { C, hpColor, SIDE } from '../ui/theme.js';
-import { hhmm, lasting, paceWord, plural, reason, SITES, why } from '../ui/words.js';
+import { hhmm, lasting, paceWord, plural, reason, signed, SITES, why } from '../ui/words.js';
 import { armyScene } from './army.js';
 import { cardsScene } from './cards.js';
 import { openMenu } from './dialogs.js';
@@ -44,6 +44,7 @@ export function mapScene(app) {
   let route = { key: '', found: null };
   const painted = new Set(); // battle grounds asked for
   let seen = new Set(); // enemies in sight, to call out new ones
+  const sighted = new Set(); // enemies called out once already
   const threats = new Set(); // enemies called out for coming near our base
   let shown = new Map(); // where each marker is drawn, gliding between steps
 
@@ -192,7 +193,8 @@ export function mapScene(app) {
     setIntensity(now.length === 0 ? 1 : now.length < 3 ? 2 : 3);
     setNight(ask.clock().night);
     guardBase(now);
-    const first = fresh.find(({ id, side }) => side === 'enemy' && !threats.has(id));
+    const first = fresh.find(({ id, side }) => side === 'enemy' && !threats.has(id) && !sighted.has(id));
+    for (const { id } of fresh) sighted.add(id);
     if (first) playSfx(SFX.sighted);
     if (first) flow.say(`Enemy in sight: ${ask.squadData(first.id).name}`, 'bad', { at: { x: first.x, y: first.y }, hold: true });
     for (const [id] of shown) if (!game().map.deployed[id]) shown.delete(id);
@@ -424,6 +426,9 @@ export function mapScene(app) {
       ],
     });
 
+    // Squads that stand still because the clock does must not look stuck.
+    if (stopped && !covered && !sel) ui.paint((ctx) => outlined(ctx, 'Stopped: press Space', 635, 124, { font: 'small', align: 'right', color: time % 1.2 < 0.8 ? C.gold : '#ffffff' }));
+
     const waiting = Object.values(game().squads).filter(({ id }) => !map.deployed[id]).length;
     const rising = ask.rising().size;
     ui.tiles({
@@ -481,7 +486,9 @@ export function mapScene(app) {
     const parts = [site ? `${site.name}, ${SITES[site.type].toLowerCase()}${{ player: ', ours', enemy: ', the enemy\'s' }[site.now.owner] ?? ''}` : ground.name];
     if (move) {
       const way = commanding() ? preview(ui) : null;
-      parts.push(way ? (way.found ? `there in ${lasting(way.found.hours)}` : 'no way there') : `${paceWord(ask.speed(move, at))} going`);
+      if (site && own()?.siteId === site.id) parts.push('we are here');
+      else parts.push(way ? (way.found ? `there in ${lasting(way.found.hours)}` : 'no way there') : `${paceWord(ask.speed(move, at))} going`);
+      if (way?.found && site?.now.owner === 'enemy' && site.type === 'town' && !own().leaderless) parts.push(`reputation ${signed(ask.freeing(sel.squad, site.id).amount)}`);
     } else if (!site) parts.push(`${paceWord(ask.speed('plains', at))} going on foot`);
     const text = parts.join(': ');
     const w = Math.min(348 - x, textWidth(text, 'body') + 14);
@@ -574,6 +581,7 @@ export function mapScene(app) {
       view.begin(home(), ask.sites());
       if (game().map.tick === 0) for (const line of flow.lines) line.age = Infinity; // what was said before belongs in the log
       seen = new Set(ask.others().map(({ id }) => id));
+      for (const id of seen) sighted.add(id);
       const { lines } = flow;
       if (!lines.length) flow.say(ask.mapDef().name, 'info', { at: home() });
       setNight(ask.clock().night);
@@ -639,6 +647,7 @@ export function mapScene(app) {
       const at = view.at(event.x, event.y);
       if (commanding() && at) march(meant(at));
       else if (sel) clear();
+      else flow.hold = null; // a click on the land goes on, as one on the balloon does
     },
     back(ui, event) {
       const at = event.type === 'down' && ui.under !== 'window' && ui.under !== 'widget' ? view.at(event.x, event.y) : null;

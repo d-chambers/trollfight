@@ -613,6 +613,12 @@ export function createUi(app, { toast = () => {} } = {}) {
       else steer(focused, direction);
       return true;
     }
+    // Answers are reached by the arrows at once, without Tab.
+    const eager = ['ArrowDown', 'ArrowUp'].includes(event.code) ? items.filter((i) => i.eager && live(i)) : [];
+    if (eager.length) {
+      setFocus(eager.at(event.code === 'ArrowDown' ? 0 : -1));
+      return true;
+    }
     if (event.ctrl || event.repeat) return false;
     const item = items.findLast((i) => live(i) && i.key && (Array.isArray(i.key) ? i.key.includes(event.code) : i.key === event.code));
     if (!item) return false;

@@ -80,12 +80,11 @@ export function resultScene(app, fight, onDone) {
       ui.text(why, box.x, box.y + 21, { w: box.w, align: 'center', color: C.gold });
       rows.forEach((row, i) => oneRow(ui, row, box.x, box.y + 38 + i * rowH, box.w, rowH - 1));
       theirs(ui, box.x, box.y + 40 + rows.length * rowH, box.w, rowH - 2);
-      let low = box.y + 42 + (rows.length + 1) * rowH;
+      const low = box.y + 42 + (rows.length + 1) * rowH;
       if (spoils.length) {
         ui.paint((ctx) => spoils.forEach(({ itemId }, i) => itemIcon(ctx, content.items[itemId], box.x + 76 + i * 130, low - 1)));
         ui.text('Left behind', box.x + 2, low, { color: C.label });
         spoils.forEach(({ itemId }, i) => ui.text(content.items[itemId].name, box.x + 96 + i * 130, low, { w: 108 }));
-        low += 18;
       }
       ui.button({ id: 'continue', x: box.x + box.w - 122, y: y + h - 28, w: 122, h: 20, label: 'Go on', style: 'primary', onClick: done });
       ui.block(notes, box.x + 2, y + h - 19 - blockHeight(notes, 'small', box.w - 134) / 2, box.w - 134, { font: 'small', color: C.dim });

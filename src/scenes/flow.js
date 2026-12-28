@@ -23,6 +23,7 @@ import { titleScene } from './title.js';
 import { visitScene } from './visit.js';
 
 const MAX_LINES = 120;
+const AFTER_TALK = new Set(['joined', 'gift']);
 /** How squads are lost, ours and theirs. */
 const OUR_LOSS = {
   wiped_out: (name) => `Lost: ${name}`, fell: (name) => `${name} had no ground under them, and fell out of the sky`,
@@ -137,7 +138,10 @@ export function createFlow(app) {
       const { game } = session;
       const isMap = ['loading', 'map'].includes(app.scenes.names[0]);
       if (isMap && !game.map) return flow.turnTo(); // the chart asks again
-      for (let cue = flow.cues.shift(); cue; cue = flow.cues.shift()) {
+      const { dialogue } = game;
+      // Whoever comes with a talk, or gives something in one, is heard first and shown afterwards.
+      const take = () => flow.cues.splice(dialogue ? flow.cues.findIndex(({ kind }) => !AFTER_TALK.has(kind)) >>> 0 : 0, 1)[0];
+      for (let cue = take(); cue; cue = take()) {
         const scene = cue.make();
         if (scene) return open(app, scene);
       }
@@ -317,7 +321,7 @@ export function createFlow(app) {
     },
     siteLost({ siteId }) {
       playSfx(SFX.siteLost);
-      flow.say(`The enemy has taken ${app.ask.siteDef(siteId).name}`, 'bad', { at: siteSpot(siteId), hold: true });
+      flow.say(`The enemy has taken ${app.ask.siteDef(siteId).name}`, 'bad', { at: siteSpot(siteId) });
     },
     cardDrawn({ cardId, kept }) {
       if (freed && !freed.card) Object.assign(freed, { card: cardId, kept });
@@ -335,6 +339,7 @@ export function createFlow(app) {
       if (freed && ['site_freed', 'card'].includes(cause)) freed.changes.push(change);
       if (['ali', 'cha'].includes(what) && fight && !fight.ended) fight.extras.push({ type: 'change', change });
       if (what === 'reputation' && ['late', 'lingering'].includes(cause)) flow.say(`Reputation ${signed(amount)}: ${cause === 'late' ? 'this is taking too long' : 'you are staying too long'}`, 'bad');
+      if (what === 'reputation' && cause === 'story' && amount) flow.say(`Reputation ${signed(amount)}: people speak ${amount > 0 ? 'well' : 'badly'} of you`, amount > 0 ? 'good' : 'bad');
       if (cause === 'temple_rest' && unitId === session.game.leaderId) flow.say('The temple bells lighten every heart a little', 'info');
     },
 
@@ -354,7 +359,7 @@ export function createFlow(app) {
       if (!fight) return undefined;
       fight.ended = event;
       const own = fight.input.left.squadId;
-      if (event.result.winner !== 'left' && !fight.input.wild && session.game.map.deployed[own]) flow.say(`${squadName(own)}: we were driven back`, 'bad', { at: spot(own), squadId: own, hold: true });
+      if (event.result.winner !== 'left' && !fight.input.wild && session.game.map.deployed[own]) flow.say(`${squadName(own)}: we were driven back`, 'bad', { at: spot(own), squadId: own }); // the clock runs on: two squads side by side must not look stuck
       return 'save';
     },
     dialogueEnded: () => 'save',
